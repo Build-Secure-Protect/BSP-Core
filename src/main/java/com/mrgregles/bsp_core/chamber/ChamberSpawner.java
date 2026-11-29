@@ -123,25 +123,35 @@ public final class ChamberSpawner {
         return dim.width <= Math.min(m.w(), m.d()) - 2 && dim.height <= m.h() - 2;
     }
 
-    /** What this chamber can spawn now: its biome's and structure's lists for the chamber's setting, mobs that fit, with their weights. */
+    /**
+     * What this chamber can spawn now: the mobs of its biome's and structure's lists that fit, with their weights. HOSTILE and PASSIVE go by each
+     * mob's own kind, whichever list names it (a mob of no kind goes by its list).
+     */
     public static List<MobSpawnSettings.SpawnerData> pool(ServerLevel sl, TankPartBlockEntity m) {
         return pool(sl, m, null);
     }
 
-    /** {@link #pool(ServerLevel, TankPartBlockEntity)} as if the chamber stood in {@code biome} (null: its own). */
+    /** {@link #pool(ServerLevel, TankPartBlockEntity)} as if the chamber stood in {@code biome}, outside any structure (null: where it is). */
     public static List<MobSpawnSettings.SpawnerData> pool(ServerLevel sl, TankPartBlockEntity m, @Nullable Holder<Biome> biomeOverride) {
+        return pool(sl, m, biomeOverride, sl.getDifficulty() == Difficulty.PEACEFUL);
+    }
+
+    /** {@link #pool(ServerLevel, TankPartBlockEntity, Holder)} as on peaceful or not, whatever the world's difficulty. */
+    public static List<MobSpawnSettings.SpawnerData> pool(ServerLevel sl, TankPartBlockEntity m, @Nullable Holder<Biome> biomeOverride, boolean peaceful) {
         BlockPos at = m.master().offset(m.w() / 2, 1, m.d() / 2);
         Holder<Biome> biome = biomeOverride != null ? biomeOverride : sl.getBiome(at);
-        boolean peaceful = sl.getDifficulty() == Difficulty.PEACEFUL;
         List<MobSpawnSettings.SpawnerData> out = new ArrayList<>();
         for (MobCategory c : MobCategory.values()) {
-            if (!wanted(c, m.chamberMode(), peaceful)) {
-                continue;
+            if (c == MobCategory.MISC || peaceful && !c.isFriendly()) {
+                continue; // on peaceful no monster list is read, as the world spawns none: not even the ocelot a jungle lists there
             }
-            var list = sl.getChunkSource().getGenerator().getMobsAt(biome, sl.structureManager(), c, at);
+            // an override is the biome's own list, with no structure (an Ancient City there empties every list) taking its place
+            var list = biomeOverride != null ? biomeOverride.value().getMobSettings().getMobs(c) : sl.getChunkSource().getGenerator().getMobsAt(biome, sl.structureManager(), c, at);
             list = ForgeEventFactory.getPotentialSpawns(sl, c, at, list); // mods that add spawns in code
             for (MobSpawnSettings.SpawnerData data : list.unwrap()) {
-                if (data.getWeight().asInt() > 0 && fits(data.type, m)) {
+                // sorted by the mob's own kind, not the list it is in: a jungle lists the ocelot with its monsters, and it is no monster
+                MobCategory kind = data.type.getCategory() == MobCategory.MISC ? c : data.type.getCategory();
+                if (data.getWeight().asInt() > 0 && wanted(kind, m.chamberMode(), peaceful) && fits(data.type, m)) {
                     out.add(data);
                 }
             }

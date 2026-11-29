@@ -4,6 +4,13 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.29.2] - 2026-11-29
+
+Network protocol 26 (unchanged): the fix is on the server only, and 1.27.1 and later clients join.
+
+### Fixed
+- **A Mob Chamber on HOSTILE or PASSIVE sorts mobs by what they are**, not by the biome list that names them. A jungle lists the ocelot with its monsters, so a jungle chamber on HOSTILE could spawn an ocelot and showed it on the CHAMBER tab. HOSTILE spawns only monsters, PASSIVE spawns the ocelot, and ALL spawns both, as the recipe viewer's Mob Chamber page already showed. On peaceful the ocelot stays away, as it does from the world. The same goes for any modded mob a biome lists under another kind.
+
 ## [1.29.1] - 2026-11-29
 
 Network protocol 26 (unchanged): 1.27.1 and later clients join, and servers can move to 1.29.1 one at a time.

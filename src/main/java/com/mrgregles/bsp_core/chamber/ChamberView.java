@@ -98,7 +98,12 @@ public final class ChamberView {
     }
 
     public static TankViewPacket.Chamber build(ServerLevel sl, TankPartBlockEntity m) {
-        List<MobSpawnSettings.SpawnerData> pool = ChamberSpawner.pool(sl, m);
+        return build(sl, m, null);
+    }
+
+    /** {@link #build(ServerLevel, TankPartBlockEntity)} as if the chamber stood in {@code biomeOverride} (null: its own). */
+    public static TankViewPacket.Chamber build(ServerLevel sl, TankPartBlockEntity m, @Nullable net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biomeOverride) {
+        List<MobSpawnSettings.SpawnerData> pool = ChamberSpawner.pool(sl, m, biomeOverride);
         Map<EntityType<?>, Integer> weights = new LinkedHashMap<>();
         int total = 0;
         for (MobSpawnSettings.SpawnerData d : pool) {
@@ -136,7 +141,7 @@ public final class ChamberView {
         }
         long minute = BSPConfig.getOr(BSPConfig.PROJECTOR_USE, 20) * 20L * 60L; // what a projecting Projector burns from its base in a minute
         int mark = (int) Math.round(BSPConfig.getOr(BSPConfig.CHAMBER_START_FRACTION, 0.15) * 1000);
-        String biome = sl.getBiome(m.master().offset(m.w() / 2, 1, m.d() / 2)).unwrapKey().map(k -> k.location().toString()).orElse("");
+        String biome = (biomeOverride != null ? biomeOverride : sl.getBiome(m.master().offset(m.w() / 2, 1, m.d() / 2))).unwrapKey().map(k -> k.location().toString()).orElse("");
         return new TankViewPacket.Chamber(m.chamberMode().ordinal(), mark, biome, alive, ChamberSpawner.maxAtOnce(m.w(), m.d()), next,
                 ChamberSpawner.liveOnServer() >= BSPConfig.getOr(BSPConfig.CHAMBER_SERVER_CAP, 200), m.h() - 2, spawns, loot, feed, m.feedLevel(), feedMb, minute, spawnTotal);
     }

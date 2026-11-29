@@ -4474,3 +4474,13 @@ GameTest: `kit_api_the_kits_tab_refuses_a_delete_of_a_newer_kit`.
 - [ ] On a server where `/bsp storage migrate` has not run yet, a kit saved there still reaches the database (the check starts after migrate).
 
 GameTests: `kit_api_bad_item_names_the_row`, `kit_api_records_say_when_a_kit_may_be_taken_again`, `kit_api_every_change_names_the_stamp_the_database_should_hold`, `kit_api_a_change_lost_in_the_database_takes_the_networks_copy`. The database's own check (`MySqlStore.kitWriteIf`, `kitDeleteIf`) has no GameTest: GameTests run without MySQL.
+
+## Mob Chamber: HOSTILE and PASSIVE go by the mob's own kind (2026-11-29, 1.29.2)
+- [ ] Build a Mob Chamber (at least 6 wide, 5 tall) in a jungle. On HOSTILE, the CHAMBER tab lists no ocelot, and none spawns over a few minutes.
+- [ ] Switch to PASSIVE: the ocelot is on the list with the jungle's other animals, and no monster is.
+- [ ] Switch to ALL: both lists, ocelot included.
+- [ ] Set the difficulty to peaceful: on PASSIVE or ALL the jungle chamber lists and spawns its animals but no ocelot, and no monster.
+- [ ] In plains, HOSTILE, PASSIVE and ALL list the same mobs as before.
+- [ ] The recipe viewer's Mob Chamber page and the CHAMBER tab agree on which side the ocelot is on.
+
+GameTests: `hostile_and_passive_go_by_the_mobs_own_kind`; `the_chamber_tab_gets_what_it_shows` reads the tab as in plains, so it no longer depends on the biome the test world puts it in.

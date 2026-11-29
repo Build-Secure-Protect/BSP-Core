@@ -252,9 +252,12 @@ public class ChamberSpawnGameTests {
             m.setChamberMode(Mode.HOSTILE);
             m.drain(m.stored());
             m.add(1_000);
+            for (int i = 0; i < m.loot().getSlots(); i++) {
+                m.loot().setStackInSlot(i, net.minecraft.world.item.ItemStack.EMPTY); // a check that failed on an earlier tick left its bones
+            }
             m.storeLoot(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE, 5));
             m.setFeed(net.minecraft.world.item.Items.BONE, 2);
-            var c = com.mrgregles.bsp_core.chamber.ChamberView.build(sl, m);
+            var c = com.mrgregles.bsp_core.chamber.ChamberView.build(sl, m, plains(h));
             h.assertTrue(c.mode() == Mode.HOSTILE.ordinal() && c.markPermille() == 150 && c.maxHeight() == 3 && c.maxAlive() == 4, "the switch, the 15% mark, 3 blocks tall, four at once");
             h.assertTrue(c.loot().size() == 27 && c.loot().get(0).is(net.minecraft.world.item.Items.BONE) && c.loot().get(0).getCount() == 5, "the 27 loot slots");
             h.assertTrue(c.feedItem().equals("minecraft:bone") && c.feedLevel() == 2 && c.feedMb()[0] == 24_000 && c.feedMb()[1] == 12_000 && c.feedMb()[2] == 6_000
@@ -295,6 +298,34 @@ public class ChamberSpawnGameTests {
             m.drain(m.stored());
             m.setFeed(null, 1);
             m.loot().setStackInSlot(0, net.minecraft.world.item.ItemStack.EMPTY);
+        });
+    }
+
+    /** A jungle lists the ocelot with its monsters: HOSTILE goes by the mob's own kind, so the ocelot is on PASSIVE (and ALL), never HOSTILE. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void hostile_and_passive_go_by_the_mobs_own_kind(GameTestHelper h) {
+        build(h, 6, 5, 6, true);
+        h.succeedWhen(() -> {
+            ServerLevel sl = h.getLevel();
+            TankPartBlockEntity m = master(h);
+            var jungle = sl.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(net.minecraft.world.level.biome.Biomes.JUNGLE);
+            var monsters = jungle.value().getMobSettings().getMobs(MobCategory.MONSTER).unwrap();
+            h.assertTrue(monsters.stream().anyMatch(d -> d.type == EntityType.OCELOT), "a jungle lists the ocelot with its monsters");
+            m.setChamberMode(Mode.HOSTILE);
+            var hostile = ChamberSpawner.pool(sl, m, jungle);
+            h.assertTrue(!hostile.isEmpty() && hostile.stream().allMatch(d -> d.type.getCategory() == MobCategory.MONSTER), "HOSTILE: monsters by kind only: " + hostile.stream().map(d -> d.type).toList());
+            h.assertTrue(com.mrgregles.bsp_core.chamber.ChamberView.build(sl, m, jungle).spawns().stream().noneMatch(sp -> sp.entity().equals("minecraft:ocelot")), "the CHAMBER tab's HOSTILE list has no ocelot");
+            m.setChamberMode(Mode.PASSIVE);
+            var passive = ChamberSpawner.pool(sl, m, jungle);
+            h.assertTrue(passive.stream().anyMatch(d -> d.type == EntityType.OCELOT) && passive.stream().noneMatch(d -> d.type.getCategory() == MobCategory.MONSTER),
+                    "PASSIVE: the ocelot, and no monster: " + passive.stream().map(d -> d.type).toList());
+            m.setChamberMode(Mode.ALL);
+            var all = ChamberSpawner.pool(sl, m, jungle);
+            h.assertTrue(all.size() == hostile.size() + passive.size() && all.stream().anyMatch(d -> d.type == EntityType.OCELOT), "ALL: both lists");
+            // on peaceful no monster list is read, so not even the jungle's ocelot comes, as the world spawns none
+            var peaceful = ChamberSpawner.pool(sl, m, jungle, true);
+            h.assertTrue(!peaceful.isEmpty() && peaceful.stream().noneMatch(d -> d.type == EntityType.OCELOT || d.type.getCategory() == MobCategory.MONSTER),
+                    "peaceful, ALL: the jungle's animals, no ocelot, no monster: " + peaceful.stream().map(d -> d.type).toList());
         });
     }
 }

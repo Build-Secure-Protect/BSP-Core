@@ -4325,6 +4325,16 @@ public class BspGameTests {
         nether.setChunkForced(home, cz, true);
         nether.setChunkForced(gap, cz, true); // the run is built and walked with everything loaded, as a player would build it
         nether.getChunkSource().addRegionTicket(TEST_HOLD, endChunk, 0, endChunk);
+        // stone all round the run first: the Nether there is whatever the world made, and lava (a basalt delta) washes cables away
+        for (int x = iface.getX() - 1; x <= base.getX() + 1; x++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    if (dy != 0 || dz != 0 || x < iface.getX() || x > base.getX()) {
+                        nether.setBlock(new BlockPos(x, 100 + dy, 6008 + dz), Blocks.STONE.defaultBlockState(), 3);
+                    }
+                }
+            }
+        }
         nether.setBlock(iface, ModBlocks.PLASMA_INTERFACE.get().defaultBlockState(), 3);
         for (int x = iface.getX() + 1; x < base.getX(); x++) {
             nether.setBlock(new BlockPos(x, 100, 6008), cable(TotemCableBlock.Kind.CHARGED_ILLYRIUM).defaultBlockState(), 3);

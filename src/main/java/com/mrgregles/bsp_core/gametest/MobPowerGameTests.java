@@ -164,11 +164,23 @@ public class MobPowerGameTests {
         h.setBlock(stone, Blocks.STONE);
         h.setBlock(soil, Blocks.FARMLAND);
         h.setBlock(crop, Blocks.WHEAT);
-        h.runAfterDelay(20, () -> {
+        // wheat grows on about one random tick in 13 (dry farmland) and only in light 9 or more: from tick 20, wait for the light, then
+        // tick it in rounds of 60 until it grows (one round alone leaves it unripe about once in 120 runs)
+        int[] waited = {0};
+        boolean[] started = {false};
+        h.onEachTick(() -> {
+            int light = sl.getRawBrightness(h.absolutePos(crop), 0);
+            if (started[0] || ++waited[0] < 20 || light < 9 && waited[0] < 80) {
+                return;
+            }
+            started[0] = true;
+            h.assertTrue(light >= 9, "the lamp lights the wheat: " + light);
             var wheat = sl.getBlockState(h.absolutePos(crop));
             h.assertTrue(wheat.is(Blocks.WHEAT) && wheat.is(MobPowerEffects.GROWS) && wheat.isRandomlyTicking(), "young wheat, in the Growth tag: " + wheat);
-            int grew = MobPowerEffects.grow(sl, h.absolutePos(crop), 0, 60, sl.getRandom());
-            h.assertTrue(grew > 0 && grew <= 60, "the spots were the wheat, until it was ripe (ripe wheat takes no more ticks): " + grew);
+            for (int round = 0; round < 10 && (round == 0 || sl.getBlockState(h.absolutePos(crop)).getValue(CropBlock.AGE) == 0); round++) {
+                int grew = MobPowerEffects.grow(sl, h.absolutePos(crop), 0, 60, sl.getRandom());
+                h.assertTrue(grew > 0 && grew <= 60, "the spots were the wheat, until it was ripe (ripe wheat takes no more ticks): " + grew);
+            }
             h.assertTrue(sl.getBlockState(h.absolutePos(crop)).getValue(CropBlock.AGE) > 0, "and it grew");
             h.assertTrue(MobPowerEffects.grow(sl, h.absolutePos(stone), 0, 60, sl.getRandom()) == 0, "stone does not count");
             int one = MobPowerEffects.samples(sl, 16, 1), three = MobPowerEffects.samples(sl, 16, 3);
