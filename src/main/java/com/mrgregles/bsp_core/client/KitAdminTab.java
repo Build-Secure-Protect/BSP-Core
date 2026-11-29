@@ -89,6 +89,8 @@ public final class KitAdminTab {
     private long pendingSince;
     @Nullable
     private String testAfterSave;
+    /** True when the last change sent was the list's DELETE, so a stale answer gets the list's note (a SAVE's is the editor's). */
+    private boolean askedFromList;
 
     // the list
     @Nullable
@@ -321,6 +323,7 @@ public final class KitAdminTab {
         Kit d = readDraft();
         pendingSave = draft;
         pendingSince = now;
+        askedFromList = false;
         host.send(KitEditPacket.save(d.save(), isNew));
     }
 
@@ -576,7 +579,8 @@ public final class KitAdminTab {
             list(g, x, y, mx, my);
         }
         if (!note.isEmpty() && System.currentTimeMillis() < noteUntil) {
-            Component n = tr("note." + note);
+            // in the list the stale reply has already brought the newer kit, so the note asks for a look and DELETE again
+            Component n = tr("note." + (note.equals("stale") && askedFromList && !editing ? "stale_list" : note));
             small(g, n, x + W - 10 - smallWidth(n), y + (editing ? editKeyY() : KEY_Y) - 10, note.equals("refused") || note.equals("id_taken") || note.equals("read_only") || note.equals("stale") ? 0xFF8F86 : OK);
         }
     }
@@ -683,7 +687,8 @@ public final class KitAdminTab {
         key(g, x + LIST_X + 2 * (kw + 4), y + KEY_Y, kw, KEY_H, tr("k.give"), edit && sel != null, TQ, mx, my, () -> giving = !giving);
         key(g, x + LIST_X + 3 * (kw + 4) + 4, y + KEY_Y, kw, KEY_H, tr(arming("delete") ? "k.sure" : "k.delete"), edit && sel != null, BAD, mx, my, () -> {
             if (sel != null && confirmed("delete")) {
-                host.send(KitEditPacket.of(KitEditPacket.Action.DELETE, sel.id));
+                askedFromList = true;
+                host.send(KitEditPacket.delete(sel.id, sel.edited)); // the stamp of the list this tab read
             }
         });
     }
@@ -893,8 +898,9 @@ public final class KitAdminTab {
             save();
         });
         key(g, x + SLOT_X + 140, ky, 62, KEY_H, tr(arming("delete") ? "k.sure" : "k.delete"), edit && !isNew, BAD, mx, my, () -> {
-            if (confirmed("delete")) {
-                host.send(KitEditPacket.of(KitEditPacket.Action.DELETE, d.id));
+            if (!(pendingSave != null && System.currentTimeMillis() - pendingSince < 5_000) && confirmed("delete")) {
+                askedFromList = false;
+                host.send(KitEditPacket.delete(d.id, d.edited)); // not while a SAVE is in flight: its new stamp is not here yet
             }
         });
         key(g, x + W - 8 - 62, ky, 62, KEY_H, tr("k.close"), true, MUTED | 0xFF000000, mx, my, this::closeEditor);

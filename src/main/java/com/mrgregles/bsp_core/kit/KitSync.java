@@ -22,12 +22,29 @@ public final class KitSync {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new com.mrgregles.bsp_core.api.event.KitEvent.Changed(server, kit.id, kit.name, deleted, heard));
     }
 
-    static void written(Kit kit) {
-        NetworkStorage.kitWrite(kit);
+    /**
+     * Where a save or delete goes, with the stamp the database should still hold for it to land (-1: this server had no such kit).
+     * GameTests swap these to see the stamps; the database's own check runs in {@code MySqlStore.kitWriteIf} and {@code kitDeleteIf}.
+     */
+    public static java.util.function.BiConsumer<Kit, Long> writer = NetworkStorage::kitWrite;
+    public static java.util.function.BiConsumer<String, Long> remover = NetworkStorage::kitDelete;
+
+    static void written(Kit kit, long base) {
+        writer.accept(kit, base);
     }
 
-    static void removed(String id) {
-        NetworkStorage.kitDelete(id);
+    static void removed(String id, long base) {
+        remover.accept(id, base);
+    }
+
+    /**
+     * A save or delete made here reached the database after another server's change to the same kit (the server thread): it was not
+     * written, and this server takes the network's copy, which posts {@code KitEvent.Changed} (heard) as any edit from elsewhere.
+     */
+    public static void lost(String id, boolean deleting) {
+        com.mrgregles.bsp_core.BSPCore.LOGGER.warn("BSP-Core kits: this server's {} of kit {} was not written: another server changed it first. "
+                + "This server takes the network's copy.", deleting ? "delete" : "save", id);
+        NetworkStorage.kitReload(id);
     }
 
     static void taken(Kit kit) {

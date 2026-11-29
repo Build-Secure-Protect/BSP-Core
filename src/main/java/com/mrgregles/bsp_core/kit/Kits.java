@@ -139,7 +139,7 @@ public final class Kits {
         return BSPConfig.getOr(BSPConfig.KIT_SHOW_REDEEMED, true);
     }
 
-    static long now() {
+    public static long now() {
         return clock.getAsLong();
     }
 
@@ -215,24 +215,42 @@ public final class Kits {
         if (kit.items.size() > maxItems()) {
             return Outcome.fail("too_many_items", maxItems()).message();
         }
-        for (ItemStack s : kit.items) {
-            if (s.isEmpty()) {
-                return Outcome.fail("empty_item").message();
-            }
-            // a totem inside another item (a shulker box) would go out as a copy of that one totem, not a new one for each taker
-            if (!s.is(ModItems.SHATTER_TOTEM.get()) && s.hasTag() && s.getTag().toString().contains("bsp_core:shatter_totem")) {
-                return Outcome.fail("nested_totem").message();
-            }
-            // a store credit ticket or an InventorySync placeholder inside another item is never made fresh for each taker
-            if (s.hasTag() && !s.is(ModItems.STORE_CREDIT.get()) && (s.getTag().toString().contains("bsp_core:store_credit")
-                    || !com.mrgregles.bsp_core.compat.InventorySyncPlaceholders.is(s) && s.getTag().toString().contains(com.mrgregles.bsp_core.compat.InventorySyncPlaceholders.TAG))) {
-                return Outcome.fail("nested_item").message();
-            }
+        int bad = badItem(kit);
+        if (bad >= 0) {
+            return Outcome.fail(itemProblem(kit.items.get(bad))).message();
         }
         if (kit.cooldownSeconds < 0 || kit.price < 0) {
             return Outcome.fail("negative").message();
         }
         return null;
+    }
+
+    /** The message key of what is wrong with one of a kit's items, or null when it may be in a kit. */
+    @javax.annotation.Nullable
+    private static String itemProblem(ItemStack s) {
+        if (s.isEmpty()) {
+            return "empty_item";
+        }
+        // a totem inside another item (a shulker box) would go out as a copy of that one totem, not a new one for each taker
+        if (!s.is(ModItems.SHATTER_TOTEM.get()) && s.hasTag() && s.getTag().toString().contains("bsp_core:shatter_totem")) {
+            return "nested_totem";
+        }
+        // a store credit ticket or an InventorySync placeholder inside another item is never made fresh for each taker
+        if (s.hasTag() && !s.is(ModItems.STORE_CREDIT.get()) && (s.getTag().toString().contains("bsp_core:store_credit")
+                || !com.mrgregles.bsp_core.compat.InventorySyncPlaceholders.is(s) && s.getTag().toString().contains(com.mrgregles.bsp_core.compat.InventorySyncPlaceholders.TAG))) {
+            return "nested_item";
+        }
+        return null;
+    }
+
+    /** The slot (from 0) of the first of the kit's items that may not be in a kit, or -1 when they all may. */
+    public static int badItem(Kit kit) {
+        for (int i = 0; i < kit.items.size(); i++) {
+            if (itemProblem(kit.items.get(i)) != null) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     /** Saves a kit (new or changed), keeping the taken counts of the one it replaces. */
@@ -271,10 +289,11 @@ public final class Kits {
             kit.lastTakenBy = old.lastTakenBy;
             kit.lastTakenMs = old.lastTakenMs;
         }
+        long base = old == null ? -1 : old.edited; // the stamp the database should still hold for this save to land
         kit.edited = nextStamp(old == null ? kit.edited : Math.max(old.edited, kit.edited));
         KitSync.changedHere(kit.id);
         ledger.put(kit);
-        KitSync.written(kit);
+        KitSync.written(kit, base);
         KitSync.changed(server, kit, false, false);
         return Outcome.done("saved", kit.name);
     }
@@ -288,7 +307,7 @@ public final class Kits {
         Kit k = KitLedger.get(server).remove(id);
         if (k != null) {
             KitSync.changedHere(id);
-            KitSync.removed(id);
+            KitSync.removed(id, k.edited);
             KitSync.changed(server, k, true, false);
         }
         return k == null ? Outcome.fail("no_kit", id) : Outcome.done("deleted", k.name);

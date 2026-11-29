@@ -86,10 +86,10 @@ public class KitApiPlayerGameTests {
             h.assertTrue(got.size() == 1 && !fresh.get(0), "answered at once, from this server's copy (no network here)");
             List<BspKits.Record> rows = got.get(0);
             h.assertTrue(rows.size() == 4, "four rows: " + rows);
-            h.assertTrue(rows.contains(new BspKits.Record(one, "Record one", "", 3, 1_000L, 0)), "the network row of kit one: " + rows);
-            h.assertTrue(rows.contains(new BspKits.Record(one, "Record one", "survival", 1, 2_000L, 0)), "the grant row on survival");
-            h.assertTrue(rows.contains(new BspKits.Record(two, "Record two", "", 1, 3_000L, 1)), "kit two, owed once");
-            h.assertTrue(rows.contains(new BspKits.Record("gone_kit_here", "", "", 2, 4_000L, 0)), "a kit no longer here has no name");
+            h.assertTrue(rows.contains(new BspKits.Record(one, "Record one", "", 3, 1_000L, 0, 0)), "the network row of kit one: " + rows);
+            h.assertTrue(rows.contains(new BspKits.Record(one, "Record one", "survival", 1, 2_000L, 0, -1)), "the grant row on survival");
+            h.assertTrue(rows.contains(new BspKits.Record(two, "Record two", "", 1, 3_000L, 1, 0)), "kit two, owed once");
+            h.assertTrue(rows.contains(new BspKits.Record("gone_kit_here", "", "", 2, 4_000L, 0, -1)), "a kit no longer here has no name");
             // forget one kit
             h.assertTrue(BspKits.reset(server, player, "no_such_kit_r", BY).key().equals("no_kit"), "an unknown kit");
             BspKits.Answer a = BspKits.reset(server, player, one.toUpperCase(Locale.ROOT), BY);
@@ -132,6 +132,42 @@ public class KitApiPlayerGameTests {
             Kits.reset(server, a, null);
             Kits.reset(server, b, null);
             Kits.delete(server, id);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void kit_api_records_say_when_a_kit_may_be_taken_again(GameTestHelper h) {
+        MinecraftServer server = server(h);
+        String once = made(h, "nextonce", "Next once");
+        String cool = made(h, "nextcool", "Next cool");
+        String free = made(h, "nextfree", "Next free");
+        UUID player = UUID.randomUUID();
+        long now = Kits.now();
+        try {
+            h.assertTrue(BspKits.set(server, once, "once", "true", BspKits.detail(server, once).orElseThrow().edited(), BY).ok(), "once-only");
+            h.assertTrue(BspKits.set(server, cool, "cooldownSeconds", "3600", BspKits.detail(server, cool).orElseThrow().edited(), BY).ok(), "an hour's cooldown");
+            KitSync.applyRows(server, player, List.of(KitLedger.Redeem.of(once, Kits.NETWORK, 1, now - 1_000L, 0),
+                    KitLedger.Redeem.of(cool, Kits.NETWORK, 2, now - 600_000L, 0), KitLedger.Redeem.of(free, Kits.NETWORK, 4, now - 1_000L, 0),
+                    KitLedger.Redeem.of(free, "survival", 1, now - 1_000L, 0)), false);
+            List<BspKits.Record> rows = new ArrayList<>();
+            BspKits.records(server, player, (r, f) -> rows.addAll(r));
+            java.util.function.BiFunction<String, String, Long> next = (kit, scope) -> rows.stream()
+                    .filter(r -> r.kit().equals(kit) && r.scope().equals(scope)).findFirst().orElseThrow().nextMs();
+            h.assertTrue(next.apply(once, "") == -1, "a once-only kit taken: never again");
+            h.assertTrue(next.apply(cool, "") == now - 600_000L + 3_600_000L, "a cooldown ten minutes in: an hour after it was taken");
+            h.assertTrue(next.apply(free, "") == 0, "no cooldown: now");
+            h.assertTrue(next.apply(free, "survival") == -1, "a first-login grant row: once per server");
+            // the cooldown over: now
+            KitSync.applyRows(server, player, List.of(KitLedger.Redeem.of(cool, Kits.NETWORK, 2, now - 7_200_000L, 0)), false);
+            List<BspKits.Record> later = new ArrayList<>();
+            BspKits.records(server, player, (r, f) -> later.addAll(r));
+            h.assertTrue(later.stream().anyMatch(r -> r.kit().equals(cool) && r.scope().isEmpty() && r.nextMs() == 0), "a cooldown over: now: " + later);
+        } finally {
+            Kits.reset(server, player, null);
+            Kits.delete(server, once);
+            Kits.delete(server, cool);
+            Kits.delete(server, free);
         }
         h.succeed();
     }

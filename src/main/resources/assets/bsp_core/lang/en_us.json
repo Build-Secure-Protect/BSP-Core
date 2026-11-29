@@ -3636,5 +3636,6 @@
   "gui.bsp_core.tracking.lock.remote2": "Machine Tagger's REMOTE page.",
   "gui.bsp_core.tracking.curios": "CURIOS",
   "gui.bsp_core.tracking.curios_click": "CLICK: CURIOS",
-  "gui.bsp_core.tracking.curios_none": "No curios slots"
+  "gui.bsp_core.tracking.curios_none": "No curios slots",
+  "gui.bsp_core.kit.note.stale_list": "Changed elsewhere: look at it, then DELETE again"
 }

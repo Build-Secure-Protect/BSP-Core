@@ -32,6 +32,16 @@ public record KitEditPacket(Action action, String kitId, @Nullable CompoundTag k
         return new KitEditPacket(action, kitId, null, NOBODY, false);
     }
 
+    /**
+     * DELETE naming the kit's {@code Edited} stamp as the tab read it, carried in the packet's kit tag (the packet's shape is
+     * unchanged), so a kit changed since is refused as {@code stale}. A client from before this check sends DELETE with no tag, which is not checked.
+     */
+    public static KitEditPacket delete(String kitId, long edited) {
+        CompoundTag stamp = new CompoundTag();
+        stamp.putLong("Edited", edited);
+        return new KitEditPacket(Action.DELETE, kitId, stamp, NOBODY, false);
+    }
+
     public static KitEditPacket give(String kitId, UUID target) {
         return new KitEditPacket(Action.GIVE, kitId, null, target, false);
     }

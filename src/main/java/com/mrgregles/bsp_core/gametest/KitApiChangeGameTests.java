@@ -287,4 +287,192 @@ public class KitApiChangeGameTests {
         }
         h.succeed();
     }
+
+    /** The KITS tab's DELETE as it goes over the wire: the stamp the tab read rides in the packet's kit tag. */
+    private static com.mrgregles.bsp_core.network.KitEditPacket tabDelete(String id, long edited) {
+        com.mrgregles.bsp_core.network.KitEditPacket sent = com.mrgregles.bsp_core.network.KitEditPacket.delete(id, edited);
+        net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            com.mrgregles.bsp_core.network.KitEditPacket.encode(sent, buf);
+            return com.mrgregles.bsp_core.network.KitEditPacket.decode(buf);
+        } finally {
+            buf.release();
+        }
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void kit_api_the_kits_tab_refuses_a_delete_of_a_newer_kit(GameTestHelper h) {
+        MinecraftServer server = server(h);
+        net.minecraft.server.level.ServerPlayer admin = MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.CREATIVE);
+        String id = freshId("tabdel"), old = freshId("tabold");
+        try {
+            BspKits.create(server, id, "Tab delete", BY);
+            long opened = Kits.kit(server, id).edited; // the admin's KITS tab reads the kit
+            // a staff tool changes it meanwhile
+            h.assertTrue(BspKits.set(server, id, "price", "42", opened, BY).ok(), "the panel's change");
+            String note = com.mrgregles.bsp_core.kit.KitAdmin.apply(admin, tabDelete(id, opened));
+            h.assertTrue(note.equals("stale"), "the tab's DELETE of the newer kit is refused: " + note);
+            h.assertTrue(Kits.kit(server, id) != null && Kits.kit(server, id).price == 42, "the kit and the panel's change stand");
+            // read again, the DELETE goes through
+            note = com.mrgregles.bsp_core.kit.KitAdmin.apply(admin, tabDelete(id, Kits.kit(server, id).edited));
+            h.assertTrue(note.equals("deleted") && Kits.kit(server, id) == null, "a DELETE naming the kit's stamp deletes it: " + note);
+            // a DELETE from a client that sends no stamp is not checked
+            BspKits.create(server, old, "Old client", BY);
+            BspKits.set(server, old, "price", "7", Kits.kit(server, old).edited, BY);
+            note = com.mrgregles.bsp_core.kit.KitAdmin.apply(admin, com.mrgregles.bsp_core.network.KitEditPacket.of(com.mrgregles.bsp_core.network.KitEditPacket.Action.DELETE, old));
+            h.assertTrue(note.equals("deleted") && Kits.kit(server, old) == null, "a DELETE with no stamp deletes as before: " + note);
+        } finally {
+            cleanUp(server, id, old);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void kit_api_bad_item_names_the_row(GameTestHelper h) {
+        MinecraftServer server = server(h);
+        String id = freshId("badrow");
+        try {
+            BspKits.create(server, id, "Bad row", BY);
+            BspKits.ItemRow apple = new BspKits.ItemRow("minecraft:apple", 2, "");
+            // the third row is no item
+            BspKits.Answer a = BspKits.setItems(server, id, List.of(apple, apple, new BspKits.ItemRow("minecraft:no_such_item", 1, ""), apple), stamp(server, id), BY);
+            h.assertTrue(!a.ok() && a.key().equals("bad_item") && a.row() == 2, "the third row (2) is named: " + a);
+            // a bad count in the first row
+            a = BspKits.setItems(server, id, List.of(new BspKits.ItemRow("minecraft:apple", 65, ""), apple), stamp(server, id), BY);
+            h.assertTrue(a.key().equals("bad_item") && a.row() == 0, "the first row (0) is named: " + a);
+            // a rule the kit checks (a store credit ticket inside a shulker box) in the second row
+            String nested = "{BlockEntityTag:{Items:[{Slot:0b,id:\"bsp_core:store_credit\",Count:1b}]}}";
+            a = BspKits.setItems(server, id, List.of(apple, new BspKits.ItemRow("minecraft:shulker_box", 1, nested)), stamp(server, id), BY);
+            h.assertTrue(a.key().equals("bad_item") && a.row() == 1, "the nested ticket's row (1) is named: " + a);
+            // the icon: -1
+            a = BspKits.setIcon(server, id, new BspKits.ItemRow("minecraft:no_such_item", 1, ""), stamp(server, id), BY);
+            h.assertTrue(a.key().equals("bad_item") && a.row() == -1, "a bad icon is row -1: " + a);
+            // every other answer: -1
+            a = BspKits.setItems(server, id, List.of(apple), stamp(server, id), BY);
+            h.assertTrue(a.ok() && a.row() == -1, "a saved change names no row: " + a);
+            h.assertTrue(BspKits.set(server, id, "price", "5", 1L, BY).row() == -1, "a stale answer names no row");
+            // a kit whose own items break a rule (made before the rule): any change names the row
+            Kit k = Kits.kit(server, id);
+            k.items.add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHULKER_BOX));
+            try {
+                k.items.get(1).setTag(net.minecraft.nbt.TagParser.parseTag(nested));
+            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                throw new IllegalStateException(e);
+            }
+            a = BspKits.set(server, id, "price", "5", k.edited, BY);
+            h.assertTrue(a.key().equals("bad_item") && a.row() == 1, "the kit's own bad item (1) is named: " + a);
+            // a kit with a description longer than the rule allows (saved before it): a bad value, not a bad item
+            Kit long_ = Kits.kit(server, id);
+            long_.items.clear();
+            long_.description = "x".repeat(90);
+            a = BspKits.set(server, id, "price", "5", long_.edited, BY);
+            h.assertTrue(a.key().equals("bad_value") && a.row() == -1, "a rule that is not an item's: bad_value: " + a);
+            h.assertTrue(BspKits.VERSION >= 4, "VERSION 4");
+        } finally {
+            cleanUp(server, id);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void kit_api_every_change_names_the_stamp_the_database_should_hold(GameTestHelper h) {
+        MinecraftServer server = server(h);
+        net.minecraft.server.level.ServerPlayer admin = MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.CREATIVE);
+        String id = freshId("dbbase");
+        List<Long> writes = new ArrayList<>(), deletes = new ArrayList<>();
+        java.util.function.BiConsumer<Kit, Long> writer = com.mrgregles.bsp_core.kit.KitSync.writer;
+        java.util.function.BiConsumer<String, Long> remover = com.mrgregles.bsp_core.kit.KitSync.remover;
+        com.mrgregles.bsp_core.kit.KitSync.writer = (k, base) -> {
+            if (k.id.equals(id)) {
+                writes.add(base);
+            }
+        };
+        com.mrgregles.bsp_core.kit.KitSync.remover = (kit, base) -> {
+            if (kit.equals(id)) {
+                deletes.add(base);
+            }
+        };
+        try {
+            BspKits.create(server, id, "Database base", BY);
+            long made = stamp(server, id);
+            h.assertTrue(writes.equals(List.of(-1L)), "a new kit: the database should have none: " + writes);
+            BspKits.set(server, id, "price", "3", made, BY);
+            long priced = stamp(server, id);
+            h.assertTrue(writes.size() == 2 && writes.get(1) == made, "a change names the stamp it replaced: " + writes);
+            Kit draft = Kits.kit(server, id).copy();
+            draft.description = "From the tab";
+            h.assertTrue(com.mrgregles.bsp_core.kit.KitAdmin.apply(admin, com.mrgregles.bsp_core.network.KitEditPacket.save(draft.save(), false)).equals("saved"), "the tab saves");
+            long tabbed = stamp(server, id);
+            h.assertTrue(writes.size() == 3 && writes.get(2) == priced, "the KITS tab's SAVE too: " + writes);
+            h.assertTrue(BspKits.delete(server, id, tabbed, BY).ok(), "deleted");
+            h.assertTrue(deletes.equals(List.of(tabbed)), "a delete names the stamp it removed: " + deletes);
+        } finally {
+            com.mrgregles.bsp_core.kit.KitSync.writer = writer;
+            com.mrgregles.bsp_core.kit.KitSync.remover = remover;
+            cleanUp(server, id);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void kit_api_a_change_lost_in_the_database_takes_the_networks_copy(GameTestHelper h) {
+        MinecraftServer server = server(h);
+        String id = freshId("dblost");
+        List<KitEvent.Changed> seen = new ArrayList<>();
+        Consumer<KitEvent.Changed> listener = e -> {
+            if (e.getKitId().equals(id)) {
+                seen.add(e);
+            }
+        };
+        MinecraftForge.EVENT_BUS.addListener(listener);
+        try {
+            BspKits.create(server, id, "Lost save", BY);
+            Kit network = Kits.kit(server, id).copy();
+            network.price = 77;
+            network.edited = Kits.kit(server, id).edited + 5; // another server's save that reached the database first
+            // this server's own save, which then loses in the database
+            h.assertTrue(BspKits.set(server, id, "price", "11", stamp(server, id), BY).ok(), "saved here");
+            com.mrgregles.bsp_core.kit.KitSync.lost(id, false); // without storage it only logs: the read below is what it asks for
+            seen.clear();
+            // the read the lost write asks for starts after this server's save, so the network's copy replaces it
+            com.mrgregles.bsp_core.kit.KitSync.apply(server, List.of(network), id, true, com.mrgregles.bsp_core.kit.KitSync.mark());
+            h.assertTrue(Kits.kit(server, id).price == 77 && Kits.kit(server, id).edited == network.edited, "the network's copy stands here");
+            h.assertTrue(seen.size() == 1 && seen.get(0).isHeard() && !seen.get(0).isDeleted(), "staff tools hear it as an edit from elsewhere: " + seen.size());
+            // a delete here that loses: the kit comes back
+            h.assertTrue(BspKits.delete(server, id, network.edited, BY).ok() && Kits.kit(server, id) == null, "deleted here");
+            Kit changed = network.copy();
+            changed.edited = network.edited + 5;
+            seen.clear();
+            com.mrgregles.bsp_core.kit.KitSync.apply(server, List.of(changed), id, true, com.mrgregles.bsp_core.kit.KitSync.mark());
+            h.assertTrue(Kits.kit(server, id) != null && Kits.kit(server, id).edited == changed.edited, "the kit changed elsewhere is back");
+            h.assertTrue(seen.size() == 1 && seen.get(0).isHeard() && !seen.get(0).isDeleted(), "and staff tools hear it");
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+            cleanUp(server, id);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void kit_api_a_failed_database_write_never_makes_the_next_change_look_lost(GameTestHelper h) {
+        String id = freshId("dbfail");
+        try {
+            h.assertTrue(com.mrgregles.bsp_core.storage.NetworkStorage.kitBase(id, 500L) == 500L, "nothing failed: the change's own base");
+            // a save carrying stamp 600 (based on 500) never reached the database: it still holds 500
+            com.mrgregles.bsp_core.storage.NetworkStorage.kitWriteFailed(id, 600L, 500L);
+            h.assertTrue(com.mrgregles.bsp_core.storage.NetworkStorage.kitBase(id, 600L) == 500L, "the next change names what the database holds");
+            h.assertTrue(com.mrgregles.bsp_core.storage.NetworkStorage.kitBase(id, 700L) == 700L, "a change based on another stamp names its own");
+            // that next write failed too: still 500 underneath
+            com.mrgregles.bsp_core.storage.NetworkStorage.kitWriteFailed(id, 650L, 500L);
+            h.assertTrue(com.mrgregles.bsp_core.storage.NetworkStorage.kitBase(id, 650L) == 500L, "two failures in a row");
+            // a kit made here whose first write failed: the database has none
+            com.mrgregles.bsp_core.storage.NetworkStorage.kitWriteFailed(id, 800L, -1L);
+            h.assertTrue(com.mrgregles.bsp_core.storage.NetworkStorage.kitBase(id, 800L) == -1L, "a new kit stays new");
+            com.mrgregles.bsp_core.storage.NetworkStorage.kitWriteDone(id);
+            h.assertTrue(com.mrgregles.bsp_core.storage.NetworkStorage.kitBase(id, 800L) == 800L, "once a write lands, its own stamp again");
+        } finally {
+            com.mrgregles.bsp_core.storage.NetworkStorage.kitWriteDone(id);
+        }
+        h.succeed();
+    }
 }

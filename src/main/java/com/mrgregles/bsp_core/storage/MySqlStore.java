@@ -2800,32 +2800,42 @@ final class MySqlStore implements AutoCloseable {
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), conditions = VALUES(conditions), edited_ms = VALUES(edited_ms), description = VALUES(description), icon = VALUES(icon), in_browser = VALUES(in_browser), "
                 + "once = VALUES(once), cooldown = VALUES(cooldown), price = VALUES(price), ranks = VALUES(ranks), servers = VALUES(servers), grant_kind = VALUES(grant_kind), grant_servers = VALUES(grant_servers), "
                 + "enabled = VALUES(enabled), taken = GREATEST(taken, VALUES(taken)), last_by = IF(VALUES(last_ms) >= last_ms, VALUES(last_by), last_by), last_ms = GREATEST(last_ms, VALUES(last_ms))")) {
-            ps.setString(1, k.id);
-            ps.setString(2, k.name);
-            ps.setString(3, k.description);
-            ps.setString(4, k.icon.isEmpty() ? "" : k.icon.save(new net.minecraft.nbt.CompoundTag()).toString());
-            ps.setInt(5, k.inBrowser ? 1 : 0);
-            ps.setInt(6, k.once ? 1 : 0);
-            ps.setLong(7, k.cooldownSeconds);
-            ps.setLong(8, k.price);
-            ps.setString(9, com.mrgregles.bsp_core.kit.Kit.joined(k.ranks));
-            ps.setString(10, com.mrgregles.bsp_core.kit.Kit.joined(k.servers));
-            ps.setString(11, k.grant.name());
-            ps.setString(12, com.mrgregles.bsp_core.kit.Kit.joined(k.grantServers));
-            ps.setInt(13, k.enabled ? 1 : 0);
-            ps.setLong(14, k.createdMs);
-            ps.setInt(15, k.taken);
-            ps.setString(16, k.lastTakenBy);
-            ps.setLong(17, k.lastTakenMs);
-            ps.setString(18, com.mrgregles.bsp_core.kit.Kit.joined(k.conditions));
-            ps.setLong(19, k.edited);
+            kitRow(ps, k);
             ps.executeUpdate();
         }
-        try (PreparedStatement ps = conn().prepareStatement("DELETE FROM " + t("kit_items") + " WHERE kit = ?")) {
+        kitItemsWrite(conn(), k);
+    }
+
+    /** Binds the 19 columns of a kit's row, in the order kitWrite and kitWriteIf name them. */
+    private static void kitRow(PreparedStatement ps, com.mrgregles.bsp_core.kit.Kit k) throws SQLException {
+        ps.setString(1, k.id);
+        ps.setString(2, k.name);
+        ps.setString(3, k.description);
+        ps.setString(4, k.icon.isEmpty() ? "" : k.icon.save(new net.minecraft.nbt.CompoundTag()).toString());
+        ps.setInt(5, k.inBrowser ? 1 : 0);
+        ps.setInt(6, k.once ? 1 : 0);
+        ps.setLong(7, k.cooldownSeconds);
+        ps.setLong(8, k.price);
+        ps.setString(9, com.mrgregles.bsp_core.kit.Kit.joined(k.ranks));
+        ps.setString(10, com.mrgregles.bsp_core.kit.Kit.joined(k.servers));
+        ps.setString(11, k.grant.name());
+        ps.setString(12, com.mrgregles.bsp_core.kit.Kit.joined(k.grantServers));
+        ps.setInt(13, k.enabled ? 1 : 0);
+        ps.setLong(14, k.createdMs);
+        ps.setInt(15, k.taken);
+        ps.setString(16, k.lastTakenBy);
+        ps.setLong(17, k.lastTakenMs);
+        ps.setString(18, com.mrgregles.bsp_core.kit.Kit.joined(k.conditions));
+        ps.setLong(19, k.edited);
+    }
+
+    /** The kit's item rows: the old ones go first. */
+    private void kitItemsWrite(Connection c, com.mrgregles.bsp_core.kit.Kit k) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM " + t("kit_items") + " WHERE kit = ?")) {
             ps.setString(1, k.id);
             ps.executeUpdate();
         }
-        try (PreparedStatement ps = conn().prepareStatement("INSERT INTO " + t("kit_items") + " (kit, slot, item, count, nbt) VALUES (?, ?, ?, ?, ?)")) {
+        try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + t("kit_items") + " (kit, slot, item, count, nbt) VALUES (?, ?, ?, ?, ?)")) {
             for (int i = 0; i < k.items.size(); i++) {
                 com.mrgregles.bsp_core.kit.Kit.ItemRow row = com.mrgregles.bsp_core.kit.Kit.rowOf(k.items.get(i));
                 ps.setString(1, k.id);
@@ -2836,6 +2846,111 @@ final class MySqlStore implements AutoCloseable {
                 ps.addBatch();
             }
             ps.executeBatch();
+        }
+    }
+
+    /**
+     * Writes the kit only over the record this server last had: the kit's row still carrying stamp {@code base}, or, for {@code base}
+     * -1 (a kit new to this server), no row at all. True when it landed; false when another server's save, delete or new kit got
+     * there first, so nothing was written. The row and its item rows go in together.
+     */
+    boolean kitWriteIf(com.mrgregles.bsp_core.kit.Kit k, long base) throws SQLException {
+        Connection c = conn();
+        boolean auto = c.getAutoCommit();
+        c.setAutoCommit(false);
+        try {
+            boolean landed = false;
+            if (base >= 0) {
+                // assignments run left to right: last_by is set before last_ms moves on
+                try (PreparedStatement ps = c.prepareStatement("UPDATE " + t("kits") + " SET name = ?, description = ?, icon = ?, in_browser = ?, once = ?, cooldown = ?, price = ?, ranks = ?, "
+                        + "servers = ?, grant_kind = ?, grant_servers = ?, enabled = ?, taken = GREATEST(taken, ?), last_by = IF(? >= last_ms, ?, last_by), last_ms = GREATEST(last_ms, ?), "
+                        + "conditions = ?, edited_ms = ? WHERE id = ? AND edited_ms = ?")) {
+                    ps.setString(1, k.name);
+                    ps.setString(2, k.description);
+                    ps.setString(3, k.icon.isEmpty() ? "" : k.icon.save(new net.minecraft.nbt.CompoundTag()).toString());
+                    ps.setInt(4, k.inBrowser ? 1 : 0);
+                    ps.setInt(5, k.once ? 1 : 0);
+                    ps.setLong(6, k.cooldownSeconds);
+                    ps.setLong(7, k.price);
+                    ps.setString(8, com.mrgregles.bsp_core.kit.Kit.joined(k.ranks));
+                    ps.setString(9, com.mrgregles.bsp_core.kit.Kit.joined(k.servers));
+                    ps.setString(10, k.grant.name());
+                    ps.setString(11, com.mrgregles.bsp_core.kit.Kit.joined(k.grantServers));
+                    ps.setInt(12, k.enabled ? 1 : 0);
+                    ps.setInt(13, k.taken);
+                    ps.setLong(14, k.lastTakenMs);
+                    ps.setString(15, k.lastTakenBy);
+                    ps.setLong(16, k.lastTakenMs);
+                    ps.setString(17, com.mrgregles.bsp_core.kit.Kit.joined(k.conditions));
+                    ps.setLong(18, k.edited);
+                    ps.setString(19, k.id);
+                    ps.setLong(20, base);
+                    landed = ps.executeUpdate() == 1;
+                }
+            }
+            if (base < 0) {
+                // a kit new here: written only where the network has none (another server may have made one with this id first)
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + t("kits") + " (id, name, description, icon, in_browser, once, cooldown, price, ranks, servers, grant_kind, grant_servers, enabled, created_ms, taken, last_by, last_ms, conditions, edited_ms) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                    kitRow(ps, k);
+                    landed = ps.executeUpdate() == 1;
+                } catch (SQLException e) {
+                    if (e.getErrorCode() != 1062) { // 1062: a row with this id is there (another server's stamp)
+                        throw e;
+                    }
+                }
+            }
+            if (landed) {
+                kitItemsWrite(c, k);
+            }
+            c.commit();
+            return landed;
+        } catch (SQLException | RuntimeException e) {
+            c.rollback();
+            throw e;
+        } finally {
+            c.setAutoCommit(auto);
+        }
+    }
+
+    /**
+     * Deletes the kit (with its item rows and every player's record of it) only when its row still carries stamp {@code base}. True
+     * when it was deleted or was already gone; false when another server changed it first, so nothing was deleted.
+     */
+    boolean kitDeleteIf(String id, long base) throws SQLException {
+        Connection c = conn();
+        boolean auto = c.getAutoCommit();
+        c.setAutoCommit(false);
+        try {
+            boolean gone;
+            try (PreparedStatement ps = c.prepareStatement("DELETE FROM " + t("kits") + " WHERE id = ? AND edited_ms = ?")) {
+                ps.setString(1, id);
+                ps.setLong(2, base);
+                gone = ps.executeUpdate() == 1;
+            }
+            if (!gone) {
+                try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM " + t("kits") + " WHERE id = ?")) {
+                    ps.setString(1, id);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        gone = !rs.next();
+                    }
+                }
+            }
+            if (gone) {
+                for (String table : new String[] {"kit_redeems", "kit_items"}) {
+                    try (PreparedStatement ps = c.prepareStatement("DELETE FROM " + t(table) + " WHERE kit = ?")) {
+                        ps.setString(1, id);
+                        ps.executeUpdate();
+                    }
+                }
+            }
+            c.commit();
+            return gone;
+        } catch (SQLException | RuntimeException e) {
+            c.rollback();
+            throw e;
+        } finally {
+            c.setAutoCommit(auto);
         }
     }
 

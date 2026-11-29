@@ -49,7 +49,7 @@ public final class BspKits {
      * ({@link #records}, {@link #reset}, {@link #give(MinecraftServer, UUID, String, String)}); 3 (BSP-Core 1.27.2) adds {@link #ready},
      * {@code Choices.kitsOn} and {@code Detail.owed}. Read it to tell what this BSP-Core answers before calling a newer method.
      */
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
 
     /**
      * True when this server can answer for every kit now (since {@link #VERSION} 3): alone, always; on a network, while its database
@@ -182,10 +182,23 @@ public final class BspKits {
      * {@code edited} are the kit and its new stamp (its stamp now after a refusal; 0 when there is no such kit or it was deleted).
      * {@code owed} is, for a delete, how many players this server's records had it still owed to (their owed kit goes with it); for a
      * reset, how many records went; for a give, how many of the kit wait for the player afterwards; 0 otherwise.
+     * {@code row} (since {@link #VERSION} 4) is, for {@code bad_item}, the item row (from 0, in slot order) that broke a rule: in the
+     * rows sent to {@link #setItems}, or in the kit's own items for any other change; -1 when it was the icon, and for every other
+     * answer.
      */
-    public record Answer(boolean ok, String key, String kit, long edited, int owed) {
+    public record Answer(boolean ok, String key, String kit, long edited, int owed, int row) {
+        /** The answer without a row, as before {@link #VERSION} 4. */
+        public Answer(boolean ok, String key, String kit, long edited, int owed) {
+            this(ok, key, kit, edited, owed, -1);
+        }
+
         static Answer no(String key, @javax.annotation.Nullable Kit k) {
             return new Answer(false, key, k == null ? "" : k.id, k == null ? 0 : k.edited, 0);
+        }
+
+        /** {@code bad_item}, naming the row (-1: the icon). */
+        static Answer badItem(int row, @javax.annotation.Nullable Kit k) {
+            return new Answer(false, "bad_item", k == null ? "" : k.id, k == null ? 0 : k.edited, 0, row);
         }
 
         static Answer done(String key, Kit k) {
@@ -247,7 +260,12 @@ public final class BspKits {
             return Answer.no("too_large", Kits.kit(server, draft.id));
         }
         if (Kits.check(draft) != null) {
-            return Answer.no(draft.items.size() > Kits.maxItems() ? "too_many_items" : "bad_item", Kits.kit(server, draft.id));
+            if (draft.items.size() > Kits.maxItems()) {
+                return Answer.no("too_many_items", Kits.kit(server, draft.id));
+            }
+            int row = Kits.badItem(draft);
+            // a rule that is not an item's (a name or description saved before the rule) is a bad value, not a bad item
+            return row >= 0 ? Answer.badItem(row, Kits.kit(server, draft.id)) : Answer.no("bad_value", Kits.kit(server, draft.id));
         }
         if (!Kits.put(server, draft).ok()) {
             return Answer.no("bad_value", Kits.kit(server, draft.id));
@@ -534,10 +552,10 @@ public final class BspKits {
             return Answer.no("too_many_items", k);
         }
         List<ItemStack> stacks = new ArrayList<>(items.size());
-        for (ItemRow row : items) {
-            ItemStack s = stackOf(row);
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack s = stackOf(items.get(i));
             if (s == null) {
-                return Answer.no("bad_item", k);
+                return Answer.badItem(i, k);
             }
             stacks.add(s);
         }
@@ -564,11 +582,11 @@ public final class BspKits {
         ItemStack s = ItemStack.EMPTY;
         if (icon != null && icon.item() != null && !icon.item().isEmpty()) {
             if (icon.nbt() != null && icon.nbt().length() > ICON_SNBT_MAX) {
-                return Answer.no("bad_item", k);
+                return Answer.badItem(-1, k);
             }
             s = stackOf(new ItemRow(icon.item(), 1, icon.nbt() == null ? "" : icon.nbt()));
             if (s == null) {
-                return Answer.no("bad_item", k);
+                return Answer.badItem(-1, k);
             }
         }
         Kit draft = k.copy();
@@ -586,9 +604,32 @@ public final class BspKits {
      * One of a player's kit records. {@code scope} is "" for the network's record (the once rule, the cooldown, the owed count) or a
      * server id for a first-login grant on that server. {@code count} is how many times they were handed it, {@code lastMs} when it
      * last was (epoch ms; the cooldown counts from here), {@code owed} how many wait for them. {@code kitName} is "" for a kit no
-     * longer here.
+     * longer here. {@code nextMs} (since {@link #VERSION} 4) is when they may take the kit again by its once and cooldown rules: 0 for
+     * now, -1 for never (a once-only kit already taken, a kit no longer here, and every first-login grant row, which is handed out
+     * once per server), otherwise the time (epoch ms) its cooldown ends. The browser's other rules (rank, server, price, conditions,
+     * the kit's switch) are not in it.
      */
-    public record Record(String kit, String kitName, String scope, int count, long lastMs, int owed) {}
+    public record Record(String kit, String kitName, String scope, int count, long lastMs, int owed, long nextMs) {
+        /** The record as before {@link #VERSION} 4, with {@code nextMs} 0. */
+        public Record(String kit, String kitName, String scope, int count, long lastMs, int owed) {
+            this(kit, kitName, scope, count, lastMs, owed, 0);
+        }
+    }
+
+    /** When a player may take the kit again by its once and cooldown rules, as {@link Record#nextMs}. */
+    static long nextMs(@javax.annotation.Nullable Kit k, KitLedger.Redeem r, long now) {
+        if (k == null || !r.scope.equals(Kits.NETWORK)) {
+            return -1;
+        }
+        if (r.count <= 0) {
+            return 0;
+        }
+        if (k.once) {
+            return -1;
+        }
+        long end = r.lastMs + k.cooldownSeconds * 1000L;
+        return k.cooldownSeconds > 0 && end > now ? end : 0;
+    }
 
     /**
      * A player's kit records, as {@link Record}s, handed to {@code then} on the server thread. With network storage they are read
@@ -598,9 +639,10 @@ public final class BspKits {
     public static void records(MinecraftServer server, UUID player, java.util.function.BiConsumer<List<Record>, Boolean> then) {
         com.mrgregles.bsp_core.storage.NetworkStorage.kitRedeemsFresh(player, fresh -> {
             List<Record> out = new ArrayList<>();
+            long now = Kits.now(); // the clock the cooldown is checked by
             for (KitLedger.Redeem r : KitLedger.get(server).redeems(player)) {
                 Kit k = Kits.kit(server, r.kit);
-                out.add(new Record(r.kit, k == null ? "" : k.name, r.scope, r.count, r.lastMs, r.owed));
+                out.add(new Record(r.kit, k == null ? "" : k.name, r.scope, r.count, r.lastMs, r.owed, nextMs(k, r, now)));
             }
             then.accept(List.copyOf(out), fresh);
         });

@@ -116,6 +116,7 @@ KEYS = {
     "gui.bsp_core.kit.note.bad": "Nothing to save",
     "gui.bsp_core.kit.note.read_only": "Moderators cannot change kits",
     "gui.bsp_core.kit.note.stale": "Changed elsewhere: CLOSE and open it again",
+    "gui.bsp_core.kit.note.stale_list": "Changed elsewhere: look at it, then DELETE again",
     "gui.bsp_core.kit.unsaved": "unsaved",
     "gui.bsp_core.kit.new_name": "New kit",
     # the players' kit browser

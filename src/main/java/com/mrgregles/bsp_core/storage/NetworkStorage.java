@@ -2993,17 +2993,73 @@ public final class NetworkStorage {
         return kitServers;
     }
 
-    public static void kitWrite(com.mrgregles.bsp_core.kit.Kit kit) {
+    /** Kits whose last write from here failed (the database unreachable): the stamp it carried, and the stamp the database still holds. */
+    private static final Map<String, long[]> KIT_UNWRITTEN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The stamp the database should hold for a change based on {@code base}: {@code base}, unless the write that made {@code base}
+     * failed, when it is the stamp that write was based on (so a database hiccup never makes the next change look lost). Storage
+     * thread; public for GameTests.
+     */
+    public static long kitBase(String id, long base) {
+        long[] miss = KIT_UNWRITTEN.get(id);
+        return miss != null && miss[0] == base ? miss[1] : base;
+    }
+
+    /** A write of kit {@code id} carrying {@code stamp} failed; the database still holds {@code held}. Storage thread; public for GameTests. */
+    public static void kitWriteFailed(String id, long stamp, long held) {
+        KIT_UNWRITTEN.put(id, new long[] {stamp, held});
+    }
+
+    /** A write or delete of kit {@code id} reached the database (landed or lost). Storage thread; public for GameTests. */
+    public static void kitWriteDone(String id) {
+        KIT_UNWRITTEN.remove(id);
+    }
+
+    /**
+     * Writes a kit saved here, only over the record this server last had ({@code base}, its stamp then; -1 for none). When another
+     * server's change got to the database first, nothing is written and {@link com.mrgregles.bsp_core.kit.KitSync#lost} takes the
+     * network's copy. Before {@code /bsp storage migrate} the write is unconditional (the database may not have this server's kits yet).
+     */
+    public static void kitWrite(com.mrgregles.bsp_core.kit.Kit kit, long base) {
+        long stamp = kit.edited;
         async("write a kit", s -> {
-            s.kitWrite(kit);
-            publish("kit", kit.id);
+            boolean landed = true;
+            if (migratedHere) {
+                long held = kitBase(kit.id, base);
+                try {
+                    landed = s.kitWriteIf(kit, held);
+                } catch (SQLException | RuntimeException e) {
+                    kitWriteFailed(kit.id, stamp, held);
+                    throw e;
+                }
+                kitWriteDone(kit.id);
+            } else {
+                s.kitWrite(kit);
+            }
+            if (landed) {
+                publish("kit", kit.id);
+            } else {
+                onServer(() -> com.mrgregles.bsp_core.kit.KitSync.lost(kit.id, false));
+            }
         });
     }
 
-    public static void kitDelete(String id) {
+    /** Deletes a kit deleted here, only while the database's record still carries {@code base}; as {@link #kitWrite} otherwise. */
+    public static void kitDelete(String id, long base) {
         async("remove a kit", s -> {
-            s.kitDelete(id);
-            publish("kit", "-" + id);
+            boolean landed = true;
+            if (migratedHere) {
+                landed = s.kitDeleteIf(id, kitBase(id, base));
+                kitWriteDone(id);
+            } else {
+                s.kitDelete(id);
+            }
+            if (landed) {
+                publish("kit", "-" + id);
+            } else {
+                onServer(() -> com.mrgregles.bsp_core.kit.KitSync.lost(id, true));
+            }
         });
     }
 

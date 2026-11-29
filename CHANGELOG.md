@@ -4,6 +4,15 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.29.1] - 2026-11-29
+
+Network protocol 26 (unchanged): 1.27.1 and later clients join, and servers can move to 1.29.1 one at a time.
+
+### Added
+- The admin panel's KITS tab refuses a DELETE of a kit changed since the tab read it (from a staff tool, another admin or another server), as it does a SAVE: in the list the note says "Changed elsewhere: look at it, then DELETE again" and the summary shows the newer kit; in the editor it says "Changed elsewhere: CLOSE and open it again". The kit is not deleted. The packet is unchanged, so clients from 1.27.1 to 1.29.0 still join. In the editor, DELETE waits while a SAVE is on its way.
+- The kit api for staff tools, part 5 (`BspKits.VERSION` 4): a refused item names its row (`Answer.row`: the item row, from 0, that broke a rule; -1 for the icon), and each of a player's kit records says when they may take that kit again by its once and cooldown rules (`Record.nextMs`: 0 now, -1 never, otherwise the time the cooldown ends). Both records keep their old constructors.
+- With `storage.mode = "mysql"` the database checks each kit's edit stamp too: a kit save or delete lands only while the database still holds the stamp the server last had. When two servers change one kit at the same moment, the first to reach the database wins. The other server writes nothing, logs a warning and takes the network's copy, which staff tools hear as a `KitEvent.Changed` from elsewhere.
+
 ## [1.29.0] - 2026-11-29
 
 Network protocol 26 (unchanged): 1.27.1 and later clients join, but put 1.29.0 on every server and in the pack together. A 1.28.0 server empties INVENTORY and CURIOS boxes from saved layouts and takes no drops, and players need the new client to see the machine-box changes.

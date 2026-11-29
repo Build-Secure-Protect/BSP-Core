@@ -4452,3 +4452,25 @@ Setup: the pack (Curios installed), a player with a few curios worn (a ring, a n
 - [ ] A 1.28.0 server: the box comes back empty after a re-login.
 
 GameTests: `holo_inventory_box_is_kept_in_a_saved_layout` (also keeps `curios`).
+
+## Kits: the KITS tab's DELETE names the stamp (2026-11-29, 1.29.1, protocol 26 unchanged)
+- [ ] In `/bsp admin`, KITS, pick a kit in the list. Admin B (or Server Utilities' panel) changes that kit and saves. Admin A presses DELETE, then SURE?: the red note "Changed elsewhere: look at it, then DELETE again", and the kit stays with B's change in the summary. DELETE, SURE? again: "Deleted".
+- [ ] The same from the editor: open a kit with EDIT, let B change it, press DELETE, SURE?: the red note "Changed elsewhere: CLOSE and open it again", and the kit stays. CLOSE, EDIT again, DELETE, SURE?: "Deleted".
+- [ ] In the editor, change something and press SAVE, then DELETE, SURE? at once: a DELETE press before "Saved" comes back does nothing; after it, DELETE, SURE? deletes the kit (it names the SAVE's new stamp).
+- [ ] Nobody changes the kit: DELETE, SURE? deletes it as before, from the list and from the editor.
+- [ ] Both notes fit on one line above the keys, clear of the kit count under the list.
+- [ ] A client on 1.27.1 to 1.29.0 still joins (the protocol is unchanged).
+
+GameTest: `kit_api_the_kits_tab_refuses_a_delete_of_a_newer_kit`.
+
+## Kits: the kit api, part 5 (2026-11-29, 1.29.1, `BspKits.VERSION` 4)
+- [ ] From Server Utilities' KITS tab (or a debug call to `BspKits.setItems`), send items with an unknown item id in the third row: the answer is `bad_item` with row 2. A bad icon answers row -1.
+- [ ] A player takes a kit with an hour's cooldown: `records` shows `nextMs` an hour after `lastMs`. A once-only kit taken: -1. A kit with no cooldown: 0. A first-login grant row: -1.
+- [ ] With MySQL on two servers, open the same kit's stamp on both (read it), then save a change on each within the same second (two debug calls, or two staff panels aimed at different servers): one change stands on both servers. The other server's log says its save "was not written: another server changed it first", and within a moment it shows the winning change too.
+- [ ] The same with a delete on one server and a save on the other, the save first: the kit stays, with the save's change, on both; the deleting server's log has the warning.
+- [ ] The other way round, the delete first: the kit is gone on both; the saving server's log has the warning.
+- [ ] Stop MySQL for a moment, save a kit change (the log says it could not write a kit), start MySQL, and save another change to the same kit: it lands with no "not written" warning, and the other servers show it.
+- [ ] A save on one server only, nobody else changing the kit: no warning, and the other servers show it as before.
+- [ ] On a server where `/bsp storage migrate` has not run yet, a kit saved there still reaches the database (the check starts after migrate).
+
+GameTests: `kit_api_bad_item_names_the_row`, `kit_api_records_say_when_a_kit_may_be_taken_again`, `kit_api_every_change_names_the_stamp_the_database_should_hold`, `kit_api_a_change_lost_in_the_database_takes_the_networks_copy`. The database's own check (`MySqlStore.kitWriteIf`, `kitDeleteIf`) has no GameTest: GameTests run without MySQL.

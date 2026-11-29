@@ -83,6 +83,14 @@ public final class KitAdmin {
                 return note(admin, out, "saved");
             }
             case DELETE -> {
+                CompoundTag read = msg.kit();
+                if (read != null && read.contains("Edited")) {
+                    Kit now = Kits.kit(server, msg.kitId());
+                    if (now != null && now.edited != read.getLong("Edited")) {
+                        // changed elsewhere since this admin's tab read it, as SAVE; a client from before this check names no stamp
+                        return "stale";
+                    }
+                }
                 return note(admin, Kits.delete(server, msg.kitId()), "deleted");
             }
             case TEST -> {

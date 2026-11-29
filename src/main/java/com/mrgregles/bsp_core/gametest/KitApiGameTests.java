@@ -142,7 +142,7 @@ public class KitApiGameTests {
     public void kit_api_choices_list_what_a_kit_is_picked_from(GameTestHelper h) {
         MinecraftServer server = server(h);
         BspKits.Choices c = BspKits.choices(server);
-        h.assertTrue(BspKits.VERSION == 3, "version 3");
+        h.assertTrue(BspKits.VERSION == 4, "version 4");
         h.assertTrue(BspKits.ready(server), "alone, this server answers for every kit");
         h.assertTrue(com.mrgregles.bsp_core.storage.NetworkStorage.kitsRead() && com.mrgregles.bsp_core.storage.NetworkStorage.shopsRead() && com.mrgregles.bsp_core.api.BspShops.ready(server), "alone, kits and shops count as read and both apis are ready");
         h.assertTrue(c.kitsOn() == Kits.enabled(), "the kits switch as this server has it: " + c.kitsOn());
