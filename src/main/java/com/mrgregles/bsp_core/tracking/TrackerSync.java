@@ -61,6 +61,7 @@ public final class TrackerSync {
         v.putInt("max", TrackerRules.maxSlots());
         v.putInt("nextPrice", TrackerRules.nextPrice(r, season));
         v.putBoolean("remote", r.remoteIn(season));
+        v.putBoolean("drops", true); // this server takes stacks dropped from the Holo Grid's INVENTORY box onto machine boxes
         v.putInt("remotePrice", TrackerRules.remotePrice());
         v.putString("server", here);
         v.putInt("outline", com.mrgregles.bsp_core.BSPConfig.getOr(com.mrgregles.bsp_core.BSPConfig.TRACKING_OUTLINE_RANGE, 48));

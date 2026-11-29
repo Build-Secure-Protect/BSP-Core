@@ -4,6 +4,22 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.29.0] - 2026-11-29
+
+Network protocol 26 (unchanged): 1.27.1 and later clients join, but put 1.29.0 on every server and in the pack together. A 1.28.0 server empties INVENTORY and CURIOS boxes from saved layouts and takes no drops, and players need the new client to see the machine-box changes.
+
+### Added
+- **An INVENTORY box for the Holo Grid.** It's a tile in the drawer, after MAP and ALL TAGS, and shows your own inventory the way Minecraft draws it: armour, your model following the mouse, offhand, 2×2 crafting and all 36 slots. In the Holo Grid it works like your inventory screen: pick up, place, split, shift-click, drag to spread, double-click to gather, number keys and the offhand key to swap, crafting in the 2×2 grid, and tooltips. A click outside the box never drops anything. Closing the Holo Grid puts anything on the cursor or in the crafting grid back into your inventory. In the popout and the pinned box it is a picture. Both the server and the client need this version: an older server empties the box when it saves your layout.
+- **Drop a stack from the INVENTORY box onto a machine box** to put it into that machine. Either click the machine's box while holding the stack, or pick the stack up and let go over the box. It goes in as a hopper above the machine would put it, and what doesn't fit stays on your cursor. Hovering the box with a stack lights it and says what the drop will do. This needs Remote Control, a powered Remote Control Transmitter in range that covers the machine, and that transmitter's Inventory Link. Without them the INVENTORY box greys out under the lock plate for a moment, saying what's missing, and the stack goes back to its slot. A drop that puts something in uses one tick of the transmitter's power; a full machine, or one that takes nothing from above, says so and costs nothing. The network protocol is unchanged: on a 1.28.0 server a drop does nothing and the stack stays on your cursor.
+- **A CURIOS box for the Holo Grid**, with Curios installed. It's a tile after INVENTORY and shows every Curios slot you have in Curios' grey style: one column in a narrow box, more columns in a wide one, with each empty slot's faint icon and a scroll bar (mouse wheel) when they don't all fit. Hovering a slot shows its item or its kind. Clicking the box opens Curios' own screen, and closing that brings you back to the Holo Grid. It also shows in the popout and can be pinned. Both the server and the client need this version, as for the INVENTORY box.
+
+### Changed
+- **Holo Grid machine boxes show only the machine.** A machine shown with its own screen leaves out the player-inventory part under it, along with its "Inventory" label, so the machine fills more of the box. Tabs beside the machine stay. A screen with machine slots level with or below the inventory keeps the whole screen.
+- Under the machine, a strip as wide as its panel shows the tag's name, how busy the machine is ("2/3 busy" for a Mekanism factory, "running" or "idle" where the machine reports it), and CLICK TO OPERATE when you may operate it. A box under 44 pixels high or 48 wide leaves the strip out. This is client-side: players see it with the new version, and the server needs no change.
+
+### Fixed
+- **Machine boxes in the Holo Grid show the machine's items.** A Mekanism machine's box (a factory, an Enrichment Chamber, an Energy Cube) showed its bars and progress but every slot empty: each reading wrote the machine's first saved slot into all of its slots. Each slot now shows what the machine holds. The fix is in the client: players see it once they have the new version, and the server needs no change.
+
 ## [1.28.0] - 2026-11-27
 
 Network protocol 26 (unchanged): servers can take 1.28.0 without new clients, and 1.27.x clients join it (they show the WAKE key's new messages as raw text until they update). `plasma.linkWakeSeconds` and `plasma.cableCheckSeconds` are gone from the server config; Forge drops them at the next start.

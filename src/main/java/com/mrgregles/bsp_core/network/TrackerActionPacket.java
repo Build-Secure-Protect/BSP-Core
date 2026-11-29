@@ -11,10 +11,11 @@ import java.util.function.Supplier;
 /**
  * Client → server: a machine tracking action from the tagger's screen or the Holo Grid. {@code action}: 0 rename ({@code id},
  * {@code text}), 1 untag ({@code id}), 2 buy a slot, 3 buy the Remote Control unlock, 4 save the layout ({@code layout}), 5 operate the
- * machine of tag {@code id} (open its own screen through a Remote Control Transmitter).
+ * machine of tag {@code id} (open its own screen through a Remote Control Transmitter), 6 put the stack on the cursor into the machine of
+ * tag {@code id} (dropped on its box from the Holo Grid's INVENTORY box).
  */
 public record TrackerActionPacket(int action, String id, String text, CompoundTag layout) {
-    public static final int RENAME = 0, UNTAG = 1, BUY_SLOT = 2, UNLOCK_REMOTE = 3, LAYOUT = 4, OPERATE = 5;
+    public static final int RENAME = 0, UNTAG = 1, BUY_SLOT = 2, UNLOCK_REMOTE = 3, LAYOUT = 4, OPERATE = 5, INSERT = 6;
 
     public static void encode(TrackerActionPacket msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.action);

@@ -1166,19 +1166,19 @@ You start with 2 tag slots. More cost *Copper Shatter Coins*, a little more for 
 
 **Page 3: The Holo Grid**
 
-The **HOLO** button in your inventory opens the *Holo Grid*. Flip its lever to **BUILD**, drag on the grid to draw a box, then pick a tracked machine, the map or all your tags from the drawer.
+The **HOLO** button in your inventory opens the *Holo Grid*. Flip its lever to **BUILD**, drag on the grid to draw a box, then pick a tracked machine, the map, all tags, **INVENTORY** or **CURIOS** from the drawer.
 
 Up to 9 pages, each with its own grid. Presets keep whole sets of pages.
 
 **Page 4: Watching**
 
-In **VIEW** each box shows its machine's own screen, live; a machine without one shows its items, power, fluids and progress. A machine in an unloaded part of the world shows its last reading.
+In **VIEW** each box shows its machine's own screen live, minus your inventory, over a strip with its name and how busy it is. Others show items, power, fluids and progress; unloaded ones, their last reading.
 
-**POPOUT** opens the grid in its own window for a second screen. **PIN** puts one box in a corner of your game screen.
+**POPOUT** opens the grid in its own window. **PIN** puts one box in a corner of your screen.
 
 **Page 5: Remote Control**
 
-To work a machine from the grid, buy **Remote Control** in the tagger (Diamond Shatter Coins) and stand inside the range of a *Remote Control Transmitter* that covers the machine. A box marked **OPERATE** then opens the machine's own screen.
+To work a machine from the grid, buy **Remote Control** in the tagger (Diamond Shatter Coins) and stand inside the range of a *Remote Control Transmitter* that covers the machine. A box marked **OPERATE** or **CLICK TO OPERATE** then opens the machine's own screen.
 
 **Page 6**  `[item shown] remote_transmitter`
 
@@ -1190,11 +1190,17 @@ A machine screen opened through a transmitter lets you move items inside the mac
 
 Whatever is on your cursor when such a screen closes goes back into the machine, or drops beside it when the machine is full.
 
-**Page 8**  `[recipe] machine_tagger`
+**Page 8: Dropping in**
 
-**Page 9**  `[recipe] range_card`
+Holding a stack in the **INVENTORY** box of the Holo Grid, click a machine's box, or let go over it, to put the stack in as a hopper above the machine would. What does not fit stays on your cursor.
 
-**Page 10**  `[recipe] remote_transmitter`
+It needs **Remote Control**, a powered transmitter covering you and the machine, and its **Inventory Link**.
+
+**Page 9**  `[recipe] machine_tagger`
+
+**Page 10**  `[recipe] range_card`
+
+**Page 11**  `[recipe] remote_transmitter`
 
 ---
 

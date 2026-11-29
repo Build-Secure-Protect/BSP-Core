@@ -247,12 +247,12 @@ public final class Popout {
     }
 
     /**
-     * True when the shown page has a map box (which moves with the player) or a machine box (whose bars glide between readings, owner
-     * decision MS1): then every frame is drawn, at the popout's frame rate.
+     * True when the shown page has a map box (which moves with the player), the INVENTORY or CURIOS box (their items change) or a machine
+     * box (whose bars glide between readings, owner decision MS1): then every frame is drawn, at the popout's frame rate.
      */
     private static boolean liveMap() {
         for (GridModel.Box b : GridModel.page().boxes) {
-            if (b.src.equals("map") || b.tagId() != null) {
+            if (b.src.equals("map") || b.src.equals(GridView.INVENTORY) || b.src.equals(GridView.CURIOS) || b.tagId() != null) {
                 return true;
             }
         }
@@ -423,6 +423,7 @@ public final class Popout {
             }
             String id = p.box().tagId();
             if (id != null && ClientTracking.reading(id).getBoolean("op")) {
+                InventoryBox.leaving(); // the Holo Grid's crafting grid and cursor go back into the inventory first
                 BSPNetwork.CHANNEL.sendToServer(new TrackerActionPacket(TrackerActionPacket.OPERATE, id, "", new CompoundTag()));
                 giveBack(); // the machine's screen opens in the game window
             }

@@ -111,6 +111,12 @@ public final class LinkCover {
     }
 
     static void draw(GuiGraphics g, int x, int y, int w, int h) {
+        draw(g, x, y, w, h, tr("gui.bsp_core.tracking.link_off").getString(), new String[] {tr("gui.bsp_core.tracking.link_off1").getString(),
+                tr("gui.bsp_core.tracking.link_off2").getString(), tr("gui.bsp_core.tracking.link_off3").getString()});
+    }
+
+    /** The plate with its own title and lines (the Holo Grid's INVENTORY box says why a drop was refused on it). */
+    static void draw(GuiGraphics g, int x, int y, int w, int h, String title, String[] lines) {
         rect(g, x, y, w, h, 0xFF1C222C);
         outline(g, x, y, w, h, BLACK);
         outline(g, x + 1, y + 1, w - 2, h - 2, 0xFF39414F);
@@ -123,9 +129,6 @@ public final class LinkCover {
         screw(g, x + 6, y + h - 7);
         screw(g, x + w - 7, y + h - 7);
         int cx = x + w / 2;
-        String title = tr("gui.bsp_core.tracking.link_off").getString();
-        String[] lines = {tr("gui.bsp_core.tracking.link_off1").getString(), tr("gui.bsp_core.tracking.link_off2").getString(),
-                tr("gui.bsp_core.tracking.link_off3").getString()};
         int block = 11 + 4 + 9 + 4 + lines.length * 8;
         int ty = y + Math.max(4, (h - block) / 2);
         padlock(g, cx - 5, ty, GOLD);

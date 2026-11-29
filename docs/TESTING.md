@@ -4377,3 +4377,78 @@ Setup: a dedicated test server with BSP-Mod Fixes 0.20.0 or later (its `chunkWat
 - [ ] Set `plasma.linkWake = true` and restart: the start line says the key is on. With a player in the far world (or a chunk there held by a totem's Anchor), WAKE says it asked 1 far side to load; `/bsp links` shows it "woken by the WAKE key" for about five seconds, the link delivers, then it sleeps again. Press it again within a minute: "less than a minute ago". With nobody in that world and no Anchor chunks there, WAKE says the far side stays asleep and nothing loads.
 
 GameTests: `accelerator_never_loads_a_sleeping_far_side`, `accelerator_wake_key_wakes_only_where_allowed`.
+
+## Holo Grid: machine boxes show their items (2026-11-29, 1.29.0)
+Setup: tag a Mekanism Smelting Factory (any tier), an Enrichment Chamber, an Energy Cube with an item in its charge slot, a vanilla furnace, a Thermal Redstone Furnace and an Iron Furnaces furnace, and put each in a box on one Holo Grid page.
+- [ ] Feed the factory several stacks: every input slot shows its item and count, the outputs fill as they smelt, and the progress arrows move. The energy and upgrade slots show what is in them.
+- [ ] The Enrichment Chamber's input and output and the Energy Cube's charge slot show their items.
+- [ ] The vanilla furnace, the Thermal furnace and the Iron Furnaces furnace show input, fuel and output as before.
+- [ ] Take items out at the machine: the box's slot empties at the next reading. Put them back: they show again.
+- [ ] Your own inventory under each machine's picture shows your items, never a machine's.
+- [ ] The same boxes in the popout and as the pinned box show the items too.
+
+GameTests: `holo_screen_furnace_copies_get_the_saved_items`, `holo_screen_slots_reading_the_machine_keep_its_items`, `holo_screen_list_without_places_is_left_to_the_screen`.
+
+## Holo Grid: machine boxes show only the machine (2026-11-29, 1.29.0)
+Setup: the same boxes as "Holo Grid: machine boxes show their items", plus a Thermal machine and an AE2 drive. Have a Remote Control Transmitter in range for some and not for others.
+- [ ] Each machine box shows the machine's part of its screen only: no "Inventory" label and none of your own slots. Mekanism's side tabs and Thermal's side panels still show beside it.
+- [ ] Under each machine's panel, a dark steel strip as wide as the panel shows the tag's name on the left. A Mekanism factory reads "N/M busy" (green while any line works, grey at 0). A Mekanism machine reads "running" or "idle". Other machines show the name only.
+- [ ] A box you may operate shows CLICK TO OPERATE at the strip's right in turquoise, and clicking anywhere on the box opens the full screen with your inventory (and the lock plate without the Inventory Link). A box you may not operate shows no CLICK TO OPERATE.
+- [ ] Rename a tag in the Machine Tagger: the strip shows the new name. A long name ends in "…" before the other words.
+- [ ] Make a box short (under 44 GUI pixels high) or narrow (under 48): the strip goes and the machine fills the box. Very narrow boxes drop the busy words first, then CLICK TO OPERATE.
+- [ ] The same in the popout and in the pinned box.
+- [ ] A machine whose screen shows no player inventory (if any) keeps its whole screen with the strip under it.
+
+GameTests: `holo_screen_box_cuts_above_the_player_inventory`.
+
+## Holo Grid: the INVENTORY box (2026-11-29, 1.29.0)
+Setup: a survival player with a mixed inventory (stacks, tools, armour worn, a shield in the offhand), the Holo Grid open in VIEW.
+- [ ] BUILD: the drawer has an INVENTORY tile after MAP and ALL TAGS (a small grey panel with a figure). Draw a box and pick it: the box reads INVENTORY in BUILD. Save, leave the world and come back: the box is still there.
+- [ ] VIEW: the box shows Minecraft's own inventory panel (no recipe-book button) with your armour, model, offhand, crafting grid and 36 slots, centred and as large as fits. In a big box it is drawn at a whole size (sharp items).
+- [ ] The model turns to follow the mouse while it is over the box, and looks straight ahead otherwise.
+- [ ] Hovering a slot highlights it and shows the item's tooltip. The pin key shows at the box's top right (not over the last hotbar slot).
+- [ ] Left-click picks up a stack, right-click half, clicks put down one or all, shift-click moves between hotbar and main inventory (and armour onto you), dragging with a stack spreads it (left evenly, right one each), and a double-click gathers the same items onto the cursor.
+- [ ] Over a slot with nothing held: 1 to 9 swap with that hotbar slot; F swaps with the offhand.
+- [ ] Crafting: planks in the 2×2 grid give a crafting table in the result slot, and taking it works. Shift-click on the result crafts as many as fit.
+- [ ] Holding a stack, click outside the box, on the bezel or on the map: nothing drops and nothing opens; the stack stays on the cursor. (A machine box is a drop: see the next section.)
+- [ ] Close the Holo Grid (Esc, the inventory key, the Holo key) with a stack on the cursor and items in the crafting grid: all of it is back in your inventory, nothing on the ground.
+- [ ] With items in the crafting grid, click a machine box you may operate: the machine's screen opens, and the crafting grid's items are back in your inventory.
+- [ ] Creative: middle-click a slot puts a full stack of it on the cursor.
+- [ ] Popout and pinned box: the box shows your inventory live (items change as you pick things up), but clicks in it do nothing.
+- [ ] Spectator mode: the box shows but does not move anything.
+- [ ] A very small INVENTORY box (1 × 1 cell): only the part of the panel that fits shows, nothing spills over the boxes beside it.
+- [ ] The side mouse buttons over a slot do nothing.
+- [ ] A 1.28.0 server: the box comes back empty after a re-login; with this version on the server it stays.
+
+GameTests: `holo_inventory_box_is_kept_in_a_saved_layout`, `holo_inventory_panel_fits_and_finds_slots`.
+
+## Holo Grid: dropping a stack onto a machine box (2026-11-29, 1.29.0)
+Setup: the INVENTORY box beside a tagged furnace's box (and a Mekanism machine's), Remote Control unlocked, a powered Remote Control Transmitter of yours covering you and the machines, first without and then with its Inventory Link.
+- [ ] No Inventory Link: pick up a stack of raw iron in the INVENTORY box and click the furnace's box. The INVENTORY box greys out under the steel lock plate ("INVENTORY LINK OFF", "Ask the transmitter's owner to buy the Inventory Link in its screen.") for about 2½ seconds, and the stack is back in the slot it came from. The furnace is unchanged.
+- [ ] Walk out of the transmitter's range (or let it run out of power), then drop again: the plate says "OUT OF RANGE" with its line, and the stack goes back.
+- [ ] On a player without Remote Control: the plate says "REMOTE CONTROL LOCKED" with its line.
+- [ ] Buy the Inventory Link. Hover the furnace's box holding the stack: the box lights turquoise and reads "Drop: 64 Raw Iron into <tag name>". Click: the furnace's input slot fills (as from a hopper on top), the fuel and output are untouched, and what didn't fit stays on your cursor.
+- [ ] Pick a stack up and, without letting go, drag it onto the box and release: the same drop.
+- [ ] Drop onto a full machine: the action bar says "Nothing more fits in that machine"; the stack stays on the cursor.
+- [ ] A Mekanism machine: the drop goes where its top side's configuration takes items. A side set to take nothing gives "That machine takes no items from above".
+- [ ] The transmitter's FE goes down a little per drop that puts something in; a refused or full drop costs nothing.
+- [ ] Drops work only in the Holo Grid screen, not in the popout or the pinned box.
+- [ ] Hover a box that may not take the drop: no light and no "Drop:" line.
+- [ ] A 1.28.0 server: the drop does nothing, and the stack stays on the cursor.
+
+GameTests: `holo_inventory_drop_goes_in_as_a_hopper_above_would`, `holo_inventory_drop_needs_remote_range_power_and_the_link`, `holo_inventory_drop_needs_power_and_no_other_screen`.
+
+## Holo Grid: the CURIOS box (2026-11-29, 1.29.0)
+Setup: the pack (Curios installed), a player with a few curios worn (a ring, a necklace, a back item) and some slots empty.
+- [ ] BUILD: the drawer has a CURIOS tile after INVENTORY (a grey column of slots). Without Curios (a test instance without it) there is no CURIOS tile.
+- [ ] VIEW: the box has a small CURIOS tab on top and a grey panel of slots in Curios' order: worn items as items, empty slots with Curios' faint icon (ring, necklace, belt…). A narrow box shows one column; widen it and the slots spread into more columns.
+- [ ] Make the box short: a scroll bar shows on the panel's right, and the mouse wheel over the box moves a row at a time.
+- [ ] Hover a worn curio: its tooltip. Hover an empty slot: the slot's kind (for example "Ring"). "CLICK: CURIOS" shows at the bottom while the mouse is over the box.
+- [ ] Click the box: Curios' own screen opens. Change a curio there, close it (Esc or E): you are back in the Holo Grid, and the box shows the change.
+- [ ] Click the box while holding a stack in the INVENTORY box: the stack is back in your inventory, and Curios' screen opens with nothing on the cursor.
+- [ ] From Curios' screen, open JEI's recipe view and come back, then close: still back in the Holo Grid. Die while Curios' screen is open (or let another mod's screen take its place): after respawning the Holo Grid does not open.
+- [ ] A slot added or removed by an item or a command (for example `/curios add ring @s 1`) shows in the box within a moment.
+- [ ] The popout and the pinned box show the box (no clicks there).
+- [ ] A 1.28.0 server: the box comes back empty after a re-login.
+
+GameTests: `holo_inventory_box_is_kept_in_a_saved_layout` (also keeps `curios`).

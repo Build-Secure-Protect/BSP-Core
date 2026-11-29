@@ -16,17 +16,17 @@
     },
     {
       "type": "patchouli:text",
-      "text": "The $(l)HOLO$() button in your inventory opens the $(item)Holo Grid$(). Flip its lever to $(l)BUILD$(), drag on the grid to draw a box, then pick a tracked machine, the map or all your tags from the drawer.$(br2)Up to 9 pages, each with its own grid. Presets keep whole sets of pages.",
+      "text": "The $(l)HOLO$() button in your inventory opens the $(item)Holo Grid$(). Flip its lever to $(l)BUILD$(), drag on the grid to draw a box, then pick a tracked machine, the map, all tags, $(l)INVENTORY$() or $(l)CURIOS$() from the drawer.$(br2)Up to 9 pages, each with its own grid. Presets keep whole sets of pages.",
       "title": "The Holo Grid"
     },
     {
       "type": "patchouli:text",
-      "text": "In $(l)VIEW$() each box shows its machine's own screen, live; a machine without one shows its items, power, fluids and progress. A machine in an unloaded part of the world shows its last reading.$(br2)$(l)POPOUT$() opens the grid in its own window for a second screen. $(l)PIN$() puts one box in a corner of your game screen.",
+      "text": "In $(l)VIEW$() each box shows its machine's own screen live, minus your inventory, over a strip with its name and how busy it is. Others show items, power, fluids and progress; unloaded ones, their last reading.$(br2)$(l)POPOUT$() opens the grid in its own window. $(l)PIN$() puts one box in a corner of your screen.",
       "title": "Watching"
     },
     {
       "type": "patchouli:text",
-      "text": "To work a machine from the grid, buy $(l)Remote Control$() in the tagger (Diamond Shatter Coins) and stand inside the range of a $(item)Remote Control Transmitter$() that covers the machine. A box marked $(l)OPERATE$() then opens the machine's own screen.",
+      "text": "To work a machine from the grid, buy $(l)Remote Control$() in the tagger (Diamond Shatter Coins) and stand inside the range of a $(item)Remote Control Transmitter$() that covers the machine. A box marked $(l)OPERATE$() or $(l)CLICK TO OPERATE$() then opens the machine's own screen.",
       "title": "Remote Control"
     },
     {
@@ -38,6 +38,11 @@
       "type": "patchouli:text",
       "text": "A machine screen opened through a transmitter lets you move items inside the machine and use all its buttons and switches. Your own inventory stays closed off unless the transmitter has the $(l)Inventory Link$(): its placer buys it in the transmitter's screen with $(item)Illyrium Shatter Coins$(), and it stays in the transmitter when it is mined.$(br2)Whatever is on your cursor when such a screen closes goes back into the machine, or drops beside it when the machine is full.",
       "title": "Inventory Link"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Holding a stack in the $(l)INVENTORY$() box of the Holo Grid, click a machine's box, or let go over it, to put the stack in as a hopper above the machine would. What does not fit stays on your cursor.$(br2)It needs $(l)Remote Control$(), a powered transmitter covering you and the machine, and its $(l)Inventory Link$().",
+      "title": "Dropping in"
     },
     {
       "type": "patchouli:crafting",

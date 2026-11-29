@@ -4,6 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -94,6 +95,21 @@ public final class GridView {
             outline(g, p.x() - 1, p.y() - 1, p.w() + 2, p.h() + 2, DIM);
             return;
         }
+        if (b.src.equals(CURIOS)) {
+            // the player's Curios slots (pick 3A): a picture; a click opens Curios' own screen
+            boolean live = tools && JourneyMapView.host() == JourneyMapView.Host.SCREEN;
+            CuriosBox.draw(g, b, p.x(), p.y(), p.w(), p.h(), mx, my, live);
+            outline(g, p.x() - 1, p.y() - 1, p.w() + 2, p.h() + 2, live && hover ? TQ : DIM);
+            return;
+        }
+        if (b.src.equals(INVENTORY)) {
+            // the player's own inventory (pick 2A): live only in the Holo Grid screen
+            rect(g, p.x(), p.y(), p.w(), p.h(), BLACK);
+            boolean live = tools && JourneyMapView.host() == JourneyMapView.Host.SCREEN;
+            InventoryBox.draw(g, p.x(), p.y(), p.w(), p.h(), mx, my, live);
+            outline(g, p.x() - 1, p.y() - 1, p.w() + 2, p.h() + 2, live && hover ? TQ : DIM);
+            return;
+        }
         String id = b.tagId();
         CompoundTag tag = id == null ? null : tag(id);
         if (tag == null) {
@@ -105,14 +121,96 @@ public final class GridView {
         }
         CompoundTag reading = ClientTracking.smoothed(id);
         rect(g, p.x(), p.y(), p.w(), p.h(), BLACK);
-        if (RealScreens.draw(g, id, reading, p.x(), p.y(), p.w(), p.h())) {
-            // the machine's own screen, read-only (owner decision MS2); an operable box is edged turquoise, brighter under the mouse
+        // the machine's own screen, read-only (owner decision MS2), its part only, with the status footer under it when the box has room (pick 1C)
+        boolean foot = p.h() >= 44 && p.w() >= 48;
+        float[] panel = RealScreens.draw(g, id, reading, p.x(), p.y(), p.w(), p.h(), foot ? FOOT : 0);
+        if (panel != null) {
+            if (foot) {
+                footer(g, tag, reading, panel);
+            }
+            // an operable box is edged turquoise, brighter under the mouse
             if (reading.getBoolean("op")) {
                 outline(g, p.x() - 1, p.y() - 1, p.w() + 2, p.h() + 2, hover && tools ? FG : TQ);
             }
+            dropHint(g, p, tag, reading, hover && tools);
             return;
         }
         ModPanels.draw(g, p.x(), p.y(), p.w(), p.h(), tag, reading, reading.getBoolean("op"), hover && tools);
+        dropHint(g, p, tag, reading, hover && tools);
+    }
+
+    /** With a stack held from the INVENTORY box over a machine box it may go into: the box lit turquoise and what dropping does. */
+    private static void dropHint(GuiGraphics g, Placed p, CompoundTag tag, CompoundTag reading, boolean hover) {
+        ItemStack held = InventoryBox.carried();
+        if (!hover || held.isEmpty() || JourneyMapView.host() != JourneyMapView.Host.SCREEN || !InventoryBox.usable()
+                || !InventoryBox.mayDrop(ClientTracking.reading(p.box().tagId()))) {
+            return;
+        }
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        rect(g, p.x(), p.y(), p.w(), p.h(), 0x2819D3B0);
+        String s = fitSmall(tr("gui.bsp_core.tracking.drop_hint", held.getCount(), held.getHoverName().getString(), tagName(tag)).getString(), p.w() - 8);
+        float sw = smallWidth(s);
+        int bw = (int) sw + 8, bx = p.x() + (p.w() - bw) / 2, by = p.y() + p.h() / 2 - 5;
+        rect(g, bx, by, bw, 10, 0xE005070A);
+        small(g, s, bx + 4, by + 2.5f, TQ);
+        g.pose().popPose();
+    }
+
+    /** A box's source for the player's own inventory. */
+    public static final String INVENTORY = "inventory";
+    /** A box's source for the player's Curios slots. */
+    public static final String CURIOS = "curios";
+
+    /** The status footer's height under a machine's own screen. */
+    static final int FOOT = 10;
+
+    /**
+     * The status footer under a machine's own screen (owner pick 1C), as wide as the machine's panel, on the line where its inventory part
+     * was cut: the tag's name, how busy it is when the reading says, and CLICK TO OPERATE when it may be operated. What does not fit is
+     * left out, the busy count first.
+     */
+    private static void footer(GuiGraphics g, CompoundTag tag, CompoundTag reading, float[] panel) {
+        int x = Math.round(panel[0]), y = Math.round(panel[1] + panel[3]), w = Math.round(panel[2]);
+        rect(g, x, y, w, FOOT, 0xFF1C222C);
+        rect(g, x, y, w, 1, 0xFF39414F);
+        rect(g, x, y + FOOT - 1, w, 1, BLACK);
+        for (int rx : new int[] {x + 2, x + w - 4}) {
+            rect(g, rx, y + 4, 2, 2, 0xFF9AA0AB);
+            rect(g, rx + 1, y + 5, 1, 1, 0xFF3A3F48);
+        }
+        float left = x + 6, right = x + w - 6, ty = y + 2.5f;
+        if (reading.getBoolean("op")) {
+            String op = tr("gui.bsp_core.tracking.foot.operate").getString();
+            float ow = smallWidth(op);
+            if (right - ow >= left + 24) {
+                small(g, op, right - ow, ty, TQ);
+                right -= ow + 6;
+            }
+        }
+        String name = fitSmall(tagName(tag), right - left);
+        small(g, name, left, ty, FG);
+        CompoundTag xr = reading.getCompound("x");
+        String busy = null;
+        boolean working = false;
+        if (xr.contains("procs", Tag.TAG_LIST)) {
+            ListTag procs = xr.getList("procs", Tag.TAG_INT);
+            int n = 0;
+            for (int i = 0; i < procs.size(); i++) {
+                if (procs.getInt(i) > 0) {
+                    n++;
+                }
+            }
+            busy = tr("gui.bsp_core.tracking.foot.busy", n, procs.size()).getString();
+            working = n > 0;
+        } else if (xr.contains("active")) {
+            working = xr.getBoolean("active");
+            busy = tr(working ? "gui.bsp_core.tracking.foot.running" : "gui.bsp_core.tracking.foot.idle").getString();
+        }
+        float bx = left + smallWidth(name) + 5;
+        if (busy != null && bx + smallWidth(busy) <= right) {
+            small(g, busy, bx, ty, working ? GREEN : MUTED);
+        }
     }
 
     /** One line per tag: its lamp, its name, and a bar when its reading has a progress. */

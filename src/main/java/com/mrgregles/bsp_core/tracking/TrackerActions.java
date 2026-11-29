@@ -48,6 +48,7 @@ public final class TrackerActions {
             case TrackerActionPacket.UNLOCK_REMOTE -> TrackerRules.unlockRemote(player);
             case TrackerActionPacket.LAYOUT -> saveLayout(player, msg.layout()) ? null : "layout_busy";
             case TrackerActionPacket.OPERATE -> RemoteOperate.open(player, msg.id());
+            case TrackerActionPacket.INSERT -> RemoteOperate.insert(player, msg.id());
             default -> null;
         };
         if (refusal != null) {

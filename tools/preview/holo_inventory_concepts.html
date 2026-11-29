@@ -1,0 +1,451 @@
+<meta charset="utf-8">
+<title>Holo Grid Inventory Looks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: the dark board of the other BSP concept pages, one column; three parts (machine box, inventory box, curios box), each with three concept cards. Every picture is a piece of a Holo Grid page drawn at GUI pixel size and shown doubled. */
+:root{ --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --fg:#e8eaf0; --muted:#9aa3b5; --tq:#19d3b0; --on:#0b0d11; --gold:#ffd23a;
+  --display:"Silkscreen","Courier New",monospace; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:dark; }
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){ --bg:#f3f1ea; --panel:#fff; --line:#d9d4c7; --fg:#1a1b20; --muted:#5f6472; --tq:#0c8f78; --on:#fff; --gold:#9a6a00; color-scheme:light; } }
+:root[data-theme="light"]{ --bg:#f3f1ea; --panel:#fff; --line:#d9d4c7; --fg:#1a1b20; --muted:#5f6472; --tq:#0c8f78; --on:#fff; --gold:#9a6a00; color-scheme:light; }
+body{ background:var(--bg); color:var(--fg); font-family:var(--body); margin:0; font-size:14px; line-height:1.5; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+.wrap{ max-width:1060px; margin:0 auto; padding-block:28px 56px; display:flex; flex-direction:column; gap:34px; }
+h1{ font-family:var(--display); font-size:clamp(20px,3.4vw,30px); margin:0; text-wrap:balance; }
+h2{ font-family:var(--display); font-size:19px; margin:0; text-wrap:balance; }
+h3{ font-family:var(--display); font-size:15px; margin:0; color:var(--tq); text-wrap:balance; }
+.lede{ color:var(--muted); margin:0; max-width:80ch; }
+section.part{ display:flex; flex-direction:column; gap:16px; min-width:0; border-top:1px solid var(--line); padding-top:22px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; display:flex; flex-direction:column; gap:10px; min-width:0; }
+.card p{ margin:0; font-size:13px; color:var(--muted); max-width:86ch; }
+.card p b{ color:var(--fg); font-weight:600; }
+canvas.gui{ width:100%; height:auto; image-rendering:pixelated; display:block; border-radius:3px; background:#0c0e12; }
+.ctl{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; font-size:13px; }
+.hb{ font-family:var(--display); font-size:10px; color:var(--fg); background:var(--on); border:2px solid var(--line); padding:4px 9px; cursor:pointer; }
+.hb.on{ border-color:var(--tq); color:var(--tq); }
+button:focus-visible{ outline:2px solid var(--tq); outline-offset:2px; }
+.pill{ font:600 11px var(--body); letter-spacing:.06em; text-transform:uppercase; color:var(--gold); }
+ul.how{ margin:0; padding-left:18px; color:var(--muted); font-size:13px; display:flex; flex-direction:column; gap:4px; max-width:86ch; }
+ul.how b{ color:var(--fg); font-weight:600; }
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <span class="pill">BSP-Core · Holo Grid · machine boxes, inventory, curios</span>
+    <h1>Holo Grid inventory looks</h1>
+    <p class="lede">Three changes to the Holo Grid, each shown in three looks. Machine boxes show only the machine's own part of its screen. A new INVENTORY box holds your own items and player model, and it locks when an item can't go into a machine. A new CURIOS box shows your curios slots. Pick one look per part (for example "1B, 2A, 3C"). The behaviour is the same in every look; only the drawing differs.</p>
+    <ul class="how">
+      <li><b>Behaviour (your defaults):</b> machine boxes are cut just above the "Inventory" label, and side tabs stay. The inventory box works like your E screen, apart from the recipe book. Clicks outside it never drop items. A stack dropped on a machine box goes in as a hopper above it would, and the rest stays on your cursor.</li>
+      <li><b>When a drop isn't allowed</b> (no Inventory Link, out of the transmitter's range, or Remote Control not unlocked), the inventory box greys out with a padlock and a line saying what's missing, and the stack goes back to its slot.</li>
+      <li><b>Curios box:</b> a picture of every curios slot you have. Clicking it opens Curios' own screen, and closing that brings you back to the Holo Grid. Both new boxes can show in the popout and be pinned.</li>
+    </ul>
+  </header>
+
+  <!-- ============================================================ 1 -->
+  <section class="part">
+    <h2>1 · Machine box without your inventory</h2>
+    <p class="lede">A Basic Smelting Factory box, as it is now (left) and with the inventory cut away (right), at the same box size. The machine's part fills more of the box.</p>
+
+    <div class="card">
+      <h3>1A · Clean cut</h3>
+      <p><b>The picture simply stops above the "Inventory" label.</b> Nothing is added. The box's turquoise edge still means you can operate it.</p>
+      <canvas class="gui" id="m-a"></canvas>
+    </div>
+    <div class="card">
+      <h3>1B · Name strip on top</h3>
+      <p><b>A thin Holo strip above the machine</b> shows the tag's name, a lamp (green when running, amber when idle) and an OPERATE chip when you may operate it. It uses some of the space the inventory gave back.</p>
+      <canvas class="gui" id="m-b"></canvas>
+    </div>
+    <div class="card">
+      <h3>1C · Status footer</h3>
+      <p><b>A footer strip under the cut</b>, on the line where the inventory began, reads like a machine plate: the tag name, how many lines are busy, and "CLICK TO OPERATE" when allowed. The machine's own screen keeps the top edge.</p>
+      <canvas class="gui" id="m-c"></canvas>
+    </div>
+  </section>
+
+  <!-- ============================================================ 2 -->
+  <section class="part">
+    <h2>2 · The inventory box and its lock</h2>
+    <p class="lede">An INVENTORY box beside a machine box. Use the keys under each picture to try it: hold a stack over the machine with the link on, then each reason a drop is refused.</p>
+
+    <div class="card">
+      <h3>2A · Minecraft's own panel</h3>
+      <p><b>Your normal inventory, drawn as Minecraft draws it</b>: armour, player model, offhand, 2×2 crafting and the 36 slots on the grey panel. Locked, the panel goes dark grey and <b>the steel lock plate</b> (the Inventory Link look you picked) is screwed over the middle with the reason.</p>
+      <canvas class="gui" id="i-a"></canvas>
+      <div class="ctl" data-for="a"></div>
+    </div>
+    <div class="card">
+      <h3>2B · Holo glass</h3>
+      <p><b>The same slots redrawn as Holo Grid glass</b>: dark wells with turquoise corners, your model standing on a glowing projector pad with scan lines, and a title strip with your name. Locked, every turquoise goes grey, a big gold padlock sits over the model, and the title strip turns gold with the reason.</p>
+      <canvas class="gui" id="i-b"></canvas>
+      <div class="ctl" data-for="b"></div>
+    </div>
+    <div class="card">
+      <h3>2C · Steel locker</h3>
+      <p><b>A riveted steel locker.</b> Your model stands in a recessed alcove under a hanger rail, the armour hangs on hooks, crafting sits on a small wooden worktop, and the 36 slots are three drawers and a brass-labelled HOTBAR shelf. Locked, <b>two chains cross the locker</b> with a brass padlock where they meet, and a paper tag hangs from it with the reason.</p>
+      <canvas class="gui" id="i-c"></canvas>
+      <div class="ctl" data-for="c"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 3 -->
+  <section class="part">
+    <h2>3 · The curios box</h2>
+    <p class="lede">The same curios in a narrow box and a wide box: two rings (one worn), a necklace, a back slot, a belt, a charm, a bracelet, hands and head. Empty slots show Curios' faint slot icon.</p>
+
+    <div class="card">
+      <h3>3A · Curios' own column</h3>
+      <p><b>Slots in Curios' grey style</b>, in one column in a narrow box and wrapping into more columns in a wide one, each empty slot with its faint icon. A small CURIOS tab sits on top, and "CLICK: CURIOS" shows at the bottom while the mouse is over it.</p>
+      <canvas class="gui" id="c-a"></canvas>
+    </div>
+    <div class="card">
+      <h3>3B · Labelled list</h3>
+      <p><b>One row per slot in Holo glass</b>: the slot, its kind in small caps, and the item's name ("empty" when nothing is worn). A narrow box shows the slot and its kind, and a wide box adds the names in two columns.</p>
+      <canvas class="gui" id="c-b"></canvas>
+    </div>
+    <div class="card">
+      <h3>3C · Body chart</h3>
+      <p><b>A turquoise outline of your figure with each slot at its place on the body</b>: head at the top, necklace at the neck, rings and gloves at the hands, belt at the waist, back behind the shoulder. In a wide box thin lines run from each slot to its place, with the item's name beside it. In a narrow box the slots sit in two columns either side of the figure.</p>
+      <canvas class="gui" id="c-c"></canvas>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el = id => document.getElementById(id);
+const HX = {bg:'#10151c', glass:'#0c0e12', tq:'#19d3b0', dim:'#2a2f3a', fg:'#e8eaf0', mute:'#9aa3b5', off:'#565c6b', gold:'#ffd23a', amber:'#ffb03a', green:'#5fe07a'};
+const MC = {panel:'#c6c6c6', hi:'#ffffff', lo:'#555555', slotBg:'#8b8b8b', text:'#404040'};
+function shade(hex,f){ const n=parseInt(hex.slice(1),16); let r=n>>16, g=n>>8&255, b=n&255; r=Math.min(255,Math.round(r*f)); g=Math.min(255,Math.round(g*f)); b=Math.min(255,Math.round(b*f)); return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1); }
+function grey(hex){ const n=parseInt(hex.slice(1),16); const v=Math.round(((n>>16)*.3+(n>>8&255)*.59+(n&255)*.11)*.55); return '#'+((1<<24)|(v<<16)|(v<<8)|v).toString(16).slice(1); }
+function gui(id,w,h){ const cv=el(id); cv.width=w*2; cv.height=h*2; const c=cv.getContext('2d'); c.setTransform(2,0,0,2,0,0); c.imageSmoothingEnabled=false; c.W=w; c.H=h; c.cv=cv; return c; }
+function off(w,h){ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const c=cv.getContext('2d'); c.imageSmoothingEnabled=false; c.W=w; c.H=h; c.cv=cv; return c; }
+function R(c,x,y,w,h,col){ c.fillStyle=col; c.fillRect(x,y,w,h); }
+function O(c,x,y,w,h,col){ R(c,x,y,w,1,col); R(c,x,y+h-1,w,1,col); R(c,x,y,1,h,col); R(c,x+w-1,y,1,h,col); }
+function T(c,s,x,y,col,o){ o=o||{}; const sz=o.size||8; c.font=(o.bold?'700 ':'')+sz+'px '+(o.plain?'"IBM Plex Sans",sans-serif':'Silkscreen,monospace'); c.textBaseline='top';
+  let w=c.measureText(s).width; if(o.max&&w>o.max){ while(s.length>1&&c.measureText(s+'…').width>o.max) s=s.slice(0,-1); s+='…'; w=c.measureText(s).width; }
+  const ax = o.align==='c' ? x-w/2 : o.align==='r' ? x-w : x; c.fillStyle=col; c.fillText(s,ax,y+(o.plain?0:-1)); return w; }
+function ST(c,s,x,y,col,o){ return T(c,s,x,y,col,Object.assign({size:7,plain:true},o||{})); }
+function lamp(c,x,y,r,col,on){ c.fillStyle='#05070a'; c.beginPath(); c.arc(x,y,r+1,0,7); c.fill(); c.fillStyle=on?col:shade(col,.25); c.beginPath(); c.arc(x,y,r,0,7); c.fill();
+  if(on){ c.globalAlpha=.22; c.fillStyle=col; c.beginPath(); c.arc(x,y,r+3,0,7); c.fill(); c.globalAlpha=1; } }
+function well(c,x,y,w,h,col){ R(c,x,y,w,h,col||HX.glass); R(c,x,y,w,1,'#000'); R(c,x,y,1,h,'#000'); R(c,x,y+h-1,w,1,'#2b3240'); R(c,x+w-1,y,1,h,'#2b3240'); }
+function screw(c,x,y){ c.fillStyle='#4a505c'; c.beginPath(); c.arc(x,y,2.5,0,7); c.fill(); c.fillStyle='#8a909c'; c.beginPath(); c.arc(x-.4,y-.4,1.8,0,7); c.fill(); R(c,x-1.5,y-.5,3,1,'#2a2f3a'); }
+function rivet(c,x,y){ R(c,x,y,2,2,'#9aa0ab'); R(c,x+1,y+1,1,1,'#3a3f48'); }
+function corners(c,x,y,w,h,col,k){ k=k||6; R(c,x,y,k,1,col); R(c,x,y,1,k,col); R(c,x+w-k,y,k,1,col); R(c,x+w-1,y,1,k,col); R(c,x,y+h-1,k,1,col); R(c,x,y+h-k,1,k,col); R(c,x+w-k,y+h-1,k,1,col); R(c,x+w-1,y+h-k,1,k,col); }
+function padlock(c,x,y,col,k){ k=k||1; const d=shade(col,.55), P=(a,b,w,h,cl)=>R(c,x+a*k,y+b*k,w*k,h*k,cl);
+  P(2,0,5,1,col); P(1,1,1,4,col); P(7,1,1,4,col); P(0,4,9,7,col); P(0,10,9,1,d); P(8,4,1,7,d); P(4,6,1,3,'#05070a'); P(3,6,3,1,'#05070a'); }
+function cursor(c,mx,my){ c.fillStyle='#000'; c.beginPath(); c.moveTo(mx-1,my-1); c.lineTo(mx-1,my+11); c.lineTo(mx+3,my+8); c.lineTo(mx+6,my+13); c.lineTo(mx+8,my+12); c.lineTo(mx+5,my+7); c.lineTo(mx+10,my+7); c.closePath(); c.fill();
+  c.fillStyle='#fff'; c.beginPath(); c.moveTo(mx,my); c.lineTo(mx,my+9); c.lineTo(mx+3,my+6.5); c.lineTo(mx+6,my+11.5); c.lineTo(mx+7,my+11); c.lineTo(mx+4.5,my+6); c.lineTo(mx+8,my+6); c.closePath(); c.fill(); }
+
+// ---------------------------------------------------------------- item icons (16 x 16 pixel shapes; a light, b base, c dark, d second colour)
+const SHAPES = {
+  ingot:['................','................','................','................','....aaaaaaaa....','...abbbbbbbbc...','..abbbbbbbbbbc..','.abbbbbbbbbbbbc.','.acccccccccccc..'],
+  raw:['................','......aaaa......','....aabbbbaa....','...abbbcbbbbc...','..abbbbbbbcbbc..','..abcbbbbbbbbc..','..abbbbbcbbbbc..','...abbbbbbbbc...','....cbbbcbbc....','.....cccccc.....'],
+  block:['aaaaaaaaaaaaaaaa','abbbbbbbbbbbbbbc','abbcbbbbbbbbcbbc','abbbbbbbcbbbbbbc','abbbbbbbbbbbbbbc','abcbbbbbbbbbbbbc','abbbbbbcbbbbbcbc','abbbbbbbbbbbbbbc','abbbbcbbbbbbbbbc','abbbbbbbbbcbbbbc','abbbbbbbbbbbbbbc','abbcbbbbbbbbbcbc','abbbbbbbbbbbbbbc','abbbbbbcbbbbbbbc','abbbbbbbbbbbbbbc','cccccccccccccccc'],
+  pane:['aaaaaaaaaaaaaaaa','a..............c','a.a............c','a..a...........c','a..............c','a..............c','a.........a....c','a..........a...c','a...........a..c','a..............c','a..............c','a..............c','a..............c','a..............c','a..............c','cccccccccccccccc'],
+  gem:['................','.....aaaaaa.....','....abbbbbbc....','...abbbbbbbbc...','...cbbbbbbbbc...','....cbbbbbbc....','.....cbbbbc.....','......cbbc......','.......cc.......'],
+  pick:['..........aaaa..','........aabbbba.','.......abbcccbba','......abcc...cba','.....dd.......ca','....dd..........','...dd...........','..dd............','.dd.............','dd..............'],
+  log:['aaaaaaaaaaaaaaaa','abbbbbbbbbbbbbba','abccccccccccccba','abcbbbbbbbbbbcba','abcbccccccccbcba','abcbcbbbbbbcbcba','abcbccccccccbcba','abcbbbbbbbbbbcba','abccccccccccccba','abbbbbbbbbbbbbba','aaaaaaaaaaaaaaaa'],
+  dust:['................','................','................','.......a........','......aba.......','.....abbba......','....abbbbba.....','...abbbcbbbc....','..abbbbbbbbbc...','..ccccccccccc...'],
+  helm:['................','....aaaaaaaa....','...abbbbbbbbc...','..abbbbbbbbbbc..','..abbc....abbc..','..abc......abc..','..cc........cc..'],
+  chest:['..aaa......aaa..','.abbbaaaaaabbbc.','.abbbbbbbbbbbbc.','..cbbbbbbbbbbc..','...abbbbbbbbc...','...abbbbbbbbc...','...abbbbbbbbc...','...abbbbbbbbc...','...cccccccccc...'],
+  legs:['...aaaaaaaaaa...','...abbbbbbbbc...','...abbbbbbbbc...','...abbc..abbc...','...abbc..abbc...','...abbc..abbc...','...abbc..abbc...','...ccc....ccc...'],
+  boots:['................','................','...aaa....aaa...','...abc....abc...','...abc....abc...','..abbc...abbc...','.abbbc..abbbc...','.cccc...cccc....'],
+  shield:['..aaaaaaaaaaaa..','..abbbbddbbbbc..','..abbbbddbbbbc..','..adddddddddcc..','..abbbbddbbbbc..','...abbbddbbbc...','....abbddbbc....','.....abddbc.....','......cccc......'],
+  ring:['................','.......dd.......','......dbbd......','.......dd.......','.....aaaaaa.....','....a......c....','....a......c....','....a......c....','.....a....c.....','......cccc......'],
+  amulet:['...a........a...','...a........a...','....a......a....','.....a....a.....','......a..a......','.......aa.......','......dddd......','.....dbbbbd.....','.....dbbbbd.....','......dddd......'],
+  pack:['.....aaaaaa.....','....a......c....','...aaaaaaaaaac..','...abbbbbbbbbc..','...abddddddbbc..','...abbbbbbbbbc..','...abbbddbbbbc..','...abbbddbbbbc..','...abbbbbbbbbc..','...accccccccccc.'],
+  charm:['.......a........','......aba.......','..aaaabbbaaaa...','...abbbbbbbc....','....abbbbbc.....','...abbbcbbbc....','..abbc...cbbc...','..cc.......cc...'],
+  glove:['.....a.a.a......','....abababa.....','....abababa.....','....abbbbbba....','...aabbbbbbba...','...abbbbbbbc....','....abbbbbc.....','....abbbbbc.....','....dddddd......'],
+  belt:['................','................','................','................','aaaaaaddddaaaaaa','bbbbbbd..dbbbbbb','ccccccddddcccccc'],
+  bracelet:['................','................','.....aaaaaa.....','....ab....bc....','...ab......bc...','...ab......bc...','....cb....bc....','.....cccccc.....'],
+  cap:['................','................','.....aaaaaa.....','....abbbbbbc....','...abbbbbbbbc...','...abbbbbbbbc...','..aaaaaaaaaaaa..','..cccccccccccc..'],
+};
+function icon(c,x,y,shape,cols,ghost){ const rows=SHAPES[shape]; const pal=ghost?{a:'#5a606b',b:'#4b505a',c:'#3e434c',d:'#5a606b'}:{a:shade(cols[0],1.3), b:cols[0], c:shade(cols[0],.6), d:cols[1]||'#7a5530'};
+  const oy=y+Math.floor((16-rows.length)/2);
+  for(let r=0;r<rows.length;r++) for(let k=0;k<16;k++){ const ch=rows[r][k]; if(ch&&ch!=='.'){ c.fillStyle=pal[ch]; c.fillRect(x+k,oy+r,1,1); } } }
+const ITEMS = { rawIron:['raw',['#c8a58a']], rawGold:['raw',['#f0c040']], sand:['block',['#e2d39b']], glass:['pane',['#cfeef7']], iron:['ingot',['#d8d8d8']], gold:['ingot',['#f5c542']],
+  diamond:['gem',['#5fe3e3']], pick:['pick',['#5fe3e3','#7a5530']], log:['log',['#8a6a3a']], coal:['gem',['#3a3a3a']], redstone:['dust',['#c0241c']], osmium:['ingot',['#9fc7da']],
+  helm:['helm',['#c9ced8']], chest:['chest',['#c9ced8']], legs:['legs',['#c9ced8']], boots:['boots',['#8a6a3a']], shield:['shield',['#8a6a3a','#9aa0ab']], torch:['pick',['#ffd23a','#7a5530']] };
+function item(c,x,y,k,n,greyed){ const d=ITEMS[k]; if(!d) return; icon(c,x,y,d[0],greyed?d[1].map(grey):d[1]); if(n&&n>1){ const s=String(n); T(c,s,x+17,y+9,'#3e3e3e',{align:'r',size:7}); T(c,s,x+16,y+8,greyed?'#9a9a9a':'#ffffff',{align:'r',size:7}); } }
+
+// ---------------------------------------------------------------- Minecraft-style pieces
+function mcPanel(c,x,y,w,h,col){ R(c,x,y,w,h,col||MC.panel); R(c,x,y,w-1,1,MC.hi); R(c,x,y,1,h-1,MC.hi); R(c,x+1,y+h-1,w-1,1,MC.lo); R(c,x+w-1,y+1,1,h-1,MC.lo); O(c,x-1,y-1,w+2,h+2,'#000'); }
+function mcSlot(c,x,y){ R(c,x,y,18,18,MC.slotBg); R(c,x,y,17,1,'#373737'); R(c,x,y,1,17,'#373737'); R(c,x+1,y+17,17,1,'#ffffff'); R(c,x+17,y+1,1,17,'#ffffff'); }
+function mcTab(c,x,y,col){ R(c,x,y,22,22,col); O(c,x,y,22,22,'#000'); R(c,x+1,y+1,20,1,shade(col,1.4)); R(c,x+1,y+1,1,20,shade(col,1.4)); R(c,x+4,y+4,14,14,shade(col,.7)); }
+const INV = [['pick',1],['log',32],['coal',14],null,['iron',9],null,null,['diamond',3],null,
+             ['redstone',40],null,null,['gold',5],null,null,null,['osmium',12],null,
+             null,null,['rawIron',6],null,null,null,null,null,null,
+             ['pick',1],['log',64],['rawIron',12],null,['coal',8],null,['torch',16],null,['iron',2]];
+const HELD_SLOT = 29; // the Raw Iron stack on the hotbar that gets carried
+const ARMOUR = ['helm','chest','legs','boots'];
+
+// ---------------------------------------------------------------- the Basic Smelting Factory, its whole screen, into an off-screen picture (with 22 px for side tabs each side)
+const FW=220, FH=176, CUT=78; // CUT: the line just above the "Inventory" label
+function factory(t){
+  const c=off(FW,FH), px=22, py=1;
+  mcTab(c,px-21,py+4,'#c64b3c'); mcTab(c,px-21,py+28,'#8a5ac6'); mcTab(c,px-21,py+52,'#3c78c6');
+  mcTab(c,px+175,py+4,'#3cb46e'); mcTab(c,px+175,py+28,'#c6a23c');
+  mcPanel(c,px,py,176,174);
+  T(c,'Basic Smelting Factory',px+88,py+4,MC.text,{align:'c',size:8,plain:true});
+  // sort toggle and energy slot
+  R(c,px+7,py+16,18,12,'#7a7a7a'); O(c,px+7,py+16,18,12,'#373737'); T(c,'⇅',px+16,py+17,'#e8e8e8',{align:'c',size:9,plain:true});
+  mcSlot(c,px+7,py+52); R(c,px+12,py+56,8,10,'#5a1f1f'); R(c,px+13,py+57,6,8,'#d83a2f'); R(c,px+14,py+55,4,1,'#bbbbbb');
+  // energy bar
+  R(c,px+163,py+16,8,54,'#373737'); const ef=.78; R(c,px+164,py+17+Math.round(52*(1-ef)),6,Math.round(52*ef),'#d83a2f'); R(c,px+164,py+17+Math.round(52*(1-ef)),6,1,'#ff7a6a');
+  const ins=[['rawIron',23],['sand',12],['rawGold',7]], outs=[['iron',15],['glass',30],['gold',4]];
+  for(let i=0;i<3;i++){ const sx=px+48+i*38;
+    mcSlot(c,sx,py+15); item(c,sx+1,py+16,ins[i][0],ins[i][1]);
+    const f=reduce?.55:((t/1800+i*.31)%1); R(c,sx+5,py+36,8,14,'#5a5a5a'); R(c,sx+5,py+36,8,Math.round(14*f),'#ffffff');
+    mcSlot(c,sx,py+53); item(c,sx+1,py+54,outs[i][0],outs[i][1]); }
+  T(c,'Inventory',px+8,py+81,MC.text,{size:8,plain:true});
+  for(let r=0;r<3;r++) for(let k=0;k<9;k++){ const x=px+7+k*18, y=py+91+r*18; mcSlot(c,x,y); const it=INV[r*9+k]; if(it) item(c,x+1,y+1,it[0],it[1]); }
+  for(let k=0;k<9;k++){ const x=px+7+k*18, y=py+151; mcSlot(c,x,y); const it=INV[27+k]; if(it) item(c,x+1,y+1,it[0],it[1]); }
+  return c.cv;
+}
+// fits part of a picture (sx, sy, sw, sh) into a box keeping its shape, centred
+function fit(c,img,sx,sy,sw,sh,bx,by,bw,bh){ const k=Math.min(bw/sw,bh/sh); const dw=sw*k, dh=sh*k; const dx=bx+(bw-dw)/2, dy=by+(bh-dh)/2; c.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh); return {x:dx,y:dy,w:dw,h:dh}; }
+
+// ---------------------------------------------------------------- Holo Grid page backdrop
+function page(c,label){
+  R(c,0,0,c.W,c.H,'#0b0f14');
+  for(let x=4;x<c.W;x+=16) R(c,x,14,1,c.H-14,'#121a22'); for(let y=14;y<c.H;y+=16) R(c,0,y,c.W,1,'#121a22');
+  R(c,0,0,c.W,13,'#0d1218'); R(c,0,13,c.W,1,'#2a2f3a');
+  for(let i=0;i<3;i++) lamp(c,8+i*12,6.5,3.5,HX.tq,i===0);
+  T(c,label||'MACHINES',44,3,HX.tq,{size:8}); ST(c,'VIEW',c.W-6,3,HX.mute,{align:'r'});
+}
+function box(c,x,y,w,h){ R(c,x,y,w,h,'#05070a'); }
+function edge(c,x,y,w,h,col){ O(c,x-1,y-1,w+2,h+2,col); }
+
+// ---------------------------------------------------------------- 1 · machine box
+function machineBox(c,x,y,w,h,look,t,opts){
+  opts=opts||{}; const img=factory(t);
+  box(c,x,y,w,h);
+  if(look==='now'){ fit(c,img,0,0,FW,FH,x,y,w,h); edge(c,x,y,w,h,HX.tq); return; }
+  let top=y, bottom=y+h;
+  if(look==='b'){ // name strip
+    R(c,x,y,w,11,'#0d1218'); R(c,x,y+11,w,1,'#1f2a33'); lamp(c,x+6,y+5.5,2.5,HX.green,true);
+    T(c,opts.name||'Smelter 1',x+12,y+2,HX.fg,{size:8,max:w-60});
+    const cw=44; R(c,x+w-cw-3,y+2,cw,8,'#0b2b28'); O(c,x+w-cw-3,y+2,cw,8,HX.tq); ST(c,'OPERATE',x+w-cw/2-3,y+2.2,HX.tq,{align:'c',size:6.5});
+    top=y+12; }
+  if(look==='c'){ bottom=y+h-12; }
+  const r=fit(c,img,0,0,FW,CUT,x,top,w,bottom-top);
+  if(look==='c'){ // status footer under the cut
+    const fy=Math.round(r.y+r.h); const fw=Math.round(r.w*176/FW), fx=Math.round(r.x+r.w*22/FW);
+    R(c,fx,fy,fw,11,'#1c222c'); R(c,fx,fy,fw,1,'#39414f'); R(c,fx,fy+10,fw,1,'#05070a'); rivet(c,fx+2,fy+4); rivet(c,fx+fw-4,fy+4);
+    const nw=T(c,opts.name||'SMELTER 1',fx+7,fy+2,HX.fg,{size:7});
+    ST(c,'3/3 busy',fx+7+nw+6,fy+2.2,HX.green,{size:6.5});
+    ST(c,'CLICK TO OPERATE',fx+fw-7,fy+2.2,HX.tq,{align:'r',size:6.5}); }
+  edge(c,x,y,w,h,opts.edge||HX.tq);
+}
+function drawMachines(look,t){
+  const c=state.m[look]; page(c,'MACHINES · PAGE 1');
+  const bw=200, bh=112, y=24;
+  T(c,'NOW',8+bw/2,y-9,HX.mute,{align:'c',size:7}); T(c,'THIS LOOK',220+bw/2,y-9,HX.tq,{align:'c',size:7});
+  machineBox(c,8,y+2,bw,bh,'now',t); machineBox(c,220,y+2,bw,bh,look,t);
+}
+
+// ---------------------------------------------------------------- the player model (BSP colours, the real box draws your own skin)
+function figure(c,x,y,k,look,col){ // 16 x 32 units at scale k, top-left x,y; look -1..1 turns the head
+  const P=(a,b,w,h,cl)=>R(c,Math.round(x+a*k),Math.round(y+b*k),Math.round(w*k),Math.round(h*k),cl);
+  if(col){ P(4,0,8,8,col); P(4,8,8,12,col); P(0,8,4,12,col); P(12,8,4,12,col); P(4,20,4,12,col); P(8,20,4,12,col); return; }
+  if(look==='sep'){ R(c,Math.round(x+4*k),Math.round(y+8*k),1,Math.round(12*k),'#0a0f14'); R(c,Math.round(x+12*k)-1,Math.round(y+8*k),1,Math.round(12*k),'#0a0f14'); R(c,Math.round(x+8*k),Math.round(y+21*k),1,Math.round(11*k),'#0a0f14'); R(c,Math.round(x+5*k),Math.round(y+8*k),Math.round(6*k),1,'#0a0f14'); return; }
+  const skin='#c8946c', hair='#3b2a1e', coat='#24313d', trim=HX.tq, pants='#3a3f4b', boots='#1e2228';
+  P(4,0,8,8,skin); P(4,0,8,2,hair); P(4,2,1,2,hair); P(11,2,1,2,hair);
+  const e=Math.max(-1,Math.min(1,Math.round(look||0)));
+  P(5+e+.5,4,1,1,'#ffffff'); P(6+e+.5,4,1,1,'#2a4a8a'); P(9+e-.5,4,1,1,'#ffffff'); P(10+e-.5,4,1,1,'#2a4a8a'); P(6+e,6,4,1,'#8a5a40');
+  P(4,8,8,12,coat); P(7,8,2,12,shade(coat,1.3)); P(4,19,8,1,trim); P(4,8,8,1,trim);
+  P(0,8,4,12,coat); P(12,8,4,12,coat); P(0,17,4,3,skin); P(12,17,4,3,skin); P(0,8,4,1,trim); P(12,8,4,1,trim);
+  P(4,20,4,10,pants); P(8,20,4,10,shade(pants,.85)); P(4,30,4,2,boots); P(8,30,4,2,boots);
+}
+
+// ---------------------------------------------------------------- 2 · the inventory box, three looks (176 x 170)
+const IW=176, IH=170;
+function lockText(reason){ return reason==='range' ? ['OUT OF RANGE','Stand within a Remote Control','Transmitter\'s range to move items.']
+  : reason==='remote' ? ['REMOTE CONTROL LOCKED','Unlock Remote Control in the','Machine Tagger\'s REMOTE page.']
+  : ['INVENTORY LINK OFF','Buy the Inventory Link in the','Remote Control Transmitter\'s screen.']; }
+
+function invA(c,x,y,s){ // Minecraft's own panel
+  const L=s.locked, py=y+2;
+  mcPanel(c,x,py,IW,166,L?'#7a7a7a':MC.panel);
+  for(let i=0;i<4;i++){ mcSlot(c,x+7,py+7+i*18); item(c,x+8,py+8+i*18,ARMOUR[i],1,L); }
+  R(c,x+25,py+7,51,72,'#000'); figure(c,x+34,py+12,2,s.look); if(L) R(c,x+25,py+7,51,72,'rgba(40,40,40,.6)');
+  mcSlot(c,x+76,py+61); item(c,x+77,py+62,'shield',1,L);
+  T(c,'Crafting',x+97,py+6,MC.text,{size:8,plain:true});
+  for(let i=0;i<4;i++) mcSlot(c,x+97+(i%2)*18,py+17+Math.floor(i/2)*18);
+  R(c,x+136,py+30,12,3,'#8b8b8b'); R(c,x+144,py+27,1,9,'#8b8b8b'); R(c,x+145,py+28,1,7,'#8b8b8b'); R(c,x+146,py+29,1,5,'#8b8b8b');
+  mcSlot(c,x+153,py+26);
+  invSlotsMC(c,x,py,s);
+  if(L){ R(c,x,py,IW,166,'rgba(30,32,36,.55)');
+    const w=150,h=60,lx=x+(IW-w)/2,ly=py+56; R(c,lx,ly,w,h,'#1c222c'); O(c,lx,ly,w,h,'#05070a'); O(c,lx+1,ly+1,w-2,h-2,'#39414f'); corners(c,lx,ly,w,h,HX.tq,7);
+    screw(c,lx+6,ly+6); screw(c,lx+w-7,ly+6); screw(c,lx+6,ly+h-7); screw(c,lx+w-7,ly+h-7);
+    const tx=lockText(s.reason); padlock(c,lx+w/2-5,ly+6,HX.gold); T(c,tx[0],lx+w/2,ly+20,HX.tq,{align:'c',size:8});
+    ST(c,tx[1],lx+w/2,ly+33,HX.fg,{align:'c'}); ST(c,tx[2],lx+w/2,ly+42,HX.mute,{align:'c'}); }
+}
+function invSlotsMC(c,x,py,s){
+  for(let r=0;r<3;r++) for(let k=0;k<9;k++){ const sx=x+7+k*18, sy=py+83+r*18; mcSlot(c,sx,sy); const it=INV[r*9+k]; if(it) item(c,sx+1,sy+1,it[0],it[1],s.locked); }
+  for(let k=0;k<9;k++){ const sx=x+7+k*18, sy=py+141; mcSlot(c,sx,sy); const it=INV[27+k]; if(it&&!(s.carry&&27+k===HELD_SLOT)) item(c,sx+1,sy+1,it[0],it[1],s.locked); }
+}
+function glassSlot(c,x,y,col){ R(c,x,y,18,18,'#05070a'); R(c,x+1,y+1,16,16,'#0f151c'); R(c,x+1,y+1,16,1,'#1b2430'); R(c,x,y,2,1,col); R(c,x,y,1,2,col); R(c,x+16,y+17,2,1,col); R(c,x+17,y+16,1,2,col); }
+function invB(c,x,y,s,t){ // Holo glass
+  const L=s.locked, acc=L?HX.off:HX.tq;
+  R(c,x,y,IW,IH,'#0a0f14'); O(c,x,y,IW,IH,shade(acc,.55));
+  R(c,x+1,y+1,IW-2,11,L?'#2a2410':'#0d1218'); R(c,x+1,y+12,IW-2,1,shade(acc,.4));
+  if(L){ padlock(c,x+4,y+1.5,HX.gold); T(c,'LOCKED · '+lockText(s.reason)[0],x+16,y+3,HX.gold,{size:7,max:IW-22}); }
+  else { T(c,'INVENTORY',x+5,y+3,HX.tq,{size:7}); ST(c,'Mrgregles',x+IW-5,y+2.5,HX.mute,{align:'r',size:7}); }
+  const oy=y+15;
+  for(let i=0;i<4;i++){ glassSlot(c,x+5,oy+i*18,acc); item(c,x+6,oy+1+i*18,ARMOUR[i],1,L); }
+  // model on a projector pad
+  const mx=x+26, mw=50, mh=72; R(c,mx,oy,mw,mh,'#060a0e');
+  if(!L){ c.globalAlpha=.12; for(let i=0;i<mh;i+=3) R(c,mx,oy+i,mw,1,HX.tq); c.globalAlpha=1; }
+  c.fillStyle=L?'#2a2f3a':'rgba(25,211,176,.35)'; c.beginPath(); c.ellipse(mx+mw/2,oy+mh-5,18,4,0,0,7); c.fill();
+  c.strokeStyle=acc; c.lineWidth=1; c.beginPath(); c.ellipse(mx+mw/2,oy+mh-5,18,4,0,0,7); c.stroke();
+  if(!L){ c.globalAlpha=.10; c.fillStyle=HX.tq; c.beginPath(); c.moveTo(mx+mw/2-18,oy+mh-5); c.lineTo(mx+mw/2-10,oy+2); c.lineTo(mx+mw/2+10,oy+2); c.lineTo(mx+mw/2+18,oy+mh-5); c.closePath(); c.fill(); c.globalAlpha=1; }
+  figure(c,mx+9,oy+3,2,s.look,L?'#2f343d':null); corners(c,mx,oy,mw,mh,acc,5);
+  glassSlot(c,x+78,oy+54,acc); item(c,x+79,oy+55,'shield',1,L);
+  ST(c,'CRAFT',x+100,oy,L?HX.off:HX.mute,{size:6.5});
+  for(let i=0;i<4;i++) glassSlot(c,x+100+(i%2)*18,oy+8+Math.floor(i/2)*18,acc);
+  T(c,'›',x+141,oy+17,acc,{size:10,plain:true}); glassSlot(c,x+152,oy+17,acc);
+  for(let r=0;r<3;r++) for(let k=0;k<9;k++){ const sx=x+7+k*18, sy=oy+78+r*18; glassSlot(c,sx,sy,acc); const it=INV[r*9+k]; if(it) item(c,sx+1,sy+1,it[0],it[1],L); }
+  R(c,x+7,oy+133,162,1,shade(acc,.5));
+  for(let k=0;k<9;k++){ const sx=x+7+k*18, sy=oy+136; glassSlot(c,sx,sy,acc); const it=INV[27+k]; if(it&&!(s.carry&&27+k===HELD_SLOT)) item(c,sx+1,sy+1,it[0],it[1],L); }
+  if(L){ R(c,x+1,y+13,IW-2,IH-14,'rgba(10,12,16,.45)');
+    const pulse=reduce?0:(Math.sin(t/300)+1)/2; c.globalAlpha=.25+pulse*.25; c.fillStyle=HX.gold; c.beginPath(); c.arc(mx+mw/2,oy+34,16+pulse*2,0,7); c.fill(); c.globalAlpha=1;
+    padlock(c,mx+mw/2-9,oy+23,HX.gold,2);
+    const tx=lockText(s.reason); R(c,x+6,oy+96,IW-12,24,'rgba(5,7,10,.88)'); O(c,x+6,oy+96,IW-12,24,HX.gold);
+    ST(c,tx[1],x+IW/2,oy+99,HX.fg,{align:'c'}); ST(c,tx[2],x+IW/2,oy+108,HX.mute,{align:'c'}); }
+}
+function invC(c,x,y,s,t){ // steel locker
+  const L=s.locked;
+  R(c,x,y,IW,IH,'#5d636e'); O(c,x,y,IW,IH,'#1e2228'); R(c,x+1,y+1,IW-2,1,'#8a909c'); R(c,x+1,y+1,1,IH-2,'#7d838f');
+  for(const [rx,ry] of [[3,3],[IW-5,3],[3,IH-5],[IW-5,IH-5],[IW/2-1,3]]) rivet(c,x+rx,y+ry);
+  // alcove with hanger rail
+  const ax=x+27, ay=y+8, aw=50, ah=74; R(c,ax,ay,aw,ah,'#14181d'); R(c,ax,ay,aw,2,'#05070a'); R(c,ax,ay,2,ah,'#05070a'); R(c,ax+aw-1,ay,1,ah,'#7d838f');
+  R(c,ax+4,ay+5,aw-8,2,'#b08a4a'); R(c,ax+4,ay+7,aw-8,1,'#6b5a2a');
+  figure(c,ax+9,ay+9,2,s.look);
+  // armour on hooks
+  for(let i=0;i<4;i++){ const hy=y+10+i*18; R(c,x+14,hy-2,3,2,'#b08a4a'); mcSlot(c,x+6,hy); item(c,x+7,hy+1,ARMOUR[i],1,L); }
+  mcSlot(c,x+79,y+64); item(c,x+80,y+65,'shield',1,L);
+  // wooden worktop
+  R(c,x+96,y+8,74,46,'#8a6a3a'); O(c,x+96,y+8,74,46,'#4a3518'); R(c,x+97,y+9,72,1,'#b08a5a');
+  for(let i=0;i<4;i++) mcSlot(c,x+100+(i%2)*18,y+13+Math.floor(i/2)*18);
+  R(c,x+138,y+28,8,2,'#4a3518'); R(c,x+144,y+26,1,6,'#4a3518'); mcSlot(c,x+149,y+21);
+  // three drawers
+  for(let r=0;r<3;r++){ const dy=y+86+r*19; R(c,x+5,dy-1,166,19,'#4f545e'); R(c,x+5,dy-1,166,1,'#7d838f');
+    for(let k=0;k<9;k++){ const sx=x+7+k*18; mcSlot(c,sx,dy); const it=INV[r*9+k]; if(it) item(c,sx+1,dy+1,it[0],it[1],L); } }
+  // hotbar shelf with a brass label
+  const hy=y+151; R(c,x+5,hy-3,166,22,'#3d424b'); R(c,x+IW/2-18,hy-7,36,6,'#b08a4a'); O(c,x+IW/2-18,hy-7,36,6,'#6b5a2a'); ST(c,'HOTBAR',x+IW/2,hy-7.5,'#2a2010',{align:'c',size:5.5});
+  for(let k=0;k<9;k++){ const sx=x+7+k*18; mcSlot(c,sx,hy); const it=INV[27+k]; if(it&&!(s.carry&&27+k===HELD_SLOT)) item(c,sx+1,hy+1,it[0],it[1],L); }
+  if(L){ R(c,x,y,IW,IH,'rgba(20,22,26,.5)');
+    // two chains crossing, a brass padlock where they meet, a paper tag
+    const cx=x+IW/2, cy=y+92;
+    for(const [x0,y0,x1,y1] of [[x+4,y+12,x+IW-4,y+IH-12],[x+IW-4,y+12,x+4,y+IH-12]]){ const n=Math.hypot(x1-x0,y1-y0)/5;
+      for(let i=0;i<n;i++){ const px=x0+(x1-x0)*i/n, py=y0+(y1-y0)*i/n; c.fillStyle=i%2?'#7d838f':'#b9bec8'; c.fillRect(Math.round(px)-2,Math.round(py)-1,4,3); c.fillStyle='#2a2f3a'; c.fillRect(Math.round(px)-1,Math.round(py),2,1); } }
+    padlock(c,cx-9,cy-12,'#c9a24a',2);
+    const sw=reduce?0:Math.sin(t/700)*1.2, tx0=Math.round(cx-64+sw), ty0=cy+12; R(c,cx,cy+10,1,3,'#6b5a2a');
+    R(c,tx0,ty0,128,30,'#f2e2a8'); O(c,tx0,ty0,128,30,'#6b5a2a'); const tx=lockText(s.reason);
+    T(c,tx[0],tx0+64,ty0+3,'#3a2f12',{align:'c',size:7}); ST(c,tx[1],tx0+64,ty0+12,'#3a2f12',{align:'c',size:6.5,max:124}); ST(c,tx[2],tx0+64,ty0+20,'#3a2f12',{align:'c',size:6.5,max:124}); }
+}
+
+// a simple map box filling the rest of the page
+function mapBox(c,x,y,w,h){ box(c,x,y,w,h);
+  for(let j=0;j<h;j+=4) for(let i=0;i<w;i+=4){ const n=Math.sin((x+i)*.07)+Math.cos((y+j)*.09)+Math.sin((i+j)*.031); R(c,x+i,y+j,4,4,n>1.2?'#3a6a3a':n>.2?'#2f5a2f':n>-.6?'#2a4a2a':'#1f3a5a'); }
+  c.fillStyle='#fff'; c.beginPath(); c.moveTo(x+w/2,y+h/2-4); c.lineTo(x+w/2+3,y+h/2+3); c.lineTo(x+w/2,y+h/2+1); c.lineTo(x+w/2-3,y+h/2+3); c.closePath(); c.fill();
+  edge(c,x,y,w,h,HX.dim); }
+
+function drawInventory(look,t){
+  const s=state.i[look], c=s.c; page(c,'BASE · PAGE 2');
+  const ix=8, iy=20;
+  (look==='a'?invA:look==='b'?invB:invC)(c,ix,iy,s,t);
+  // machine box (cut, as picked in part 1) and a map box below
+  const bx=194, by=21, bw=230, bh=84;
+  const allowed=s.state==='carry';
+  machineBox(c,bx,by,bw,bh,'a',t,{edge:allowed?HX.fg:HX.tq});
+  mapBox(c,bx,by+92,bw,76);
+  if(allowed){ c.globalAlpha=.10+(reduce?0:Math.sin(t/200)*.05); R(c,bx,by,bw,bh,HX.tq); c.globalAlpha=1;
+    R(c,bx+bw/2-62,by+bh-14,124,11,'rgba(5,7,10,.85)'); ST(c,'Drop: 12 Raw Iron into Smelter 1',bx+bw/2,by+bh-13,HX.tq,{align:'c'}); }
+  // the cursor: carrying the stack over the machine box, or empty there after a refused drop
+  const cx=bx+92, cy=by+28;
+  if(s.carry){ item(c,cx-8,cy-8,'rawIron',12); cursor(c,cx+4,cy+4); }
+  else if(s.state!=='idle'){ cursor(c,cx+4,cy+4); }
+  else { cursor(c,ix+120,iy+120); }
+}
+
+// ---------------------------------------------------------------- 3 · curios
+const CURIOS=[{t:'head',ic:'cap'},{t:'necklace',ic:'amulet',it:['amulet',['#5fe3e3','#f5c542']],n:'Sea Amulet'},{t:'back',ic:'pack',it:['pack',['#8a6a3a','#c9a24a']],n:'Leather Pack'},
+  {t:'belt',ic:'belt'},{t:'ring',ic:'ring',it:['ring',['#f5c542','#c0241c']],n:'Gold Ring'},{t:'ring',ic:'ring'},{t:'charm',ic:'charm',it:['charm',['#c08cff']],n:'Lucky Charm'},
+  {t:'bracelet',ic:'bracelet'},{t:'hands',ic:'glove',it:['glove',['#a0522d','#5a3a1a']],n:'Climbing Gloves'}];
+function curioIcon(c,x,y,cu){ if(cu.it) icon(c,x,y,cu.it[0],cu.it[1]); else icon(c,x,y,cu.ic,null,true); }
+
+function curiosA(c,x,y,w,h,hover){ // Curios' own column
+  box(c,x,y,w,h);
+  R(c,x+4,y+2,40,9,MC.panel); O(c,x+4,y+2,40,9,'#000'); T(c,'CURIOS',x+24,y+3,MC.text,{align:'c',size:6});
+  const cols=Math.max(1,Math.floor((w-8)/20)), rows=Math.ceil(CURIOS.length/cols), pw=cols*18+8, ph=rows*18+8;
+  const ppx=x+Math.round((w-pw)/2), ppy=y+12; const avail=h-24; const shownRows=Math.min(rows,Math.floor((avail-8)/18));
+  mcPanel(c,ppx,ppy,pw,shownRows*18+8);
+  for(let i=0;i<Math.min(CURIOS.length,shownRows*cols);i++){ const sx=ppx+4+(i%cols)*18, sy=ppy+4+Math.floor(i/cols)*18; mcSlot(c,sx,sy); curioIcon(c,sx+1,sy+1,CURIOS[i]); }
+  if(shownRows<rows){ R(c,ppx+pw-4,ppy+4,2,shownRows*18,'#555'); R(c,ppx+pw-4,ppy+4,2,Math.round(shownRows*18*shownRows/rows),'#eee'); }
+  if(hover){ ST(c,'CLICK: CURIOS',x+w/2,y+h-10,HX.tq,{align:'c'}); }
+  edge(c,x,y,w,h,hover?HX.tq:HX.dim);
+}
+function curiosB(c,x,y,w,h,hover){ // labelled list
+  R(c,x,y,w,h,'#0a0f14'); R(c,x,y,w,10,'#0d1218'); T(c,'CURIOS',x+4,y+2,HX.tq,{size:7});
+  const two=w>=220, colW=two?Math.floor((w-8)/2):w-8, rowH=19, perCol=two?Math.ceil(CURIOS.length/2):CURIOS.length;
+  const fitRows=Math.floor((h-14)/rowH);
+  CURIOS.forEach((cu,i)=>{ const col=two?Math.floor(i/perCol):0, row=two?i%perCol:i; if(row>=fitRows) return;
+    const rx=x+4+col*(colW+4), ry=y+13+row*rowH; glassSlot(c,rx,ry,cu.it?HX.tq:HX.off); curioIcon(c,rx+1,ry+1,cu);
+    T(c,cu.t.toUpperCase(),rx+22,ry+2,HX.mute,{size:6,max:colW-24});
+    if(w>=110) ST(c,cu.it?cu.n:'empty',rx+22,ry+9,cu.it?HX.fg:HX.off,{max:colW-24}); });
+  if(!two&&CURIOS.length>fitRows) ST(c,'+'+(CURIOS.length-fitRows)+' more',x+w-4,y+2,HX.mute,{align:'r'});
+  if(hover) ST(c,'CLICK: CURIOS',x+w-4,y+2,HX.tq,{align:'r'});
+  edge(c,x,y,w,h,hover?HX.tq:HX.dim);
+}
+// where each curios slot sits on the figure (figure units, 16 x 32)
+const SPOT={head:[8,1],necklace:[8,8.5],back:[11,11],belt:[8,19.5],ring:[1.5,19],bracelet:[14,16],charm:[6,13],hands:[14.5,19]};
+function curiosC(c,x,y,w,h,hover){ // body chart
+  R(c,x,y,w,h,'#0a0f14'); R(c,x,y,w,10,'#0d1218'); T(c,'CURIOS',x+4,y+2,HX.tq,{size:7});
+  const wide=w>=220, k=wide?3:2, fw=16*k, fh=32*k, fx=Math.round(x+w/2-fw/2), fy=Math.round(y+14+(h-14-fh)/2);
+  // figure outline: solid dark body edged turquoise
+  figure(c,fx-1,fy,k,0,HX.tq); figure(c,fx+1,fy,k,0,HX.tq); figure(c,fx,fy-1,k,0,HX.tq); figure(c,fx,fy+1,k,0,HX.tq); figure(c,fx,fy,k,0,'#16202a'); figure(c,fx,fy,k,'sep');
+  c.globalAlpha=.10; for(let i=0;i<fh;i+=3) R(c,fx-2,fy+i,fw+4,1,HX.tq); c.globalAlpha=1;
+  const L=[], Rt=[]; CURIOS.forEach((cu,i)=>{ (SPOT[cu.t][0]<8||(SPOT[cu.t][0]===8&&i%2===0)?L:Rt).push(cu); });
+  const place=(list,side)=>{ const n=list.length, gap=Math.min(22,Math.floor((h-16)/Math.max(1,n)));
+    list.forEach((cu,i)=>{ const sx=side<0?(wide?x+8:x+4):(wide?x+w-26:x+w-22), sy=Math.round(y+13+i*gap+Math.max(0,(h-16-n*gap)/2));
+      if(wide){ const sp=SPOT[cu.t]; const tx=fx+sp[0]*k, ty=fy+sp[1]*k; c.strokeStyle=cu.it?'rgba(25,211,176,.7)':'rgba(86,92,107,.8)'; c.lineWidth=1; c.beginPath(); c.moveTo(side<0?sx+18:sx,sy+9); c.lineTo(tx,ty); c.stroke(); R(c,tx-1,ty-1,2,2,cu.it?HX.tq:HX.off);
+        ST(c,cu.it?cu.n:cu.t,side<0?sx+21:sx-3,sy+5,cu.it?HX.fg:HX.off,{align:side<0?undefined:'r',max:fx-x-34}); }
+      glassSlot(c,sx,sy,cu.it?HX.tq:HX.off); curioIcon(c,sx+1,sy+1,cu); }); };
+  const byY=(a,b)=>SPOT[a.t][1]-SPOT[b.t][1]; L.sort(byY); Rt.sort(byY);
+  place(L,-1); place(Rt,1);
+  if(hover) ST(c,'CLICK: CURIOS',x+w-4,y+2,HX.tq,{align:'r'});
+  edge(c,x,y,w,h,hover?HX.tq:HX.dim);
+}
+function drawCurios(look){
+  const c=state.c[look]; page(c,'BASE · PAGE 2');
+  const f=look==='a'?curiosA:look==='b'?curiosB:curiosC;
+  T(c,'NARROW BOX',8+46,18,HX.mute,{align:'c',size:7}); T(c,'WIDE BOX',112+156,18,HX.mute,{align:'c',size:7});
+  f(c,8,28,92,150,false); f(c,112,28,312,150,true);
+}
+
+// ---------------------------------------------------------------- state, keys, frames
+const state={m:{}, i:{}, c:{}};
+const STATES=[['idle','JUST LOOKING'],['carry','HOLD OVER MACHINE (LINK ON)'],['link','DROP: NO INVENTORY LINK'],['range','DROP: OUT OF RANGE'],['remote','DROP: NO REMOTE CONTROL']];
+function setState(look,st){ const s=state.i[look]; s.state=st; s.carry=st==='carry'; s.locked=st==='link'||st==='range'||st==='remote'; s.reason=st;
+  document.querySelectorAll('.ctl[data-for="'+look+'"] .hb').forEach(b=>{ const on=b.dataset.st===st; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }); }
+['a','b','c'].forEach(l=>{
+  state.m[l]=gui('m-'+l,432,140);
+  state.i[l]={c:gui('i-'+l,432,194), state:'idle', look:0};
+  state.c[l]=gui('c-'+l,432,184);
+  const ctl=document.querySelector('.ctl[data-for="'+l+'"]');
+  STATES.forEach(([st,label])=>{ const b=document.createElement('button'); b.type='button'; b.className='hb'; b.textContent=label; b.dataset.st=st; b.addEventListener('click',()=>setState(l,st)); ctl.appendChild(b); });
+  setState(l,'idle');
+  const cv=state.i[l].c.cv; cv.addEventListener('mousemove',e=>{ const r=cv.getBoundingClientRect(); const gx=(e.clientX-r.left)/r.width*432; state.i[l].look=(gx-60)/40; });
+});
+function draw(t){ ['a','b','c'].forEach(l=>{ drawMachines(l,t); drawInventory(l,t); drawCurios(l); }); }
+function frame(t){ draw(t); requestAnimationFrame(frame); }
+draw(0); // complete at rest, before the fonts arrive
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>{ if(reduce) draw(0); else requestAnimationFrame(frame); });
+// with reduced motion nothing loops: a key press or a mouse move redraws once
+if(reduce){ document.addEventListener('click',()=>requestAnimationFrame(()=>draw(0))); document.addEventListener('mousemove',()=>requestAnimationFrame(()=>draw(0))); }
+})();
+</script>

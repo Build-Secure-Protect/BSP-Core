@@ -13,7 +13,6 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mrgregles.bsp_core.BSPCore;
-import com.mrgregles.bsp_core.tracking.InventoryLink;
 import com.mrgregles.bsp_core.tracking.ScreenMirror;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
@@ -26,17 +25,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -62,7 +57,8 @@ import java.util.Set;
  * <p>How the menu is built: with the mod's own menu type, given a buffer holding only the sentinel place; a menu that looks its machine up
  * there gets the stand-in ({@code StandInBlockEntityMixin}); Mekanism's menu types take the stand-in directly. Each new reading loads the
  * saved data into the stand-in again and sets the data slots (and, for vanilla-style menus with their own slots, the items). The screen is
- * laid out at its own size, drawn into an off-screen picture at a whole GUI scale and fitted into the box. Anything that fails marks that
+ * laid out at its own size, drawn into an off-screen picture at a whole GUI scale, cut above the player's inventory part (owner pick 1C,
+ * {@link ScreenMirror#cutAbovePlayer}) and fitted into the box, with room left under it for the box's status footer ({@code GridView}). Anything that fails marks that
  * kind of machine and its box keeps BSP-Core's own panel ({@link ModPanels}).
  */
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = BSPCore.MODID, value = net.minecraftforge.api.distmarker.Dist.CLIENT)
@@ -85,8 +81,10 @@ public final class RealScreens {
         AbstractContainerScreen<?> screen;
         TextureTarget target;
         int scale, laidW, laidH;
-        /** The part of the laid-out area to show: the panel and every tab beside it (x, y, w, h in GUI pixels). */
+        /** The part of the laid-out area to show: the panel and every tab beside it, down to the cut (x, y, w, h in GUI pixels). */
         int[] bounds;
+        /** Where the screen is cut, from its top, so the player's inventory part is not shown (owner pick 1C); -1 for the whole screen. */
+        int cut = -1;
         long applied = -1, drawnMs, paintedMs;
         /** The world and the player's inventory it was built for. */
         Object level, inventory;
@@ -109,13 +107,17 @@ public final class RealScreens {
         return (painting || building != null) && RenderSystem.isOnRenderThread();
     }
 
-    /** Draws tag {@code id}'s real screen into the box; false when it has none or it cannot be shown (the caller draws its panel). */
-    public static boolean draw(GuiGraphics g, String id, CompoundTag reading, int x, int y, int w, int h) {
+    /**
+     * Draws tag {@code id}'s real screen into the box, machine part only, leaving {@code foot} pixels under it for the box's footer. Returns
+     * where the machine's panel landed (x, y, w, h, without the tabs beside it), or null when it has no real screen or it cannot be shown
+     * (the caller draws its panel).
+     */
+    public static float[] draw(GuiGraphics g, String id, CompoundTag reading, int x, int y, int w, int h, int foot) {
         CompoundTag real = reading.getCompound("real");
         Minecraft mc = Minecraft.getInstance();
         if (real.isEmpty() || reading.getByte("st") != 0 || mc.level == null || mc.player == null || w < 16 || h < 16
                 || BROKEN.contains(real.getString("be")) || !fields()) {
-            return false;
+            return null;
         }
         // one picture per box and view: the Holo Grid, the popout and a pin each show the screen at their own size
         String key = JourneyMapView.host().name() + "/" + id;
@@ -130,9 +132,9 @@ public final class RealScreens {
                 apply(e, real);
                 e.applied = reading.getLong("arrived");
             }
-            render(g, mc, e, x, y, w, h);
+            float[] panel = render(g, mc, e, x, y, w, h, Math.max(0, Math.min(foot, h - 16)));
             e.drawnMs = System.currentTimeMillis();
-            return true;
+            return panel;
         } catch (Throwable t) {
             tidyAfterFailure(mc);
             BROKEN.add(real.getString("be"));
@@ -140,7 +142,7 @@ public final class RealScreens {
             BSPCore.LOGGER.debug("Holo Grid: real screen failure", t);
             dispose(e);
             ENTRIES.remove(key);
-            return false;
+            return null;
         }
     }
 
@@ -280,31 +282,12 @@ public final class RealScreens {
                 break; // fewer data slots on this side: the rest are not shown
             }
         }
-        CompoundTag nbt = real.getCompound("nbt");
-        if (nbt.contains("Items", Tag.TAG_LIST)) {
-            // vanilla-style menus: the machine's own slots (never the player's) get its saved items, by their place in the machine
-            ListTag items = nbt.getList("Items", Tag.TAG_COMPOUND);
-            Map<Integer, ItemStack> put = new HashMap<>();
-            for (int i = 0; i < items.size(); i++) {
-                CompoundTag it = items.getCompound(i);
-                if (it.contains("Slot")) { // a list without places (McJtyLib's) is not this kind
-                    put.put(it.getByte("Slot") & 255, ItemStack.of(it));
-                }
-            }
-            if (put.isEmpty() && !items.isEmpty()) {
-                e.dirty = true; // items without places: not a vanilla-style machine, its own screen reads them from the stand-in
-                return;
-            }
-            for (Slot slot : e.container.slots) {
-                if (!InventoryLink.playerSlot(slot)) {
-                    slot.set(put.getOrDefault(slot.getContainerSlot(), ItemStack.EMPTY));
-                }
-            }
-        }
+        // vanilla-style menus' own copies of the machine's slots get its saved items; slots reading the stand-in (Mekanism's) keep what load put there
+        ScreenMirror.fillOwnCopies(e.container, e.standIn, real.getCompound("nbt"));
         e.dirty = true;
     }
 
-    private static void render(GuiGraphics g, Minecraft mc, Entry e, int x, int y, int w, int h) throws Exception {
+    private static float[] render(GuiGraphics g, Minecraft mc, Entry e, int x, int y, int w, int h, int foot) throws Exception {
         double hostScale, ratio;
         RenderTarget host;
         if (Popout.drawing) {
@@ -329,7 +312,7 @@ public final class RealScreens {
         }
         int[] b = e.bounds == null ? new int[] {MARGIN_X, MARGIN_Y, xs, ys} : e.bounds;
         // a whole GUI scale that fits the shown part into the box's pixels (at least 1; the picture is then fitted down)
-        int s = (int) Math.max(1, Math.min(Math.floor(w * hostScale / b[2]), Math.floor(h * hostScale / b[3])));
+        int s = (int) Math.max(1, Math.min(Math.floor(w * hostScale / b[2]), Math.floor((h - foot) * hostScale / b[3])));
         s = Math.min(s, 4);
         int pw = iw * s, ph = ih * s;
         long now = System.currentTimeMillis();
@@ -347,7 +330,7 @@ public final class RealScreens {
             e.paintedMs = now;
             b = e.bounds;
         }
-        blit(g, e, b, iw, ih, x, y, w, h);
+        return blit(g, e, b, iw, ih, x, y, w, h, foot);
     }
 
     /** Lays the screen out when needed and draws it into its off-screen picture. */
@@ -380,7 +363,8 @@ public final class RealScreens {
                 e.laidW = iw;
                 e.laidH = ih;
                 e.scale = s;
-                e.bounds = shown(e.screen, iw, ih);
+                e.cut = cut(e.screen);
+                e.bounds = shown(e.screen, iw, ih, e.cut);
             }
             RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, iw, ih, 0, 1000, ForgeHooksClient.getGuiFarPlane()), VertexSorting.ORTHOGRAPHIC_Z);
             mv.setIdentity();
@@ -419,10 +403,10 @@ public final class RealScreens {
         }
     }
 
-    /** The panel and its tabs, fitted into the box keeping their shape. */
-    private static void blit(GuiGraphics g, RealScreens.Entry e, int[] b, int iw, int ih, int x, int y, int w, int h) {
-        float k = Math.min(w / (float) b[2], h / (float) b[3]);
-        float dw = b[2] * k, dh = b[3] * k, dx = x + (w - dw) / 2, dy = y + (h - dh) / 2;
+    /** The panel and its tabs, fitted into the box keeping their shape, centred with the footer under them; returns where the panel landed. */
+    private static float[] blit(GuiGraphics g, RealScreens.Entry e, int[] b, int iw, int ih, int x, int y, int w, int h, int foot) {
+        float k = Math.min(w / (float) b[2], (h - foot) / (float) b[3]);
+        float dw = b[2] * k, dh = b[3] * k, dx = x + (w - dw) / 2, dy = y + (h - foot - dh) / 2;
         float u0 = b[0] / (float) iw, u1 = (b[0] + b[2]) / (float) iw, v0 = 1 - b[1] / (float) ih, v1 = 1 - (b[1] + b[3]) / (float) ih;
         RenderSystem.setShaderTexture(0, e.target.getColorTextureId());
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
@@ -435,12 +419,42 @@ public final class RealScreens {
         bb.vertex(m, dx + dw, dy + dh, 0).uv(u1, v1).endVertex();
         bb.vertex(m, dx + dw, dy, 0).uv(u1, v0).endVertex();
         BufferUploader.drawWithShader(bb.end());
+        // the machine's own panel, without the tabs beside it, for the footer
+        float px0 = Math.max(dx, dx + (e.screen.getGuiLeft() - b[0]) * k), px1 = Math.min(dx + dw, dx + (e.screen.getGuiLeft() + e.screen.getXSize() - b[0]) * k);
+        return px1 - px0 < 8 ? new float[] {dx, dy, dw, dh} : new float[] {px0, dy, px1 - px0, dh};
     }
 
     private static final int MARGIN_X = 64, MARGIN_Y = 16;
 
-    /** The panel and every visible widget beside it (Mekanism's tabs); CoFH draws its panels without widgets, so they get room of their own. */
-    private static int[] shown(AbstractContainerScreen<?> screen, int iw, int ih) {
+    private static Field labelY;
+    private static boolean labelTried;
+
+    /** Where to cut the laid-out screen (from its top), so the player's inventory part is left out; -1 for the whole screen. */
+    private static int cut(AbstractContainerScreen<?> screen) {
+        if (!labelTried) {
+            labelTried = true;
+            try {
+                labelY = ObfuscationReflectionHelper.findField(AbstractContainerScreen.class, "f_97731_"); // inventoryLabelY
+            } catch (RuntimeException ex) {
+                labelY = null;
+            }
+        }
+        int label = -1000;
+        try {
+            if (labelY != null) {
+                label = labelY.getInt(screen);
+            }
+        } catch (IllegalAccessException ignored) {
+            // cut at the slots
+        }
+        return ScreenMirror.cutAbovePlayer(screen.getMenu().slots, label, screen.getYSize());
+    }
+
+    /**
+     * The panel and every visible widget beside it (Mekanism's tabs), down to the cut; CoFH draws its panels without widgets, so they get
+     * room of their own.
+     */
+    private static int[] shown(AbstractContainerScreen<?> screen, int iw, int ih, int cut) {
         int x0 = screen.getGuiLeft(), y0 = screen.getGuiTop(), x1 = x0 + screen.getXSize(), y1 = y0 + screen.getYSize();
         for (var l : screen.children()) {
             if (l instanceof net.minecraft.client.gui.components.AbstractWidget a && a.visible && a.getWidth() > 0 && a.getHeight() > 0) {
@@ -454,10 +468,13 @@ public final class RealScreens {
             x0 = Math.min(x0, screen.getGuiLeft() - 24);
             x1 = Math.max(x1, screen.getGuiLeft() + screen.getXSize() + 24);
         }
+        if (cut >= 0) {
+            y1 = Math.min(y1, screen.getGuiTop() + cut); // tabs reaching below the cut are cut with it
+        }
         x0 = Math.max(0, x0);
         y0 = Math.max(0, y0);
         x1 = Math.min(iw, x1);
-        y1 = Math.min(ih, y1);
+        y1 = Math.min(ih, Math.max(y0 + 1, y1));
         return new int[] {x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)};
     }
 

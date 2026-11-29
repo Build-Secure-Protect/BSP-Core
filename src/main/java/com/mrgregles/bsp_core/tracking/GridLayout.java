@@ -15,7 +15,7 @@ import java.util.List;
  *
  * <p>Stored as NBT: {@code pages} (list of {@code name, cols, rows, boxes}), {@code presets} (list of {@code name, saved, pages}),
  * {@code pin} ({@code page, box, corner, size, on}). A box is {@code x, y, w, h, src}, where {@code src} is {@code tag:<id>}, {@code map},
- * {@code all} or empty.
+ * {@code all}, {@code inventory} (the player's own inventory), {@code curios} (their Curios slots) or empty.
  */
 public final class GridLayout {
     public static final int MAX_PAGES = 9, MAX_PRESETS = 10, MAX_BOXES = 64;
@@ -103,9 +103,9 @@ public final class GridLayout {
         return pages;
     }
 
-    /** A box's source as the server keeps it: {@code map}, {@code all}, {@code tag:} and an 8-character id, or empty. */
+    /** A box's source as the server keeps it: {@code map}, {@code all}, {@code inventory}, {@code curios}, {@code tag:} and an 8-character id, or empty. */
     static String cleanSource(String src) {
-        if (src.equals("map") || src.equals("all")) {
+        if (src.equals("map") || src.equals("all") || src.equals("inventory") || src.equals("curios")) {
             return src;
         }
         if (src.startsWith("tag:") && src.length() == 12 && src.substring(4).chars().allMatch(ch -> Character.digit(ch, 16) >= 0)) {

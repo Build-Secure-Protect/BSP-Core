@@ -119,6 +119,98 @@ public final class RemoteOperate {
     }
 
     /**
+     * A stack dropped from the Holo Grid's INVENTORY box onto the tag's machine box (vault note "Holo Grid Inventory Box - Brief", task 5):
+     * the stack on the player's cursor in their own inventory menu goes into the machine as a hopper above it would put it (the machine's
+     * item handler on its top side, slot by slot), and what does not fit stays on the cursor. The same conditions as operating the machine,
+     * and the transmitter must have the Inventory Link. Returns a refusal key, or null (also when nothing is held, which does nothing).
+     */
+    @Nullable
+    public static String insert(ServerPlayer player, String tagId) {
+        if (player.containerMenu != player.inventoryMenu || player.isSpectator() || !player.isAlive() || player.hasDisconnected()) {
+            return null; // a machine's screen is open (the box's cursor is not the one in use), or the player cannot act
+        }
+        ItemStack held = player.inventoryMenu.getCarried();
+        if (held.isEmpty()) {
+            return null;
+        }
+        MinecraftServer server = player.server;
+        TrackerRecord r = TrackerOwners.get(server).record(server, player.getUUID());
+        TrackedTag t = r.tags.stream().filter(x -> x.id().equals(tagId)).findFirst().orElse(null);
+        if (t == null) {
+            return "no_tag";
+        }
+        if (!TrackerOwners.ready(player.getUUID())) {
+            return "loading";
+        }
+        if (!r.remoteIn(TrackerOwners.season(server))) {
+            return "op_locked";
+        }
+        if (!t.server().equals(TrackerRules.serverId())) {
+            return "op_other_server";
+        }
+        if (!player.level().dimension().location().equals(t.dim())) {
+            return "op_other_world";
+        }
+        ServerLevel level = player.serverLevel();
+        BlockPos pos = t.pos();
+        if (!level.isLoaded(pos)) {
+            return "op_asleep";
+        }
+        if (!TrackerRules.stillThere(level, t)) {
+            return "op_gone";
+        }
+        if (!TrackerAccess.mayUse(level, pos, player)) {
+            return "no_access";
+        }
+        RemoteTransmitterBlockEntity tx = transmitterFor(player, level, pos);
+        if (tx == null) {
+            return "op_no_transmitter";
+        }
+        if (!tx.inventoryLink()) {
+            return "insert_no_link";
+        }
+        var machine = level.getBlockEntity(pos);
+        var handler = machine == null ? null : machine.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, Direction.UP).resolve().orElse(null);
+        if (handler == null) {
+            return "insert_none";
+        }
+        // tried first without moving anything: a machine that takes none of it costs no power
+        ItemStack trial = net.minecraftforge.items.ItemHandlerHelper.insertItem(handler, held.copy(), true);
+        if (trial.getCount() >= held.getCount()) {
+            for (int i = 0; i < handler.getSlots(); i++) {
+                if (handler.isItemValid(i, held)) {
+                    return "insert_full";
+                }
+            }
+            return "insert_none";
+        }
+        if (!tx.powered() || !tx.operate()) {
+            return "op_no_power";
+        }
+        ItemStack rest;
+        try {
+            rest = net.minecraftforge.items.ItemHandlerHelper.insertItem(handler, held.copy(), false);
+        } catch (RuntimeException e) {
+            // part may have gone in before it failed: the cursor is emptied, so nothing is ever doubled
+            BSPCore.LOGGER.warn("Holo Grid: {} failed taking a drop of {} from {} ({}); the stack is not given back", machine.getType(), held, player.getGameProfile().getName(), e.toString());
+            rest = ItemStack.EMPTY;
+        }
+        boolean same = ItemStack.isSameItemSameTags(rest, held);
+        if (same && rest.getCount() >= held.getCount()) {
+            return "insert_full"; // nothing went in after all: the cursor stays as it was
+        }
+        if (!rest.isEmpty() && !same) {
+            // the machine answered with something other than part of the stack: never more than was held comes back
+            BSPCore.LOGGER.warn("Holo Grid: {} answered a drop of {} with {}; nothing is given back", machine.getType(), held, rest);
+            rest = ItemStack.EMPTY;
+        }
+        player.inventoryMenu.setCarried(rest);
+        player.inventoryMenu.broadcastChanges();
+        machine.setChanged();
+        return null;
+    }
+
+    /**
      * Right-clicks the block for the player with an empty main hand; false when a claim mod or the block refused. What the block puts in
      * the hand goes to the player, or, for a screen that opens locked ({@code lockedTo} its machine), back to the machine.
      */

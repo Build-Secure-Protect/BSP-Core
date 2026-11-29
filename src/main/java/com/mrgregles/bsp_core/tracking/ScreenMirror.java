@@ -4,6 +4,8 @@ import com.mrgregles.bsp_core.BSPCore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -11,6 +13,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.DataSlot;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
@@ -146,6 +150,78 @@ public final class ScreenMirror {
             }
         }
         return false;
+    }
+
+    /**
+     * For a stand-in screen on the client ({@code RealScreens}): puts a machine's saved items into the menu's own copies of its slots, the
+     * kind vanilla-style menus make for the client (a furnace menu's three-slot container), by each item's place in the machine. Only a
+     * slot that is such a copy is written ({@link #ownCopy}). Slots that read the stand-in itself (Mekanism's, Forge's item-handler slots)
+     * already show what {@code standIn.load} put there and are left alone: writing them by their index would put one item, or nothing,
+     * into every slot. The player's slots are never written.
+     *
+     * @return false when the saved items carry no places (McJtyLib's list): not this kind of machine, its own screen reads them
+     */
+    public static boolean fillOwnCopies(AbstractContainerMenu menu, Object standIn, CompoundTag nbt) {
+        if (!nbt.contains("Items", Tag.TAG_LIST)) {
+            return true;
+        }
+        ListTag items = nbt.getList("Items", Tag.TAG_COMPOUND);
+        Map<Integer, ItemStack> put = new HashMap<>();
+        for (int i = 0; i < items.size(); i++) {
+            CompoundTag it = items.getCompound(i);
+            if (it.contains("Slot")) {
+                put.put(it.getByte("Slot") & 255, ItemStack.of(it));
+            }
+        }
+        if (put.isEmpty() && !items.isEmpty()) {
+            return false;
+        }
+        for (Slot slot : menu.slots) {
+            if (ownCopy(slot, standIn)) {
+                slot.set(put.getOrDefault(slot.getContainerSlot(), ItemStack.EMPTY));
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Where a machine's screen is cut in its Holo Grid box so only the machine's part shows (owner pick 1C): the line, in GUI pixels from
+     * the screen's top, just above the player's inventory part, or just above its "Inventory" label when that sits within 14 pixels over
+     * the first row. -1 keeps the whole screen: no player slots, a machine slot showing level with or below them, or under 20 pixels of
+     * machine left. Slots that are switched off or outside the screen's height are not counted.
+     *
+     * @param labelY where the screen draws its "Inventory" label (from the top), or anything out of range when unknown
+     * @param height the screen's own height
+     */
+    public static int cutAbovePlayer(List<Slot> slots, int labelY, int height) {
+        int top = Integer.MAX_VALUE, machineBottom = Integer.MIN_VALUE;
+        for (Slot s : slots) {
+            if (!s.isActive() || s.y < 0 || s.y >= height) {
+                continue;
+            }
+            if (InventoryLink.playerSlot(s)) {
+                top = Math.min(top, s.y);
+            } else {
+                machineBottom = Math.max(machineBottom, s.y + 16);
+            }
+        }
+        if (top == Integer.MAX_VALUE || machineBottom > top) {
+            return -1;
+        }
+        if (labelY < top && labelY >= top - 14) {
+            top = labelY;
+        }
+        int cut = top - 2; // a slot's frame starts a pixel above its item, a label's letters at its line
+        return cut < 20 ? -1 : cut;
+    }
+
+    /**
+     * Whether a menu slot is the menu's own copy of a machine slot: its container is not the stand-in, really holds that slot (Mekanism's
+     * and Forge's item-handler slots sit on an empty placeholder container and write through to the machine), and is not the player's.
+     */
+    public static boolean ownCopy(Slot slot, Object standIn) {
+        return slot.container != standIn && slot.getContainerSlot() >= 0 && slot.getContainerSlot() < slot.container.getContainerSize()
+                && !InventoryLink.playerSlot(slot);
     }
 
     /**

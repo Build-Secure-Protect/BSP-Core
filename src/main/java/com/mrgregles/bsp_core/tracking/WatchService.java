@@ -45,6 +45,8 @@ public final class WatchService {
         final Map<String, CompoundTag> sent = new HashMap<>();
         /** Whether each tag's machine can be operated from here now (checked once a second). */
         final Map<String, Boolean> operable = new HashMap<>();
+        /** Of the operable ones, those whose transmitter has the Inventory Link. */
+        final Map<String, Boolean> linked = new HashMap<>();
         long operableTick = Long.MIN_VALUE;
     }
 
@@ -119,10 +121,13 @@ public final class WatchService {
             w.operableTick = now;
             boolean unlocked = r.remoteIn(TrackerOwners.season(server));
             w.operable.clear();
+            w.linked.clear();
             for (TrackedTag t : r.tags) {
                 if (w.ids.contains(t.id())) {
-                    w.operable.put(t.id(), unlocked && t.server().equals(here) && player.level().dimension().location().equals(t.dim())
-                            && player.serverLevel().isLoaded(t.pos()) && poweredFor(player, t));
+                    RemoteTransmitterBlockEntity tx = unlocked && t.server().equals(here) && player.level().dimension().location().equals(t.dim())
+                            && player.serverLevel().isLoaded(t.pos()) ? poweredFor(player, t) : null;
+                    w.operable.put(t.id(), tx != null);
+                    w.linked.put(t.id(), tx != null && tx.inventoryLink());
                 }
             }
         }
@@ -135,6 +140,9 @@ public final class WatchService {
             if (Boolean.TRUE.equals(w.operable.get(id)) && reading.getByte("st") == MachineSnapshot.OK) {
                 reading = shallow(reading);
                 reading.putBoolean("op", true); // a box the player may click to open the machine's own screen
+                if (Boolean.TRUE.equals(w.linked.get(id))) {
+                    reading.putBoolean("link", true); // and drop a stack onto from the INVENTORY box (the transmitter has the Inventory Link)
+                }
             }
             CompoundTag last = w.sent.get(id);
             if (reading.equals(last)) {
@@ -201,9 +209,10 @@ public final class WatchService {
         return reading;
     }
 
-    private static boolean poweredFor(ServerPlayer player, TrackedTag t) {
+    /** The powered transmitter that carries the player's operating of this machine, or null. */
+    private static RemoteTransmitterBlockEntity poweredFor(ServerPlayer player, TrackedTag t) {
         RemoteTransmitterBlockEntity tx = RemoteOperate.transmitterFor(player, player.serverLevel(), t.pos());
-        return tx != null && tx.powered();
+        return tx != null && tx.powered() ? tx : null;
     }
 
     static CompoundTag status(byte st) {

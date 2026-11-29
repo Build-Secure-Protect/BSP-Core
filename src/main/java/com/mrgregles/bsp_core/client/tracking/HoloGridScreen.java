@@ -64,6 +64,7 @@ public class HoloGridScreen extends Screen {
     @Override
     public void removed() {
         super.removed();
+        InventoryBox.leaving(); // the cursor's item and the crafting grid go back into the inventory, as when the E screen closes
         JourneyMapView.endDrags(JourneyMapView.Host.SCREEN);
         WatchSet.updateLater(); // the grid's page is no longer watched (unless the popout shows it): once the screen has changed
     }
@@ -124,6 +125,37 @@ public class HoloGridScreen extends Screen {
             pinPicker(g, mx, my);
         }
         g.pose().popPose();
+        if (!build && overlay == 0) {
+            GridView.Placed inv = inventoryAt(mx, my);
+            if (inv != null) {
+                InventoryBox.drawTooltip(g, inv, mx, my);
+            }
+            GridView.Placed cur = boxAt(GridView.CURIOS, mx, my);
+            if (cur != null && InventoryBox.carried().isEmpty()) {
+                CuriosBox.drawTooltip(g, cur, mx, my);
+            }
+        }
+        InventoryBox.drawCarried(g, mx, my);
+    }
+
+    /** The INVENTORY box under the mouse on this page in VIEW, or null. */
+    private GridView.Placed inventoryAt(double mx, double my) {
+        return boxAt(GridView.INVENTORY, mx, my);
+    }
+
+    /** The box of this source under the mouse on this page, or null. */
+    private GridView.Placed boxAt(String src, double mx, double my) {
+        for (GridView.Placed p : GridView.layout(GridModel.page(), gx(), gy(), gw(), gh(), false)) {
+            if (p.box().src.equals(src) && p.contains(mx, my)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** The pin key's height on a hovered box: the bottom right, but the top right on the INVENTORY box (its bottom right is a hotbar slot). */
+    private static int pinKeyY(GridView.Placed p) {
+        return p.box().src.equals(GridView.INVENTORY) ? p.y() + 2 : p.y() + p.h() - 12;
     }
 
     private void pageKeys(GuiGraphics g, int mx, int my) {
@@ -203,7 +235,10 @@ public class HoloGridScreen extends Screen {
     }
 
     private List<String> tiles() {
-        List<String> out = new ArrayList<>(List.of("map", "all"));
+        List<String> out = new ArrayList<>(List.of("map", "all", GridView.INVENTORY));
+        if (CuriosBox.present()) {
+            out.add(GridView.CURIOS);
+        }
         ListTag tags = ClientTracking.view().getList("tags", Tag.TAG_COMPOUND);
         for (int i = 0; i < tags.size(); i++) {
             out.add("tag:" + tags.getCompound(i).getString("id"));
@@ -241,6 +276,24 @@ public class HoloGridScreen extends Screen {
                     rect(g, tx + 3, ty + 5 + j * 5, 14, 3, TQ_D);
                 }
                 label = tr("gui.bsp_core.tracking.all_tags").getString();
+            } else if (src.equals(GridView.INVENTORY)) {
+                // a grey panel with a row of slots under a small figure
+                rect(g, tx + 3, ty + 4, 14, 14, 0xFFC6C6C6);
+                rect(g, tx + 5, ty + 5, 4, 7, 0xFF000000);
+                rect(g, tx + 6, ty + 6, 2, 2, 0xFFC8946C);
+                rect(g, tx + 6, ty + 8, 2, 3, 0xFF24313D);
+                for (int j = 0; j < 3; j++) {
+                    rect(g, tx + 4 + j * 4, ty + 14, 3, 3, 0xFF8B8B8B);
+                }
+                label = tr("gui.bsp_core.tracking.inventory").getString();
+            } else if (src.equals(GridView.CURIOS)) {
+                // a grey column of three slots
+                rect(g, tx + 6, ty + 3, 8, 16, 0xFFC6C6C6);
+                for (int j = 0; j < 3; j++) {
+                    rect(g, tx + 7, ty + 4 + j * 5, 6, 4, 0xFF8B8B8B);
+                }
+                rect(g, tx + 9, ty + 5, 2, 2, 0xFFF5C542);
+                label = tr("gui.bsp_core.tracking.curios").getString();
             } else {
                 CompoundTag t = GridView.tag(src.substring(4));
                 label = t == null ? "?" : tagName(t);
@@ -252,7 +305,7 @@ public class HoloGridScreen extends Screen {
                 lamp(g, tx + 40, ty + 24, 2, r.getByte("st") == 0 ? TQ : OFF, true);
             }
             small(g, fitSmall(label, 26), tx + 19, ty + 4, FG);
-            if (!src.equals("map") && !src.equals("all")) {
+            if (src.startsWith("tag:")) {
                 CompoundTag t = GridView.tag(src.substring(4));
                 if (t != null && !t.getString("server").isEmpty()) {
                     small(g, fitSmall(t.getString("server"), 26), tx + 19, ty + 12, OFF);
@@ -324,6 +377,12 @@ public class HoloGridScreen extends Screen {
         if (b.src.equals("all")) {
             return tr("gui.bsp_core.tracking.all_tags").getString();
         }
+        if (b.src.equals(GridView.INVENTORY)) {
+            return tr("gui.bsp_core.tracking.inventory").getString();
+        }
+        if (b.src.equals(GridView.CURIOS)) {
+            return tr("gui.bsp_core.tracking.curios").getString();
+        }
         CompoundTag t = b.tagId() == null ? null : GridView.tag(b.tagId());
         if (t != null) {
             return tagName(t);
@@ -336,7 +395,7 @@ public class HoloGridScreen extends Screen {
         for (GridView.Placed p : placed) {
             GridView.drawBox(g, p, mx, my, overlay == 0);
             if (overlay == 0 && p.contains(mx, my) && !p.box().src.isEmpty()) {
-                int kx = p.x() + p.w() - 18, ky = p.y() + p.h() - 12;
+                int kx = p.x() + p.w() - 18, ky = pinKeyY(p);
                 key(g, kx, ky, 16, 10, "", false, in(mx, my, kx, ky, 16, 10), TQ);
                 rect(g, kx + 6, ky + 2, 4, 1, FG);
                 rect(g, kx + 5, ky + 3, 6, 3, FG);
@@ -625,7 +684,7 @@ public class HoloGridScreen extends Screen {
             if (!p.contains(mx, my)) {
                 continue;
             }
-            int kx = p.x() + p.w() - 18, ky = p.y() + p.h() - 12;
+            int kx = p.x() + p.w() - 18, ky = pinKeyY(p);
             if (!p.box().src.isEmpty() && in(mx, my, kx, ky, 16, 10)) {
                 pinChoice = p.box();
                 overlay = 2;
@@ -642,8 +701,22 @@ public class HoloGridScreen extends Screen {
                 }
                 return true;
             }
+            if (p.box().src.equals(GridView.INVENTORY)) {
+                return InventoryBox.pressed(p, mx, my, button);
+            }
+            if (p.box().src.equals(GridView.CURIOS)) {
+                if (button == 0) {
+                    CuriosBox.open(); // Curios' own screen; closing it comes back here
+                }
+                return true;
+            }
+            if (p.box().tagId() != null && !InventoryBox.carried().isEmpty()) {
+                InventoryBox.dropOn(p); // a stack held over a machine box goes into the machine (or the lock shows why not)
+                return true;
+            }
             String id = p.box().tagId();
-            if (id != null && ClientTracking.reading(id).getBoolean("op")) {
+            if (id != null && InventoryBox.carried().isEmpty() && ClientTracking.reading(id).getBoolean("op")) {
+                InventoryBox.leaving(); // anything in the crafting grid goes back into the inventory first, as when the E screen closes
                 BSPNetwork.CHANNEL.sendToServer(new TrackerActionPacket(TrackerActionPacket.OPERATE, id, "", new CompoundTag()));
             }
             return true;
@@ -653,6 +726,10 @@ public class HoloGridScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (InventoryBox.dragging()) {
+            InventoryBox.dragged(mx, my);
+            return true;
+        }
         GridModel.Page p = GridModel.page();
         if (drag == 1) {
             int[] c = cellAt(mx, my);
@@ -686,6 +763,18 @@ public class HoloGridScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        if (InventoryBox.released(button)) {
+            return true;
+        }
+        if (InventoryBox.takePickedThisPress() && !build && overlay == 0) {
+            // picked up in the INVENTORY box and let go over a machine box: dropped there
+            for (GridView.Placed p : GridView.layout(GridModel.page(), gx(), gy(), gw(), gh(), false)) {
+                if (p.contains(mx, my) && p.box().tagId() != null) {
+                    InventoryBox.dropOn(p);
+                    return true;
+                }
+            }
+        }
         GridModel.Page p = GridModel.page();
         if (drag == 1) {
             GridModel.Box nb = new GridModel.Box(Math.min(dragX0, dragX1), Math.min(dragY0, dragY1), Math.abs(dragX1 - dragX0) + 1, Math.abs(dragY1 - dragY0) + 1, "");
@@ -728,6 +817,10 @@ public class HoloGridScreen extends Screen {
                     if (!JourneyMapView.mouseScrolled(JourneyMapView.Host.SCREEN, p.box(), mx, my, delta)) {
                         MapView.scroll(GridView.map(JourneyMapView.Host.SCREEN, p.box()), delta);
                     }
+                    return true;
+                }
+                if (p.contains(mx, my) && p.box().src.equals(GridView.CURIOS)) {
+                    CuriosBox.scroll(p, delta);
                     return true;
                 }
             }
@@ -952,6 +1045,13 @@ public class HoloGridScreen extends Screen {
             picked = null;
             GridModel.save();
             return true;
+        }
+        if (!build && overlay == 0 && key != GLFW.GLFW_KEY_ESCAPE) {
+            double[] m = mouse();
+            GridView.Placed inv = inventoryAt(m[0], m[1]);
+            if (inv != null && InventoryBox.key(inv, m[0], m[1], key, scan)) {
+                return true;
+            }
         }
         if (TrackerKeys.pageKey(key, scan)) {
             picked = null;
