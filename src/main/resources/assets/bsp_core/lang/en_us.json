@@ -3664,7 +3664,7 @@
   "message.bsp_core.raid.bad_id": "An id has 2 to 24 lower-case letters, digits or underscores",
   "message.bsp_core.raid.bad_name": "A name has 1 to %s characters",
   "message.bsp_core.raid.bad_description": "Keep the description under %s characters",
-  "message.bsp_core.raid.no_items": "A raid kit needs at least one item",
+  "message.bsp_core.raid.no_items": "A raid kit needs at least one item to be switched on",
   "message.bsp_core.raid.too_many_items": "A raid kit holds at most %s stacks",
   "message.bsp_core.raid.empty_item": "A raid kit slot is empty",
   "message.bsp_core.raid.marked_item": "%s came from a raid kit and can't go into another",
@@ -3734,5 +3734,11 @@
   "message.bsp_core.config.raid_item": "Gear from a raid kit can't go on a shop card",
   "message.bsp_core.tracking.insert_raid_kit": "Raid kit gear goes into no machine",
   "message.bsp_core.raid.too_many_kits": "The shops hold at most %s raid kits",
-  "message.bsp_core.raid.too_many_packs": "The shops hold at most %s extraction packs"
+  "message.bsp_core.raid.too_many_packs": "The shops hold at most %s extraction packs",
+  "message.bsp_core.raid.staff_gave_kit": "Staff gave you the %s kit. It waits for your next raid.",
+  "message.bsp_core.raid.staff_gave_pack": "Staff gave you the %s pack. It waits for your next raid.",
+  "message.bsp_core.raid.staff_cancelled_kit": "Staff cancelled your waiting %s kit",
+  "message.bsp_core.raid.staff_cancelled_pack": "Staff cancelled your waiting %s pack",
+  "message.bsp_core.raid.staff_paid_back": "Raid Kit Shop: %s paid back to you (%s)",
+  "message.bsp_core.raid.bad_value": "That value is not allowed"
 }

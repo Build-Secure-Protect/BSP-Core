@@ -297,7 +297,7 @@ public static void onKit(KitEvent.Changed e) {
 
 ## Raid kits (`BspRaidKits`, Region Guard request RG-C18)
 
-Since 1.30.0. `BspRaidKits.VERSION` 1. Server thread only, except `isKitItem`.
+Since 1.30.0. `BspRaidKits.VERSION` 1; 2 since 1.31.0, with the staff tools (below). Server thread only, except `isKitItem`.
 
 Players buy one raid kit (the items they take into an extraction raid) and one extraction pack (how many stacks they may get out) at a Raid Kit Shop. Both wait for their next raid on any arena and follow them across the network. Buying another of either pays the waiting one back and replaces it; CANCEL pays it back. Prices: kits in pieces (the bank) or coins (copper-coin units from the inventory), packs in pieces.
 
@@ -310,13 +310,47 @@ Players buy one raid kit (the items they take into an extraction raid) and one e
 | `int removeKitItems(ServerPlayer)` | Removes every marked stack, no refund: inventory, armour, offhand, cursor, the 2x2 crafting grid, the ender chest and Curios (the Holo Grid's INVENTORY box is the player's own inventory). Returns the stacks removed. Needs no connection. |
 | `List<RaidKitInfo> kits(MinecraftServer)` | Every raid kit, switched off ones too: `RaidKitInfo(id, name, description, icon, items, price, currency "pieces" or "coins", enabled)`. |
 | `List<PackInfo> packs(MinecraftServer)` | Every pack, fewest slots first: `PackInfo(id, name, slots, price, enabled)`. |
-| `int baseSlots()` | `raidKits.baseSlots`: the stacks out of a raid without a pack, as the shop shows it (13 by default). |
+| `int baseSlots()` | The stacks out of a raid without a pack, as the shop shows it: the network's number when staff set one (since `VERSION` 2), otherwise this server's `raidKits.baseSlots` (13 by default). Cheap: ask at every gate. |
 
 **The KIT mark:** `BspRaidKits.MARK_TAG` = `BspRaidKit`, a compound in the stack's tag: `BspRaidKit: {kit: "<raid kit id>"}`. Marked stacks never stack with unmarked ones.
 
 **BSP-Core's own rules for marked stacks:** BSP-Core removes them whenever a player leaves a server (`PlayerLoggedOutEvent` at HIGH: after an arena mod's HIGHEST, before BSP-InventorySync's save at LOWEST) and at every login's settle (after BSP-InventorySync's restore). They are refused by trades, the Trade Post, the market and buy orders, shops that buy and the Sell Here box, the safety deposit box, the Lead-Lined Chest, every BSP-Core machine and port, the Holo Grid's drops into machine boxes, season prize slots, kits and shop cards. They go into no container slot but the player's own inventory and Curios.
 
-**Events** (Forge bus, server thread): `RaidKitEvent.Bought` and `RaidKitEvent.Cancelled`, with `getPlayer()`, `getPart()` (`KIT` or `PACK`), `getId()` and `getName()`. A replaced purchase posts `Bought` only. `take` and `putBack` post nothing.
+**Events** (Forge bus, server thread): `RaidKitEvent.Bought` and `RaidKitEvent.Cancelled`, with `getPlayer()`, `getPart()` (`KIT` or `PACK`), `getId()` and `getName()`. A replaced purchase posts `Bought` only. `take` and `putBack` post nothing. Since `VERSION` 2 both also have `isStaff()` and `getBy()` (the staff member, "" for the player's own purchase or cancel).
+
+### Staff tools (`VERSION` 2, BSP-Core 1.31.0, Region Guard request RG-C19)
+
+For BSP-Server Utilities' staff panel: what admins do in the admin panel's KITS tab, plus the players' side. Server thread only. The same pattern as the kits api (`BspKits`): every change names the stamp it read and is refused as `stale` when that moved since, and names the staff member (`by`), who goes to BSP-Core's log (`BSP-Core raid kits: <by> <what> <id> (<detail>)`). Items are `BspKits.ItemRow(item, count, nbt)`.
+
+Records:
+- `KitDetail(String id, String name, String description, ItemRow icon, List<ItemRow> items, long price, String currency, boolean enabled, long created, long edited, int missing)`. `icon.item()` is "" when none is set (the shop shows the first item). `edited` is the stamp a change names. `missing` counts items this server could not resolve (a mod not loaded here): such a kit can only be deleted here.
+- `PackDetail(String id, String name, int slots, long price, boolean enabled, long created, long edited)`.
+- `Settings(int baseSlots, boolean fromConfig, int configBaseSlots, long edited, int maxKits, int maxPacks, int maxItems, int minPackSlots, int maxPackSlots)`.
+- `Answer(boolean ok, String key, String id, long edited, int row, long refunded, String refundCurrency)`. `edited` is the stamp now, after a refusal too (0 when there is none or it was deleted); for a player's gear it is that half's `boughtMs` now. `row` is the bad item's row for `bad_item` (-1 for the icon and every other answer). `refunded` and `refundCurrency` ("pieces", "coins", "" for none) say what a cancel or a replaced gift paid back.
+- `Waiting(String kitId, String kitName, List<ItemRow> kitItems, long kitPrice, String kitCurrency, long kitBoughtMs, String packId, String packName, int packSlots, long packPrice, long packBoughtMs, long owedCoins, long owedPieces)`, with `hasKit()`, `hasPack()` and `Waiting.NONE`. Prices are what was paid (0 for a gift). `owedCoins` and `owedPieces` wait for the player's next login.
+
+| Call | What it does |
+|---|---|
+| `List<KitDetail> kitDetails(MinecraftServer)`, `Optional<KitDetail> kitDetail(MinecraftServer, String id)` | Raid kits whole, in the order they were made. |
+| `List<PackDetail> packDetails(MinecraftServer)`, `Optional<PackDetail> packDetail(MinecraftServer, String id)` | Packs whole, fewest slots first. |
+| `Settings settings(MinecraftServer)` | The base slots in use and where they come from, the settings' stamp, and the fixed limits (48 kits, 24 packs, stacks in a kit, 14 to 64 slots). |
+| `Answer createKit(MinecraftServer, String id, String name, String by)` | A raid kit, switched off, with no items, priced 0 in pieces. `id`: 2 to 24 of `a-z 0-9 _` (any case, kept lower-case), used by no kit or pack. `name`: 1 to 24 characters after cleaning. |
+| `Answer setKit(MinecraftServer, String id, String field, String value, long edited, String by)` | One field (`KIT_FIELDS`): `name`, `description` (up to 80), `price` (a whole number from 0; in coins at most 2,147,483,647), `currency` (`pieces` or `coins`). |
+| `Answer setKitItems(MinecraftServer, String id, List<ItemRow> items, long edited, String by)` | Replaces the items, in slot order, up to `Settings.maxItems`. Shatter Coins, store credit, totems, gear with the KIT mark, InventorySync placeholders, an unknown item or a count over the stack size refuse the whole list (`bad_item`, naming the row). An empty list only for a kit that is off. |
+| `Answer setKitIcon(MinecraftServer, String id, ItemRow icon, long edited, String by)` | Sets the icon (count 1, data up to `BspKits.ICON_SNBT_MAX`), or clears it with `null` or an empty item id. |
+| `Answer setKitEnabled(MinecraftServer, String id, boolean on, long edited, String by)` | On or off in the shops; on needs items (`no_items`). |
+| `Answer deleteKit(MinecraftServer, String id, long edited, String by)` | Deletes it. Gear already bought with it still waits and is handed out as bought. |
+| `Answer createPack(MinecraftServer, String id, String name, String by)` | A pack, switched off, 27 slots, priced 0. Ids are shared with kits. |
+| `Answer setPack(MinecraftServer, String id, String field, String value, long edited, String by)` | One field (`PACK_FIELDS`): `name`, `slots` (14 to 64), `price` (pieces, from 0). |
+| `Answer setPackEnabled(...)`, `Answer deletePack(...)` | As for kits. Packs already bought still wait. |
+| `Answer setBaseSlots(MinecraftServer, int slots, long edited, String by)` | The base slots for the whole network, 0 to 64, or -1 to put every server back on its own config; `edited` is `Settings.edited`. Region Guard's gates (`baseSlots()`), the shops and every server follow at once. |
+| `void waitingOf(MinecraftServer, UUID, BiConsumer<Waiting, Boolean> then)` | Any player's waiting gear, online or not, on any server. With network storage it is read from the database first (`fresh` true); without it, or when the read fails, it is this server's copy (`fresh` false). `then` runs on the server thread. |
+| `void cancel(MinecraftServer, UUID, RaidKitEvent.Part part, long boughtMs, boolean refund, String by, Consumer<Answer> then)` | Cancels the waiting kit or pack when its `boughtMs` still matches. With `refund` it is paid back in full (pieces to the bank; coins to the player on this server, otherwise at their next login); without it nothing is. A player on this server is told in chat. |
+| `void give(MinecraftServer, UUID, RaidKitEvent.Part part, String id, long boughtMs, String by, Consumer<Answer> then)` | Gives a kit or pack free, when what waits still has `boughtMs` (0 when nothing waits). One already waiting is paid back in full and replaced. A switched-off kit or pack can be given; a kit needs items. The kit's items are copied as they are now; cancelling a gift later pays nothing back. A player on this server is told in chat. |
+
+Refusal keys: `stale`, `no_kit`, `no_pack`, `bad_id`, `taken`, `bad_field`, `bad_value`, `bad_item`, `too_many_items`, `no_items`, `missing_items`, `too_large`, `too_many_kits`, `too_many_packs`; for a player's gear also `nothing`, `busy` (they are buying or cancelling at this moment), `loading` (they are on this server and their gear is not read yet) and `network` (the database could not be read). A player who is not on this server has the network's row read before a cancel or gift, so the answer comes a moment later.
+
+**Events** for staff tools: `RaidKitEvent.ListChanged` (a raid kit or pack created, edited or deleted: `getPart()`, `getId()`, `getName()`, `getChange()` `CREATED`/`EDITED`/`DELETED`, `getBy()`, `isHeard()` for a change made on another server and read here) and `RaidKitEvent.SettingsChanged` (`getBy()`, `isHeard()`). Both come from the staff api and from the admin panel's KITS tab alike. They are not `RaidKitEvent`s: a listener for `RaidKitEvent` gets only `Bought` and `Cancelled`.
 
 ## Boards on the Score Screen (`BspBoards`, BSP-Teleport request R8)
 

@@ -57,16 +57,16 @@ public final class RaidAdmin {
                 if (msg.data() == null) {
                     return "bad";
                 }
-                out = RaidKits.saveKit(server, RaidKit.load(msg.data()), msg.isNew());
+                out = RaidKits.saveKit(server, RaidKit.load(msg.data()), msg.isNew(), admin.getGameProfile().getName());
             }
-            case DELETE_KIT -> out = RaidKits.deleteKit(server, msg.id(), msg.stamp());
+            case DELETE_KIT -> out = RaidKits.deleteKit(server, msg.id(), msg.stamp(), admin.getGameProfile().getName());
             case SAVE_PACK -> {
                 if (msg.data() == null) {
                     return "bad";
                 }
-                out = RaidKits.savePack(server, RaidPack.load(msg.data()), msg.isNew());
+                out = RaidKits.savePack(server, RaidPack.load(msg.data()), msg.isNew(), admin.getGameProfile().getName());
             }
-            case DELETE_PACK -> out = RaidKits.deletePack(server, msg.id(), msg.stamp());
+            case DELETE_PACK -> out = RaidKits.deletePack(server, msg.id(), msg.stamp(), admin.getGameProfile().getName());
             default -> {
                 return "";
             }

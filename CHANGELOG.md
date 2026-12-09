@@ -4,6 +4,18 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.31.0] - 2026-12-09
+
+Network protocol 28 (unchanged): servers and players on 1.30.0 join each other. Put 1.31.0 on every server together all the same, so the base slots staff set stay in place.
+
+### Added
+- **Raid kits for staff tools** (Region Guard request RG-C19): `BspRaidKits` VERSION 2 lets BSP-Server Utilities' staff panel do what admins do in the KITS tab. It can read, create, change and delete raid kits and extraction packs, read any player's waiting kit and pack on any server, cancel it with or without a refund, give one free (one already waiting is paid back and replaced), and set the base slots. Every change names the stamp it read, so an edit made meanwhile is never overwritten unseen, and names the staff member for the server log. A player on the server is told in chat when staff give or cancel their raid gear.
+- **The base slots for the whole network.** Staff can set the stacks a raider gets out without a pack once for every server; the shops and Region Guard's gates follow at once. Until they do, and after they put it back, each server's `raidKits.baseSlots` is used.
+- Events `RaidKitEvent.ListChanged` and `SettingsChanged` for any change to the raid kit lists or settings, here or on another server, and `isStaff()`/`getBy()` on `Bought` and `Cancelled`.
+
+### Changed
+- A raid kit that is switched off may be saved with no items, so it can be filled later; switching it on still needs at least one item.
+
 ## [1.30.0] - 2026-12-09
 
 Network protocol 28 (27: the team notes; 28: raid kits): every player needs this BSP-Core to join a server running it, so put it on every server and in the pack together.

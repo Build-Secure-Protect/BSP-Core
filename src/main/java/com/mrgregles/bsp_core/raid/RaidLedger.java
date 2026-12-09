@@ -26,6 +26,10 @@ public class RaidLedger extends SavedData {
     private final Map<String, RaidKit> kits = new LinkedHashMap<>();
     private final Map<String, RaidPack> packs = new LinkedHashMap<>();
     private final Map<UUID, RaidGear> waiting = new HashMap<>();
+    /** The network's base slots set by staff, or -1 for this server's config. */
+    private int baseSlots = -1;
+    /** The stamp of the settings, moved on by every change of them (0 before the first). */
+    private long settingsEdited;
 
     public static RaidLedger get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(RaidLedger::load, RaidLedger::new, DATA_NAME);
@@ -79,7 +83,22 @@ public class RaidLedger extends SavedData {
         return p;
     }
 
-    /** Both lists as one tag: what the network keeps in its shared state. */
+    /** The staff's base slots, or -1 for the config. */
+    public int baseSlots() {
+        return baseSlots;
+    }
+
+    public long settingsEdited() {
+        return settingsEdited;
+    }
+
+    void setBaseSlots(int slots, long stamp) {
+        baseSlots = slots < 0 ? -1 : slots;
+        settingsEdited = stamp;
+        setDirty();
+    }
+
+    /** Both lists and the settings as one tag: what the network keeps in its shared state. */
     CompoundTag listsTag() {
         CompoundTag t = new CompoundTag();
         ListTag k = new ListTag(), p = new ListTag();
@@ -87,11 +106,17 @@ public class RaidLedger extends SavedData {
         packs.values().forEach(x -> p.add(x.save()));
         t.put("Kits", k);
         t.put("Packs", p);
+        if (baseSlots >= 0 || settingsEdited != 0) {
+            t.putInt("BaseSlots", baseSlots);
+            t.putLong("SettingsEdited", settingsEdited);
+        }
         return t;
     }
 
-    /** Replaces both lists with the network's. */
+    /** Replaces both lists and the settings with the network's. */
     void applyLists(CompoundTag t) {
+        baseSlots = t.contains("BaseSlots") ? Math.max(-1, Math.min(64, t.getInt("BaseSlots"))) : -1;
+        settingsEdited = t.getLong("SettingsEdited");
         kits.clear();
         packs.clear();
         for (Tag x : t.getList("Kits", Tag.TAG_COMPOUND)) {
