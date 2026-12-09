@@ -4,6 +4,8 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.30.0] - 2026-12-09
+
 Network protocol 28 (27: the team notes; 28: raid kits): every player needs this BSP-Core to join a server running it, so put it on every server and in the pack together.
 
 ### Added

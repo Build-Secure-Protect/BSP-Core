@@ -297,7 +297,7 @@ public static void onKit(KitEvent.Changed e) {
 
 ## Raid kits (`BspRaidKits`, Region Guard request RG-C18)
 
-Since the release after 1.29.2. `BspRaidKits.VERSION` 1. Server thread only, except `isKitItem`.
+Since 1.30.0. `BspRaidKits.VERSION` 1. Server thread only, except `isKitItem`.
 
 Players buy one raid kit (the items they take into an extraction raid) and one extraction pack (how many stacks they may get out) at a Raid Kit Shop. Both wait for their next raid on any arena and follow them across the network. Buying another of either pays the waiting one back and replaces it; CANCEL pays it back. Prices: kits in pieces (the bank) or coins (copper-coin units from the inventory), packs in pieces.
 
