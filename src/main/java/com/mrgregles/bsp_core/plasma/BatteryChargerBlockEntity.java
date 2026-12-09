@@ -27,7 +27,7 @@ public class BatteryChargerBlockEntity extends BlockEntity implements PlasmaRece
     private final ItemStackHandler items = new ItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return PlasmaItems.isChargeable(stack);
+            return PlasmaItems.isChargeable(stack) && !com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack);
         }
 
         @Override

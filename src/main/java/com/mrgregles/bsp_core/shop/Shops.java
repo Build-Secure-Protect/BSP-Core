@@ -1675,8 +1675,8 @@ public final class Shops {
      */
     public static boolean sells(Shop shop, int index, ItemStack s) {
         ShopItem item = shop.item(index);
-        if (item == null || s.isEmpty() || !item.takes(s) || item.refusal(s) != null) {
-            return false;
+        if (item == null || s.isEmpty() || !item.takes(s) || item.refusal(s) != null || com.mrgregles.bsp_core.raid.RaidMark.isKitItem(s)) {
+            return false; // raid kit gear is never sold to a shop
         }
         if (item.matchItem) {
             for (List<ShopItem> page : shop.pages) {

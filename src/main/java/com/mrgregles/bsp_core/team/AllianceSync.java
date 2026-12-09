@@ -252,7 +252,7 @@ public final class AllianceSync {
                 }
                 for (Alliance.Message m : a.messages()) {
                     if (!seen.contains(lineKey(m)) && m.seq() > old.messageSeq() - old.messages().size()) {
-                        Alliances.tellAlliance(server, a, Alliances.chatLine(m), null);
+                        Alliances.chatAlliance(server, a, Alliances.chatLine(m));
                     }
                 }
                 for (UUID t : a.teams().keySet()) {
@@ -294,7 +294,7 @@ public final class AllianceSync {
             Alliances.chatOff(server, p);
             ServerPlayer online = server.getPlayerList().getPlayer(p);
             if (online != null) {
-                online.displayClientMessage(Component.translatable("message.bsp_core.alliance.ended", Alliances.styled(a)).withStyle(ChatFormatting.YELLOW), false);
+                TeamNotes.send(online, Component.translatable("message.bsp_core.alliance.ended", Alliances.styled(a)).withStyle(ChatFormatting.YELLOW));
             }
         }
         TeamAccessSync.resyncOwners(server, players);

@@ -95,6 +95,9 @@ public class CompassTunerBlockEntity extends BlockEntity {
 
         @Override
         public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
+            if (com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack)) {
+                return false; // raid kit gear goes into no machine
+            }
             if (slot == COMPASS_SLOT) {
                 return stack.getItem() instanceof TotemCompassItem;
             }

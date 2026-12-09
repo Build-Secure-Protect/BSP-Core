@@ -36,7 +36,7 @@ public class WaveEmitterMenu extends AbstractContainerMenu {
         addSlot(new Slot(box, 0, SLOT_X, SLOT_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return PlasmaItems.isCell(stack);
+                return PlasmaItems.isCell(stack) && !com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack);
             }
 
             @Override

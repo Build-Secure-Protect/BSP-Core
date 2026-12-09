@@ -11,6 +11,7 @@
     "RemoteMenuPacketsMixin",
     "RemoteMenuPlayerMixin",
     "RemoteMenuServerPlayerMixin",
+    "SlotRaidKitMixin",
     "compat.LinkAe2BaseMenuMixin",
     "compat.LinkAe2StorageMenuMixin",
     "compat.LinkEmiMixin",

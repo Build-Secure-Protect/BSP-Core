@@ -55,7 +55,7 @@ public final class TeamSync {
             ServerPlayer online = server.getPlayerList().getPlayer(player);
             if (online != null) {
                 TeamChat.sendState(online);
-                online.displayClientMessage(Component.translatable("message.bsp_core.team.join_refused", Teams.styled(team)).withStyle(ChatFormatting.RED), false);
+                TeamNotes.send(online, Component.translatable("message.bsp_core.team.join_refused", Teams.styled(team)).withStyle(ChatFormatting.RED));
             }
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new com.mrgregles.bsp_core.api.event.TeamEvent.Left(server, team.id, team.name, player,
                     com.mrgregles.bsp_core.api.event.TeamEvent.Left.Reason.LEFT));
@@ -150,7 +150,7 @@ public final class TeamSync {
                     }
                 }
                 for (Team.Message m : fresh2) {
-                    tellHere(server, team.members().keySet(), Teams.chatLine(team, m));
+                    Teams.chatTeam(server, team, Teams.chatLine(team, m));
                 }
                 // someone joined on another server (an invite from here, or one answered there)
                 for (var e : team.members().entrySet()) {
@@ -176,11 +176,12 @@ public final class TeamSync {
         }
     }
 
+    /** News for the players online here, as notes (into the Team screen while it is open, chat otherwise). */
     private static void tellHere(MinecraftServer server, Set<UUID> players, Component line) {
         for (UUID p : players) {
             ServerPlayer online = server.getPlayerList().getPlayer(p);
             if (online != null) {
-                online.displayClientMessage(line, false);
+                TeamNotes.send(online, line);
             }
         }
     }

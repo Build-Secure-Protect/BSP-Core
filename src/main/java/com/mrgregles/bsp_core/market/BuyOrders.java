@@ -240,7 +240,7 @@ public final class BuyOrders {
                 break;
             }
             ItemStack s = inv.getItem(i);
-            if (order.takes(s)) {
+            if (order.takes(s) && !com.mrgregles.bsp_core.raid.RaidMark.isKitItem(s)) {
                 int k = Math.min(n, s.getCount());
                 s.shrink(k);
                 if (s.isEmpty()) {

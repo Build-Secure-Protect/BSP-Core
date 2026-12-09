@@ -36,8 +36,11 @@ public final class BSPNetwork {
      * 24: {@link RemoteLinkPacket}: a machine screen operated from the Holo Grid is locked without the transmitter's Inventory Link.
      * 25: the Workbench's shop list carries each shop's parent and switch.
      * 26: the admin panel's KITS tab sends back the kit's edit stamp with SAVE, and a save over a newer kit is refused.
+     * 27: {@link TeamNoticePacket}: notes about the player's team and alliance go to the Team screen when it is open, otherwise to chat.
+     * 28: raid kits (RG-C18): the Raid Kit Shop's screen ({@link RaidShopPacket}, {@link RaidShopActionPacket}) and the KITS tab's
+     *     RAID KITS and PACKS lists ({@link RaidAdminPacket}, {@link RaidEditPacket}).
      */
-    private static final String PROTOCOL = "26";
+    private static final String PROTOCOL = "28";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BSPCore.MODID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -362,6 +365,22 @@ public final class BSPNetwork {
         CHANNEL.messageBuilder(RemoteLinkPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(RemoteLinkPacket::encode).decoder(RemoteLinkPacket::decode)
                 .consumerMainThread(RemoteLinkPacket::handle).add();
+        CHANNEL.messageBuilder(TeamNoticePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TeamNoticePacket::encode).decoder(TeamNoticePacket::decode)
+                .consumerMainThread(TeamNoticePacket::handle).add();
+        // 28: raid kits, registered last
+        CHANNEL.messageBuilder(RaidShopPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RaidShopPacket::encode).decoder(RaidShopPacket::decode)
+                .consumerMainThread(RaidShopPacket::handle).add();
+        CHANNEL.messageBuilder(RaidShopActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(RaidShopActionPacket::encode).decoder(RaidShopActionPacket::decode)
+                .consumerMainThread(RaidShopActionPacket::handle).add();
+        CHANNEL.messageBuilder(RaidAdminPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RaidAdminPacket::encode).decoder(RaidAdminPacket::decode)
+                .consumerMainThread(RaidAdminPacket::handle).add();
+        CHANNEL.messageBuilder(RaidEditPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(RaidEditPacket::encode).decoder(RaidEditPacket::decode)
+                .consumerMainThread(RaidEditPacket::handle).add();
     }
 
     public static void sendTo(ServerPlayer player, Object packet) {

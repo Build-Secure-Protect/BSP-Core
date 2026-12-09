@@ -880,7 +880,7 @@ public final class Alliances {
         AllianceLedger.get(server).changed();
         AllianceSync.posted(a, m);
         AllianceSync.read(a, player.getUUID());
-        tellAlliance(server, a, chatLine(m), null);
+        chatAlliance(server, a, chatLine(m));
         return Teams.Outcome.done();
     }
 
@@ -1008,10 +1008,21 @@ public final class Alliances {
         return System.currentTimeMillis();
     }
 
+    /** A note for the player if they are online here: into their Team screen while it is open, chat otherwise. */
     private static void tell(MinecraftServer server, UUID player, Component message) {
         ServerPlayer online = server.getPlayerList().getPlayer(player);
         if (online != null) {
-            online.displayClientMessage(message, false);
+            TeamNotes.send(online, message);
+        }
+    }
+
+    /** An alliance chat line for every player of the alliance online here: always chat. */
+    public static void chatAlliance(MinecraftServer server, Alliance a, Component line) {
+        for (UUID p : players(server, a)) {
+            ServerPlayer online = server.getPlayerList().getPlayer(p);
+            if (online != null) {
+                online.displayClientMessage(line, false);
+            }
         }
     }
 

@@ -161,6 +161,8 @@ public final class BSPConfig {
     public static final ForgeConfigSpec.DoubleValue ALLIANCE_BREAK_STEAL;
     public static final ForgeConfigSpec.BooleanValue KIT_ENABLED, KIT_SHOW_REDEEMED, KIT_DELIVER_ON_RESTORE;
     public static final ForgeConfigSpec.IntValue KIT_GRANT_DELAY_TICKS, KIT_MAX_ITEMS, KIT_STEAL_BACK_HOURS;
+    public static final ForgeConfigSpec.BooleanValue RAID_KITS_ENABLED;
+    public static final ForgeConfigSpec.IntValue RAID_KITS_BASE_SLOTS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> BOUNCY_REDUCTION, BOUNCY_BOUNCE, XRAY_ALPHA;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> XRAY_RADIUS, XRAY_SECONDS, XRAY_RECHARGE, CLOAK_RADIUS, RECALL_RADIUS, RECALL_BLOCK_SECONDS;
     /** Thief's Step, Siege and Harvest (the 1.0 buffs), by level. */
@@ -876,6 +878,13 @@ public final class BSPConfig {
                         "was stolen from that player this season (a friend steals it, the kit gives a new one, the old one is stolen back). The attempt is refused",
                         "without naming the reason. 0 turns this off.")
                 .defineInRange("stealBackHours", 3, 0, 168);
+        BUILDER.pop();
+
+        BUILDER.comment("Raid kits: gear and extraction packs sold at Raid Kit Shops for extraction raids in PvP arenas.").push("raidKits");
+        RAID_KITS_ENABLED = BUILDER.comment("Master switch. When false the Raid Kit Shops sell nothing and nothing new is bought; gear already bought still waits.").define("enabled", true);
+        RAID_KITS_BASE_SLOTS = BUILDER.comment("The stacks a raider may get out of a raid without an extraction pack, as the shop's NONE card shows it. Keep it equal to the",
+                        "arena mod's own number (Region Guard's base allowance).")
+                .defineInRange("baseSlots", 13, 0, 64);
         BUILDER.pop();
 
         BUILDER.comment("The newer totem powers: Bouncy, X-ray, Cloaking, Recall, Recall Block, Thief's Step, Siege, Harvest, Sentinel and Tripwire. Lists have one entry per level.").push("effects");

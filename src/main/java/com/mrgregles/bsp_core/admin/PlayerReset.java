@@ -313,6 +313,7 @@ public final class PlayerReset {
             com.mrgregles.bsp_core.machine.TotemForgeLedger.get(server).forgetHere(id);
         }
         com.mrgregles.bsp_core.kit.Kits.forgetHere(server, id); // the network's kit rows went with the database rows
+        com.mrgregles.bsp_core.raid.RaidKits.forget(server, id); // waiting raid gear, no refund (the bank account goes too); its row went with the rest
         com.mrgregles.bsp_core.bank.BankLedger.get(server).forget(id);
         com.mrgregles.bsp_core.market.MarketLedger.get(server).takeCollect(id); // Collect items held here while the database was out of reach
         com.mrgregles.bsp_core.storage.LaterMessages.get(server).take(id); // lines kept for them (the cancelled lots and orders): theirs no more

@@ -75,6 +75,9 @@ public abstract class MachineBlockEntity extends BlockEntity {
 
             @Override
             public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
+                if (com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack)) {
+                    return false; // raid kit gear goes into no machine
+                }
                 if (layout.get(slot).role() == Role.RF) {
                     return stack.getItem() instanceof RfUpgradeItem;
                 }

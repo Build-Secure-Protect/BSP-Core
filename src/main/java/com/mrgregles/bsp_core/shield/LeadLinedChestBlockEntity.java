@@ -47,6 +47,11 @@ public class LeadLinedChestBlockEntity extends BlockEntity implements MenuProvid
 
     private final ItemStackHandler items = new ItemStackHandler(SLOTS) {
         @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return !com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack); // raid kit gear is never stored away
+        }
+
+        @Override
         protected void onContentsChanged(int slot) {
             setChanged();
             // the other half of a double chest reads all 54 slots for comparators: tell its neighbours too, as vanilla's double chest does

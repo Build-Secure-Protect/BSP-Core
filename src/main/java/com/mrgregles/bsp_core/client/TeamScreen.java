@@ -27,7 +27,8 @@ import java.util.UUID;
  * ALLIANCE (alliances look A, in teal): the allies with where they are, the alliance's board, the
  * perks the team gives, and the teams to invite (or, in no alliance, a name and CREATE). Fed by
  * {@link TeamViewPacket}; every key sends a {@link TeamActionPacket} and the server answers with the
- * fresh view.
+ * fresh view. Notes about the team ({@link com.mrgregles.bsp_core.network.TeamNoticePacket}) show in a strip at the foot of the view
+ * for {@link #NOTE_MS} while the screen is open; with it closed they are chat lines.
  */
 public class TeamScreen extends Screen implements ScreenFit.Fitted {
     private static final int W = 340, H = 236, KEY_H = 20, ROW = 13, SW = 12;
@@ -63,8 +64,14 @@ public class TeamScreen extends Screen implements ScreenFit.Fitted {
 
     private enum Look { NORMAL, ON, WARN, LOCKED }
 
+    /** How long a note stays in the strip at the foot of the view. */
+    private static final long NOTE_MS = 6000L;
+
     private TeamViewPacket view;
     private Mode mode;
+    @Nullable
+    private Component note;
+    private long noteUntil;
     private int x, y, colour = ChatFormatting.AQUA.getId(), scroll, ticks;
     private final List<Hit> hits = new ArrayList<>();
     private EditBox nameBox, lineBox, pinBox, allyNameBox, allyLineBox;
@@ -87,6 +94,24 @@ public class TeamScreen extends Screen implements ScreenFit.Fitted {
             s.take(msg);
         } else if (msg.open()) {
             mc.setScreen(new TeamScreen(msg));
+        }
+    }
+
+    /**
+     * A note about the player's team or alliance: shown in the open Team screen, the newest replacing the one before (which goes to
+     * chat when it had not had its time yet), or as a chat line (through the game's own handling of system lines, so the chat settings
+     * apply) when the screen is not open.
+     */
+    public static void note(Component message) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof TeamScreen s) {
+            if (s.note != null && System.currentTimeMillis() <= s.noteUntil && mc.player != null) {
+                mc.getChatListener().handleSystemMessage(s.note, false); // pushed out before its time: kept in chat, so nothing is lost
+            }
+            s.note = message;
+            s.noteUntil = System.currentTimeMillis() + NOTE_MS;
+        } else if (mc.player != null) {
+            mc.getChatListener().handleSystemMessage(message, false);
         }
     }
 
@@ -276,12 +301,63 @@ public class TeamScreen extends Screen implements ScreenFit.Fitted {
             case ALLY_INVITE -> drawAllyInvite(g, mx, my, mw, mh, mouseX, mouseY);
             case ALLY_CREATE -> drawAllyCreate(g, mx, my, mw, mh, mouseX, mouseY);
         }
+        drawNote(g, mx, my, mw, mh);
         if (mode.ally()) {
             drawAllyKeys(g, mouseX, mouseY);
         } else {
             drawKeys(g, mouseX, mouseY);
         }
         super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    /**
+     * The newest note as a strip across the foot of the view, above the typing box on the boards, above the pinned note in SETTINGS
+     * and above the CREATE key. Green for something done, red for a refusal, amber for news; a click on it puts it away (and never reaches a key under it).
+     */
+    private void drawNote(GuiGraphics g, int mx, int my, int mw, int mh) {
+        if (note == null) {
+            return;
+        }
+        if (System.currentTimeMillis() > noteUntil) {
+            note = null;
+            return;
+        }
+        int bottom = my + mh - switch (mode) {
+            case MESSAGES, ALLY_BOARD -> 20;
+            case SETTINGS -> 31;
+            case CREATE -> 28; // above the CREATE key
+            default -> 0;
+        };
+        int top = bottom - 15;
+        int accent = noteColour(note);
+        g.fill(mx, top, mx + mw, bottom, BG);
+        g.fill(mx, top, mx + mw, bottom, 0x30000000 | (accent & 0xFFFFFF));
+        g.fill(mx, top, mx + 2, bottom, accent);
+        String text = note.getString();
+        int maxW = mw - 16, w = font.width(text);
+        float scale = w <= maxW ? 1f : Math.max(0.6f, (float) maxW / w);
+        if (w * scale > maxW) {
+            text = CashMachine.cut(font, text, Math.round(maxW / scale)); // still too long at the smallest size: cut with "..."
+        }
+        g.pose().pushPose();
+        g.pose().translate(mx + 8, top + 4 + (8 - 8 * scale) / 2f, 0);
+        g.pose().scale(scale, scale, 1f);
+        g.drawString(font, text, 0, 0, accent & 0xFFFFFF, false);
+        g.pose().popPose();
+        hits.add(0, new Hit(mx, top, mw, 15, () -> note = null));
+    }
+
+    /** The strip's colour from the note's own: green for done, red for refused, amber for the rest. */
+    private static int noteColour(Component message) {
+        net.minecraft.network.chat.TextColor c = message.getStyle().getColor();
+        if (c != null && c.equals(net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.GREEN))) {
+            return GREEN;
+        }
+        if (c != null && (c.equals(net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.RED))
+                || c.equals(net.minecraft.network.chat.TextColor.fromLegacyFormat(ChatFormatting.DARK_RED)))) {
+            return RED;
+        }
+        return AMBER;
     }
 
     private Component teamName() {

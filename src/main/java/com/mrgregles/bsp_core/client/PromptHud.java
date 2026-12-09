@@ -10,8 +10,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,8 +25,13 @@ import java.util.Locale;
  * bright, the waiting ones under it and dimmed. The cards are team invites, alliance invites (teal)
  * and alliance breaks (red, nothing to answer); the accept and decline keys act on the first card
  * that can be answered. Each card counts its own seconds down and leaves by itself.
+ * <p>
+ * Drawn at the very end of the HUD ({@link RenderGuiEvent.Post}, lowest priority), not as a Forge HUD layer: JourneyMap draws its
+ * minimap in that event after every layer, at the top right by default, and would cover the cards. What is drawn so far is flushed
+ * and the depth cleared first, so the cards are on top whatever depth the minimap or a full-screen layer (NAUGHTY) used.
  */
-public final class PromptHud implements IGuiOverlay {
+@Mod.EventBusSubscriber(modid = com.mrgregles.bsp_core.BSPCore.MODID, value = Dist.CLIENT)
+public final class PromptHud {
     public static final PromptHud INSTANCE = new PromptHud();
     private static final int CW = 128, CH = 40, GAP = 4, TOP = 28, RIGHT = 6, SHOWN = 3;
     private static final int BG = 0xF010151C, VIO = 0xFFB58CFF, DIM = 0xFF2A2F3A, TEXT = 0xE6EAF2, MUTED = 0x9AA3B5, TQ = 0xFF19D3B0, RED = 0xFFFF6B5C, TEAL = 0xFF4FD8C8;
@@ -62,15 +70,21 @@ public final class PromptHud implements IGuiOverlay {
         return QUEUE.stream().limit(SHOWN).anyMatch(p -> p.invite().answerable());
     }
 
-    @Override
-    public void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onRenderGui(RenderGuiEvent.Post event) {
+        INSTANCE.render(event.getGuiGraphics(), event.getWindow().getGuiScaledWidth());
+    }
+
+    private void render(GuiGraphics g, int width) {
         Minecraft mc = Minecraft.getInstance();
         if (QUEUE.isEmpty() || mc.level == null || mc.player == null || mc.options.hideGui) {
             return;
         }
         long now = System.currentTimeMillis();
         QUEUE.removeIf(p -> p.untilMs() <= now);
-        Font font = gui.getFont();
+        Font font = mc.font;
+        g.flush();
+        com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         int x = width - RIGHT - CW, y = TOP;
         int keys = -1; // the card the accept and decline keys answer
         for (int i = 0; i < QUEUE.size() && i < SHOWN && keys < 0; i++) {
@@ -83,6 +97,7 @@ public final class PromptHud implements IGuiOverlay {
             card(g, font, mc, x, y, p, i == keys, (int) Math.max(1, (p.untilMs() - now + 999) / 1000));
             y += CH + GAP;
         }
+        g.flush();
     }
 
     private void card(GuiGraphics g, Font font, Minecraft mc, int x, int y, Prompt p, boolean active, int seconds) {

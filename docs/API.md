@@ -295,6 +295,29 @@ public static void onKit(KitEvent.Changed e) {
 }
 ```
 
+## Raid kits (`BspRaidKits`, Region Guard request RG-C18)
+
+Since the release after 1.29.2. `BspRaidKits.VERSION` 1. Server thread only, except `isKitItem`.
+
+Players buy one raid kit (the items they take into an extraction raid) and one extraction pack (how many stacks they may get out) at a Raid Kit Shop. Both wait for their next raid on any arena and follow them across the network. Buying another of either pays the waiting one back and replaces it; CANCEL pays it back. Prices: kits in pieces (the bank) or coins (copper-coin units from the inventory), packs in pieces.
+
+| Call | What it does |
+|---|---|
+| `Optional<Loadout> waiting(ServerPlayer)` | The waiting gear, from memory: cheap enough to ask every second. Empty when nothing waits, and while the player's row is still being read just after they joined. `Loadout(String kitId, String kitName, List<ItemStack> kitItems, String packId, String packName, int packSlots)`: ids and names are "" for a missing half, `kitItems` are unmarked copies, `packSlots` is 0 without a pack. |
+| `Taken take(ServerPlayer)` | Uses up the waiting kit and pack together, all or nothing, with no refund. `Taken(String kitId, String kitName, List<ItemStack> markedItems, String packId, String packName, int packSlots, CompoundTag receipt)`: `markedItems` are fresh copies carrying the KIT mark. `Taken.EMPTY` (`isEmpty()`) when nothing waits. Needs no connection: safe inside `PlayerLoggedOutEvent`. |
+| `void putBack(MinecraftServer, UUID, Taken)` | Returns a `Taken` to waiting, unchanged, for a player here or elsewhere (for a player not on this server the network's row is read first). A half the player bought again since stays, and the half coming back is paid back instead. Putting the same `Taken` back twice changes nothing the second time. |
+| `boolean isKitItem(ItemStack)` | The stack carries the KIT mark, or holds a marked stack in its tag (a shulker box, a bundle). Reads the tag only: safe on the client. |
+| `int removeKitItems(ServerPlayer)` | Removes every marked stack, no refund: inventory, armour, offhand, cursor, the 2x2 crafting grid, the ender chest and Curios (the Holo Grid's INVENTORY box is the player's own inventory). Returns the stacks removed. Needs no connection. |
+| `List<RaidKitInfo> kits(MinecraftServer)` | Every raid kit, switched off ones too: `RaidKitInfo(id, name, description, icon, items, price, currency "pieces" or "coins", enabled)`. |
+| `List<PackInfo> packs(MinecraftServer)` | Every pack, fewest slots first: `PackInfo(id, name, slots, price, enabled)`. |
+| `int baseSlots()` | `raidKits.baseSlots`: the stacks out of a raid without a pack, as the shop shows it (13 by default). |
+
+**The KIT mark:** `BspRaidKits.MARK_TAG` = `BspRaidKit`, a compound in the stack's tag: `BspRaidKit: {kit: "<raid kit id>"}`. Marked stacks never stack with unmarked ones.
+
+**BSP-Core's own rules for marked stacks:** BSP-Core removes them whenever a player leaves a server (`PlayerLoggedOutEvent` at HIGH: after an arena mod's HIGHEST, before BSP-InventorySync's save at LOWEST) and at every login's settle (after BSP-InventorySync's restore). They are refused by trades, the Trade Post, the market and buy orders, shops that buy and the Sell Here box, the safety deposit box, the Lead-Lined Chest, every BSP-Core machine and port, the Holo Grid's drops into machine boxes, season prize slots, kits and shop cards. They go into no container slot but the player's own inventory and Curios.
+
+**Events** (Forge bus, server thread): `RaidKitEvent.Bought` and `RaidKitEvent.Cancelled`, with `getPlayer()`, `getPart()` (`KIT` or `PACK`), `getId()` and `getName()`. A replaced purchase posts `Bought` only. `take` and `putBack` post nothing.
+
 ## Boards on the Score Screen (`BspBoards`, BSP-Teleport request R8)
 
 Client side. Register once, at client setup or when the mod's data first arrives:

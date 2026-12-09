@@ -623,7 +623,7 @@ public final class BspShops {
         if (stack == null) {
             return Answer.no("bad_item", s);
         }
-        if (com.mrgregles.bsp_core.compat.InventorySyncPlaceholders.is(stack)) {
+        if (com.mrgregles.bsp_core.compat.InventorySyncPlaceholders.is(stack) || com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack)) {
             return Answer.no("bad_item", s);
         }
         stack.setCount(Math.min(stack.getMaxStackSize(), count)); // a lot never more than a stack of the item

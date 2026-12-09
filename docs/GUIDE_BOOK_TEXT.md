@@ -1426,6 +1426,32 @@ Click a card's picture to see what is in the kit, with the counts, and every con
 
 On a network your kits and what you have taken are the same on every server.
 
+## Raid Kits
+
+**Page 1**  `[item shown] raid_kit_shop`
+
+The *Raid Kit Shop* sells gear for extraction raids in PvP arenas. Right-click it to see its raid kits and extraction packs.
+
+What you buy waits for your next raid on any arena, on any server. Sign up for the raid itself at the arena's Raid Gate.
+
+**Page 2: Kits and packs**
+
+A **raid kit** is the gear you take in. Its card shows the items and the price: pieces from your bank, or coins you carry.
+
+An **extraction pack** sets how many stacks you can get out of one raid. Without one, the NONE card says how many.
+
+**Page 3: One of each**
+
+You hold at most one raid kit and one pack. Buying another pays the first back in full, and so does BOUGHT · CANCEL, any time before the raid starts.
+
+The line at the top of the shop names what waits for your next raid. You can also go in with neither.
+
+**Page 4: Raid gear stays in raids**
+
+When the raid starts, the kit's items arrive with an amber line: **Raid kit: can't be extracted**. They go into no container, shop, trade or machine, and none of them leaves the raid.
+
+Leaving the server during the raid takes all of it, and what it cost is not paid back.
+
 ## The Trade Post
 
 **Page 1**

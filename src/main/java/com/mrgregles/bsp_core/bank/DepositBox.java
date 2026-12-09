@@ -39,7 +39,7 @@ public final class DepositBox {
     public enum State { NONE, OPEN, EXPIRED }
 
     public static boolean allowed(ItemStack stack) {
-        return !stack.is(FORBIDDEN);
+        return !stack.is(FORBIDDEN) && !com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack); // raid kit gear is never kept out of a raid
     }
 
     public static State state(BankAccount a, long now) {

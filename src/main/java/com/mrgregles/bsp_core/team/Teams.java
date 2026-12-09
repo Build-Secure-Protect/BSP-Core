@@ -78,6 +78,20 @@ public final class Teams {
 
     private static Link link = NetworkStorage::teamInvite;
 
+    /** Finds a player online here by id. Tests swap it with {@link #useOnline}, as mock players are not in the player list. */
+    public interface Online {
+        @Nullable
+        ServerPlayer find(MinecraftServer server, UUID player);
+    }
+
+    private static final Online PLAYER_LIST = (server, player) -> server.getPlayerList().getPlayer(player);
+    private static Online online = PLAYER_LIST;
+
+    /** For tests: find players through {@code o} when telling them about their team; null puts the player list back. */
+    public static void useOnline(@Nullable Online o) {
+        online = o == null ? PLAYER_LIST : o;
+    }
+
     /** For tests: catch the messages to other servers instead of sending them; null puts Redis back. */
     public static void useLink(@Nullable Link l) {
         link = l == null ? NetworkStorage::teamInvite : l;
@@ -435,10 +449,11 @@ public final class Teams {
         if (!team.isLeader(leader.getUUID())) {
             return Outcome.fail("not_leader");
         }
-        return kickNow(leader.server, team, member);
+        return kickNow(leader.server, team, member, leader.getUUID());
     }
 
-    private static Outcome kickNow(MinecraftServer server, Team team, UUID member) {
+    /** {@code actor}: the leader who pressed the key, told by the answer and so left out of the team's news; null for an admin. */
+    private static Outcome kickNow(MinecraftServer server, Team team, UUID member, @Nullable UUID actor) {
         if (team.isLeader(member)) {
             return Outcome.fail("cannot_remove_leader");
         }
@@ -457,7 +472,7 @@ public final class Teams {
         }
         TeamSync.left(team, member);
         tell(server, member, Component.translatable("message.bsp_core.team.kicked", styled(team)).withStyle(ChatFormatting.RED));
-        tellTeam(server, team, Component.translatable("message.bsp_core.team.member_kicked", m.name).withStyle(ChatFormatting.YELLOW), null);
+        tellTeam(server, team, Component.translatable("message.bsp_core.team.member_kicked", m.name).withStyle(ChatFormatting.YELLOW), actor);
         MinecraftForge.EVENT_BUS.post(new TeamEvent.Left(server, team.id, team.name, member, TeamEvent.Left.Reason.KICKED));
         return Outcome.done("removed", m.name);
     }
@@ -470,10 +485,11 @@ public final class Teams {
         if (!team.isLeader(leader.getUUID())) {
             return Outcome.fail("not_leader");
         }
-        return transferNow(leader.server, team, member);
+        return transferNow(leader.server, team, member, leader.getUUID());
     }
 
-    private static Outcome transferNow(MinecraftServer server, Team team, UUID member) {
+    /** {@code actor}: the leader who handed over, told by the answer and so left out of the team's news; null for an admin. */
+    private static Outcome transferNow(MinecraftServer server, Team team, UUID member, @Nullable UUID actor) {
         Team.Member m = team.members().get(member);
         if (m == null) {
             return Outcome.fail("not_member", nameOf(server, member));
@@ -486,7 +502,12 @@ public final class Teams {
         TeamLedger.get(server).changed();
         TeamSync.written(team);
         tell(server, member, Component.translatable("message.bsp_core.team.lead_received", nameOf(server, previous), styled(team)).withStyle(ChatFormatting.GREEN));
-        tellTeam(server, team, Component.translatable("message.bsp_core.team.lead_changed", m.name).withStyle(ChatFormatting.YELLOW), member);
+        Component changed = Component.translatable("message.bsp_core.team.lead_changed", m.name).withStyle(ChatFormatting.YELLOW);
+        for (UUID other : team.members().keySet()) {
+            if (!other.equals(member) && !other.equals(actor)) {
+                tell(server, other, changed);
+            }
+        }
         MinecraftForge.EVENT_BUS.post(new TeamEvent.LeaderChanged(server, team.id, team.name, previous, member));
         return Outcome.done("lead_given", m.name);
     }
@@ -615,7 +636,7 @@ public final class Teams {
         TeamLedger.get(server).changed();
         TeamSync.posted(team, m);
         TeamSync.member(team, player.getUUID());
-        tellTeam(server, team, chatLine(team, m), null);
+        chatTeam(server, team, chatLine(team, m));
         return Outcome.done();
     }
 
@@ -648,7 +669,7 @@ public final class Teams {
         if (team.isLeader(player)) {
             return team.size() == 1 ? disbandNow(server, team, null) : Outcome.fail("cannot_remove_leader");
         }
-        return kickNow(server, team, player);
+        return kickNow(server, team, player, null);
     }
 
     public static Outcome adminRename(MinecraftServer server, Team team, String name) {
@@ -656,7 +677,7 @@ public final class Teams {
     }
 
     public static Outcome adminLead(MinecraftServer server, Team team, UUID member) {
-        return transferNow(server, team, member);
+        return transferNow(server, team, member, null);
     }
 
     // ------------------------------------------------------------------ team teleports (moved by a teleport mod)
@@ -797,14 +818,25 @@ public final class Teams {
         return com.mrgregles.bsp_core.bank.Bank.nameOf(server, player);
     }
 
+    /** A note for the player if they are online here: into their Team screen while it is open, chat otherwise. */
     private static void tell(MinecraftServer server, UUID player, Component message) {
-        ServerPlayer online = server.getPlayerList().getPlayer(player);
-        if (online != null) {
-            online.displayClientMessage(message, false);
+        ServerPlayer here = online.find(server, player);
+        if (here != null) {
+            TeamNotes.send(here, message);
         }
     }
 
-    /** Tells every member online here, except {@code except}. */
+    /** A team chat line for every member online here: always chat. */
+    public static void chatTeam(MinecraftServer server, Team team, Component line) {
+        for (UUID m : team.members().keySet()) {
+            ServerPlayer here = online.find(server, m);
+            if (here != null) {
+                here.displayClientMessage(line, false);
+            }
+        }
+    }
+
+    /** Tells every member online here, except {@code except}, as a note. */
     public static void tellTeam(MinecraftServer server, Team team, Component message, @Nullable UUID except) {
         for (UUID m : team.members().keySet()) {
             if (!m.equals(except)) {

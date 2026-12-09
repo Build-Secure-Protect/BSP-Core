@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.PacketDistributor;
 
-/** Runs what the Team screen asked for through {@link Teams}, tells the player the outcome and sends the fresh view back. */
+/** Runs what the Team screen asked for through {@link Teams}, tells the player the outcome as a {@link TeamNotes note} and sends the fresh view back. */
 public final class TeamActions {
     private TeamActions() {}
 
@@ -50,7 +50,7 @@ public final class TeamActions {
             case ALLY_TELEPORT -> out = Alliances.requestTeleport(p, m.target());
         }
         if (out != null && out.message() != null) {
-            p.displayClientMessage(out.message(), false);
+            TeamNotes.send(p, out.message()); // into the Team screen while it is open, chat otherwise
         }
         send(p, open);
     }

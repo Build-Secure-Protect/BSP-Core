@@ -64,7 +64,7 @@ public class DecoyTotemBlockEntity extends BlockEntity {
 
         @Override
         public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
-            return fits(slot, stack);
+            return fits(slot, stack) && !com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack);
         }
 
         @Override

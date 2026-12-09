@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Fixes Concepts</title>
+<meta name="claude:search" content="Mock-ups for two fixes to a Minecraft mod's team features: where the Team screen shows what happened (an invite sent, a player joining) instead of the chat, and where the team invite card sits so a minimap does not cover it. Each choice is drawn three ways on dark game-style boards at true GUI size, with numbered decisions and defaults.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE work: three options per bug for the owner to pick, as in the earlier Teams sets.
+   IDEA the dark board: each option drawn as the game draws it, at true GUI pixels.
+   PICTURE the Team screen (340 x 236) and a 480 x 270 game view with JourneyMap's minimap.
+   COLOUR the screen's own violet, green and amber on near-black; page ground follows light/dark.
+   TYPE IBM Plex Sans + Plex Mono (the game text).
+   LAYOUT causes first, then the two sets of three, then the decisions; one column on a phone. */
+:root{ --bg:#f3f1ea; --panel:#ffffff; --line:#d9d4c7; --fg:#1a1b20; --muted:#5f6472; --acc:#7a4fd6; --board:#e7e3d8;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:light; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --fg:#e8eaf0; --muted:#9aa3b5; --acc:#b58cff; --board:#0b0d11; color-scheme:dark; } }
+:root[data-theme="dark"]{ --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --fg:#e8eaf0; --muted:#9aa3b5; --acc:#b58cff; --board:#0b0d11; color-scheme:dark; }
+*{ box-sizing:border-box; min-width:0; }
+body{ background:var(--bg); color:var(--fg); font-family:var(--body); margin:0; font-size:15px; line-height:1.55; overflow-x:clip; }
+.wrap{ max-width:1180px; margin:0 auto; padding-block:28px 56px; padding-inline:16px; display:flex; flex-direction:column; gap:30px; }
+h1{ font-size:clamp(26px,3.6vw,36px); line-height:1.1; margin:0; text-wrap:balance; letter-spacing:-.01em; }
+h2{ font-size:19px; margin:0; color:var(--acc); text-wrap:balance; }
+h3{ font-size:15px; margin:0; }
+.lede{ color:var(--muted); margin:0; max-width:78ch; }
+section{ display:flex; flex-direction:column; gap:14px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.card p{ margin:0; font-size:14px; color:var(--muted); max-width:78ch; }
+.card p b{ color:var(--fg); }
+.grid3{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:14px; }
+.grid2{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:14px; }
+.fig{ background:var(--board); border-radius:4px; padding:8px; }
+.fig svg{ display:block; width:100%; height:auto; }
+.fig svg text{ font-family:"IBM Plex Mono",ui-monospace,monospace; }
+ol{ margin:0; padding-left:22px; } ol li{ margin-bottom:10px; max-width:80ch; }
+ol ul{ margin:4px 0 0; padding-left:18px; } ol ul li{ margin-bottom:3px; color:var(--muted); }
+.def{ font-weight:600; color:var(--fg); }
+code{ font-family:"IBM Plex Mono",ui-monospace,monospace; font-size:13px; overflow-wrap:anywhere; }
+.tag{ display:inline-block; font-size:12px; font-weight:600; padding:1px 7px; border-radius:10px; border:1px solid var(--acc); color:var(--acc); margin-left:6px; vertical-align:2px; }
+</style>
+</head>
+<body><div class="wrap">
+
+<section><h1>Team fixes: notes in the Team screen, and the invite card clear of the minimap</h1>
+<p class="lede">Two bugs from the owner. Each is drawn three ways at the game's true GUI size (the Team screen is 340 by 236; the game view is 480 by 270, a 1080p window at GUI scale 4). Pick one of each, or mix; the decisions at the end list a default for every point.</p></section>
+
+<section><h2>Why it happens</h2>
+<div class="grid2">
+<div class="card"><h3>1. "Added to the team" lands in chat</h3>
+<p>Every key on the Team screen is answered by the server with a chat line (<code>TeamActions.apply</code> prints the outcome with <code>displayClientMessage</code>), and news about the team (someone joined, declined, did not answer) is sent to each member the same way (<code>Teams.tell</code>). The Team screen has no place of its own for a note, and the server never knows whether the screen is open. So the line goes to chat, which sits under the board's dimmed background, and the player only sees the member list change.</p></div>
+<div class="card"><h3>2. The invite card hides under the minimap</h3>
+<div class="fig"><svg id="now" viewBox="0 0 480 270" role="img" aria-label="Today: the invite card at the top right, half hidden under JourneyMap's minimap"></svg></div>
+<p>The card is a Forge HUD layer at the top right (128 by 40, 6 from the right edge, 28 from the top). JourneyMap draws its minimap after every Forge HUD layer (its default layer setting is "Last", in <code>RenderGuiEvent.Post</code>) and puts it at the top right by default. Any card there is drawn first and the minimap is painted over it.</p></div>
+</div></section>
+
+<section><h2>Bug 1. Where the Team screen shows a note</h2>
+<div class="card"><p>The moment drawn: the leader pressed INVITE on Avenn, and Avenn has just accepted. While the Team screen is open, these notes appear in it and not in chat; with the screen closed, they stay chat lines as today. Green for something done, amber for news that needs nothing, red for a refusal (for example "Avenn is already in a team").</p></div>
+<div class="grid3">
+<div class="card"><h3>N1. A strip at the foot of the view</h3><div class="fig"><svg class="ts" data-v="1" viewBox="0 0 340 236" role="img" aria-label="Team screen with a green note strip along the bottom of the main box"></svg></div>
+<p>A one-line strip along the bottom of the main box shows the newest note for 6 seconds, then the box's usual last line comes back. Where the Bank screen already puts its messages, so players know the place. Two notes in quick succession: the newer replaces the older.</p></div>
+<div class="card"><h3>N2. In the header</h3><div class="fig"><svg class="ts" data-v="2" viewBox="0 0 340 236" role="img" aria-label="Team screen with the note in the header where the role text usually is"></svg></div>
+<p>The note takes the header's right side, where "you lead this team" usually sits, for 6 seconds. Nothing in the view moves. The header is narrow, so a long note is shrunk to fit and may be hard to read.</p></div>
+<div class="card"><h3>N3. Cards in the view's corner</h3><div class="fig"><svg class="ts" data-v="3" viewBox="0 0 340 236" role="img" aria-label="Team screen with two small note cards stacked in the top right of the main box"></svg></div>
+<p>Small cards stack in the top right of the main box, newest on top, up to three, each leaving after 6 seconds. Shows a run of news (invited, then joined) at once, but covers the right end of the top rows while up.</p></div>
+</div></section>
+
+<section><h2>Bug 2. Where the invite card sits</h2>
+<div class="card"><p>The invite from Avenn for team Nightwatch, with JourneyMap's minimap in its default top-right place. The card's look, keys, countdown and queue stay as they are in every option; only where and when it is drawn changes.</p></div>
+<div class="grid3">
+<div class="card"><h3>M1. Same place, drawn over the minimap</h3><div class="fig"><svg class="gv" data-v="1" viewBox="0 0 480 270" role="img" aria-label="Invite card at the top right drawn over the minimap"></svg></div>
+<p>The card stays where it is and is drawn after JourneyMap, so it covers the top left of the minimap until it is answered or runs out (60 seconds at most). Works wherever a player puts the minimap and whatever its size; draw order only, the look is unchanged.</p></div>
+<div class="card"><h3>M2. Moved to the top left</h3><div class="fig"><svg class="gv" data-v="2" viewBox="0 0 480 270" role="img" aria-label="Invite card at the top left, the minimap untouched"></svg></div>
+<p>The card moves to the top left corner, below the Sentinel strip while that is showing, and is still drawn last. The minimap stays clear in its default place; a player who moved the minimap to the top left would have it covered instead.</p></div>
+<div class="card"><h3>M3. Beside the minimap</h3><div class="fig"><svg class="gv" data-v="3" viewBox="0 0 480 270" role="img" aria-label="Invite card at the top right, just left of the minimap"></svg></div>
+<p>BSP-Core asks JourneyMap where its minimap is drawn and puts the card just left of it, at the same height. Without JourneyMap, or if JourneyMap cannot say, the card stays at the top right and is drawn last as in M1. Keeps both visible; relies on JourneyMap's map API, read the way the Holo Grid already reads its waypoints.</p></div>
+</div></section>
+
+<section><h2>Decisions</h2><div class="card"><ol>
+<li><b>Where a note shows in the Team screen.</b>
+<ul><li>The newest note shows in a strip at the foot of the view for 6 seconds (N1). <span class="def">Default.</span></li>
+<li>The note shows in the header in place of the role text for 6 seconds (N2).</li>
+<li>Notes show as small cards stacked in the view's top right corner (N3).</li></ul></li>
+<li><b>Which lines move into the screen while it is open.</b>
+<ul><li>The answer to the player's own keys (invited, renamed, refused and the rest) and news about their team and alliance (joined, declined, did not answer, removed, lead handed over) show in the screen; team chat lines and the invite line with Accept and Decline stay in chat. <span class="def">Default.</span></li>
+<li>Only the answer to the player's own keys moves into the screen; news about the team stays in chat.</li></ul></li>
+<li><b>Chat as well, or the screen only.</b>
+<ul><li>A note shown in the open screen is not also printed in chat. <span class="def">Default.</span></li>
+<li>A note shown in the open screen is printed in chat too, so it can be read again later.</li></ul></li>
+<li><b>How the note reaches the screen.</b>
+<ul><li>A new small packet carries each note to the player, and the player's game shows it in the screen if open, otherwise in chat; the network protocol goes from 26 to 27, so every player needs the new BSP-Core to join. <span class="def">Default.</span></li>
+<li>The notes stay ordinary chat lines and the player's game takes BSP team lines out of chat while the screen is open, telling them apart by their text keys; no protocol change, but a new team line could be missed until it is added to the list.</li></ul></li>
+<li><b>The invite card and the minimap.</b>
+<ul><li>The card stays at the top right and is drawn over the minimap (M1). <span class="def">Default.</span></li>
+<li>The card moves to the top left and is drawn last (M2).</li>
+<li>The card sits just left of JourneyMap's minimap, falling back to M1 when that cannot be read (M3).</li></ul></li>
+</ol></div></section>
+
+</div>
+<script>
+{
+const VIO='#b58cff',BG='#10151c',SLOT='#0c0e12',DIM='#2a2f3a',LINE='#1a1f29',MUTED='#9aa3b5',TEXT='#e6eaf2',GREEN='#58f29a',AMBER='#f2b544',RED='#ff6b5c',AQUA='#55ffff',TQ='#19d3b0';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const t=(x,y,s,c,size=8,anchor='start',w=400,maxW=0)=>{const fit=maxW&&String(s).length*size*.6>maxW?` textLength="${maxW}" lengthAdjust="spacingAndGlyphs"`:'';return `<text x="${x}" y="${y}" fill="${c}" font-size="${size}" font-weight="${w}" text-anchor="${anchor}" dominant-baseline="hanging"${fit}>${esc(s)}</text>`;};
+const r=(x,y,w,h,c,extra='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" ${extra}/>`;
+
+/* ---------- the Team screen, INVITE view ---------- */
+function screen(v){
+  const W=340,H=236,mx=8,my=20,mw=324,mh=182,ROW=13;
+  let o=r(0,0,W,H,VIO)+r(1,1,W-2,H-2,BG);
+  o+=t(10,6,'TEAM',VIO,8,'start',600)+r(10,15,24,1,VIO)+t(44,6,'ALLIANCE',MUTED,8);
+  o+= v===2 ? r(186,3,148,13,'#173a2a')+t(330,6,'Avenn joined the team',GREEN,7,'end',600) : t(330,6,'you lead this team',MUTED,7,'end');
+  o+=r(mx-1,my-1,mw+2,mh+2,DIM)+r(mx,my,mw,mh,SLOT);
+  o+=t(mx+6,my+6,'Online on the network and in no team',MUTED,6);
+  const rows=[['Avenn','joined',null],['Pell','',null],['Kestrel_Vane','on survival-2',null],['Doro','','waiting 41 s'],['Lio_04','',null]];
+  let yy=my+16;
+  rows.forEach(([n,where,wait],i)=>{
+    if(i===0){ o+=r(mx+4,yy,mw-8,ROW-1,'#13261d'); o+=r(mx+7,yy+3,5,5,GREEN)+t(mx+17,yy+2,n,TEXT,8)+t(mx+mw-6,yy+3,'now a member',GREEN,6.5,'end'); }
+    else{
+      o+=r(mx+4,yy+ROW-1,mw-8,1,LINE)+r(mx+7,yy+3,5,5,GREEN)+t(mx+17,yy+2,n,TEXT,8);
+      if(where) o+=t(mx+17+n.length*5.4+6,yy+3,where,MUTED,6.5);
+      if(wait) o+=t(mx+mw-6,yy+3,wait,AMBER,6.5,'end');
+      else o+=r(mx+mw-50,yy,44,ROW-1,SLOT,`stroke="${VIO}" stroke-width="1"`)+t(mx+mw-28,yy+3,'INVITE',VIO,6.5,'middle',600);
+    }
+    yy+=ROW;
+  });
+  if(v===1){
+    o+=t(mx+6,my+mh-27,'An invite holds a seat for 60 s. They see a popup and a chat line.',MUTED,6);
+    o+=r(mx,my+mh-15,mw,15,'#173a2a')+r(mx,my+mh-15,2,15,GREEN)+t(mx+8,my+mh-11,'Avenn joined the team',GREEN,7,'start',600)+t(mx+mw-6,my+mh-11,'just now',MUTED,6,'end');
+  }else{
+    o+=t(mx+6,my+mh-12,'An invite holds a seat for 60 s. They see a popup and a chat line.',MUTED,6);
+  }
+  if(v===3){
+    const cw=132,cx=mx+mw-cw-4;
+    const card=(y,line,col,fade)=>r(cx-1,y-1,cw+2,22,col,`opacity="${fade}"`)+r(cx,y,cw,20,BG,`opacity="${fade}"`)+`<g opacity="${fade}">${t(cx+6,y+3,line[0],col,6,'start',600)+t(cx+6,y+11,line[1],TEXT,6.5,'start',400,cw-12)}</g>`;
+    o+=card(my+4,['TEAM','Avenn joined the team'],GREEN,1)+card(my+28,['INVITE SENT','You invited Avenn to Nightwatch'],VIO,.7);
+  }
+  // keys along the bottom, grouped by job
+  const ky=H-28,kh=20; let kx=8;
+  const key=(w,label,col,on,sub)=>{const s=r(kx,ky,w,kh,SLOT,`stroke="${on?col:DIM}" stroke-width="1"`)+t(kx+w/2,ky+(sub?4:7),label,on?col:MUTED,6.5,'middle',600)+(sub?t(kx+w/2,ky+12,sub,on?col:MUTED,5.5,'middle'):'');kx+=w+2;return s;};
+  o+=key(46,'MEMBERS',VIO,false)+key(40,'INVITE',VIO,true)+key(54,'MESSAGES',VIO,false); kx+=6;
+  o+=key(54,'TEAM CHAT',VIO,false,'off'); kx+=6;
+  o+=key(50,'SETTINGS',VIO,false); kx+=6;
+  o+=key(48,'DISBAND',RED,true);
+  return o;
+}
+
+/* ---------- the game view with JourneyMap's minimap ---------- */
+function ground(){
+  let o=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f7db3"/><stop offset="1" stop-color="#8fb3d9"/></linearGradient></defs>`;
+  o+=r(0,0,480,124,'url(#sky)')+r(0,124,480,6,'#3a5a3a')+r(0,130,480,40,'#2f4a2d')+r(0,170,480,100,'#4b3b2a');
+  for(let x=0;x<480;x+=32) o+=r(x,124,1,146,'#00000018');
+  for(let y=130;y<270;y+=32) o+=r(0,y,480,1,'#00000018');
+  o+=r(239,130,1,9,'#ffffffcc')+r(235,134,9,1,'#ffffffcc');
+  o+=r(149,246,182,22,'#00000088','stroke="#ffffff44"');
+  for(let i=0;i<9;i++) o+=r(151+i*20,248,18,18,'#1a1a1a66',`stroke="${i===0?'#fff':'#8b8b8b55'}" stroke-width="${i===0?1.5:1}"`);
+  o+=r(149,240,182,3,'#00000088')+r(149,240,72,3,'#7fff5a');
+  o+=r(2,206,210,10,'#00000080')+t(5,208,'<Pell> anyone selling lava?',TEXT,7);
+  o+=r(2,217,210,10,'#00000080')+t(5,219,'Avenn invited you to join Nightwatch',AQUA,7)+t(176,219,'[Accept]',GREEN,7);
+  return o;
+}
+function minimap(){
+  const x=374,y=4,s=100;
+  let o=r(x-2,y-2,s+4,s+4,'#1b1b1b')+r(x,y,s,s,'#4d6b3a');
+  const tiles=[[0,0,40,30,'#3f5e30'],[40,0,60,22,'#5b7d45'],[0,30,28,40,'#2f6aa8'],[28,52,40,48,'#6b8a4e'],[66,40,34,60,'#3f5e30'],[46,22,22,30,'#7d6a48']];
+  tiles.forEach(([a,b,w,h,c])=>o+=r(x+a,y+b,w,h,c));
+  o+=`<path d="M${x+50} ${y+44} l5 12 l-5 -3 l-5 3 z" fill="#fff" stroke="#000" stroke-width=".6"/>`;
+  o+=r(x+70,y+70,4,4,'#ffd23a');
+  o+=r(x,y+s+3,s,10,'#00000099')+t(x+s/2,y+s+5,'112, 64, -340',TEXT,6.5,'middle');
+  o+=r(x,y+s+14,s,10,'#00000099')+t(x+s/2,y+s+16,'Plains',TEXT,6.5,'middle');
+  return o;
+}
+function invite(x,y,dim){
+  const CW=128,CH=40;
+  let o=r(x-1,y-1,CW+2,CH+2,VIO)+r(x,y,CW,CH,'#10151cf0');
+  o+=r(x+5,y+5,12,12,'#8a6a3c')+r(x+5,y+11,12,6,'#5a3d22');
+  o+=t(x+21,y+4,'TEAM INVITE',VIO,6,'start',600);
+  o+=t(x+21,y+12,'Avenn · ',TEXT,7.5)+t(x+56,y+12,'Nightwatch',AQUA,7.5);
+  o+=t(x+21,y+23,'4 of 5 · leader Mrgregles',MUTED,6,'start',400,102);
+  o+=t(x+21,y+31,'INSERT accept · DELETE decline · 54 s',TQ,6,'start',400,102);
+  o+=r(x,y+CH-1,CW*0.9,1,VIO);
+  return dim?`<g opacity="${dim}">${o}</g>`:o;
+}
+function game(v){
+  let o=ground();
+  if(v===0){ o+=invite(346,28)+minimap(); }
+  else if(v===1){ o+=minimap()+invite(346,28); }
+  else if(v===2){ o+=minimap()+invite(6,6); }
+  else { o+=minimap()+invite(374-6-2-128,28); }
+  return o;
+}
+
+document.getElementById('now').innerHTML=game(0);
+for(const s of document.querySelectorAll('svg.ts')) s.innerHTML=screen(+s.dataset.v);
+for(const s of document.querySelectorAll('svg.gv')) s.innerHTML=game(+s.dataset.v);
+}
+</script>
+</body>
+</html>

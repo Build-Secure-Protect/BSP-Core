@@ -347,6 +347,9 @@ public class TotemForgeBlockEntity extends MultiblockControllerBlockEntity {
     // the one input slot takes only ingots still needed, so a surplus never sits in it and blocks the other metals (audit item 5)
     @Override
     protected boolean isItemValid(int slot, ItemStack stack) {
+        if (com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack)) {
+            return false;
+        }
         if (slot == LAVA) {
             return stack.is(Items.LAVA_BUCKET);
         }

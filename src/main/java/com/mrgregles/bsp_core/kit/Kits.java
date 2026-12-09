@@ -231,6 +231,9 @@ public final class Kits {
         if (s.isEmpty()) {
             return "empty_item";
         }
+        if (com.mrgregles.bsp_core.raid.RaidMark.isKitItem(s)) {
+            return "raid_item"; // gear a raid kit handed out never becomes a normal kit
+        }
         // a totem inside another item (a shulker box) would go out as a copy of that one totem, not a new one for each taker
         if (!s.is(ModItems.SHATTER_TOTEM.get()) && s.hasTag() && s.getTag().toString().contains("bsp_core:shatter_totem")) {
             return "nested_totem";

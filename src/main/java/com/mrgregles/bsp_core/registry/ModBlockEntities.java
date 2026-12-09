@@ -88,6 +88,9 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.bank.BankAtmBlockEntity>> BANK_ATM =
             BLOCK_ENTITIES.register("bank_atm", () -> BlockEntityType.Builder
                     .of(com.mrgregles.bsp_core.bank.BankAtmBlockEntity::new, ModBlocks.BANK_ATM.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.raid.RaidShopBlockEntity>> RAID_KIT_SHOP =
+            BLOCK_ENTITIES.register("raid_kit_shop", () -> BlockEntityType.Builder
+                    .of(com.mrgregles.bsp_core.raid.RaidShopBlockEntity::new, ModBlocks.RAID_KIT_SHOP.get()).build(null));
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.trade.TradePostBlockEntity>> TRADE_POST =
             BLOCK_ENTITIES.register("trade_post", () -> BlockEntityType.Builder
                     .of(com.mrgregles.bsp_core.trade.TradePostBlockEntity::new, ModBlocks.TRADE_POST.get()).build(null));

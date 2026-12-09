@@ -123,6 +123,9 @@ public final class Market {
         if (stack.isEmpty()) {
             return false;
         }
+        if (com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack)) {
+            return true; // raid kit gear stays in raids: never listed, traded or sold to an order
+        }
         if (stack.is(ModItems.SHATTER_TOTEM.get()) || stack.is(ModItems.TOTEM_CORE.get()) || inRefusedList(stack)) {
             return true;
         }

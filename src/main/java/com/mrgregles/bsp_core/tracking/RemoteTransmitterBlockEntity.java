@@ -43,7 +43,7 @@ public class RemoteTransmitterBlockEntity extends BlockEntity {
     private final ItemStackHandler cards = new ItemStackHandler(SLOTS) {
         @Override
         public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
-            return stack.is(ModItems.RANGE_CARD.get());
+            return stack.is(ModItems.RANGE_CARD.get()) && !com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack);
         }
 
         @Override

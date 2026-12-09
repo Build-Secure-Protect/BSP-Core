@@ -471,6 +471,20 @@ public final class NetworkStorage {
                         }
                     }
                 }
+                case "raid" -> {
+                    if (payload.equals("lists")) {
+                        raidListsReload(null);
+                    } else if (payload.startsWith("w:")) {
+                        try {
+                            UUID id = UUID.fromString(payload.substring(2));
+                            if (srv.getPlayerList().getPlayer(id) != null) {
+                                raidGearRead(srv, id, com.mrgregles.bsp_core.raid.RaidKits.mark());
+                            }
+                        } catch (IllegalArgumentException ignored) {
+                            // not a player id
+                        }
+                    }
+                }
                 case "kit" -> {
                     if (payload.startsWith("-")) {
                         com.mrgregles.bsp_core.kit.KitSync.apply(srv, List.of(), payload.substring(1));
@@ -577,6 +591,8 @@ public final class NetworkStorage {
                 allianceReload(null);
                 kitReload(null);
                 MinecraftServer forPrizes = server;
+                // the network's raid kit lists replace this server's (a network without any takes this server's)
+                onServer(() -> raidListsReload(com.mrgregles.bsp_core.raid.RaidKits.listsSnbt(forPrizes)));
                 // the network's prize table replaces this server's; a network without one yet takes this server's first
                 onServer(() -> vaultPrizesReload(com.mrgregles.bsp_core.vault.VaultPrizes.get(forPrizes).snbt()));
                 // the network's protection settings replace this server's (a network without any takes this server's), and its record
@@ -669,6 +685,7 @@ public final class NetworkStorage {
                 com.mrgregles.bsp_core.event.FirstJoinHandler.check(p);
             }
             com.mrgregles.bsp_core.kit.KitGrants.connected(p);
+            raidGearRead(srv, id, com.mrgregles.bsp_core.raid.RaidKits.mark()); // their raid gear waited for the database
         }
         publish("online", "");
     }
@@ -1141,6 +1158,7 @@ public final class NetworkStorage {
             kitReload(null, false); // never prunes: a kit written here a moment ago may not be in the read yet
             shopReload(null);
             vaultPrizesReload(null);
+            raidListsReload(null);
             protectionSettingsReload(null);
             protectionSeenReload();
             playerResetsReload();
@@ -1657,6 +1675,8 @@ public final class NetworkStorage {
         }
         Map<UUID, List<com.mrgregles.bsp_core.kit.KitLedger.Redeem>> kitRows = new HashMap<>();
         com.mrgregles.bsp_core.kit.KitLedger.get(srv).allRedeems().forEach((id, rows) -> kitRows.put(id, List.copyOf(rows)));
+        Map<UUID, com.mrgregles.bsp_core.raid.RaidGear> raidGear = new HashMap<>();
+        com.mrgregles.bsp_core.raid.RaidLedger.get(srv).allGear().forEach((id, g) -> raidGear.put(id, g.copy()));
         List<com.mrgregles.bsp_core.credit.CreditKind> creditKinds = new java.util.ArrayList<>();
         com.mrgregles.bsp_core.credit.CreditLedger.get(srv).kinds().forEach(k -> creditKinds.add(k.copy()));
         List<com.mrgregles.bsp_core.credit.CreditTicket> creditTickets = new java.util.ArrayList<>();
@@ -1675,6 +1695,11 @@ public final class NetworkStorage {
                         if (!s.kitExists(k.id)) {
                             s.kitWrite(k); // only kits the network does not have: never over a newer copy edited on another server
                         }
+                    }
+                    long raidMs = System.currentTimeMillis();
+                    for (var e : raidGear.entrySet()) {
+                        com.mrgregles.bsp_core.raid.RaidGear g = e.getValue();
+                        s.raidGearMigrate(e.getKey(), g.save().toString(), g.kitId, g.packId, raidMs); // never over a row the network has
                     }
                     for (var e : kitRows.entrySet()) {
                         for (com.mrgregles.bsp_core.kit.KitLedger.Redeem r : e.getValue()) {
@@ -1707,7 +1732,7 @@ public final class NetworkStorage {
                     lines = List.of("Migrated to " + s.describe() + ".",
                             "First-join grants: " + n[0] + " added, " + n[1] + " already in the database.",
                             "Placed totems written: " + n[2] + ". Factory slices written: " + n[3] + ".",
-                            "Kits written: " + kits.size() + ", kit records: " + kitRowCount + ".",
+                            "Kits written: " + kits.size() + ", kit records: " + kitRowCount + ". Players with raid gear waiting: " + raidGear.size() + ".",
                             "Store credit kinds: " + creditKinds.size() + ", tickets written: " + creditCount + ". Spend no store credit on this server until it restarts in mysql mode: the copies up are as they are now.",
                             "The local records were not changed and stay as a backup.",
                             enabled() ? "Network storage is on." : "Now set storage.mode = \"mysql\" in the server config and restart the server.");
@@ -3381,6 +3406,113 @@ public final class NetworkStorage {
                     }
                 });
             });
+        });
+    }
+
+    // ------------------------------------------------------------------ raid kits (RG-C18)
+
+    private static final String RAID_LISTS_KEY = "raid_gear";
+
+    /** Writes the raid kit and pack lists (SNBT) to the shared state and tells the other servers to read them. */
+    public static void raidListsWrite(String snbt) {
+        async("write the raid kit lists", s -> {
+            s.putState(Map.of(RAID_LISTS_KEY, snbt), false);
+            publish("raid", "lists");
+        });
+    }
+
+    /** Reads the network's raid kit lists into this server's, on the server thread; {@code upload} is given to a network that has none yet. */
+    public static void raidListsReload(@Nullable String upload) {
+        MySqlStore s = store;
+        MinecraftServer srv = server;
+        if (s == null || srv == null) {
+            return;
+        }
+        worker().execute(() -> {
+            String v;
+            try {
+                if (upload != null) {
+                    s.putState(Map.of(RAID_LISTS_KEY, upload), true);
+                }
+                v = s.readStateKey(RAID_LISTS_KEY);
+            } catch (SQLException | RuntimeException e) {
+                BSPCore.LOGGER.error("BSP-Core storage: could not read the raid kit lists: {}", e.toString());
+                return;
+            }
+            if (v != null && !v.isEmpty()) {
+                onServer(() -> com.mrgregles.bsp_core.raid.RaidKits.applyNetworkLists(srv, v));
+            }
+        });
+    }
+
+    /** Reads a player's waiting raid gear into this server's copy (the server thread); {@code asked} is {@code RaidKits.mark()} now. */
+    public static void raidGearRead(MinecraftServer srv, UUID player, long asked) {
+        MySqlStore s = store;
+        if (s == null) {
+            return;
+        }
+        worker().execute(() -> {
+            String gear;
+            try {
+                gear = s.raidGearRead(player);
+            } catch (SQLException | RuntimeException e) {
+                BSPCore.LOGGER.error("BSP-Core storage: could not read raid gear: {}", e.toString());
+                return; // not known here: nothing is bought, taken or shown for them until a read lands
+            }
+            onServer(() -> com.mrgregles.bsp_core.raid.RaidKits.applyNetworkGear(srv, player, gear, asked));
+        });
+    }
+
+    /**
+     * Reads a player's waiting raid gear row and hands it to {@code then} on the server thread: the SNBT, "" for no row, or null when
+     * the read failed (or without network storage).
+     */
+    public static void raidGearFetch(UUID player, Consumer<String> then) {
+        MySqlStore s = store;
+        if (s == null) {
+            then.accept(null);
+            return;
+        }
+        worker().execute(() -> {
+            String gear;
+            try {
+                gear = s.raidGearRead(player);
+            } catch (SQLException | RuntimeException e) {
+                BSPCore.LOGGER.error("BSP-Core storage: could not read raid gear: {}", e.toString());
+                onServer(() -> then.accept(null));
+                return;
+            }
+            String got = gear == null ? "" : gear;
+            onServer(() -> then.accept(got));
+        });
+    }
+
+    /** Writes a player's waiting raid gear ({@code gear} null deletes the row), then tells the other servers. */
+    public static void raidGearWrite(UUID player, @Nullable String gear, String kit, String pack) {
+        long ms = System.currentTimeMillis();
+        async("write raid gear", s -> {
+            s.raidGearWrite(player, gear, kit, pack, ms);
+            publish("raid", "w:" + player);
+        });
+    }
+
+    /** Players waiting with each raid kit and pack, network-wide; {@code then} gets null without network storage or on a failed read. */
+    public static void raidWaitingCounts(Consumer<Map<String, Integer>> then) {
+        MySqlStore s = store;
+        if (s == null) {
+            then.accept(null);
+            return;
+        }
+        worker().execute(() -> {
+            Map<String, Integer> counts;
+            try {
+                counts = s.raidWaitingCounts();
+            } catch (SQLException | RuntimeException e) {
+                BSPCore.LOGGER.error("BSP-Core storage: could not count waiting raid gear: {}", e.toString());
+                counts = null;
+            }
+            Map<String, Integer> got = counts;
+            onServer(() -> then.accept(got));
         });
     }
 

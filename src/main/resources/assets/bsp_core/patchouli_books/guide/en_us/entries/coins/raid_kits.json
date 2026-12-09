@@ -1,0 +1,28 @@
+{
+  "name": "Raid Kits",
+  "category": "bsp_core:coins",
+  "icon": "bsp_core:raid_kit_shop",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:raid_kit_shop",
+      "text": "The $(item)Raid Kit Shop$() sells gear for extraction raids in PvP arenas. Right-click it to see its raid kits and extraction packs.$(br2)What you buy waits for your next raid on any arena, on any server. Sign up for the raid itself at the arena's Raid Gate."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A $(l)raid kit$() is the gear you take in. Its card shows the items and the price: pieces from your bank, or coins you carry.$(br2)An $(l)extraction pack$() sets how many stacks you can get out of one raid. Without one, the NONE card says how many.",
+      "title": "Kits and packs"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "You hold at most one raid kit and one pack. Buying another pays the first back in full, and so does BOUGHT \u00b7 CANCEL, any time before the raid starts.$(br2)The line at the top of the shop names what waits for your next raid. You can also go in with neither.",
+      "title": "One of each"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "When the raid starts, the kit's items arrive with an amber line: $(l)Raid kit: can't be extracted$(). They go into no container, shop, trade or machine, and none of them leaves the raid.$(br2)Leaving the server during the raid takes all of it, and what it cost is not paid back.",
+      "title": "Raid gear stays in raids"
+    }
+  ]
+}

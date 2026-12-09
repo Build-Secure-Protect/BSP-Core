@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Raid Kit Concepts</title>
+<meta name="claude:search" content="Mock-ups for a Minecraft mod: three layouts for an admin list of raid kits and extraction packs, three looks for a steel Raid Kit Shop block in a small voxel world you can look around in, and the picked shop screen at true GUI scale.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* VOICE: plain notes for the owner, like BSP-Core's other concept pages.
+   PICTURE: three admin list layouts at GUI scale, three block looks in a voxel world, the picked shop screen.
+   COLOUR and TYPE: BSP-Core's Holo look (violet admin, turquoise shop, gold, amber) on near-black; VT323 for game text. */
+:root {
+    color-scheme: dark;
+    --page: #0b0e13; --panel: rgba(16,21,28,.97); --inset: #0c0e12; --line: #2a2f3a;
+    --tq: #19d3b0; --vio: #b58cff; --gold: #ffd23a; --bad: #d63b2f; --text: #e6eaf2; --muted: #9aa3b5; --hint: #6f7788; --amber: #f2b544;
+    --mc: "VT323", ui-monospace, Menlo, monospace; --ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+.wrap { max-width: 1020px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+h1 { font-family: var(--mc); font-weight: normal; font-size: 2.6rem; color: var(--tq); margin: 0 0 4px; text-wrap: balance; }
+h2 { font-family: var(--mc); font-weight: normal; font-size: 1.9rem; margin: 48px 0 4px; text-wrap: balance; }
+h3 { font-family: var(--mc); font-weight: normal; font-size: 1.4rem; margin: 22px 0 0; color: var(--muted); }
+h2 .tag { color: var(--muted); font-size: 1.2rem; margin-left: 8px; }
+p, li { line-height: 1.55; color: var(--muted); max-width: 74ch; }
+p strong, li strong { color: var(--text); font-weight: 600; }
+.lede { color: var(--text); }
+.scroller { overflow-x: auto; margin-top: 10px; padding-bottom: 6px; }
+.pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 24px; margin-top: 6px; }
+.pros p { margin: 0; font-size: .92rem; }
+table.parts { border-collapse: collapse; margin-top: 8px; font-size: .9rem; color: var(--muted); }
+table.parts td, table.parts th { border-bottom: 1px solid var(--line); padding: 4px 10px 4px 0; text-align: left; vertical-align: top; }
+table.parts th { color: var(--text); font-weight: 600; }
+/* GUI at scale: 640 x 360 GUI units shown at 1.5 (a 1920 x 1080 window at GUI scale 3, shown at half size) */
+.guiwrap { position: relative; width: 960px; height: 540px; overflow: hidden; background: #2a3a2a center / cover no-repeat; }
+.guiwrap::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(16,16,16,.75), rgba(16,16,16,.82)); }
+.gui { position: absolute; left: 0; top: 0; width: 640px; height: 360px; transform: scale(1.5); transform-origin: 0 0; font-family: var(--mc); color: var(--text); }
+.gui .p { position: absolute; background: rgba(16,21,28,.94); }
+.gui .a { position: absolute; }
+.gui .t { font-size: 10.5px; line-height: 10px; white-space: nowrap; }
+.gui .s { font-size: 8px; line-height: 8px; white-space: nowrap; }
+.gui .w { white-space: normal; }
+.gui .g { color: var(--gold); } .gui .q { color: var(--tq); } .gui .m { color: var(--muted); } .gui .h { color: var(--hint); } .gui .r { color: var(--bad); } .gui .v { color: var(--vio); } .gui .am { color: var(--amber); }
+.gui .bt { position: absolute; display: flex; align-items: center; justify-content: center; height: 13px; font-size: 8px; border: 1px solid var(--line); background: var(--inset); color: var(--muted); white-space: nowrap; }
+.gui .bt.tq { color: var(--tq); border-color: var(--tq); background: rgba(25,211,176,.12); }
+.gui .bt.lit { color: #05070a; background: var(--tq); border-color: var(--tq); }
+.gui .bt.vi { color: var(--vio); border-color: var(--vio); background: rgba(181,140,255,.1); }
+.gui .bt.bad { color: var(--bad); border-color: var(--bad); background: rgba(214,59,47,.1); }
+.gui .bt.gd { color: var(--gold); border-color: var(--gold); background: rgba(255,210,58,.1); }
+.gui .bt.off { color: #474d59; border-color: #222731; }
+.gui .cd { position: absolute; border: 1px solid var(--line); background: rgba(12,14,18,.85); }
+.gui .row { display: flex; }
+.gui .sl { position: relative; width: 18px; height: 18px; background: #0c0e12; border: 1px solid #2a2f3a; }
+.gui .sl img { position: absolute; left: 0; top: 0; width: 16px; height: 16px; image-rendering: pixelated; }
+.gui .sl .n { position: absolute; right: 0; bottom: -2px; font-size: 10.5px; line-height: 10px; color: #fff; text-shadow: 1px 1px 0 #3f3f3f; }
+.gui .sl.kit::after { content: ""; position: absolute; left: 0; top: 0; width: 3px; height: 3px; background: var(--amber); }
+.gui .tab { position: absolute; height: 13px; font-size: 7px; line-height: 12px; text-align: center; border: 1px solid var(--line); background: var(--inset); color: var(--muted); }
+.gui .tab.on { color: var(--vio); border-color: var(--vio); background: rgba(16,21,28,.94); }
+.gui .li { position: absolute; left: 0; right: 0; height: 12px; font-size: 8px; line-height: 12px; padding: 0 3px; color: var(--muted); display: flex; gap: 4px; }
+.gui .li.on { color: var(--text); background: #2a2140; }
+.gui .li .rt { margin-left: auto; color: var(--hint); }
+.gui .li.off { color: #4c5361; }
+.gui .grp { position: absolute; left: 0; right: 0; height: 11px; font-size: 7px; line-height: 11px; padding: 0 3px; letter-spacing: .08em; border-bottom: 1px solid #2a2f3a; }
+.gui .chip { position: absolute; height: 11px; padding: 0 4px; font-size: 8px; line-height: 10px; border: 1px solid var(--line); background: var(--inset); color: var(--muted); white-space: nowrap; }
+.gui .chip.on { color: var(--vio); border-color: var(--vio); background: rgba(181,140,255,.12); }
+.gui .chip.ontq { color: var(--tq); border-color: var(--tq); background: rgba(25,211,176,.12); }
+.gui .box { position: absolute; height: 12px; background: #050608; border: 1px solid #3a4050; font-size: 8px; line-height: 11px; padding: 0 3px; color: var(--text); }
+.gui .tick { position: absolute; width: 8px; height: 8px; border: 1px solid var(--tq); background: rgba(25,211,176,.25); }
+.gui .ghb { position: absolute; left: 229px; top: 338px; width: 182px; height: 22px; background: rgba(0,0,0,.3); border: 1px solid #1c1c1c; opacity: .6; }
+.gui .tip { position: absolute; padding: 3px 4px 2px; background: rgba(16,0,16,.94); border: 1px solid #3a1f8a; font-size: 10.5px; line-height: 10px; white-space: nowrap; z-index: 3; }
+/* 3D */
+.view3d { position: relative; width: 960px; height: 540px; background: #78a7ff; overflow: hidden; cursor: grab; touch-action: none; }
+.view3d canvas { display: block; width: 960px; height: 540px; image-rendering: pixelated; }
+.view3d .xh { position: absolute; left: 472px; top: 262px; width: 15px; height: 15px; pointer-events: none; mix-blend-mode: difference; }
+.view3d .xh::before, .view3d .xh::after { content: ""; position: absolute; background: #fff; }
+.view3d .xh::before { left: 6px; top: 0; width: 3px; height: 15px; } .view3d .xh::after { top: 6px; left: 0; width: 15px; height: 3px; }
+.loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-family: var(--mc); font-size: 24px; text-shadow: 2px 2px 0 #3f3f3f; }
+.ctl { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+.ctl button { font-family: var(--mc); font-size: 18px; min-height: 32px; padding: 0 12px; background: var(--inset); color: var(--muted); border: 1px solid var(--line); cursor: pointer; }
+.ctl button.on { color: #05070a; background: var(--tq); border-color: var(--tq); }
+.ctl button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ctl .lab { font-family: var(--mc); font-size: 18px; color: var(--hint); margin-left: 6px; }
+</style>
+</head><body><div class="wrap">
+
+<h1>RAID KITS: concepts</h1>
+<p class="lede">Region Guard's request RG-C18: raid kits and extraction packs for extraction mode, sold at a Raid Kit Shop block. Two things to pick here, three options each, then a look at the shop screen you already picked (19A) in BSP-Core's own style.</p>
+<p>Screens are drawn at the true GUI scale of a 1920×1080 window at GUI scale 3. The block stands in a small world built from BSP-Core's real machine atlas (the steel, turquoise and amber tiles the bank and Insurance-family blocks use): <strong>drag the picture to look around</strong>. Grass, logs and leaves are stand-ins drawn for this page. Pick one of each, for example "1A, 2B".</p>
+
+<h2>1. The admin list: RAID KITS <span class="tag">kept apart from normal kits</span></h2>
+<p>A raid kit has an id, name, description, icon, items (set FROM INVENTORY as normal kits are), a price in pieces or coins, and on/off. An extraction pack has an id, name, 14 to 64 slots, a price in pieces, and on/off. Both lists are shared by every server on the network, like normal kits.</p>
+<h3>1A A switch in the KITS tab</h3><div class="scroller"><div class="guiwrap bgw"><div class="gui" id="g1A"></div></div></div>
+<div class="pros"><p><strong>1A:</strong> the KITS tab gets three chips over its list: KITS, RAID KITS, PACKS. Each shows its own list and summary. EDIT opens the normal kit editor with only the raid kit's rows (no ranks, cooldown or grants). Packs are edited in place: the slot count, the price and on/off.</p><p><strong>For:</strong> no ninth tab, and the editor admins know already. <strong>Against:</strong> raid kits sit behind a chip, one click further than normal kits.</p></div>
+<h3>1B One list, three groups</h3><div class="scroller"><div class="guiwrap bgw"><div class="gui" id="g1B"></div></div></div>
+<div class="pros"><p><strong>1B:</strong> the KITS tab's list is split by headings: KITS, RAID KITS in amber, EXTRACTION PACKS in gold. The summary on the right changes with what's picked; here a pack, with its slots shown as a bar from 14 to 64 and arrows to change it.</p><p><strong>For:</strong> everything in one scroll. <strong>Against:</strong> a long list once there are many normal kits; NEW asks which kind.</p></div>
+<h3>1C A RAID tab of its own</h3><div class="scroller"><div class="guiwrap bgw"><div class="gui" id="g1C"></div></div></div>
+<div class="pros"><p><strong>1C:</strong> a ninth tab, RAID, so the tabs narrow from 33 to 29 pixels. Left: raid kits on top, packs below, each with a + NEW row. Right: the picked raid kit, with its price box, PIECES or COINS, on/off and FROM INVENTORY right there, no separate editor.</p><p><strong>For:</strong> the fastest to edit, and the raid gear is plainly its own thing. <strong>Against:</strong> tab labels get smaller; a raid kit's description and icon need an EDIT step anyway.</p></div>
+
+<h2>2. The Raid Kit Shop block <span class="tag">steel family 9C: steel with turquoise lights</span></h2>
+<div class="scroller"><div class="view3d" id="v2"><canvas width="960" height="540"></canvas><div class="xh"></div><div class="loading">Loading the world</div></div></div>
+<div class="ctl" id="c2">
+ <button data-k="m" data-v="A" class="on">2A GEAR LOCKER</button><button data-k="m" data-v="B">2B HOLO COUNTER</button><button data-k="m" data-v="C">2C KIT VENDOR</button>
+ <span class="lab">view</span><button data-k="p" data-v="near" class="on">CLOSE</button><button data-k="p" data-v="side">FROM THE SIDE</button><button data-k="p" data-v="far">FROM AFAR</button>
+ <span class="lab">time</span><button data-k="t" data-v="day" class="on">DAY</button><button data-k="t" data-v="night">NIGHT</button>
+</div>
+<div class="pros">
+<p><strong>2A Gear Locker</strong> (1×2 blocks): a steel locker. The top half is a glass case with the shop's first three raid kits standing on a shelf. The middle band has a screen reading RAID KITS and two keys, BUY and CANCEL. The bottom is an open bay with a satchel, for the packs.</p>
+<p><strong>2B Holo Counter</strong> (1 block): a steel counter with a round turquoise projector sunk in the top. Over it, each raid kit's icon turns slowly, one after another. A duffel bag sits at the back corner. The front panel reads RAID KIT SHOP between two round lamps.</p>
+<p><strong>2C Kit Vendor</strong> (1×2 blocks): a vending machine. Behind glass, six coils hold the kits' icons. A side column has a small screen reading KITS, a keypad and BUY and CANCEL keys. At the bottom, a pickup bay holds a pack crate. A turquoise light bar runs along the top.</p>
+</div>
+<table class="parts">
+<tr><th>Part</th><th>2A</th><th>2B</th><th>2C</th></tr>
+<tr><td>Steel body, recesses, glass frame, keys, lamps</td><td>baked model</td><td>baked model</td><td>baked model</td></tr>
+<tr><td>Labels (RAID KITS, BUY, CANCEL, RAID KIT SHOP)</td><td>baked texture</td><td>baked texture</td><td>baked texture</td></tr>
+<tr><td>The kits' items or icons</td><td>renderer: first three kits' icons</td><td>renderer: one icon at a time, turning</td><td>renderer: up to six kits' icons</td></tr>
+<tr><td>Satchel, duffel, crate props</td><td>baked model</td><td>baked model</td><td>baked model</td></tr>
+<tr><td>Glow at night</td><td colspan="3">turquoise and amber tiles are full-bright, as on the other steel blocks</td></tr>
+</table>
+
+<h2>3. The shop screen, 19A in BSP-Core's style <span class="tag">already picked: for a look, not a pick</span></h2>
+<div class="scroller"><div class="guiwrap bgw"><div class="gui" id="g19"></div></div></div>
+<div class="pros"><p>Kit cards with their items, price and BUY or BOUGHT · CANCEL; a strip of packs below, NONE first; the waiting line on top; pieces and coins at the bottom. A card shows up to 8 items; a bigger kit shows "+3 more" and every item in its tooltip. Three cards fit; with more kits, arrows page through them.</p><p>Hovering a kit's item shows its normal tooltip with the amber "Raid kit: can't be extracted" line, as it reads once the raid hands it out.</p></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const ATLAS_SRC = "data:image/png;base64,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";
+/* ---------- pixel helpers ---------- */
+const RNG = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const cl = v => Math.max(0, Math.min(255, v | 0));
+const sh = (c, k) => [cl(c[0] * k), cl(c[1] * k), cl(c[2] * k)];
+function tex16(fn, seed) {
+  const c = cv(16, 16), g = c.getContext('2d'), r = RNG(seed), im = g.createImageData(16, 16);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const p = fn(x, y, r), i = (y * 16 + x) * 4; im.data[i] = p[0]; im.data[i + 1] = p[1]; im.data[i + 2] = p[2]; im.data[i + 3] = p[3] == null ? 255 : p[3]; }
+  g.putImageData(im, 0, 0); return c;
+}
+const solid = rgb => tex16(() => rgb, 1);
+const T = {
+  dirt: tex16((x, y, r) => sh([134, 96, 67], r() < .12 ? .72 : .88 + r() * .2), 2),
+  grassTop: tex16((x, y, r) => sh([106, 168, 70], .8 + r() * .3), 3),
+  grassSide: tex16((x, y, r) => { const fr = y < 3 || (y === 3 && r() < .55) || (y === 4 && r() < .2); return fr ? sh([106, 168, 70], .8 + r() * .28) : sh([134, 96, 67], r() < .12 ? .72 : .88 + r() * .2); }, 4),
+  log: tex16((x, y, r) => sh([104, 80, 48], (x % 4 === 0 ? .72 : .9) + r() * .15), 6),
+  logTop: tex16((x, y, r) => { const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); return d > 6.5 ? sh([104, 80, 48], .85) : sh([176, 141, 87], (Math.floor(d) % 2 ? .86 : 1) + r() * .08); }, 7),
+  leaves: tex16((x, y, r) => [...sh([60, 122, 42], .65 + r() * .5), r() < .2 ? 0 : 255], 8),
+  path: tex16((x, y, r) => sh([148, 122, 74], .82 + r() * .22), 11),
+  canvas: tex16((x, y, r) => sh([122, 84, 48], ((x + y) % 3 === 0 ? .82 : .95) + r() * .1), 12),
+  strap: tex16((x, y, r) => sh([60, 42, 26], .9 + r() * .15), 13),
+  crate: tex16((x, y, r) => (x < 2 || y < 2 || x > 13 || y > 13) ? sh([54, 60, 74], .9 + r() * .1) : sh([86, 92, 104], (x === y || x === 15 - y ? .7 : .95) + r() * .08), 14),
+  glass: tex16((x, y) => (x + y === 6 || x + y === 7 || x + y === 18) ? [220, 250, 255, 44] : [180, 230, 240, 16], 15),
+  black: solid([8, 10, 12]),
+};
+/* the machine atlas tiles (tools/gen_material_assets.py MATS) */
+const MATS = { hull: [0, 0], hull2: [16, 0], panel: [32, 0], mid: [48, 0], trim: [0, 16], violet: [16, 16], turq: [32, 16], orange: [48, 16], steel: [0, 32], amber: [16, 32], phos: [32, 32], screen: [48, 32], gold: [0, 48], red: [16, 48] };
+const GLOW = new Set(['violet', 'turq', 'orange', 'amber', 'phos', 'red']);
+const SHADE = { up: 1, down: .5, north: .8, south: .8, east: .6, west: .6 };
+class World {
+  constructor() { this.solid = new Map(); this.els = []; this.extra = []; this.lamps = []; this.sky = 15; }
+  block(x, y, z, t) { this.solid.set(x + ',' + y + ',' + z, t); }
+  has(x, y, z) { const t = this.solid.get(x + ',' + y + ',' + z); return t && !t.see; }
+  el(bx, by, bz, from, to, mat, opt) { this.els.push({ o: [bx * 16, by * 16, bz * 16], from, to, mat, opt: opt || {} }); }
+  light(x, y, z) { let L = this.sky; for (const t of this.lamps) { const d = Math.abs(x - t[0]) + Math.abs(y - t[1]) + Math.abs(z - t[2]); L = Math.max(L, t[3] - d); } return Math.max(0, Math.min(15, L)); }
+}
+const bright = L => Math.max(.05, Math.pow(.86, 15 - L));
+function splitBox(f, t) {
+  const out = [], cuts = (a, b) => { const r = [a]; let v = Math.floor(a / 16) * 16 + 16; while (v < b - 1e-6) { r.push(v); v += 16; } r.push(b); return r; };
+  const xs = cuts(f[0], t[0]), ys = cuts(f[1], t[1]), zs = cuts(f[2], t[2]);
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) for (let k = 0; k < zs.length - 1; k++) out.push([[xs[i], ys[j], zs[k]], [xs[i + 1], ys[j + 1], zs[k + 1]]]);
+  return out;
+}
+function facesOf(f, t) {
+  const [x0, y0, z0] = f, [x1, y1, z1] = t;
+  return {
+    up: { p: [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], d: [x1 - x0, z1 - z0], n: [0, 1, 0] },
+    down: { p: [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]], d: [x1 - x0, z1 - z0], n: [0, -1, 0] },
+    north: { p: [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]], d: [x1 - x0, y1 - y0], n: [0, 0, -1] },
+    south: { p: [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]], d: [x1 - x0, y1 - y0], n: [0, 0, 1] },
+    west: { p: [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0]], d: [z1 - z0, y1 - y0], n: [-1, 0, 0] },
+    east: { p: [[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1]], d: [z1 - z0, y1 - y0], n: [1, 0, 0] },
+  };
+}
+let atlasTex = null; const texCache = new Map();
+function threeTex(key) {
+  if (key === 'atlas') return atlasTex;
+  if (!texCache.has(key)) { const t = new THREE.CanvasTexture(T[key]); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; texCache.set(key, t); }
+  return texCache.get(key);
+}
+function build(w) {
+  const groups = new Map();
+  const push = (key, pts, uv, col) => {
+    if (!groups.has(key)) groups.set(key, { p: [], u: [], c: [] });
+    const g = groups.get(key);
+    for (const i of [0, 2, 1, 0, 3, 2]) { g.p.push(pts[i][0] / 16, pts[i][1] / 16, pts[i][2] / 16); g.u.push(uv[i][0], uv[i][1]); g.c.push(col, col, col); }
+  };
+  const D = { up: [0, 1, 0], down: [0, -1, 0], north: [0, 0, -1], south: [0, 0, 1], west: [-1, 0, 0], east: [1, 0, 0] };
+  for (const [k, t] of w.solid) {
+    const [x, y, z] = k.split(',').map(Number);
+    const fs = facesOf([x * 16, y * 16, z * 16], [x * 16 + 16, y * 16 + 16, z * 16 + 16]);
+    for (const f in fs) {
+      const d = D[f];
+      if (!t.see && w.has(x + d[0], y + d[1], z + d[2])) continue;
+      if (t.noDown && f === 'down') continue;
+      const tk = f === 'up' ? (t.top || t.side) : f === 'down' ? (t.bottom || t.side) : t.side;
+      push(tk + (t.see ? '#cut' : ''), fs[f].p, [[0, 1], [1, 1], [1, 0], [0, 0]], SHADE[f] * bright(w.light(x + d[0], y + d[1], z + d[2])));
+    }
+  }
+  for (const e of w.els) {
+    for (const [f0, t0] of splitBox(e.from, e.to)) {
+      const f = [f0[0] + e.o[0], f0[1] + e.o[1], f0[2] + e.o[2]], t = [t0[0] + e.o[0], t0[1] + e.o[1], t0[2] + e.o[2]];
+      const fs = facesOf(f, t), glow = GLOW.has(e.mat) || e.opt.glow;
+      for (const fn in fs) {
+        if (e.opt.only && !e.opt.only.includes(fn)) continue;
+        const fc = fs[fn], [fw, fh] = fc.d;
+        let uv;
+        if (MATS[e.mat]) { const [ox, oy] = MATS[e.mat]; const u0 = ox / 64, v0 = oy / 64, u1 = (ox + Math.min(fw, 16)) / 64, v1 = (oy + Math.min(fh, 16)) / 64; uv = [[u0, 1 - v0], [u1, 1 - v0], [u1, 1 - v1], [u0, 1 - v1]]; }
+        else { const u1 = Math.min(fw, 16) / 16, v1 = Math.min(fh, 16) / 16; uv = [[0, 1], [u1, 1], [u1, 1 - v1], [0, 1 - v1]]; }
+        const cx = (f[0] + t[0]) / 32 + fc.n[0] * .5, cy = (f[1] + t[1]) / 32 + fc.n[1] * .5, cz = (f[2] + t[2]) / 32 + fc.n[2] * .5;
+        const col = glow ? 1 : SHADE[fn] * bright(w.light(Math.floor(cx), Math.floor(cy), Math.floor(cz)));
+        const cut = e.mat === 'leaves' || e.mat === 'glass';
+        push((MATS[e.mat] ? 'atlas' : e.mat) + (cut ? '#cut' : ''), fc.p, uv, col);
+      }
+    }
+  }
+  const scene = new THREE.Scene();
+  for (const [key, g] of groups) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.u, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(g.c, 3));
+    const cut = key.endsWith('#cut'), base = key.replace('#cut', '');
+    const glass = base === 'glass';
+    const m = new THREE.MeshBasicMaterial({ map: threeTex(base), vertexColors: true, alphaTest: glass ? 0 : .5, transparent: glass, depthWrite: !glass, side: cut ? THREE.DoubleSide : THREE.FrontSide });
+    const mesh = new THREE.Mesh(geo, m); if (glass) mesh.renderOrder = 2; scene.add(mesh);
+  }
+  for (const x of w.extra) scene.add(x);
+  return scene;
+}
+/* ---------- item sprites (16x16 pixel art) ---------- */
+const SPR = {
+  helmet: ['', '', '....oooooooo', '...ohhlllllmo', '..ohllllllmmdo', '..ollmmmmmmmdo', '..olmooooooodo', '..olmo....omdo', '..odmo....omdo', '..oddo....oddo', '...oo......oo'],
+  chest: ['', '..ooo......ooo', '.ohlmo....omldo', '.ollmmoooommmdo', '.olmmmhlllmmmdo', '.ooommlllmmmooo', '...olmlmmmmdo', '...olmmmmmmdo', '...olmmmmmmdo', '...olmmmmmmdo', '...odmmmmmddo', '...oddddddddo', '...oooooooooo'],
+  legs: ['', '...oooooooooo', '...ohllmmmmdo', '...olmmmmmmdo', '...olmmoommdo', '...olmo..omdo', '...olmo..omdo', '...olmo..omdo', '...olmo..omdo', '...odmo..oddo', '...oooo..oooo'],
+  boots: ['', '', '', '', '', '..oooo....oooo', '..olmo....olmo', '..olmo....olmo', '..olmo....olmo', '.olmmo...olmmo', '.oddddo..oddddo', '.oooooo..oooooo'],
+  sword: ['.............oo', '............ohlo', '...........ohlo', '..........ohlo', '.........ohlo', '........ohlo', '.......ohlo', '..oo..ohlo', '..ogoohlo', '...oggmo', '....ogo', '...owoggo', '..owo..oo', '.owo', 'oo'],
+  bow: ['..........ooo', '.........owwo', '........ow.so', '.......ow..s', '......ow...s', '.....ow....s', '....ow.....s', '....ow.....s', '.....ow....s', '......ow...s', '.......ow..s', '........ow.so', '.........owwo', '..........ooo'],
+  arrow: ['............ooo', '...........ohho', '..........ohho', '.........owo', '........owo', '.......owo', '......owo', '.....owo', '....owo', '.oo.wo', '.ofowo', '..ffo', '.ofof', '.o'],
+  apple: ['', '.......oo', '......ows', '....oooo.ooo', '...olllhooool', '..ollhhlllllmo', '..olhlllllllmo', '..ollllllllmmo', '..olllllllmmmo', '..ollllllmmmdo', '...olllmmmmdo', '....oommmddo', '......oooo'],
+  pearl: ['', '', '.....oooooo', '....ohhllmmo', '...ohhlllmmmo', '...ollllmmmdo', '...olllmmmmdo', '...ollmmmmddo', '...olmmmmdddo', '....odmmdddo', '.....oooooo'],
+  bag: ['', '.....oooooo', '....oso..oso', '....os....so', '..oooooooooooo', '..ohlllllllllo', '..olllllllllmo', '..ollloooolmmo', '..olllowwolmmo', '..ollloooommmo', '..olllllllmmdo', '..ollllllmmmdo', '..oddddddddddo', '..oooooooooooo'],
+  bread: ['', '', '', '', '....oooooooo', '...ohhllllllmo', '..ohllllllllmmo', '..ollmllmllmmdo', '..olllllllmmmdo', '...odddddddddo', '....oooooooooo'],
+  shield: ['', '..oooooooooooo', '..owwwwwwwwwwo', '..owlllllllllo', '..owlllhhllllo', '..owllhhhhlllo', '..owlllhhllllo', '..owlllllllllo', '...owllllllllo', '...owlllllllo', '....owlllllo', '.....owllllo', '......owllo', '.......ooo'],
+};
+const PAL = {
+  iron: { o: '#1e1e1e', h: '#ffffff', l: '#d8d8d8', m: '#a8a8a8', d: '#6e6e6e', g: '#4a3424', w: '#6b4a2a' },
+  diamond: { o: '#0b3b3b', h: '#d9fffb', l: '#4aedd9', m: '#2bc7ac', d: '#1a8a78', g: '#4a3424', w: '#6b4a2a' },
+  leather: { o: '#2c1a0c', h: '#d6a072', l: '#a56d43', m: '#7f4f2c', d: '#5a361c', s: '#3a2412', w: '#e4b84a' },
+  gold: { o: '#3a2a06', h: '#fffbd0', l: '#fcee4b', m: '#e5b80b', d: '#a87d06', w: '#5a3e22', s: '#3f8a2a' },
+  stone: { o: '#2a2a2a', h: '#c8c8c8', l: '#9a9a9a', m: '#7a7a7a', d: '#555', g: '#4a3424', w: '#6b4a2a' },
+  pearl: { o: '#0c2b28', h: '#c8fff4', l: '#3fae9a', m: '#1f7a6c', d: '#0f4f45' },
+  wood: { o: '#2c1a0c', w: '#7a5230', s: '#e6e6e6', h: '#cfcfcf', f: '#f0f0f0' },
+  bread: { o: '#3a2208', h: '#f0c070', l: '#d09040', m: '#a86a24', d: '#7a4a14' },
+  shield: { o: '#1e1e1e', w: '#8a6a40', l: '#c8ccd4', h: '#19d3b0' },
+  satchel: { o: '#2c1a0c', h: '#d6a072', l: '#a56d43', m: '#7f4f2c', d: '#5a361c', s: '#3a2412', w: '#19d3b0' },
+  duffel: { o: '#14202a', h: '#7aa0c0', l: '#4a6e8e', m: '#355270', d: '#223a52', s: '#0e1a24', w: '#ffd23a' },
+  crate: { o: '#1e222b', h: '#c9ced8', l: '#8a909c', m: '#565c6b', d: '#2b313d', s: '#1e222b', w: '#f2b544' },
+};
+const SPRC = {};
+function sprite(name, rows, pal) {
+  const c = cv(16, 16), g = c.getContext('2d');
+  rows.forEach((row, y) => [...row.padEnd(16, '.')].forEach((ch, x) => { if (ch !== '.' && pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } }));
+  SPRC[name] = c; return c.toDataURL();
+}
+const I = {
+  ihelm: sprite('ihelm', SPR.helmet, PAL.iron), ichest: sprite('ichest', SPR.chest, PAL.iron), ilegs: sprite('ilegs', SPR.legs, PAL.iron), iboots: sprite('iboots', SPR.boots, PAL.iron),
+  dhelm: sprite('dhelm', SPR.helmet, PAL.diamond), dchest: sprite('dchest', SPR.chest, PAL.diamond), dlegs: sprite('dlegs', SPR.legs, PAL.diamond), dboots: sprite('dboots', SPR.boots, PAL.diamond), dsword: sprite('dsword', SPR.sword, PAL.diamond),
+  lhelm: sprite('lhelm', SPR.helmet, PAL.leather), lchest: sprite('lchest', SPR.chest, PAL.leather),
+  isword: sprite('isword', SPR.sword, PAL.iron), ssword: sprite('ssword', SPR.sword, PAL.stone), bow: sprite('bow', SPR.bow, PAL.wood), arrow: sprite('arrow', SPR.arrow, PAL.wood),
+  gapple: sprite('gapple', SPR.apple, PAL.gold), pearl: sprite('pearl', SPR.pearl, PAL.pearl), bread: sprite('bread', SPR.bread, PAL.bread), shield: sprite('shield', SPR.shield, PAL.shield),
+  satchel: sprite('satchel', SPR.bag, PAL.satchel), duffel: sprite('duffel', SPR.bag, PAL.duffel), crate: sprite('crate', SPR.bag, PAL.crate),
+};
+/* ---------- glowing and see-through extras ---------- */
+function iconPlane(name, x, y, z, size, rotY) {
+  const t = new THREE.CanvasTexture(SPRC[name]); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .5, side: THREE.DoubleSide }));
+  m.position.set(x, y, z); m.rotation.y = rotY || 0; return m;
+}
+function textPlane(text, colour, x, y, z, wB, hB, px) {
+  const c = cv(256, 64), g = c.getContext('2d');
+  g.fillStyle = '#061008'; g.fillRect(0, 0, 256, 64); g.fillStyle = colour; g.font = (px || 44) + 'px VT323, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34);
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(wB, hB), new THREE.MeshBasicMaterial({ map: t }));
+  m.position.set(x, y, z); m.rotation.y = Math.PI; return m;
+}
+function keyLabel(text, colour, x, y, z, wB, hB) {
+  const c = cv(128, 48), g = c.getContext('2d');
+  g.fillStyle = colour; g.fillRect(0, 0, 128, 48); g.fillStyle = '#05070a'; g.font = '40px VT323, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 64, 26);
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(wB, hB), new THREE.MeshBasicMaterial({ map: t }));
+  m.position.set(x, y, z); m.rotation.y = Math.PI; return m;
+}
+function holo(x, y, z, h, r0, r1) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x19d3b0, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.position.set(x, y + h / 2, z); return m;
+}
+/* a disc of small cells (round parts in the block model are built this way) */
+function disc(w, bx, by, bz, cx, cz, r, y0, y1, mat, ring) {
+  for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+    const d = Math.hypot(x + .5 - cx, z + .5 - cz);
+    if (d < r && (!ring || d > r - ring)) w.el(bx, by, bz, [x, y0, z], [x + 1, y1, z + 1], mat);
+  }
+}
+function discXY(w, bx, by, bz, cx, cy, r, z0, z1, mat, ring) {
+  for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) {
+    const d = Math.hypot(x + .5 - cx, y + .5 - cy);
+    if (d < r && (!ring || d > r - ring)) w.el(bx, by, bz, [x, y, z0], [x + 1, y + 1, z1], mat);
+  }
+}
+/* ---------- the place ---------- */
+const GRASS = { side: 'grassSide', top: 'grassTop', bottom: 'dirt', noDown: true };
+function plaza(w) {
+  for (let x = -14; x <= 14; x++) for (let z = -16; z <= 18; z++) w.block(x, -1, z, (Math.abs(x) <= 2 && z < 1) || (z >= -1 && z <= 1 && Math.abs(x) <= 4) ? { side: 'dirt', top: 'path', noDown: true } : GRASS);
+  const rnd = RNG(9);
+  for (const [tx, tz] of [[-8, 6], [7, 8], [-6, 13], [10, -5], [-11, -7], [4, 15]]) {
+    const h = 4 + Math.floor(rnd() * 2);
+    for (let y = 0; y < h; y++) w.block(tx, y, tz, { side: 'log', top: 'logTop' });
+    for (let y = h - 2; y <= h + 1; y++) { const rr = y >= h ? 1 : 2; for (let dx = -rr; dx <= rr; dx++) for (let dz = -rr; dz <= rr; dz++) { if (dx === 0 && dz === 0 && y < h) continue; if (Math.abs(dx) === rr && Math.abs(dz) === rr && rnd() < .6) continue; w.block(tx + dx, y, tz + dz, { side: 'leaves', see: true }); } }
+  }
+}
+/* ---------- 2: the shop block, front to the north (towards the camera) ---------- */
+function shop(model, night) {
+  const w = new World(); plaza(w); w.sky = night ? 4 : 15;
+  if (night) w.lamps.push([0, 1, -1, 11]);
+  const E = (by, f, t, m, o) => w.el(0, by, 0, f, t, m, o);
+  if (model === 'A') { // Gear Locker, 1x2
+    E(0, [0, 0, 0], [16, 2, 16], 'hull2');
+    E(0, [0, 2, 0], [1.5, 32, 16], 'steel'); E(0, [14.5, 2, 0], [16, 32, 16], 'steel'); E(0, [1.5, 2, 14.5], [14.5, 32, 16], 'steel');
+    E(1, [0, 14, 0], [16, 16, 16], 'hull2'); E(1, [2, 15.5, -.2], [14, 15.8, 0], 'turq');
+    // the glass case (y 18..30): back wall, shelf, three stands, frame, glass
+    E(1, [1.5, 2, 12], [14.5, 14, 14.5], 'mid'); E(1, [1.5, 2, 2], [14.5, 3, 12], 'steel');
+    for (const sx of [3.5, 7, 10.5]) { E(1, [sx, 3, 7], [sx + 2, 3.6, 9], 'trim'); E(1, [sx + .6, 3.6, 7.6], [sx + 1.4, 11, 8.4], 'trim'); E(1, [sx - .5, 10.6, 7.6], [sx + 2.5, 11.2, 8.4], 'trim'); }
+    E(1, [1.5, 13, 1], [14.5, 14, 2], 'hull'); E(1, [1.5, 2, 1], [2.5, 14, 2], 'hull'); E(1, [13.5, 2, 1], [14.5, 14, 2], 'hull');
+    E(1, [2.5, 2, 1.4], [13.5, 13, 1.6], 'glass');
+    E(1, [2.5, 13.2, .8], [13.5, 13.6, 1], 'turq');
+    // middle band: screen and keys (y 9..14 of block 0, i.e. 9..14)
+    E(0, [1.5, 9, 0], [14.5, 16, 1.5], 'hull2');
+    E(0, [2.5, 11, -.2], [9.5, 15, 0], 'screen');
+    E(0, [10.5, 12.5, -.6], [13.5, 14.5, 0], 'turq'); E(0, [10.5, 10, -.6], [13.5, 12, 0], 'red');
+    // lower bay with a satchel (y 2..9)
+    E(0, [1.5, 2, 13], [14.5, 9, 14.5], 'mid'); E(0, [1.5, 8, 0], [14.5, 9, 13], 'steel'); E(0, [1.5, 2, 0], [14.5, 2.6, 13], 'trim');
+    E(0, [3, 2.6, 5], [11, 7, 11], 'canvas'); E(0, [3.5, 7, 7.5], [10.5, 7.6, 8.5], 'strap'); E(0, [6, 3.6, 4.6], [8, 6, 5], 'strap'); E(0, [6.4, 4.4, 4.3], [7.6, 5.2, 4.6], 'gold');
+    E(0, [11.5, 2.6, 4], [13.5, 5, 9], 'crate');
+    E(0, [1.5, 2, -.2], [2, 9, 0], 'turq'); E(0, [14, 2, -.2], [14.5, 9, 0], 'turq');
+    // renderer: the first three kits' icons on the stands
+    w.extra.push(iconPlane('ihelm', .28, 1 + 10.8 / 16, .5, .32), iconPlane('dchest', .5, 1 + 7.3 / 16, .5, .34), iconPlane('isword', .72, 1 + 7.3 / 16, .5, .34));
+    w.extra.push(iconPlane('lchest', .28, 1 + 7.3 / 16, .5, .34), iconPlane('dhelm', .5, 1 + 10.8 / 16, .5, .32), iconPlane('bow', .72, 1 + 10.8 / 16, .5, .32));
+    w.extra.push(textPlane('RAID KITS', '#19d3b0', 6 / 16, 13 / 16, -.02, 7 / 16, 4 / 16));
+    w.extra.push(keyLabel('BUY', '#19d3b0', 12 / 16, 13.5 / 16, -.04, 3 / 16, 2 / 16), keyLabel('CANCEL', '#e24b3b', 12 / 16, 11 / 16, -.04, 3 / 16, 2 / 16));
+    if (night) w.lamps.push([0, 1, -1, 9]);
+  } else if (model === 'B') { // Holo Counter, 1 block
+    E(0, [0, 0, 0], [16, 1.5, 16], 'hull2');
+    E(0, [1, 1.5, 2], [15, 12, 16], 'steel');
+    E(0, [0, 12, 0], [16, 14, 16], 'hull2'); E(0, [0, 11, 0], [16, 12, 2], 'trim');
+    E(0, [2, 3, 1.6], [14, 10, 2], 'mid');
+    E(0, [4, 4.5, 1.2], [12, 8.5, 1.6], 'screen');
+    discXY(w, 0, 0, 0, 2.5, 6.5, 1.6, .9, 1.6, 'amber'); discXY(w, 0, 0, 0, 13.5, 6.5, 1.6, .9, 1.6, 'amber'); discXY(w, 0, 0, 0, 2.5, 6.5, 2.2, 1.2, 1.6, 'hull', .6); discXY(w, 0, 0, 0, 13.5, 6.5, 2.2, 1.2, 1.6, 'hull', .6);
+    E(0, [0, 1.5, 1], [1, 12, 2], 'turq'); E(0, [15, 1.5, 1], [16, 12, 2], 'turq');
+    // the projector sunk in the top
+    disc(w, 0, 0, 0, 8, 8, 5.5, 13.6, 14.3, 'mid'); disc(w, 0, 0, 0, 8, 8, 5.5, 14, 14.4, 'turq', 1.2); disc(w, 0, 0, 0, 8, 8, 2.2, 14, 14.6, 'screen');
+    // the duffel at the back left corner
+    E(0, [1, 14, 11], [6, 17.5, 15], 'canvas'); E(0, [1.2, 17.5, 12.6], [5.8, 18.2, 13.4], 'strap'); E(0, [.8, 15, 12.8], [1, 16.5, 13.2], 'gold');
+    // renderer: the hologram and one kit icon turning
+    w.extra.push(holo(.5, 14.4 / 16, .5, .55, .3, .12));
+    const ic = iconPlane('dchest', .5, 14.4 / 16 + .5, .5, .5, .5); ic.userData.spin = true; w.extra.push(ic);
+    w.extra.push(textPlane('RAID KIT SHOP', '#19d3b0', .5, 6.5 / 16, .07, 8 / 16, 4 / 16, 34));
+    if (night) w.lamps.push([0, 1, 0, 10]);
+  } else { // Kit Vendor, 1x2
+    E(0, [0, 0, 0], [16, 2, 16], 'hull2');
+    E(0, [0, 2, 1], [16, 11.5, 16], 'steel'); E(0, [0, 11.5, 1], [1, 30.5, 16], 'steel'); E(0, [10.5, 11.5, 1], [16, 30.5, 16], 'steel'); E(0, [1, 11.5, 15], [10.5, 30.5, 16], 'steel');
+    E(1, [0, 14, 0], [16, 16, 16], 'hull2'); E(0, [1, 11.5, 1], [10.5, 12.2, 15], 'trim'); E(1, [1, 14.4, -.2], [15, 15.2, 0], 'turq');
+    // the window (x 1..10.5, y 12..29): back, coils, glass
+    E(0, [1.2, 12.2, 12.8], [10.3, 29.8, 13], 'black', { only: ['north'] });
+    E(0, [1, 13, 13], [10.5, 30, 15], 'mid');
+    for (const row of [0, 1, 2]) {
+      const yb = 13 + row * 5.6;
+      E(0, [1, yb, 3], [10.5, yb + .6, 13], 'trim');
+      for (const col of [0, 1]) { const xc = 2 + col * 4.4; for (let k = 0; k < 4; k++) E(0, [xc + k, yb + .6, 5], [xc + k + .5, yb + 1.6, 12], 'mid'); }
+    }
+    E(0, [1, 11.5, .4], [10.5, 12.2, 1], 'hull'); E(0, [1, 29.8, .4], [10.5, 30.5, 1], 'hull');
+    E(0, [1.2, 12.2, .7], [10.3, 29.8, .9], 'glass');
+    // the side column: screen, keypad, keys
+    E(0, [11, 12, 0], [15.4, 30, 1], 'hull2');
+    E(0, [11.6, 25, -.2], [14.8, 28.6, 0], 'screen');
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) E(0, [11.8 + c * 1.1, 19.5 + r * 1.3, -.4], [12.6 + c * 1.1, 20.3 + r * 1.3, 0], 'trim');
+    E(0, [11.6, 16.6, -.5], [14.8, 18.4, 0], 'turq'); E(0, [11.6, 14, -.5], [14.8, 15.8, 0], 'red');
+    // the pickup bay with a pack crate
+    E(0, [2, 3, 1], [14, 10, 1.4], 'hull'); E(0, [2.4, 3.4, 8.6], [13.6, 9.6, 8.8], 'black', { only: ['north'] }); E(0, [2.4, 3, 1.4], [13.6, 3.4, 8.8], 'trim'); E(0, [2.4, 9.6, 1.4], [13.6, 10, 8.8], 'hull');
+    E(0, [3, 3.4, 4], [9, 7.4, 8], 'crate'); E(0, [9.5, 3.4, 4], [13, 6, 7.5], 'canvas');
+    E(0, [2, 10, .4], [14, 10.6, 1], 'turq');
+    // renderer: up to six kits' icons on the coils
+    const icons = ['ihelm', 'dchest', 'lchest', 'isword', 'bow', 'gapple'];
+    icons.forEach((n, i) => { const row = 2 - Math.floor(i / 2), col = i % 2; w.extra.push(iconPlane(n, (3.8 + col * 4.4) / 16, (13.6 + row * 5.6 + 2.4) / 16, 7 / 16, .24)); });
+    w.extra.push(textPlane('KITS', '#19d3b0', 13.2 / 16, 26.8 / 16, -.02, 3.2 / 16, 3.6 / 16, 60));
+    w.extra.push(keyLabel('BUY', '#19d3b0', 13.2 / 16, 17.5 / 16, -.04, 3.2 / 16, 1.8 / 16), keyLabel('CANCEL', '#e24b3b', 13.2 / 16, 14.9 / 16, -.04, 3.2 / 16, 1.8 / 16));
+    if (night) w.lamps.push([0, 1, -1, 10]);
+  }
+  return w;
+}
+/* ---------- the viewer ---------- */
+let R = null;
+function makeView(id, make, cams) {
+  const root = document.getElementById(id), out = root.querySelector('canvas'), ctx = out.getContext('2d');
+  const v = { root, ctx, make, cams, scene: null, cam: new THREE.PerspectiveCamera(70, 960 / 540, .05, 200), yaw: 0, pitch: 0, state: {}, t0: performance.now() };
+  v.cam.rotation.order = 'YXZ';
+  v.place = () => { const c = v.cams(v.state); v.cam.position.set(...c.pos); const dx = c.at[0] - c.pos[0], dy = c.at[1] - c.pos[1], dz = c.at[2] - c.pos[2]; v.yaw = Math.atan2(-dx, -dz); v.pitch = Math.atan2(dy, Math.hypot(dx, dz)); };
+  v.draw = () => {
+    const tt = (performance.now() - v.t0) / 1000;
+    v.scene.traverse(o => { if (o.userData.spin) { o.rotation.y = tt * 1.1; o.position.y = 14.4 / 16 + .5 + Math.sin(tt * 2) * .03; } });
+    v.cam.rotation.y = v.yaw; v.cam.rotation.x = v.pitch; R.render(v.scene, v.cam); ctx.drawImage(R.domElement, 0, 0, 960, 540);
+  };
+  v.rebuild = keep => {
+    const bg = v.state.t === 'night' ? 0x0b1020 : 0x78a7ff;
+    v.scene = build(v.make(v.state)); v.scene.background = new THREE.Color(bg); v.scene.fog = new THREE.Fog(v.state.t === 'night' ? 0x0b1020 : 0x9cc0ff, 24, 56);
+    if (!keep) v.place(); v.draw();
+  };
+  let drag = null;
+  root.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; root.setPointerCapture(e.pointerId); root.style.cursor = 'grabbing'; });
+  root.addEventListener('pointermove', e => { if (!drag) return; v.yaw -= (e.clientX - drag[0]) * .005; v.pitch = Math.max(-1.5, Math.min(1.5, v.pitch - (e.clientY - drag[1]) * .005)); drag = [e.clientX, e.clientY]; requestAnimationFrame(v.draw); });
+  const end = () => { drag = null; root.style.cursor = 'grab'; };
+  root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
+  return v;
+}
+function wire(ctlId, v, defaults) {
+  Object.assign(v.state, defaults);
+  document.getElementById(ctlId).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    v.state[b.dataset.k] = b.dataset.v;
+    for (const o of b.parentNode.querySelectorAll(`button[data-k="${b.dataset.k}"]`)) o.classList.toggle('on', o === b);
+    v.rebuild(b.dataset.k === 't');
+  });
+}
+/* ---------- screens at GUI scale ---------- */
+const sl = (it, n, kit) => `<div class="sl${kit ? ' kit' : ''}">${it ? `<img alt="" src="${I[it]}">` : ''}${n ? `<span class="n">${n}</span>` : ''}</div>`;
+const slots = (list, kit) => `<div class="row">${list.map(a => sl(a[0], a[1], kit)).join('')}</div>`;
+const RAIDER = [['ihelm'], ['ichest'], ['ilegs'], ['iboots'], ['isword'], ['bow'], ['arrow', 32], ['gapple', 8]];
+const SCAV = [['lhelm'], ['lchest'], ['ssword'], ['bread', 16]];
+const VANG = [['dhelm'], ['dchest'], ['dlegs'], ['dboots'], ['dsword'], ['shield'], ['pearl', 4], ['gapple', 6]];
+const TABS8 = ['PLAYERS', 'SEASON', 'SETTINGS', 'KITS', 'CREDIT', 'VAULT', 'RADIATION', 'BOUNTY'];
+function adminFrame(px, py, h, tabs, on, tabW, heading) {
+  const W = 344;
+  let s = `<div class="p" style="left:${px}px;top:${py}px;width:${W}px;height:${h}px;border:1px solid var(--vio)">`;
+  s += `<div class="a s v" style="left:10px;top:10px">${heading || '◆'}</div>`;
+  const n = tabs.length;
+  s += `<div class="bt tq" style="left:${W - 10 - n * (tabW + 3) - 17}px;top:6px;width:14px;height:13px">↻</div>`;
+  tabs.forEach((t, i) => { const tx = W - 10 - (n - i) * (tabW + 3) + 3; s += `<div class="tab${i === on ? ' on' : ''}" style="left:${tx}px;top:6px;width:${tabW}px;font-size:${tabW < 31 ? 6 : 7}px">${t}</div>`; });
+  return s;
+}
+const S = {};
+S.g1A = (() => {
+  let s = adminFrame(148, 70, 210, TABS8, 3, 33);
+  s += `<div class="chip" style="left:10px;top:24px">KITS</div><div class="chip on" style="left:34px;top:24px">RAID KITS</div><div class="chip" style="left:78px;top:24px">PACKS</div>`;
+  s += `<div class="a" style="left:10px;top:39px;width:112px;height:168px;background:#0c0e12;border:1px solid #2a2f3a">`;
+  [['SCAVENGER', 'free'], ['RAIDER', '400 p'], ['VANGUARD', '900 c'], ['SNIPER', '650 p'], ['MEDIC', '300 p', 1]].forEach((k, i) => { s += `<div class="li${i === 1 ? ' on' : ''}${k[2] ? ' off' : ''}" style="top:${1 + i * 12}px"><span>${k[0]}</span><span class="rt">${k[2] ? 'off' : k[1]}</span></div>`; });
+  s += `</div>`;
+  s += `<div class="a t g" style="left:130px;top:26px">RAIDER</div><div class="a s h" style="left:130px;top:38px">raider · Iron gear, a bow and food for one raid.</div>`;
+  s += `<div class="a" style="left:130px;top:50px">${slots(RAIDER.concat([[null], [null]]).slice(0, 9))}${slots([[null], [null], [null], [null], [null], [null], [null], [null], [null]])}</div>`;
+  s += `<div class="a s m" style="left:130px;top:92px">PRICE</div><div class="a t" style="left:170px;top:91px">400</div><div class="chip ontq" style="left:196px;top:90px">PIECES</div><div class="chip" style="left:228px;top:90px">COINS</div>`;
+  s += `<div class="a s m" style="left:130px;top:107px">ON</div><div class="tick" style="left:170px;top:106px"></div><div class="a s h" style="left:182px;top:107px">sold at every Raid Kit Shop</div>`;
+  s += `<div class="a s h" style="left:130px;top:124px">Bought 37 times · 3 waiting for a raid now</div>`;
+  s += `<div class="a s h w" style="left:130px;top:136px;width:200px;line-height:9px">Changes apply to the next purchase. Kits already bought keep the items they were bought with.</div>`;
+  s += `<div class="bt tq" style="left:130px;top:182px;width:60px;height:18px">EDIT</div><div class="bt tq" style="left:194px;top:182px;width:70px;height:18px">NEW RAID KIT</div><div class="bt bad" style="left:268px;top:182px;width:66px;height:18px">DELETE</div>`;
+  return s + `</div><div class="ghb"></div>`;
+})();
+S.g1B = (() => {
+  let s = adminFrame(148, 70, 210, TABS8, 3, 33);
+  s += `<div class="a" style="left:10px;top:24px;width:112px;height:183px;background:#0c0e12;border:1px solid #2a2f3a">`;
+  let y = 0;
+  const grp = (t, c) => { s += `<div class="grp" style="top:${y}px;color:${c}">${t}</div>`; y += 12; };
+  const row = (a, b, on, off) => { s += `<div class="li${on ? ' on' : ''}${off ? ' off' : ''}" style="top:${y}px"><span>${a}</span><span class="rt">${b}</span></div>`; y += 12; };
+  grp('KITS', 'var(--vio)'); row('Starter', 'first join'); row('Builder', '200 p'); row('Weekly', '7d');
+  grp('RAID KITS', 'var(--amber)'); row('SCAVENGER', 'free'); row('RAIDER', '400 p'); row('VANGUARD', '900 c');
+  grp('EXTRACTION PACKS', 'var(--gold)'); row('SATCHEL', '27 · 300 p', true); row('DUFFEL', '45 · 650 p'); row('CONTAINER', '64 · 1,200 p');
+  s += `</div>`;
+  s += `<div class="a s" style="left:130px;top:26px;color:var(--gold)">EXTRACTION PACK</div><div class="a t" style="left:130px;top:36px">SATCHEL <span class="s h">satchel</span></div>`;
+  s += `<div class="a g" style="left:130px;top:50px;font-size:32px;line-height:28px">27</div><div class="a s h" style="left:160px;top:66px">stacks out of a raid</div>`;
+  s += `<div class="a" style="left:130px;top:82px;width:204px;height:6px;background:#1a1f28"><div style="width:${(27 - 14) / 50 * 100}%;height:6px;background:var(--gold)"></div></div>`;
+  s += `<div class="a s h" style="left:130px;top:91px">14</div><div class="a s h" style="left:326px;top:91px">64</div>`;
+  s += `<div class="bt" style="left:200px;top:90px;width:14px">◀</div><div class="bt" style="left:250px;top:90px;width:14px">▶</div><div class="a s" style="left:226px;top:93px">27</div>`;
+  s += `<div class="a s m" style="left:130px;top:110px">PRICE</div><div class="box" style="left:170px;top:107px;width:44px">300</div><div class="a s h" style="left:220px;top:110px">pieces from the bank</div>`;
+  s += `<div class="a s m" style="left:130px;top:126px">ON</div><div class="tick" style="left:170px;top:125px"></div>`;
+  s += `<div class="a s h" style="left:130px;top:142px">Bought 52 times · 5 waiting for a raid now</div>`;
+  s += `<div class="bt tq" style="left:130px;top:182px;width:60px;height:18px">SAVE</div><div class="bt tq" style="left:194px;top:182px;width:70px;height:18px">NEW…</div><div class="bt bad" style="left:268px;top:182px;width:66px;height:18px">DELETE</div>`;
+  s += `<div class="cd" style="left:200px;top:160px;width:100px;height:20px;border-color:var(--tq)"><div class="a s q" style="left:4px;top:6px">KIT · RAID KIT · PACK</div></div>`;
+  return s + `</div><div class="ghb"></div>`;
+})();
+S.g1C = (() => {
+  const tabs = TABS8.slice(0, 4).concat(['RAID']).concat(TABS8.slice(4));
+  let s = adminFrame(148, 70, 210, tabs, 4, 29);
+  s += `<div class="a s" style="left:10px;top:25px;color:var(--amber)">RAID KITS</div>`;
+  s += `<div class="a" style="left:10px;top:34px;width:112px;height:76px;background:#0c0e12;border:1px solid #2a2f3a">`;
+  [['SCAVENGER', 'free'], ['RAIDER', '400 p'], ['VANGUARD', '900 c'], ['SNIPER', '650 p'], ['+ NEW RAID KIT', '']].forEach((k, i) => { s += `<div class="li${i === 1 ? ' on' : ''}" style="top:${1 + i * 12}px${i === 4 ? ';color:var(--tq)' : ''}"><span>${k[0]}</span><span class="rt">${k[1]}</span></div>`; });
+  s += `</div><div class="a s" style="left:10px;top:116px;color:var(--gold)">EXTRACTION PACKS</div>`;
+  s += `<div class="a" style="left:10px;top:125px;width:112px;height:64px;background:#0c0e12;border:1px solid #2a2f3a">`;
+  [['SATCHEL', '27 · 300 p'], ['DUFFEL', '45 · 650 p'], ['CONTAINER', '64 · 1,200 p'], ['+ NEW PACK', '']].forEach((k, i) => { s += `<div class="li" style="top:${1 + i * 12}px${i === 3 ? ';color:var(--tq)' : ''}"><span>${k[0]}</span><span class="rt">${k[1]}</span></div>`; });
+  s += `</div>`;
+  s += `<div class="a s h" style="left:130px;top:25px">NAME</div><div class="box" style="left:160px;top:22px;width:90px">RAIDER</div><div class="a s h" style="left:256px;top:25px">ID raider</div>`;
+  s += `<div class="a s h" style="left:130px;top:40px">ABOUT</div><div class="box" style="left:160px;top:37px;width:174px">Iron gear, a bow and food.</div>`;
+  s += `<div class="a" style="left:130px;top:54px">${slots(RAIDER.concat([[null]]))}</div>`;
+  s += `<div class="bt tq" style="left:130px;top:76px;width:78px">FROM INVENTORY</div><div class="bt" style="left:212px;top:76px;width:56px">FROM HAND</div><div class="a s h" style="left:274px;top:79px">icon: 1st item</div>`;
+  s += `<div class="a s h" style="left:130px;top:98px">PRICE</div><div class="box" style="left:160px;top:95px;width:44px">400</div><div class="chip ontq" style="left:210px;top:95px">PIECES</div><div class="chip" style="left:242px;top:95px">COINS</div>`;
+  s += `<div class="a s h" style="left:130px;top:114px">ON</div><div class="tick" style="left:160px;top:113px"></div>`;
+  s += `<div class="a s h" style="left:130px;top:132px">Bought 37 times · 3 waiting for a raid now</div>`;
+  s += `<div class="bt tq" style="left:130px;top:182px;width:60px;height:18px">SAVE</div><div class="bt" style="left:194px;top:182px;width:70px;height:18px">COPY</div><div class="bt bad" style="left:268px;top:182px;width:66px;height:18px">DELETE</div>`;
+  return s + `</div><div class="ghb"></div>`;
+})();
+S.g19 = (() => {
+  let s = `<div class="p" style="left:140px;top:30px;width:360px;height:290px;border:1px solid var(--tq)">`;
+  s += `<div class="a t q" style="left:8px;top:7px">RAID KIT SHOP</div>`;
+  s += `<div class="cd" style="left:8px;top:20px;width:344px;height:14px;border-color:#3a3320"><div class="a s" style="left:4px;top:3px"><span class="h">WAITING FOR YOUR NEXT RAID:</span> <span class="am">RAIDER</span> <span class="h">kit ·</span> <span class="g">SATCHEL</span> <span class="h">pack</span></div></div>`;
+  [['SCAVENGER', 'var(--muted)', SCAV, 'free', 'bt tq', 'BUY', 'var(--line)'], ['RAIDER', 'var(--amber)', RAIDER, '400 pieces', 'bt lit', 'BOUGHT · CANCEL', 'var(--tq)'], ['VANGUARD', 'var(--text)', VANG, '900 in coins', 'bt tq', 'BUY', 'var(--line)']].forEach((k, i) => {
+    s += `<div class="cd" style="left:${8 + i * 116}px;top:40px;width:112px;height:112px;border-color:${k[6]}"><div class="a t" style="left:4px;top:4px;color:${k[1]}">${k[0]}</div>`;
+    s += `<div class="a" style="left:4px;top:18px">${slots(k[2].slice(0, 4))}${k[2].length > 4 ? slots(k[2].slice(4)) : ''}</div>`;
+    s += `<div class="a t" style="left:4px;top:62px">${k[3]}</div><div class="a s h" style="left:4px;top:76px">${k[2].length} stacks</div><div class="${k[4]}" style="left:4px;top:93px;width:102px;height:14px">${k[5]}</div></div>`;
+  });
+  s += `<div class="a s h" style="left:8px;top:160px">EXTRACTION PACKS · how many stacks you can get out of one raid</div>`;
+  [['NONE', '13', 'free', null], ['SATCHEL', '27', '300 pieces', 'BOUGHT'], ['DUFFEL', '45', '650 pieces', 'BUY'], ['CONTAINER', '64', '1,200 pieces', 'BUY']].forEach((p, i) => {
+    s += `<div class="cd" style="left:${8 + i * 87}px;top:172px;width:83px;height:66px;${p[3] === 'BOUGHT' ? 'border-color:var(--gold)' : ''}"><div class="a s" style="left:4px;top:4px">${p[0]}</div>`;
+    s += `<div class="a g" style="left:4px;top:13px;font-size:20px;line-height:18px;${p[0] === 'NONE' ? 'color:var(--muted)' : ''}">${p[1]}</div><div class="a s h" style="left:4px;top:33px">slots · ${p[2]}</div>`;
+    if (p[3]) s += `<div class="bt ${p[3] === 'BOUGHT' ? 'gd' : 'tq'}" style="left:4px;top:46px;width:75px">${p[3] === 'BOUGHT' ? 'BOUGHT · CANCEL' : p[3]}</div>`;
+    s += `</div>`;
+  });
+  s += `<div class="a s h" style="left:8px;top:250px">YOU HAVE</div><div class="a t" style="left:8px;top:260px">2,340 <span class="s h">pieces in the bank</span> · 880 <span class="s h">in coins</span></div>`;
+  s += `<div class="bt" style="left:308px;top:268px;width:44px;height:14px">CLOSE</div>`;
+  s += `<div class="tip" style="left:200px;top:62px"><div style="color:#fff">Iron Chestplate</div><div style="color:#aaaaaa">When on Body:</div><div style="color:#5555ff">+6 Armor</div><div style="color:#f2b544">Raid kit: can't be extracted</div></div>`;
+  return s + `</div><div class="ghb"></div>`;
+})();
+for (const id in S) document.getElementById(id).innerHTML = S[id];
+/* ---------- start ---------- */
+function start() {
+  if (!window.THREE) { for (const l of document.querySelectorAll('.loading')) l.textContent = 'The 3D view needs three.js, which did not load.'; return; }
+  R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); R.setSize(960, 540, false); R.setPixelRatio(1);
+  const img = new Image();
+  img.onload = () => {
+    atlasTex = new THREE.Texture(img); atlasTex.magFilter = THREE.NearestFilter; atlasTex.minFilter = THREE.NearestFilter; atlasTex.needsUpdate = true;
+    const v = makeView('v2', s => shop(s.m, s.t === 'night'), s => s.p === 'far' ? { pos: [6.5, 3.5, -8], at: [0.5, 1, 0.5] } : s.p === 'side' ? { pos: [-2.2, 1.62, -1.8], at: [0.5, 1, 0.5] } : { pos: [0.5, 1.62, -2.4], at: [0.5, 1.05, 0.5] });
+    wire('c2', v, { m: 'A', p: 'near', t: 'day' });
+    v.rebuild();
+    for (const l of document.querySelectorAll('.loading')) l.remove();
+    const tick = () => { if (v.state.m === 'B') v.draw(); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+    const bgw = new World(); plaza(bgw); const sc = build(bgw); sc.background = new THREE.Color(0x78a7ff); sc.fog = new THREE.Fog(0x9cc0ff, 24, 56);
+    const cam = new THREE.PerspectiveCamera(70, 960 / 540, .05, 200); cam.position.set(-3, 1.62, -10); cam.rotation.order = 'YXZ'; cam.rotation.y = Math.PI - .5; cam.rotation.x = -.05;
+    R.render(sc, cam); const url = R.domElement.toDataURL();
+    for (const g of document.querySelectorAll('.bgw')) g.style.backgroundImage = `url(${url})`;
+  };
+  img.src = ATLAS_SRC;
+}
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(start);
+}
+</script>
+</body></html>

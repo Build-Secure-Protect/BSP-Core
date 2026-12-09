@@ -72,7 +72,7 @@ public final class TeamChat {
     /** Switches the alliance channel and tells the client, so the badge follows. */
     public static boolean toggleAlly(ServerPlayer p) {
         boolean on = Alliances.toggleChat(p.server, p.getUUID());
-        p.displayClientMessage(Component.translatable(on ? "message.bsp_core.alliance.chat_on" : "message.bsp_core.alliance.chat_off").withStyle(on ? ChatFormatting.DARK_AQUA : ChatFormatting.GRAY), false);
+        TeamNotes.send(p, Component.translatable(on ? "message.bsp_core.alliance.chat_on" : "message.bsp_core.alliance.chat_off").withStyle(on ? ChatFormatting.DARK_AQUA : ChatFormatting.GRAY));
         sendState(p);
         return on;
     }
@@ -80,7 +80,7 @@ public final class TeamChat {
     /** Switches the channel and tells the client, so the badge follows. */
     public static boolean toggle(ServerPlayer p) {
         boolean on = Teams.toggleChat(p.server, p.getUUID());
-        p.displayClientMessage(Component.translatable(on ? "message.bsp_core.team.chat_on" : "message.bsp_core.team.chat_off").withStyle(on ? ChatFormatting.AQUA : ChatFormatting.GRAY), false);
+        TeamNotes.send(p, Component.translatable(on ? "message.bsp_core.team.chat_on" : "message.bsp_core.team.chat_off").withStyle(on ? ChatFormatting.AQUA : ChatFormatting.GRAY));
         sendState(p);
         return on;
     }

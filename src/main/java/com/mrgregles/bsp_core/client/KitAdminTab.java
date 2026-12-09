@@ -5,6 +5,10 @@ import com.mrgregles.bsp_core.kit.KitCondition;
 import com.mrgregles.bsp_core.kit.Kits;
 import com.mrgregles.bsp_core.network.KitAdminPacket;
 import com.mrgregles.bsp_core.network.KitEditPacket;
+import com.mrgregles.bsp_core.network.RaidAdminPacket;
+import com.mrgregles.bsp_core.network.RaidEditPacket;
+import com.mrgregles.bsp_core.raid.RaidKit;
+import com.mrgregles.bsp_core.raid.RaidPack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -43,6 +47,8 @@ public final class KitAdminTab {
 
         void send(KitEditPacket packet);
 
+        void sendRaid(RaidEditPacket packet);
+
         boolean canEdit();
     }
 
@@ -66,6 +72,10 @@ public final class KitAdminTab {
     private static final int BG = 0xF010151C, SLOT = 0xFF0C0E12, DIM = 0xFF2A2F3A, VIO = 0xFFB58CFF, TQ = 0xFF19D3B0, BAD = 0xFFD63B2F, GOLD = 0xFFFFD23A,
             MUTED = 0x9AA3B5, TEXT = 0xE6EAF2, HOVER = 0xFF2A2140, OK = 0x58F29A;
     private static final int LIST_X = 10, LIST_Y = 26, LIST_W = 112, ROW_H = 16, ROWS = 9, DX = 130, KEY_Y = 182, KEY_H = 18;
+    /** The left list sits under the KITS / RAID KITS / PACKS chips (owner's pick 1A). */
+    private static final int L_Y = 39, L_ROWS = 8, CHIP_Y = 25;
+    /** The raid kit editor: the kit editor with only a raid kit's rows (name, icon, description, price and currency, on/off). */
+    private static final int RAID_EDIT_H = 242, RAID_KEY_Y = 216;
     private static final int SLOT_X = 8, SLOT_Y = 30, BROWSE_X = 180, BROWSE_Y = 56, BROWSE_COLS = 8, BROWSE_ROWS = 4, SET_Y = 146, EDIT_KEY_Y = 284;
     private static final long CONFIRM_MS = 3000, NOTE_MS = 4000;
 
@@ -114,6 +124,28 @@ public final class KitAdminTab {
     private Item hovered;
     private EditBox search, nameBox, descBox, priceBox, cdBox, addBox;
     private int left, top;
+
+    // raid kits and extraction packs (owner's pick 1A): chips over the list, the lists the server sent, the pack edited in place
+    private enum Mode { KITS, RAID, PACKS }
+
+    private Mode mode = Mode.KITS;
+    private final List<RaidKit> raidKits = new ArrayList<>();
+    private final List<RaidPack> raidPacks = new ArrayList<>();
+    private final java.util.Map<String, Integer> raidWaiting = new java.util.HashMap<>();
+    @Nullable
+    private String selectedRaid, selectedPack;
+    private int raidScroll, packScroll;
+    /** The kit editor is open on a raid kit (only a raid kit's rows); {@link #raidCoins} is its currency. */
+    private boolean raidEditing, raidCoins;
+    /** The pack the PACKS list edits in place (a copy), and whether it is a new one. */
+    @Nullable
+    private RaidPack packDraft;
+    private boolean packIsNew;
+    private EditBox packNameBox, packPriceBox;
+    /** Whether the host shows this tab now. */
+    private boolean shown;
+    /** What the last raid change sent was about ("kit" or "pack"), so its answer is applied to the right list. */
+    private String raidAsked = "";
 
     KitAdminTab(Host host) {
         this.host = host;
@@ -172,6 +204,177 @@ public final class KitAdminTab {
 
     void refresh() {
         host.send(KitEditPacket.refresh());
+        host.sendRaid(RaidEditPacket.refresh());
+    }
+
+    /** The panel's height now: the kit editor's, the shorter raid kit editor's, or the list's. */
+    int heightNow(int listHeight) {
+        return !editing ? listHeight : raidEditing ? RAID_EDIT_H : editHeight();
+    }
+
+    // ------------------------------------------------------------------ raid kits and packs
+
+    void takeRaid(RaidAdminPacket msg) {
+        raidKits.clear();
+        raidPacks.clear();
+        raidWaiting.clear();
+        for (CompoundTag t : msg.kits()) {
+            RaidKit k = RaidKit.load(t);
+            k.missing = t.getInt("Missing");
+            raidKits.add(k);
+            raidWaiting.put(k.id, t.getInt("Waiting"));
+        }
+        for (CompoundTag t : msg.packs()) {
+            RaidPack p = RaidPack.load(t);
+            raidPacks.add(p);
+            raidWaiting.put("pack:" + p.id, t.getInt("Waiting"));
+        }
+        if (!msg.note().isEmpty()) {
+            String asked = raidAsked;
+            raidAsked = "";
+            Kit sent = asked.equals("kit") ? pendingSave : null;
+            if (asked.equals("kit")) {
+                pendingSave = null;
+            }
+            note = msg.note().equals("bad") ? "refused" : msg.note();
+            noteUntil = System.currentTimeMillis() + NOTE_MS;
+            if (note.equals("deleted") && asked.equals("kit")) {
+                selectedRaid = null;
+            }
+            if (note.equals("saved") && asked.equals("kit") && editing && raidEditing && draft != null && draft == sent) {
+                isNew = false;
+                selectedRaid = draft.id;
+                for (RaidKit k : raidKits) {
+                    if (k.id.equals(draft.id)) {
+                        draft.edited = k.edited;
+                    }
+                }
+            }
+            if (note.equals("deleted") && asked.equals("kit") && editing && raidEditing) {
+                closeEditor();
+            }
+            if (asked.equals("pack") && mode == Mode.PACKS && packDraft != null && (note.equals("saved") || note.equals("deleted"))) {
+                String keep = note.equals("saved") ? packDraft.id : null;
+                selectedPack = keep;
+                packDraft = null;
+                for (RaidPack p : raidPacks) {
+                    if (p.id.equals(keep)) {
+                        pickPack(p);
+                    }
+                }
+            }
+        }
+        if (selectedRaid != null && selectedRaidKit() == null) {
+            selectedRaid = null; // gone (deleted here or elsewhere)
+        }
+        if (selectedRaid == null && !raidKits.isEmpty()) {
+            selectedRaid = raidKits.get(0).id;
+        }
+        if (mode == Mode.PACKS && packDraft == null && !raidPacks.isEmpty()) {
+            RaidPack p = selectedRaidPack();
+            pickPack(p == null ? raidPacks.get(0) : p);
+        }
+        setVisible(shown);
+    }
+
+    @Nullable
+    private RaidKit selectedRaidKit() {
+        for (RaidKit k : raidKits) {
+            if (k.id.equals(selectedRaid)) {
+                return k;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private RaidPack selectedRaidPack() {
+        for (RaidPack p : raidPacks) {
+            if (p.id.equals(selectedPack)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private void setMode(Mode m) {
+        mode = m;
+        confirm = "";
+        giving = false;
+        if (m == Mode.PACKS && packDraft == null) {
+            RaidPack p = selectedRaidPack();
+            if (p == null && !raidPacks.isEmpty()) {
+                p = raidPacks.get(0);
+            }
+            if (p != null) {
+                pickPack(p);
+            }
+        }
+        setVisible(shown);
+    }
+
+    /** The PACKS list's in-place editor takes pack {@code p} (a copy). */
+    private void pickPack(RaidPack p) {
+        selectedPack = p.id;
+        packDraft = p.copy();
+        packIsNew = false;
+        packNameBox.setValue(p.name);
+        packPriceBox.setValue(p.price > 0 ? Long.toString(p.price) : "");
+        confirm = "";
+        setVisible(shown);
+    }
+
+    private void newPack() {
+        packDraft = new RaidPack("", "", System.currentTimeMillis());
+        packIsNew = true;
+        selectedPack = null;
+        packNameBox.setValue("");
+        packPriceBox.setValue("");
+        confirm = "";
+        setVisible(shown);
+        packNameBox.setFocused(true);
+    }
+
+    private void savePack() {
+        RaidPack d = packDraft;
+        if (d == null) {
+            return;
+        }
+        String name = packNameBox.getValue().trim();
+        RaidPack out = packIsNew ? new RaidPack(slug(name), name, d.createdMs) : d.copy();
+        out.name = name;
+        out.slots = d.slots;
+        out.price = packPriceBox.getValue().isEmpty() ? 0 : Long.parseLong(packPriceBox.getValue());
+        out.enabled = d.enabled;
+        out.edited = d.edited;
+        if (packIsNew) {
+            packDraft = out;
+        }
+        askedFromList = false; // a stale answer is a SAVE's ("look again, then save"), not the list's DELETE note
+        raidAsked = "pack";
+        host.sendRaid(new RaidEditPacket(RaidEditPacket.Action.SAVE_PACK, out.id, out.save(), packIsNew, out.edited));
+    }
+
+    /** Opens the kit editor on a raid kit (null: a new one), with only a raid kit's rows. */
+    private void openRaidEditor(@Nullable RaidKit kit) {
+        raidEditing = true;
+        raidCoins = kit != null && kit.coins;
+        openEditor(kit == null ? null : Kit.load(kit.save()));
+        place(left, top);
+        setVisible(true);
+    }
+
+    /** The raid kit the editor's draft stands for, as the server reads it. */
+    private CompoundTag raidTag(Kit d) {
+        RaidKit r = new RaidKit(d.id, d.name, d.createdMs);
+        r.description = d.description;
+        r.icon = d.icon.copy();
+        r.items.addAll(d.copies());
+        r.price = d.price;
+        r.coins = raidCoins;
+        r.enabled = d.enabled;
+        r.edited = d.edited;
+        return r.save();
     }
 
     @Nullable
@@ -201,6 +404,10 @@ public final class KitAdminTab {
         cdBox = box(font, 0, 0, 22, 3, Component.literal("1"), c);
         cdBox.setFilter(s -> s.matches("\\d{0,3}"));
         addBox = box(font, left, top, 60, 32, tr("v.add_hint"), a);
+        String pn = packNameBox == null ? "" : packNameBox.getValue(), pp = packPriceBox == null ? "" : packPriceBox.getValue();
+        packNameBox = box(font, 0, 0, 96, RaidKit.NAME_MAX, tr("name"), pn);
+        packPriceBox = box(font, 0, 0, 48, 9, Component.literal("0"), pp);
+        packPriceBox.setFilter(v -> v.matches("\\d{0,9}"));
         place(left, top);
         setVisible(false);
     }
@@ -210,8 +417,12 @@ public final class KitAdminTab {
         search.setPosition(left + BROWSE_X + 2, top + 31);
         nameBox.setPosition(left + 58, top + 150);
         descBox.setPosition(left + 58, top + 165);
-        priceBox.setPosition(left + 58, top + 225);
+        priceBox.setPosition(left + 58, top + (raidEditing ? 180 : 225));
         cdBox.setPosition(left + 236, top + 210);
+        if (packNameBox != null) {
+            packNameBox.setPosition(left + DX + 42, top + LIST_Y + 21);
+            packPriceBox.setPosition(left + DX + 42, top + LIST_Y + 83);
+        }
     }
 
     private EditBox box(Font font, int x, int y, int w, int max, Component hint, String value) {
@@ -226,6 +437,17 @@ public final class KitAdminTab {
 
     /** Shows the editor's boxes while the editor is open on this tab, the search box included. */
     void setVisible(boolean on) {
+        shown = on;
+        boolean packs = on && !editing && mode == Mode.PACKS && packDraft != null;
+        for (EditBox b : new EditBox[] {packNameBox, packPriceBox}) {
+            if (b != null) {
+                b.visible = packs;
+                b.active = packs;
+                if (!packs) {
+                    b.setFocused(false);
+                }
+            }
+        }
         boolean e = on && editing;
         for (EditBox b : new EditBox[] {search, nameBox, descBox, priceBox, cdBox}) {
             if (b != null) {
@@ -236,8 +458,12 @@ public final class KitAdminTab {
                 }
             }
         }
+        if (cdBox != null && raidEditing) {
+            cdBox.visible = false;
+            cdBox.active = false;
+        }
         if (addBox != null) {
-            addBox.visible = e && adding != Adding.NONE;
+            addBox.visible = e && adding != Adding.NONE && !raidEditing;
             addBox.active = addBox.visible;
             if (!addBox.visible) {
                 addBox.setFocused(false);
@@ -272,6 +498,11 @@ public final class KitAdminTab {
 
     private void closeEditor() {
         editing = false;
+        boolean wasRaid = raidEditing;
+        raidEditing = false;
+        if (wasRaid) {
+            place(left, top);
+        }
         draft = null;
         adding = Adding.NONE;
         pickingIcon = false;
@@ -324,6 +555,11 @@ public final class KitAdminTab {
         pendingSave = draft;
         pendingSince = now;
         askedFromList = false;
+        if (raidEditing) {
+            raidAsked = "kit";
+            host.sendRaid(new RaidEditPacket(RaidEditPacket.Action.SAVE_KIT, d.id, raidTag(d), isNew, d.edited));
+            return;
+        }
         host.send(KitEditPacket.save(d.save(), isNew));
     }
 
@@ -420,7 +656,13 @@ public final class KitAdminTab {
     boolean mouseScrolled(double mx, double my, double delta) {
         int step = (int) Math.signum(delta);
         if (!editing) {
-            listScroll = Mth.clamp(listScroll - step, 0, Math.max(0, kits.size() - ROWS));
+            if (mode == Mode.RAID) {
+                raidScroll = Mth.clamp(raidScroll - step, 0, Math.max(0, raidKits.size() - L_ROWS));
+            } else if (mode == Mode.PACKS) {
+                packScroll = Mth.clamp(packScroll - step, 0, Math.max(0, raidPacks.size() - L_ROWS));
+            } else {
+                listScroll = Mth.clamp(listScroll - step, 0, Math.max(0, kits.size() - L_ROWS));
+            }
             return true;
         }
         if (draft != null && over(mx, my, left + SLOT_X, top + SLOT_Y, 9 * 18, 4 * 18)) {
@@ -442,6 +684,12 @@ public final class KitAdminTab {
 
     boolean keyPressed(int key, int scan, int mods) {
         if (!editing) {
+            for (EditBox b : new EditBox[] {packNameBox, packPriceBox}) {
+                if (b != null && b.isFocused() && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER)) {
+                    b.setFocused(false);
+                    return true;
+                }
+            }
             return false;
         }
         if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
@@ -576,24 +824,31 @@ public final class KitAdminTab {
         if (editing && draft != null) {
             editor(g, x, y, mx, my);
         } else {
-            list(g, x, y, mx, my);
+            modeChips(g, x, y, mx, my);
+            if (mode == Mode.RAID) {
+                raidList(g, x, y, mx, my);
+            } else if (mode == Mode.PACKS) {
+                packList(g, x, y, mx, my);
+            } else {
+                list(g, x, y, mx, my);
+            }
         }
         if (!note.isEmpty() && System.currentTimeMillis() < noteUntil) {
             // in the list the stale reply has already brought the newer kit, so the note asks for a look and DELETE again
             Component n = tr("note." + (note.equals("stale") && askedFromList && !editing ? "stale_list" : note));
-            small(g, n, x + W - 10 - smallWidth(n), y + (editing ? editKeyY() : KEY_Y) - 10, note.equals("refused") || note.equals("id_taken") || note.equals("read_only") || note.equals("stale") ? 0xFF8F86 : OK);
+            small(g, n, x + W - 10 - smallWidth(n), y + (editing ? raidEditing ? RAID_KEY_Y : editKeyY() : KEY_Y) - 10, note.equals("refused") || note.equals("id_taken") || note.equals("read_only") || note.equals("stale") ? 0xFF8F86 : OK);
         }
     }
 
     private void list(GuiGraphics g, int x, int y, int mx, int my) {
         boolean edit = host.canEdit();
         Font font = host.font();
-        listScroll = Mth.clamp(listScroll, 0, Math.max(0, kits.size() - ROWS));
+        listScroll = Mth.clamp(listScroll, 0, Math.max(0, kits.size() - L_ROWS));
         Kit sel = selectedKit();
-        inset(g, x + LIST_X, y + LIST_Y, LIST_W, ROWS * ROW_H + 2);
-        for (int i = 0; i < ROWS && i + listScroll < kits.size(); i++) {
+        inset(g, x + LIST_X, y + L_Y, LIST_W, L_ROWS * ROW_H + 2);
+        for (int i = 0; i < L_ROWS && i + listScroll < kits.size(); i++) {
             Kit k = kits.get(i + listScroll);
-            int ry = y + LIST_Y + 1 + i * ROW_H;
+            int ry = y + L_Y + 1 + i * ROW_H;
             boolean on = k == sel, hover = over(mx, my, x + LIST_X, ry, LIST_W, ROW_H);
             if (on || hover) {
                 g.fill(x + LIST_X + 1, ry, x + LIST_X + LIST_W - 1, ry + ROW_H, on ? 0xFF1B2230 : DIM);
@@ -616,15 +871,15 @@ public final class KitAdminTab {
                 confirm = "";
             }));
         }
-        if (kits.size() > ROWS) {
-            int track = ROWS * ROW_H, knob = Math.max(8, track * ROWS / kits.size()), ky = (track - knob) * listScroll / (kits.size() - ROWS);
-            g.fill(x + LIST_X + LIST_W + 2, y + LIST_Y + ky, x + LIST_X + LIST_W + 4, y + LIST_Y + ky + knob, DIM);
+        if (kits.size() > L_ROWS) {
+            int track = L_ROWS * ROW_H, knob = Math.max(8, track * L_ROWS / kits.size()), ky = (track - knob) * listScroll / (kits.size() - L_ROWS);
+            g.fill(x + LIST_X + LIST_W + 2, y + L_Y + ky, x + LIST_X + LIST_W + 4, y + L_Y + ky + knob, DIM);
         }
         int taken = 0;
         for (Kit k : kits) {
             taken += k.taken;
         }
-        small(g, kits.isEmpty() ? tr("none") : tr("count", kits.size(), taken), x + LIST_X, y + LIST_Y + ROWS * ROW_H + 5, MUTED);
+        small(g, kits.isEmpty() ? tr("none") : tr("count", kits.size(), taken), x + LIST_X, y + L_Y + L_ROWS * ROW_H + 5, MUTED);
 
         inset(g, x + DX, y + LIST_Y, W - 10 - DX, ROWS * ROW_H + 2);
         if (sel == null) {
@@ -792,6 +1047,10 @@ public final class KitAdminTab {
             small(g, tr("browse_hint"), x + BROWSE_X, y + BROWSE_Y + BROWSE_ROWS * 18 + 3, MUTED);
         }
 
+        if (raidEditing) {
+            raidSettings(g, x, y, d, mx, my);
+            return;
+        }
         // the settings
         inset(g, x + SLOT_X, y + SET_Y, W - 16, 130 + needsExtra());
         int lx = x + 14;
@@ -901,6 +1160,218 @@ public final class KitAdminTab {
             if (!(pendingSave != null && System.currentTimeMillis() - pendingSince < 5_000) && confirmed("delete")) {
                 askedFromList = false;
                 host.send(KitEditPacket.delete(d.id, d.edited)); // not while a SAVE is in flight: its new stamp is not here yet
+            }
+        });
+        key(g, x + W - 8 - 62, ky, 62, KEY_H, tr("k.close"), true, MUTED | 0xFF000000, mx, my, this::closeEditor);
+    }
+
+    // ------------------------------------------------------------------ raid kits and packs: drawing
+
+    /** KITS, RAID KITS and PACKS over the list. */
+    private void modeChips(GuiGraphics g, int x, int y, int mx, int my) {
+        int cx = x + LIST_X;
+        cx += chip(g, cx, y + CHIP_Y, tr("mode.kits"), mode == Mode.KITS, true, mx, my, () -> setMode(Mode.KITS));
+        cx += chip(g, cx, y + CHIP_Y, tr("mode.raid"), mode == Mode.RAID, true, mx, my, () -> setMode(Mode.RAID));
+        chip(g, cx, y + CHIP_Y, tr("mode.packs"), mode == Mode.PACKS, true, mx, my, () -> setMode(Mode.PACKS));
+    }
+
+    private static String shortPrice(long price, boolean coins) {
+        if (price <= 0) {
+            return tr("v.free").getString();
+        }
+        return String.format(java.util.Locale.ROOT, "%,d", price) + (coins ? " c" : " p");
+    }
+
+    /** One row of the left list: the icon (may be empty), the name, and a small right-hand text. Returns its top. */
+    private int listRow(GuiGraphics g, int x, int y, int i, ItemStack icon, String name, Component right, boolean on, boolean enabled, int mx, int my, Runnable pick) {
+        Font font = host.font();
+        int ry = y + L_Y + 1 + i * ROW_H;
+        boolean hover = over(mx, my, x + LIST_X, ry, LIST_W, ROW_H);
+        if (on || hover) {
+            g.fill(x + LIST_X + 1, ry, x + LIST_X + LIST_W - 1, ry + ROW_H, on ? 0xFF1B2230 : DIM);
+        }
+        if (on) {
+            g.fill(x + LIST_X + 1, ry, x + LIST_X + 3, ry + ROW_H, VIO);
+        }
+        int tx = x + LIST_X + 6;
+        if (!icon.isEmpty()) {
+            g.renderItem(icon, x + LIST_X + 5, ry);
+            tx = x + LIST_X + 24;
+        }
+        int rw = smallWidth(right);
+        g.drawString(font, font.plainSubstrByWidth(name, x + LIST_X + LIST_W - 8 - rw - tx), tx, ry + 4, enabled ? TEXT : MUTED, false);
+        small(g, right, x + LIST_X + LIST_W - 5 - rw, ry + 5, enabled ? MUTED : 0xFF8F86);
+        hits.add(new Hit(x + LIST_X, ry, LIST_W, ROW_H, pick));
+        return ry;
+    }
+
+    private void raidList(GuiGraphics g, int x, int y, int mx, int my) {
+        boolean edit = host.canEdit();
+        Font font = host.font();
+        raidScroll = Mth.clamp(raidScroll, 0, Math.max(0, raidKits.size() - L_ROWS));
+        RaidKit sel = selectedRaidKit();
+        inset(g, x + LIST_X, y + L_Y, LIST_W, L_ROWS * ROW_H + 2);
+        for (int i = 0; i < L_ROWS && i + raidScroll < raidKits.size(); i++) {
+            RaidKit k = raidKits.get(i + raidScroll);
+            listRow(g, x, y, i, k.iconOrFirst(), k.name, k.enabled ? Component.literal(shortPrice(k.price, k.coins)) : tr("v.off"), k == sel, k.enabled, mx, my, () -> {
+                selectedRaid = k.id;
+                confirm = "";
+            });
+        }
+        small(g, raidKits.isEmpty() ? tr("raid.none") : tr("raid.count", raidKits.size()), x + LIST_X, y + L_Y + L_ROWS * ROW_H + 5, MUTED);
+
+        int pw = W - 10 - DX;
+        inset(g, x + DX, y + LIST_Y, pw, ROWS * ROW_H + 2);
+        if (sel == null) {
+            small(g, tr("raid.pick"), x + DX + 6, y + LIST_Y + 6, MUTED);
+        } else {
+            g.drawString(font, font.plainSubstrByWidth(sel.name, pw - 12), x + DX + 6, y + LIST_Y + 5, VIO & 0xFFFFFF, false);
+            String about = sel.id + (sel.description.isEmpty() ? "" : " · " + sel.description);
+            small(g, Component.literal(font.plainSubstrByWidth(about, (int) ((pw - 12) / 0.75f))), x + DX + 6, y + LIST_Y + 16, MUTED);
+            int gx = x + DX + 6, gy = y + LIST_Y + 26;
+            for (int i = 0; i < Math.min(18, sel.items.size()); i++) {
+                int sx = gx + (i % 9) * 18, sy = gy + (i / 9) * 18;
+                slot(g, sx, sy, false);
+                g.renderItem(sel.items.get(i), sx + 1, sy + 1);
+                g.renderItemDecorations(font, sel.items.get(i), sx + 1, sy + 1);
+            }
+            if (sel.items.size() > 18) {
+                small(g, Component.literal("+" + (sel.items.size() - 18)), gx + 9 * 18 + 3, gy + 24, MUTED);
+            }
+            int ry = gy + 42;
+            small(g, tr("price"), x + DX + 6, ry + 2, MUTED);
+            g.drawString(font, sel.price > 0 ? String.format(java.util.Locale.ROOT, "%,d", sel.price) : tr("v.free").getString(), x + DX + 40, ry, TEXT, false);
+            int cx = x + DX + 92;
+            cx += chip(g, cx, ry - 1, tr("raid.pieces"), !sel.coins, false, mx, my, () -> {});
+            chip(g, cx, ry - 1, tr("raid.coins"), sel.coins, false, mx, my, () -> {});
+            chip(g, x + DX + 6, ry + 14, tr(sel.enabled ? "enabled" : "v.off"), sel.enabled, false, mx, my, () -> {});
+            small(g, tr("raid.waiting", raidWaiting.getOrDefault(sel.id, 0)), x + DX + 6, ry + 31, MUTED);
+            if (sel.missing > 0) {
+                small(g, tr("missing", sel.missing), x + DX + 6, ry + 41, 0xFF8F86);
+            }
+            small(g, tr("raid.hint1"), x + DX + 6, y + LIST_Y + ROWS * ROW_H - 18, 0x6B7385);
+            small(g, tr("raid.hint2"), x + DX + 6, y + LIST_Y + ROWS * ROW_H - 9, 0x6B7385);
+        }
+        int kw = 82;
+        key(g, x + LIST_X, y + KEY_Y, kw, KEY_H, tr("raid.k.new"), edit, VIO, mx, my, () -> openRaidEditor(null));
+        key(g, x + LIST_X + kw + 4, y + KEY_Y, kw, KEY_H, tr("k.edit"), edit && sel != null, TQ, mx, my, () -> openRaidEditor(sel));
+        key(g, x + LIST_X + 2 * (kw + 4) + 4, y + KEY_Y, kw, KEY_H, tr(arming("raid_delete") ? "k.sure" : "k.delete"), edit && sel != null, BAD, mx, my, () -> {
+            if (sel != null && confirmed("raid_delete")) {
+                askedFromList = true;
+                raidAsked = "kit";
+                host.sendRaid(new RaidEditPacket(RaidEditPacket.Action.DELETE_KIT, sel.id, null, false, sel.edited));
+            }
+        });
+    }
+
+    private void packList(GuiGraphics g, int x, int y, int mx, int my) {
+        boolean edit = host.canEdit();
+        Font font = host.font();
+        packScroll = Mth.clamp(packScroll, 0, Math.max(0, raidPacks.size() - L_ROWS));
+        inset(g, x + LIST_X, y + L_Y, LIST_W, L_ROWS * ROW_H + 2);
+        for (int i = 0; i < L_ROWS && i + packScroll < raidPacks.size(); i++) {
+            RaidPack p = raidPacks.get(i + packScroll);
+            boolean on = !packIsNew && p.id.equals(selectedPack);
+            listRow(g, x, y, i, ItemStack.EMPTY, p.name, p.enabled ? Component.literal(p.slots + " · " + shortPrice(p.price, false)) : tr("v.off"), on, p.enabled, mx, my,
+                    () -> pickPack(p));
+        }
+        small(g, raidPacks.isEmpty() ? tr("pack.none") : tr("pack.count", raidPacks.size()), x + LIST_X, y + L_Y + L_ROWS * ROW_H + 5, MUTED);
+
+        int pw = W - 10 - DX, px = x + DX + 6, py = y + LIST_Y;
+        inset(g, x + DX, py, pw, ROWS * ROW_H + 2);
+        RaidPack d = packDraft;
+        if (d == null) {
+            small(g, tr("pack.pick"), px, py + 6, MUTED);
+        } else {
+            small(g, packIsNew ? tr("pack.new") : tr("pack.title"), px, py + 6, GOLD & 0xFFFFFF);
+            small(g, tr("name"), px, py + 23, MUTED);
+            inset(g, x + DX + 40, py + 19, 100, 12);
+            if (packIsNew) {
+                small(g, Component.literal(CashMachine.cut(font, slug(packNameBox.getValue()), (int) (56 / 0.75f))), x + DX + 144, py + 23, 0x6B7385);
+            }
+            // the slots: a big number, a bar from 14 to 64, arrows (shift: 5 at a time)
+            small(g, tr("pack.slots"), px, py + 41, MUTED);
+            g.pose().pushPose();
+            g.pose().translate(x + DX + 40, py + 36, 0);
+            g.pose().scale(2f, 2f, 1f);
+            g.drawString(font, Integer.toString(d.slots), 0, 0, GOLD & 0xFFFFFF, false);
+            g.pose().popPose();
+            small(g, tr("pack.slots_hint"), x + DX + 72, py + 41, MUTED);
+            int bx = x + DX + 40, bw = pw - 52, by = py + 57;
+            g.fill(bx, by, bx + bw, by + 4, DIM);
+            int fill = Math.round(bw * (d.slots - RaidPack.MIN_SLOTS) / (float) (RaidPack.MAX_SLOTS - RaidPack.MIN_SLOTS));
+            g.fill(bx, by, bx + fill, by + 4, GOLD);
+            small(g, Component.literal(Integer.toString(RaidPack.MIN_SLOTS)), bx, by + 7, 0x6B7385);
+            small(g, Component.literal(Integer.toString(RaidPack.MAX_SLOTS)), bx + bw - smallWidth(Component.literal("64")), by + 7, 0x6B7385);
+            key(g, bx + bw / 2 - 30, by + 6, 14, 11, Component.literal("◀"), edit, TQ, mx, my, () -> d.slots = Math.max(RaidPack.MIN_SLOTS, d.slots - (Screen.hasShiftDown() ? 5 : 1)));
+            key(g, bx + bw / 2 + 16, by + 6, 14, 11, Component.literal("▶"), edit, TQ, mx, my, () -> d.slots = Math.min(RaidPack.MAX_SLOTS, d.slots + (Screen.hasShiftDown() ? 5 : 1)));
+            small(g, tr("price"), px, py + 85, MUTED);
+            inset(g, x + DX + 40, py + 81, 52, 12);
+            small(g, tr("pack.pieces"), x + DX + 96, py + 85, MUTED);
+            small(g, tr("enabled"), px, py + 103, MUTED);
+            int cx = x + DX + 40;
+            cx += chip(g, cx, py + 100, tr("v.on"), d.enabled, edit, mx, my, () -> d.enabled = true);
+            chip(g, cx, py + 100, tr("v.off"), !d.enabled, edit, mx, my, () -> d.enabled = false);
+            if (!packIsNew) {
+                small(g, tr("pack.waiting", raidWaiting.getOrDefault("pack:" + d.id, 0)), px, py + 120, MUTED);
+            }
+            small(g, tr("pack.hint"), px, py + ROWS * ROW_H - 9, 0x6B7385);
+        }
+        int kw = 82;
+        key(g, x + LIST_X, y + KEY_Y, kw, KEY_H, tr("k.save"), edit && d != null, VIO, mx, my, this::savePack);
+        key(g, x + LIST_X + kw + 4, y + KEY_Y, kw, KEY_H, tr("pack.k.new"), edit, TQ, mx, my, this::newPack);
+        key(g, x + LIST_X + 2 * (kw + 4) + 4, y + KEY_Y, kw, KEY_H, tr(arming("pack_delete") ? "k.sure" : "k.delete"), edit && d != null && !packIsNew, BAD, mx, my, () -> {
+            if (d != null && confirmed("pack_delete")) {
+                askedFromList = true;
+                raidAsked = "pack";
+                host.sendRaid(new RaidEditPacket(RaidEditPacket.Action.DELETE_PACK, d.id, null, false, d.edited));
+            }
+        });
+    }
+
+    /** The raid kit editor's rows under the slots and the browser: name and icon, description, price and currency, on/off; its keys. */
+    private void raidSettings(GuiGraphics g, int x, int y, Kit d, int mx, int my) {
+        Font font = host.font();
+        boolean edit = host.canEdit();
+        inset(g, x + SLOT_X, y + SET_Y, W - 16, 64);
+        int lx = x + 14;
+        small(g, tr("name"), lx, y + 151, MUTED);
+        inset(g, x + 56, y + 148, 92, 12);
+        if (isNew) {
+            small(g, Component.literal(CashMachine.cut(font, slug(nameBox.getValue()), (int) (44 / 0.75f))), x + 152, y + 151, 0x6B7385);
+        }
+        small(g, tr("icon"), x + 200, y + 151, MUTED);
+        int cx = x + 226;
+        cx += chip(g, cx, y + 148, tr("v.first_slot"), d.icon.isEmpty() && !pickingIcon, edit, mx, my, () -> {
+            d.icon = ItemStack.EMPTY;
+            pickingIcon = false;
+        });
+        cx += chip(g, cx, y + 148, tr("v.pick"), pickingIcon, edit, mx, my, () -> pickingIcon = !pickingIcon);
+        if (!d.icon.isEmpty()) {
+            g.renderItem(d.icon, cx + 2, y + 146);
+        }
+        small(g, tr("describe"), lx, y + 166, MUTED);
+        inset(g, x + 56, y + 163, 276, 12);
+        small(g, tr("price"), lx, y + 181, MUTED);
+        inset(g, x + 56, y + 178, 46, 12);
+        cx = x + 106;
+        cx += chip(g, cx, y + 178, tr("raid.pieces"), !raidCoins, edit, mx, my, () -> raidCoins = false);
+        chip(g, cx, y + 178, tr("raid.coins"), raidCoins, edit, mx, my, () -> raidCoins = true);
+        small(g, tr(raidCoins ? "raid.coins_hint" : "raid.pieces_hint"), x + 190, y + 181, 0x6B7385);
+        small(g, tr("enabled"), lx, y + 196, MUTED);
+        cx = x + 56;
+        cx += chip(g, cx, y + 193, tr("v.on"), d.enabled, edit, mx, my, () -> d.enabled = true);
+        chip(g, cx, y + 193, tr("v.off"), !d.enabled, edit, mx, my, () -> d.enabled = false);
+        if (!isNew) {
+            small(g, tr("raid.waiting", raidWaiting.getOrDefault(d.id, 0)), x + 150, y + 196, MUTED);
+        }
+        int ky = y + RAID_KEY_Y;
+        key(g, x + SLOT_X, ky, 62, KEY_H, tr("k.save"), edit, VIO, mx, my, this::save);
+        key(g, x + SLOT_X + 66, ky, 62, KEY_H, tr(arming("delete") ? "k.sure" : "k.delete"), edit && !isNew, BAD, mx, my, () -> {
+            if (!(pendingSave != null && System.currentTimeMillis() - pendingSince < 5_000) && confirmed("delete")) {
+                askedFromList = false;
+                raidAsked = "kit";
+                host.sendRaid(new RaidEditPacket(RaidEditPacket.Action.DELETE_KIT, d.id, null, false, d.edited));
             }
         });
         key(g, x + W - 8 - 62, ky, 62, KEY_H, tr("k.close"), true, MUTED | 0xFF000000, mx, my, this::closeEditor);

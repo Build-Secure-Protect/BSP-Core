@@ -75,7 +75,7 @@ public class CoinFactoryBlockEntity extends BlockEntity {
 
         @Override
         public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
-            return slot == SLOT_INPUT ? stack.getItem() instanceof CoinBlankItem || needsRepress(stack) : stack.getItem() instanceof ShatterCoinItem;
+            return com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack) ? false : slot == SLOT_INPUT ? stack.getItem() instanceof CoinBlankItem || needsRepress(stack) : stack.getItem() instanceof ShatterCoinItem;
         }
     };
 

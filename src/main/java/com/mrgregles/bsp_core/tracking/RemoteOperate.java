@@ -133,6 +133,9 @@ public final class RemoteOperate {
         if (held.isEmpty()) {
             return null;
         }
+        if (com.mrgregles.bsp_core.raid.RaidMark.isKitItem(held)) {
+            return "insert_raid_kit"; // raid kit gear goes into no machine, here or far away
+        }
         MinecraftServer server = player.server;
         TrackerRecord r = TrackerOwners.get(server).record(server, player.getUUID());
         TrackedTag t = r.tags.stream().filter(x -> x.id().equals(tagId)).findFirst().orElse(null);

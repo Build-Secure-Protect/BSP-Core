@@ -167,6 +167,9 @@ public record ShopConfigActionPacket(Action action, String a, String b, int i, i
                 if (com.mrgregles.bsp_core.compat.InventorySyncPlaceholders.is(player.getMainHandItem())) {
                     return "placeholder";
                 }
+                if (com.mrgregles.bsp_core.raid.RaidMark.isKitItem(player.getMainHandItem())) {
+                    return "raid_item";
+                }
                 ShopItem it = new ShopItem();
                 it.stack = player.getMainHandItem().copy();
                 place(server, shop, it, msg.i);

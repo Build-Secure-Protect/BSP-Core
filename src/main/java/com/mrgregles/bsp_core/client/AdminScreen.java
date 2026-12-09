@@ -51,6 +51,11 @@ public class AdminScreen extends Screen implements ScreenFit.Fitted {
         }
 
         @Override
+        public void sendRaid(com.mrgregles.bsp_core.network.RaidEditPacket packet) {
+            BSPNetwork.CHANNEL.sendToServer(packet);
+        }
+
+        @Override
         public boolean canEdit() {
             return data.canEdit();
         }
@@ -253,6 +258,12 @@ public class AdminScreen extends Screen implements ScreenFit.Fitted {
     }
 
     /** Called when the KITS tab's data arrives: refreshes the tab, and turns the panel to it when asked. */
+    public static void receiveRaid(com.mrgregles.bsp_core.network.RaidAdminPacket packet) {
+        if (Minecraft.getInstance().screen instanceof AdminScreen screen) {
+            screen.kits.takeRaid(packet);
+        }
+    }
+
     public static void receiveKits(com.mrgregles.bsp_core.network.KitAdminPacket packet) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof AdminScreen screen) {
@@ -300,7 +311,7 @@ public class AdminScreen extends Screen implements ScreenFit.Fitted {
 
     /** The panel's height: taller while the kit editor is open. */
     private int h() {
-        return tab == 3 && kits.editing() ? KitAdminTab.editHeight() : H;
+        return tab == 3 ? kits.heightNow(H) : H;
     }
 
     @Override

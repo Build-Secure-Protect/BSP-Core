@@ -684,6 +684,7 @@ public final class AdminService {
         if (PlayerPersistent.coinEpoch(player) < season.coinEpoch) {
             stripCoins(player, season.coinEpoch); // a full reset happened while they were away
         }
+        com.mrgregles.bsp_core.raid.RaidKitGuard.onSettle(player); // raid kit gear restored from anywhere goes; coins owed back are paid
         handOverOwed(player); // first: an old-season totem kept for them is then taken by the season check, not handed over after it
         seasonCheck(player);
         com.mrgregles.bsp_core.event.FirstJoinHandler.check(player);

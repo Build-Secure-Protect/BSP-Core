@@ -43,7 +43,7 @@ public class SeasonRewardsMenu extends AbstractContainerMenu {
                     @Override
                     public boolean mayPlace(ItemStack stack) {
                         // a placeholder as a prize would hand the item inside it to every winner
-                        return editable && !com.mrgregles.bsp_core.compat.InventorySyncPlaceholders.is(stack) && super.mayPlace(stack);
+                        return editable && !com.mrgregles.bsp_core.compat.InventorySyncPlaceholders.is(stack) && !com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack) && super.mayPlace(stack);
                     }
 
                     @Override

@@ -151,6 +151,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.PROJECTOR_BASE.get(), ProjectorBaseRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ANTI_TOTEM.get(), AntiTotemRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BANK_ATM.get(), BankAtmRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RAID_KIT_SHOP.get(), RaidShopRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.TRADE_POST.get(), TradePostRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SAFETY_DEPOSIT_BOX.get(), SafetyDepositBoxRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.VENDOR_POST.get(), VendorPostRenderer::new);
@@ -176,7 +177,7 @@ public final class ClientSetup {
         event.registerAboveAll("sentinel_strip", SentinelHud.INSTANCE);
         event.registerAboveAll("compass_radiation", CompassRadiationHud.INSTANCE);
         event.registerAboveAll("wrench_ends", WrenchHud.INSTANCE);
-        event.registerAboveAll("team_prompts", PromptHud.INSTANCE);
+        // the team prompt cards are drawn after every layer, from PromptHud's own RenderGuiEvent.Post handler, so a minimap cannot cover them
         event.registerAboveAll("team_chat_badge", TeamChatBadge.INSTANCE);
         event.registerAboveAll("credit_notice", CreditNoticeHud.INSTANCE); // the store credit stamp
         event.registerAboveAll("naughty", NaughtyHud.INSTANCE); // last: drawn over every other layer

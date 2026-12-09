@@ -36,7 +36,7 @@ public class SellHereMenu extends AbstractContainerMenu {
     public final ItemStackHandler grid = new ItemStackHandler(GRID) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return !com.mrgregles.bsp_core.totem.TotemInventories.isTotem(stack);
+            return !com.mrgregles.bsp_core.totem.TotemInventories.isTotem(stack) && !com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack);
         }
     };
     /** Client: the total the grid would fetch, kept up to date by the server. */

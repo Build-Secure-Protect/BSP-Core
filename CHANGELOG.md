@@ -4,6 +4,25 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+Network protocol 28 (27: the team notes; 28: raid kits): every player needs this BSP-Core to join a server running it, so put it on every server and in the pack together.
+
+### Added
+- **Raid kits and extraction packs** for Region Guard's extraction raids (request RG-C18). A **Raid Kit Shop** block, the "Kit Vendor" (two blocks tall, steel with turquoise lights, placed and broken by admins only), sells two things for a player's next raid on any arena:
+  - **raid kits**: the gear a player takes in, priced in Shatter Pieces from the bank or in Shatter Coins from the inventory;
+  - **extraction packs**: how many stacks a player may get out of one raid, from 14 to 64, priced in pieces.
+- A player has at most one raid kit and one pack waiting, either or both may be missing. Buying another kit or pack pays the waiting one back in full and replaces it; CANCEL pays it back in full. What waits follows the player across the network until a raid uses it up. A kit waits with the items it had when bought: an admin's later changes apply to the next purchase.
+- The shop's screen (the owner's pick 19A): a line of what waits for the next raid, a card per raid kit with its items, price and BUY or BOUGHT · CANCEL, a strip of packs with NONE first, and the player's pieces and coins. BUY asks once more and says that raid kit gear is only for raids: once a raid hands it out, leaving the server loses it and what it cost.
+- Gear a raid kit hands out carries the KIT mark and an amber "Raid kit: can't be extracted" line. Marked gear is never sold, traded, listed, stored in the safety deposit box, Lead-Lined Chests or any container, put in a machine, or made into a kit or a shop card. Leaving a server takes every piece of it from the player, with no refund, and so does every login.
+- The admin panel's KITS tab has three chips over its list, KITS, RAID KITS and PACKS (the owner's pick 1A). Raid kits open in the kit editor with their own rows (name, icon, description, items FROM HAND or FROM INVENTORY, price in pieces or coins, on/off). Packs are set in place: name, slots, price and on/off. Each shows how many players have it waiting.
+- `BspRaidKits` (VERSION 1) for arena mods: `waiting`, `take`, `putBack`, `isKitItem` (safe on the client), `removeKitItems`, `kits`, `packs`, `baseSlots`, and `RaidKitEvent.Bought` and `Cancelled`.
+- The lists hold up to 48 raid kits and 24 packs. A refund the bank can't take at the moment (the network out of reach) waits and is paid at the player's next login, as coins owed to a player who is away are.
+- Config `raidKits.enabled` (true) and `raidKits.baseSlots` (13, the stacks out of a raid without a pack, as the shop's NONE card shows it).
+- A season reset or a player reset clears waiting raid gear with no refund, as it resets the bank and coins too. With network storage the lists are in the shared state and each player's waiting gear has a row in `raid_waiting`.
+
+### Fixed
+- **The Team screen shows what happened.** With the Team screen open, the answer to its keys ("You invited Avenn to Nightwatch", "You joined Nightwatch", a refusal such as "Avenn is already in a team") and news about your team and alliance (a member joined, declined or did not answer, someone was removed, the lead was handed over) show in a strip at the foot of the view for 6 seconds: green for done, red for refused, amber for news. A click on the strip puts it away, and a note pushed out by a newer one before its 6 seconds are up goes into chat, so none is lost. The leader who removes a member or hands the lead over gets only the answer, not also the team's news of it. They went to chat, hidden under the open screen. With the screen closed they are chat lines as before; team and alliance chat lines, and the invite line with Accept and Decline, stay in chat.
+- **The team invite card is no longer hidden under JourneyMap's minimap.** The invite and alliance cards at the top right are drawn after everything else on the HUD, minimap included, so they show over it until answered or run out. They also stay visible during the NAUGHTY NAUGHTY screen.
+
 ## [1.29.2] - 2026-11-29
 
 Network protocol 26 (unchanged): the fix is on the server only, and 1.27.1 and later clients join.

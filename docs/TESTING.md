@@ -4484,3 +4484,62 @@ GameTests: `kit_api_bad_item_names_the_row`, `kit_api_records_say_when_a_kit_may
 - [ ] The recipe viewer's Mob Chamber page and the CHAMBER tab agree on which side the ocelot is on.
 
 GameTests: `hostile_and_passive_go_by_the_mobs_own_kind`; `the_chamber_tab_gets_what_it_shows` reads the tab as in plains, so it no longer depends on the biome the test world puts it in.
+
+## Teams: notes in the Team screen, and the invite card over the minimap (2026-12-08, protocol 27)
+Setup: two players A and B on one server (and C on another server of the network for the last lines), JourneyMap installed with its minimap at the top right.
+- [ ] A old client (protocol 26) is refused at join with the version mismatch message; the new client joins.
+- [ ] A makes a team, opens the Team screen, INVITE, presses INVITE on B: a green strip at the foot of the view, "You invited B to <team>", for about 6 seconds. Nothing in A's chat.
+- [ ] B accepts with the key: A's screen (still open) shows the amber or green strip "B joined the team" and B's row appears. Nothing in A's chat.
+- [ ] B opens the Team screen and presses TEAM CHAT: the strip says team chat is on, and nothing goes to chat. Press it again: the strip says it is off.
+- [ ] With the Team screen closed, B is kicked by A: B gets the removal as a chat line.
+- [ ] A presses INVITE on a player who logs out first: a red strip (not online). A click on the strip makes it go away, and the INVITE key under it is not pressed.
+- [ ] On MESSAGES and the ALLIANCE board the strip sits above the typing box; on SETTINGS above the pinned note; the typing box stays usable.
+- [ ] Two notes quickly one after the other (A invites B, B declines at once): the newer replaces the older in the strip, and the older is in chat.
+- [ ] A note that had its 6 seconds is not added to chat afterwards.
+- [ ] A makes a team with a name already taken: a red strip above the CREATE key (the key fully visible and clickable).
+- [ ] A removes B in SETTINGS: A's strip says "You removed B from the team" (no second "B was removed" line in chat or the strip). A hands the lead to C: A sees only the answer; other members get the news.
+- [ ] With A's Team screen closed: B leaves, and A gets "B left the team" as a chat line.
+- [ ] Team chat lines (`/t hello`, or with TEAM CHAT on) are chat lines whether the screen is open or not; the invite line with Accept and Decline is a chat line for the invited player.
+- [ ] C (another server) is invited by A: A's strip says the invite went to C's server; C declines: A's open screen shows "C declined your invite".
+- [ ] Invite B with JourneyMap's minimap at the top right: the TEAM INVITE card is drawn over the minimap's top left, fully readable, with the countdown and the keys. Answer it: the minimap is whole again.
+- [ ] The same with an alliance invite (teal card) and two cards queued: both drawn over the minimap.
+- [ ] With an invite card up, trigger NAUGHTY NAUGHTY (a refused steal-back): the card stays visible over the red tint.
+- [ ] JourneyMap's minimap moved elsewhere, or JourneyMap removed: the card shows at the top right as before.
+- [ ] F1 hides the card; an open screen (inventory) draws over it, as before.
+
+GameTests: `team_screen_answers_and_team_news_come_as_notes_not_chat`, `the_leader_is_told_of_a_join_as_a_note_and_board_lines_stay_chat` (the HUD order and the strip are client-only and have no GameTest).
+
+## Raid kits, extraction packs and the Raid Kit Shop (2026-12-09, Region Guard RG-C18, protocol 28)
+Admin panel, KITS tab (the owner's pick 1A):
+- [ ] Three chips sit over the list: KITS, RAID KITS, PACKS. KITS shows the normal kits as before (one row fewer in the list).
+- [ ] RAID KITS, NEW RAID KIT: the kit editor opens with only Name, Icon, Description, Price with PIECES or COINS, and ON/OFF (no Given, Browser, Take, Servers, Ranks or Needs rows). FROM INVENTORY and FROM HAND fill the slots. SAVE: "Saved", and the kit is in the list with its price ("400 p" or "900 c").
+- [ ] A raid kit holding a Shatter Coin, a totem or store credit is refused with a chat line saying why. So is one with no items.
+- [ ] Pick a raid kit: its items, price with the currency chip, ON, and "Waiting for a raid now: N". EDIT, change the price, SAVE. DELETE asks SURE? first.
+- [ ] PACKS: NEW PACK, type a name, set the slots with the arrows (shift: 5 at a time; it stops at 14 and 64), a price, SAVE. Pick another pack in the list: its fields fill in. DELETE asks SURE?.
+- [ ] A moderator sees the lists but every key is greyed.
+- [ ] On two servers with MySQL: a raid kit or pack saved on one shows on the other within a moment.
+
+The Raid Kit Shop (the "Kit Vendor", owner's pick 2C):
+- [ ] An admin places it from BSP-Core's creative tab: two blocks tall, facing the admin. A player can't break it; an admin breaking either half removes both.
+- [ ] The words read crisp and the right way round from the front: RAID KIT SHOP on the crown, RAID / KITS on the side screen, BUY and CANCEL on the key strip, PACKS by the pickup bay. None is stretched or blurry, near or from a few blocks away, by day and night.
+- [ ] Behind the window, the icons of the first six switched-on raid kits stand on the coils, the first kit top left; saving or switching off a kit changes them within a moment. The bottom half shows the pickup bay with its half-open flap, a pack crate and a duffel, the PACKS plate and three amber lamps, the vent grille and the feet.
+- [ ] The item in the inventory and the hand looks like the machine.
+
+The shop's screen (the owner's pick 19A):
+- [ ] Right-click either half: the WAITING line, three kit cards (arrows top right for more), the pack strip with NONE (13 slots) first, and your pieces and coins at the bottom.
+- [ ] Hovering a kit's item shows its tooltip and the amber "Raid kit: can't be extracted".
+- [ ] BUY on a kit: the confirm panel names the kit and price, shows its items, and the red warning that leaving the server during the raid loses the kit and what it cost. BACK changes nothing. BUY again: the note says it waits, the card turns to BOUGHT · CANCEL, the WAITING line names it, and the pieces (or coins) drop.
+- [ ] BUY a second kit: the panel says the first is paid back. After it, only the second is BOUGHT and the first kit's price is back.
+- [ ] BOUGHT · CANCEL: the full price comes back (coins into the inventory, what doesn't fit at your feet).
+- [ ] The same for packs. A kit you can't afford: a red note, nothing taken.
+- [ ] Walk more than 8 blocks away with the screen open, press BUY: nothing happens.
+- [ ] Switch servers on the network: the WAITING line still names your kit and pack.
+
+With Region Guard's extraction mode (BSP-Core's side):
+- [ ] At the raid's start the kit's items arrive with the amber tooltip line; the shop's WAITING line is empty afterwards.
+- [ ] Try to put kit gear into a chest, a furnace, a crafting table, your 2x2 crafting grid, an ender chest, a machine, a Lead-Lined Chest, the safety deposit box, a trade or the Trade Post, a shop's Sell Here box: it stays with you each time, and the action bar says it goes into no container.
+- [ ] Kit gear in a Curios slot stays worn.
+- [ ] Leave the server during the raid: on any server you join next, no kit gear is in your inventory, armour, offhand, ender chest or Curios, and nothing is paid back.
+- [ ] A season reset or a player reset: waiting raid gear is gone, with nothing paid back.
+
+GameTests (batch `raid_kits`): `raid_kit_bought_with_pieces_waits_with_its_items_and_is_charged`, `raid_kit_bought_again_replaces_the_waiting_one_and_pays_it_back`, `raid_kit_cancel_pays_back_in_full_and_short_money_is_refused`, `raid_kit_in_coins_takes_coins_and_pays_them_back`, `raid_pack_bought_replaced_and_cancelled_with_refunds`, `raid_kit_free_and_switched_off_ones`, `raid_take_uses_up_kit_and_pack_together_with_marked_items`, `raid_put_back_over_a_new_purchase_pays_the_old_one_back`, `raid_put_back_twice_changes_nothing_and_pays_nothing`, `raid_kit_bought_keeps_its_items_when_the_admin_edits_or_deletes_it`, `raid_kit_lists_refuse_bad_kits_and_packs`, `raid_mark_is_read_from_the_tag_alone_and_inside_containers`, `raid_kit_items_are_removed_from_every_inventory`, `raid_kit_gear_goes_into_no_container_or_crafting_slot`, `raid_kit_gear_is_refused_by_every_sink`, `raid_gear_is_forgotten_by_a_player_reset_with_no_refund`, `raid_gear_saves_and_loads_unchanged`. Not covered by GameTests: MySQL and Redis (the `raid_waiting` table, the shared lists), Curios (not in the test setup), the screens and the renderer.

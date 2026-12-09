@@ -284,6 +284,9 @@ final class MySqlStore implements AutoCloseable {
                     + "lost_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (uuid, totem_id), INDEX (season))");
             st.executeUpdate("CREATE TABLE IF NOT EXISTS " + t("steal_watch") + " (uuid CHAR(36) NOT NULL PRIMARY KEY, until_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)");
             st.executeUpdate("CREATE TABLE IF NOT EXISTS " + t("kit_items") + " (kit VARCHAR(24) NOT NULL, slot INT NOT NULL, item VARCHAR(128) NOT NULL, count INT NOT NULL, nbt MEDIUMTEXT NOT NULL, PRIMARY KEY (kit, slot))");
+            // raid kits (RG-C18): each player's raid gear waiting for their next raid, one row per player (the lists are in the state)
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS " + t("raid_waiting") + " (uuid CHAR(36) NOT NULL PRIMARY KEY, kit VARCHAR(24) NOT NULL DEFAULT '', "
+                    + "pack VARCHAR(24) NOT NULL DEFAULT '', gear MEDIUMTEXT NOT NULL, ms BIGINT NOT NULL DEFAULT 0, INDEX (kit), INDEX (pack))");
             st.executeUpdate("CREATE TABLE IF NOT EXISTS " + t("kit_redeems") + " (uuid CHAR(36) NOT NULL, kit VARCHAR(24) NOT NULL, scope VARCHAR(64) NOT NULL DEFAULT '', count INT NOT NULL DEFAULT 0, "
                     + "last_ms BIGINT NOT NULL DEFAULT 0, owed INT NOT NULL DEFAULT 0, PRIMARY KEY (uuid, kit, scope), INDEX (kit))");
             st.executeUpdate("CREATE TABLE IF NOT EXISTS " + t("market_lots") + " (id VARCHAR(16) NOT NULL PRIMARY KEY, seller CHAR(36) NOT NULL, seller_name VARCHAR(16) NOT NULL, "
@@ -3550,6 +3553,67 @@ final class MySqlStore implements AutoCloseable {
         return out;
     }
 
+    // ------------------------------------------------------------------ raid kits (RG-C18): a player's waiting raid gear
+
+    /** The player's waiting raid gear (SNBT), or null for none. */
+    String raidGearRead(UUID player) throws SQLException {
+        try (PreparedStatement ps = conn().prepareStatement("SELECT gear FROM " + t("raid_waiting") + " WHERE uuid = ?")) {
+            ps.setString(1, player.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        }
+    }
+
+    /** Writes the player's waiting raid gear; a null {@code gear} deletes the row. */
+    void raidGearWrite(UUID player, String gear, String kit, String pack, long ms) throws SQLException {
+        if (gear == null) {
+            try (PreparedStatement ps = conn().prepareStatement("DELETE FROM " + t("raid_waiting") + " WHERE uuid = ?")) {
+                ps.setString(1, player.toString());
+                ps.executeUpdate();
+            }
+            return;
+        }
+        try (PreparedStatement ps = conn().prepareStatement("INSERT INTO " + t("raid_waiting") + " (uuid, kit, pack, gear, ms) VALUES (?, ?, ?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE kit = VALUES(kit), pack = VALUES(pack), gear = VALUES(gear), ms = VALUES(ms)")) {
+            ps.setString(1, player.toString());
+            ps.setString(2, kit);
+            ps.setString(3, pack);
+            ps.setString(4, gear);
+            ps.setLong(5, ms);
+            ps.executeUpdate();
+        }
+    }
+
+    /** A player's raid gear copied up by {@code /bsp storage migrate}: only where the network has no row for them. */
+    void raidGearMigrate(UUID player, String gear, String kit, String pack, long ms) throws SQLException {
+        try (PreparedStatement ps = conn().prepareStatement("INSERT IGNORE INTO " + t("raid_waiting") + " (uuid, kit, pack, gear, ms) VALUES (?, ?, ?, ?, ?)")) {
+            ps.setString(1, player.toString());
+            ps.setString(2, kit);
+            ps.setString(3, pack);
+            ps.setString(4, gear);
+            ps.setLong(5, ms);
+            ps.executeUpdate();
+        }
+    }
+
+    /** How many players have each raid kit and each pack (as "pack:" and the id) waiting, network-wide. */
+    java.util.Map<String, Integer> raidWaitingCounts() throws SQLException {
+        java.util.Map<String, Integer> out = new java.util.HashMap<>();
+        try (Statement st = conn().createStatement();
+             ResultSet rs = st.executeQuery("SELECT kit, pack FROM " + t("raid_waiting") + " WHERE kit <> '' OR pack <> ''")) {
+            while (rs.next()) {
+                if (!rs.getString(1).isEmpty()) {
+                    out.merge(rs.getString(1), 1, Integer::sum);
+                }
+                if (!rs.getString(2).isEmpty()) {
+                    out.merge("pack:" + rs.getString(2), 1, Integer::sum);
+                }
+            }
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ player resets (/bsp player reset)
 
     /** The tables whose rows are one player's own, by the column holding the player: emptied for that player by a reset. */
@@ -3558,7 +3622,7 @@ final class MySqlStore implements AutoCloseable {
             {"compass_waits", "uuid"}, {"protection_seen", "uuid"}, {"totem_losses", "uuid"}, {"steal_watch", "uuid"}, {"lottery_players", "uuid"},
             {"shop_counts", "who"}, {"alliance_reads", "uuid"}, {"score_adjust", "uuid"}, {"grants", "uuid"}, {"pending_items", "uuid"},
             {"totem_spots", "uuid"}, {"totem_returns", "uuid"}, {"kit_redeems", "uuid"}, {"market_collect", "uuid"}, {"scores", "uuid"},
-            {"totems", "owner_uuid"}, {"admin_totems", "owner_uuid"}, {"notices", "uuid"}};
+            {"totems", "owner_uuid"}, {"admin_totems", "owner_uuid"}, {"notices", "uuid"}, {"raid_waiting", "uuid"}};
 
     /**
      * Deletes every row that is the player's own (the tables of {@link #PLAYER_RESET_ROWS}) in one transaction: their bank account
@@ -5061,7 +5125,7 @@ final class MySqlStore implements AutoCloseable {
             }
             try (Statement st = c.createStatement()) {
                 for (String table : new String[] {"daily_rewards", "lottery_players", "compass_waits", "steal_watch", "totem_losses", "market_collect",
-                        "trade_escrow", "market_lots", "market_orders", "bounty_hunters", "bounties"}) {
+                        "trade_escrow", "market_lots", "market_orders", "bounty_hunters", "bounties", "raid_waiting"}) {
                     n += st.executeUpdate("DELETE FROM " + t(table));
                 }
                 n += st.executeUpdate("DELETE FROM " + t("shop_counts") + " WHERE who <> ''"); // the shops' own stock stays

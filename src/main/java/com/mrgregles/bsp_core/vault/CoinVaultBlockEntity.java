@@ -68,7 +68,7 @@ public class CoinVaultBlockEntity extends BlockEntity {
 
         @Override
         public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
-            return stack.getItem() instanceof ShatterCoinItem;
+            return stack.getItem() instanceof ShatterCoinItem && !com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack);
         }
     };
 

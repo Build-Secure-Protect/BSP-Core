@@ -246,6 +246,8 @@ public final class ModItems {
     public static final RegistryObject<Item> STORE_CREDIT = ITEMS.register("store_credit", com.mrgregles.bsp_core.credit.StoreCreditItem::new);
     public static final RegistryObject<Item> BANK_ATM = ITEMS.register("bank_atm",
             () -> new com.mrgregles.bsp_core.admin.AdminBlockItem(ModBlocks.BANK_ATM.get()));
+    public static final RegistryObject<Item> RAID_KIT_SHOP = ITEMS.register("raid_kit_shop",
+            () -> new com.mrgregles.bsp_core.admin.AdminBlockItem(ModBlocks.RAID_KIT_SHOP.get()));
     public static final RegistryObject<Item> TRADE_POST = ITEMS.register("trade_post",
             () -> new com.mrgregles.bsp_core.admin.AdminBlockItem(ModBlocks.TRADE_POST.get()));
     /** Players craft it (2 dark oak logs, 3 dark oak slabs, 2 glass panes, a Basic Control Circuit and a gold ingot) and place it in their bases. */
