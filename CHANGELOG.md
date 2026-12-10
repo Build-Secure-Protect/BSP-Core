@@ -4,6 +4,14 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.31.1] - 2026-12-10
+
+Network protocol 28 (unchanged): servers and players on 1.30.0 and 1.31.0 join each other.
+
+### Changed
+- **Raid kit gear in Sophisticated Backpacks and Dank Storage danks** (BSP-InventorySync request RK-IS1). Leaving a server and every login also empty raid kit gear out of every backpack and dank a player carries: in the inventory, armour, offhand, cursor, 2x2 crafting grid, ender chest and Curios, and those inside other backpacks or in shulker boxes. Nothing is paid back, as for the gear itself. Raid kit gear that a held or worn backpack or dank picks up is handed to the player within a second: into the inventory, or dropped at their feet, still marked, when it is full. Both mods stay optional.
+- `BspRaidKits` VERSION 3: `removeKitItems` covers backpacks and danks too (no signature changed).
+
 ## [1.31.0] - 2026-12-09
 
 Network protocol 28 (unchanged): servers and players on 1.30.0 join each other. Put 1.31.0 on every server together all the same, so the base slots staff set stay in place.

@@ -112,8 +112,13 @@ minecraft {
             args '--mixin.config', 'bsp_core.gametest.mixins.json'
             // Compact Machines adds a datapack dimension, which is written into the world's level.dat; a world that has it cannot
             // load without the mod, so -PwithCm runs keep a world folder of their own (run/world_cm).
-            if (project.hasProperty('withCm')) {
+            // the storage mods' items are written into the world's registry snapshot, so -PwithStorage runs keep their own world too
+            if (project.hasProperty('withCm') && project.hasProperty('withStorage')) {
+                args '--world', 'world_cm_storage'
+            } else if (project.hasProperty('withCm')) {
                 args '--world', 'world_cm'
+            } else if (project.hasProperty('withStorage')) {
+                args '--world', 'world_storage'
             }
         }
 
@@ -165,6 +170,9 @@ repositories {
     }
     if (project.hasProperty('withCm')) {
         flatDir { dirs project.property('withCm') }
+    }
+    if (project.hasProperty('withStorage')) {
+        flatDir { dirs project.property('withStorage') }
     }
 }
 
@@ -240,6 +248,23 @@ dependencies {
             throw new GradleException("withCm: no compactmachines-forge-*.jar in ${cmDir}")
         }
         runtimeOnly fg.deobf("pack:compactmachines-forge:${cmJar.name.substring('compactmachines-forge-'.length(), cmJar.name.length() - 4)}".toString())
+    }
+
+    // Opt-in, dev runs only: `./gradlew runGameTestServer -PwithStorage=<the pack instance's mods folder>` loads Sophisticated Backpacks
+    // (with Sophisticated Core) and Dank Storage from the pack's own jars, so the raid kit storage GameTests run against the real
+    // mods' saved contents. Without it those tests pass as skipped and the same rules are checked on a stand-in storage.
+    if (project.hasProperty('withStorage')) {
+        def storageDir = file(project.property('withStorage'))
+        def storageJar = { String name ->
+            def jar = storageDir.listFiles()?.find { it.name.startsWith(name + '-') && it.name.endsWith('.jar') }
+            if (jar == null) {
+                throw new GradleException("withStorage: no ${name}-*.jar in ${storageDir}")
+            }
+            "pack:${name}:${jar.name.substring(name.length() + 1, jar.name.length() - 4)}".toString()
+        }
+        runtimeOnly fg.deobf(storageJar('sophisticatedcore'))
+        runtimeOnly fg.deobf(storageJar('sophisticatedbackpacks'))
+        runtimeOnly fg.deobf(storageJar('dankstorage-forge'))
     }
 
     // Patchouli: the guide book is data only, so there is no compile dependency; loaded in dev runs to read the book.

@@ -43,8 +43,10 @@ public final class BspRaidKits {
      * 1 (BSP-Core 1.30.0): waiting, take, putBack, isKitItem, removeKitItems, kits, packs, and {@code RaidKitEvent.Bought}/{@code Cancelled}.
      * 2 (BSP-Core 1.31.0): the staff api (see the class), {@code RaidKitEvent.ListChanged}/{@code SettingsChanged}, {@code Bought}/{@code Cancelled}
      * {@code isStaff}/{@code getBy}, and {@link #baseSlots} following the network's number set by staff.
+     * 3 (BSP-Core 1.31.1): {@link #removeKitItems} also empties kit gear stored in the Sophisticated Backpacks and Dank Storage
+     * danks the player carries (contents kept in the world's saved data, not the item), nested ones included. No signature changed.
      */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
 
     /** The KIT mark's key in a stack's tag: {@code BspRaidKit: {kit: "<raid kit id>"}}. */
     public static final String MARK_TAG = RaidMark.TAG;
@@ -125,7 +127,9 @@ public final class BspRaidKits {
 
     /**
      * Removes every marked stack from the player, with no refund: inventory, armour, offhand, cursor, the 2x2 crafting grid, the ender
-     * chest and Curios (the Holo Grid's inventory is the player's own). Returns how many stacks went.
+     * chest and Curios (the Holo Grid's inventory is the player's own), and since {@link #VERSION} 3 the stored slots holding kit gear in
+     * every Sophisticated Backpack and dank carried in any of those (backpacks in backpacks or in shulker boxes included). Returns how
+     * many stacks went, stored ones counted.
      */
     public static int removeKitItems(ServerPlayer player) {
         return RaidKitGuard.removeKitItems(player);
