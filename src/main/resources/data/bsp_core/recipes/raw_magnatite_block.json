@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "bsp_core:raw_magnatite"
+    }
+  },
+  "result": {
+    "item": "bsp_core:raw_magnatite_block"
+  }
+}

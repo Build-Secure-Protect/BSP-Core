@@ -1,0 +1,18 @@
+{
+ "conditions": [
+  {
+   "type": "forge:mod_loaded",
+   "modid": "tconstruct"
+  }
+ ],
+ "type": "tconstruct:melting",
+ "ingredient": {
+  "item": "bsp_core:raw_magnatite_block"
+ },
+ "result": {
+  "fluid": "bsp_core:molten_magnatite",
+  "amount": 270
+ },
+ "temperature": 1000,
+ "time": 5400
+}

@@ -62,6 +62,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.TOTEM_CORE.get());
                 ModItems.RF_UPGRADES.forEach(i -> output.accept(i.get()));
                 ModItems.ORE_ITEMS.forEach(i -> output.accept(i.get()));
+                ModItems.STORAGE_ITEMS.forEach(i -> output.accept(i.get()));
                 for (var item : java.util.List.of(ModItems.TETRIUM_SLAG, ModItems.TETRIUM_NUGGET, ModItems.TETRIUM_INGOT, ModItems.TETRIUM_DUST,
                         ModItems.DIRTY_ILLYRIUM_INGOT, ModItems.DIRTY_ILLYRIUM_NUGGET, ModItems.DIRTY_ILLYRIUM_DUST, ModItems.PURE_ILLYRIUM_DUST, ModItems.ILLYRIUM_NUGGET,
                         ModItems.ILLYRIUM_INGOT, ModItems.MAGNATITE_NUGGET, ModItems.MAGNATITE_INGOT, ModItems.CHARGED_MAGNATITE_INGOT, ModItems.CARBON_DUST,

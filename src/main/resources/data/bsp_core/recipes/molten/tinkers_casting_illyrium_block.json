@@ -1,0 +1,17 @@
+{
+ "conditions": [
+  {
+   "type": "forge:mod_loaded",
+   "modid": "tconstruct"
+  }
+ ],
+ "type": "tconstruct:casting_basin",
+ "cooling_time": 180,
+ "fluid": {
+  "fluid": "bsp_core:molten_illyrium",
+  "amount": 810
+ },
+ "result": {
+  "item": "bsp_core:illyrium_block"
+ }
+}

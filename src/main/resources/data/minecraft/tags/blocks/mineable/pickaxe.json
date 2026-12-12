@@ -117,6 +117,15 @@
     "bsp_core:spawn_grate",
     "bsp_core:tank_extractor",
     "bsp_core:compass_tuner",
-    "bsp_core:remote_transmitter"
+    "bsp_core:remote_transmitter",
+    "bsp_core:tetrium_block",
+    "bsp_core:illyrium_block",
+    "bsp_core:magnatite_block",
+    "bsp_core:raw_tetrium_block",
+    "bsp_core:raw_illyrium_block",
+    "bsp_core:raw_magnatite_block",
+    "bsp_core:dirty_illyrium_block",
+    "bsp_core:tetrium_slag_block",
+    "bsp_core:carbon_block"
   ]
 }

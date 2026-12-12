@@ -112,6 +112,15 @@ public final class ModItems {
         }
     }
 
+    /** Block items for the storage blocks, in creative-tab order. Not in ORE_ITEMS: the machines and their viewer pages leave them out. */
+    public static final List<RegistryObject<Item>> STORAGE_ITEMS = new ArrayList<>();
+
+    static {
+        for (RegistryObject<net.minecraft.world.level.block.Block> block : ModBlocks.STORAGE_BLOCKS) {
+            STORAGE_ITEMS.add(ITEMS.register(block.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(block.get(), new Item.Properties())));
+        }
+    }
+
     public static final RegistryObject<Item> TETRIUM_CRUCIBLE = ITEMS.register("tetrium_crucible",
             () -> new net.minecraft.world.item.BlockItem(ModBlocks.TETRIUM_CRUCIBLE.get(), new Item.Properties()));
     public static final RegistryObject<Item> COMBINATION_FORGE = ITEMS.register("combination_forge",

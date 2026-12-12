@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "bsp_core:tetrium_block",
+    "bsp_core:illyrium_block",
+    "bsp_core:magnatite_block"
+  ]
+}

@@ -916,6 +916,16 @@ The *Combination Forge* does the same job for you, on fuel or lava, and also pre
 
 Keep your slag. Smelted into *Slag Bricks* it goes into almost every machine part.
 
+**Page 7: Storage blocks**
+
+Nine Tetrium Ingots, nine Raw Tetrium or nine Tetrium Slag pack into a block, and each block crafts back into nine. The crucibles take none of the blocks, so unpack them first.
+
+A *Block of Tetrium* also makes a beacon base.
+
+**Page 8**  `[recipe] tetrium_block, raw_tetrium_block`
+
+**Page 9**  `[recipe] tetrium_slag_block`
+
 ## Dust and Crushing
 
 **Page 1**
@@ -950,6 +960,16 @@ Filters wear out. Better filters refine far more dust before they are used up.
 
 **Page 5**  `[recipe] diamond_filter`
 
+**Page 6: Storage blocks**
+
+Illyrium Ingots, Raw Illyrium and Dirty Illyrium Ingots pack nine to a block, and each block crafts back into nine. No machine takes the blocks.
+
+A *Block of Illyrium* needs a diamond pickaxe, gives off a faint light and makes a beacon base.
+
+**Page 7**  `[recipe] illyrium_block, raw_illyrium_block`
+
+**Page 8**  `[recipe] dirty_illyrium_block`
+
 ## Magnatite
 
 **Page 1**
@@ -965,6 +985,16 @@ Nine nuggets make a *Magnatite Ingot* by hand or in the Combination Forge.
 **Page 3**  `[recipe] copper_tetrium_coil`
 
 Fit the *Copper Tetrium Coil* to a centrifuge and it can magnetise ingots into *Charged Magnatite Ingots*. Each try may fail; a failed try keeps the ingot.
+
+**Page 4: Storage blocks**
+
+Magnatite Ingots, Raw Magnatite and Carbon Dust pack nine to a block, and each block crafts back into nine. The centrifuge takes none of the blocks.
+
+A *Block of Magnatite* makes a beacon base and works like a weak magnet: dropped items within 5 blocks slowly slide towards it, unless a wall is in the way.
+
+**Page 5**  `[recipe] magnatite_block, raw_magnatite_block`
+
+**Page 6**  `[recipe] carbon_block`
 
 ## Molten Metals
 

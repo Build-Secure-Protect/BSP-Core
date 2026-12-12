@@ -17,6 +17,20 @@
       "type": "patchouli:crafting",
       "recipe": "bsp_core:copper_tetrium_coil",
       "text": "Fit the $(item)Copper Tetrium Coil$() to a centrifuge and it can magnetise ingots into $(item)Charged Magnatite Ingots$(). Each try may fail; a failed try keeps the ingot."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Magnatite Ingots, Raw Magnatite and Carbon Dust pack nine to a block, and each block crafts back into nine. The centrifuge takes none of the blocks.$(br2)A $(item)Block of Magnatite$() makes a beacon base and works like a weak magnet: dropped items within 5 blocks slowly slide towards it, unless a wall is in the way.",
+      "title": "Storage blocks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:magnatite_block",
+      "recipe2": "bsp_core:raw_magnatite_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:carbon_block"
     }
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "bsp_core:tetrium_slag"
+    }
+  },
+  "result": {
+    "item": "bsp_core:tetrium_slag_block"
+  }
+}

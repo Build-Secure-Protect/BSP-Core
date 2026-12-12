@@ -181,6 +181,32 @@ public final class ModBlocks {
     public static final RegistryObject<Block> DEEPSLATE_MAGNATITE_ORE = ore("deepslate_magnatite_ore", MapColor.DEEPSLATE, 4.5F, SoundType.DEEPSLATE);
     public static final RegistryObject<Block> END_STONE_ILLYRIUM_ORE = ore("end_stone_illyrium_ore", MapColor.SAND, 3.0F, SoundType.STONE);
 
+    // --- Storage blocks: nine ingots, raw ores or by-products in one block, broken back into nine. Iron-block
+    // strength; plain cubes (tools/gen_storage_block_assets.py). Kept out of the bsp_core:*_ores tags, so the machines refuse them.
+    public static final RegistryObject<Block> TETRIUM_BLOCK = storage("tetrium_block", MapColor.COLOR_PURPLE, SoundType.METAL, 0);
+    /** Gives a faint light (level 6). Needs a diamond pickaxe (block tag). */
+    public static final RegistryObject<Block> ILLYRIUM_BLOCK = storage("illyrium_block", MapColor.DIAMOND, SoundType.METAL, 6);
+    /** Pulls dropped items within storage_blocks.magnatitePullRange blocks towards it. */
+    public static final RegistryObject<Block> MAGNATITE_BLOCK = BLOCKS.register("magnatite_block", () -> new com.mrgregles.bsp_core.material.MagnatiteBlock(
+            storageProperties(MapColor.COLOR_GRAY, SoundType.METAL, 0)));
+    public static final RegistryObject<Block> RAW_TETRIUM_BLOCK = storage("raw_tetrium_block", MapColor.COLOR_PURPLE, SoundType.STONE, 0);
+    public static final RegistryObject<Block> RAW_ILLYRIUM_BLOCK = storage("raw_illyrium_block", MapColor.DIAMOND, SoundType.STONE, 0);
+    public static final RegistryObject<Block> RAW_MAGNATITE_BLOCK = storage("raw_magnatite_block", MapColor.COLOR_GRAY, SoundType.STONE, 0);
+    public static final RegistryObject<Block> DIRTY_ILLYRIUM_BLOCK = storage("dirty_illyrium_block", MapColor.COLOR_GREEN, SoundType.METAL, 0);
+    public static final RegistryObject<Block> TETRIUM_SLAG_BLOCK = storage("tetrium_slag_block", MapColor.COLOR_BLACK, SoundType.STONE, 0);
+    public static final RegistryObject<Block> CARBON_BLOCK = storage("carbon_block", MapColor.COLOR_BLACK, SoundType.STONE, 0);
+    /** The storage blocks in creative-tab order. */
+    public static final java.util.List<RegistryObject<Block>> STORAGE_BLOCKS = java.util.List.of(TETRIUM_BLOCK, ILLYRIUM_BLOCK, MAGNATITE_BLOCK,
+            RAW_TETRIUM_BLOCK, RAW_ILLYRIUM_BLOCK, RAW_MAGNATITE_BLOCK, DIRTY_ILLYRIUM_BLOCK, TETRIUM_SLAG_BLOCK, CARBON_BLOCK);
+
+    private static BlockBehaviour.Properties storageProperties(MapColor color, SoundType sound, int light) {
+        return BlockBehaviour.Properties.of().mapColor(color).requiresCorrectToolForDrops().strength(5.0F, 6.0F).sound(sound).lightLevel(s -> light);
+    }
+
+    private static RegistryObject<Block> storage(String name, MapColor color, SoundType sound, int light) {
+        return BLOCKS.register(name, () -> new Block(storageProperties(color, sound, light)));
+    }
+
     private static RegistryObject<Block> ore(String name, MapColor color, float hardness, SoundType sound) {
         return BLOCKS.register(name, () -> new DropExperienceBlock(BlockBehaviour.Properties.of()
                 .mapColor(color).requiresCorrectToolForDrops().strength(hardness, 3.0F).sound(sound)));

@@ -3740,5 +3740,14 @@
   "message.bsp_core.raid.staff_cancelled_kit": "Staff cancelled your waiting %s kit",
   "message.bsp_core.raid.staff_cancelled_pack": "Staff cancelled your waiting %s pack",
   "message.bsp_core.raid.staff_paid_back": "Raid Kit Shop: %s paid back to you (%s)",
-  "message.bsp_core.raid.bad_value": "That value is not allowed"
+  "message.bsp_core.raid.bad_value": "That value is not allowed",
+  "block.bsp_core.tetrium_block": "Block of Tetrium",
+  "block.bsp_core.illyrium_block": "Block of Illyrium",
+  "block.bsp_core.magnatite_block": "Block of Magnatite",
+  "block.bsp_core.raw_tetrium_block": "Block of Raw Tetrium",
+  "block.bsp_core.raw_illyrium_block": "Block of Raw Illyrium",
+  "block.bsp_core.raw_magnatite_block": "Block of Raw Magnatite",
+  "block.bsp_core.dirty_illyrium_block": "Block of Dirty Illyrium",
+  "block.bsp_core.tetrium_slag_block": "Block of Tetrium Slag",
+  "block.bsp_core.carbon_block": "Block of Carbon"
 }

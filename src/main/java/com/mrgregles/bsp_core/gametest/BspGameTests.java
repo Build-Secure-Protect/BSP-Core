@@ -8090,9 +8090,10 @@ public class BspGameTests {
             }
         }
         boolean tc = net.minecraftforge.fml.ModList.get().isLoaded("tconstruct"), te = net.minecraftforge.fml.ModList.get().isLoaded("thermal_expansion");
-        // tools/gen_molten_recipes.py: Tinkers 12 meltings and 12 castings; Thermal 12 crucible meltings and 3 chillings
-        h.assertTrue(tinkers == (tc ? 24 : 0), "Tinkers recipes: " + tinkers + (tc ? " of 24" : ", expected none without Tinkers"));
-        h.assertTrue(thermal == (te ? 15 : 0), "Thermal recipes: " + thermal + (te ? " of 15" : ", expected none without Thermal Expansion"));
+        // tools/gen_molten_recipes.py: Tinkers 17 meltings (5 of them storage blocks) and 15 castings (3 into a block);
+        // Thermal 17 crucible meltings and 3 chillings
+        h.assertTrue(tinkers == (tc ? 32 : 0), "Tinkers recipes: " + tinkers + (tc ? " of 32" : ", expected none without Tinkers"));
+        h.assertTrue(thermal == (te ? 20 : 0), "Thermal recipes: " + thermal + (te ? " of 20" : ", expected none without Thermal Expansion"));
         h.succeed();
     }
 

@@ -114,6 +114,7 @@ public final class BSPConfig {
 
     public static final ForgeConfigSpec.DoubleValue CRUSH_TETRIUM_CHANCE, CRUSH_DIRTY_CHANCE;
     public static final ForgeConfigSpec.IntValue CRUSH_TETRIUM_NUGGETS, CRUSH_DIRTY_NUGGETS;
+    public static final ForgeConfigSpec.IntValue MAGNATITE_BLOCK_PULL_RANGE;
 
     // ------------------------------------------------------------------ totem compass
 
@@ -499,6 +500,11 @@ public final class BSPConfig {
         CRUSH_DIRTY_CHANCE = BUILDER.comment("Chance a Dirty Illyrium Ingot becomes Dirty Illyrium Dust.").defineInRange("dirtyIllyriumDustChance", 0.25, 0.0, 1.0);
         CRUSH_DIRTY_NUGGETS = BUILDER.comment("Dirty Illyrium Nuggets returned when it does not. Nine craft back into a Dirty Illyrium Ingot.")
                 .defineInRange("dirtyIllyriumNuggetsOnFail", 3, 0, 64);
+        BUILDER.pop();
+
+        BUILDER.comment("Storage blocks: nine ingots, raw ores or by-products in one block").push("storage_blocks");
+        MAGNATITE_BLOCK_PULL_RANGE = BUILDER.comment("A Block of Magnatite slowly pulls dropped items within this many blocks towards it. 0 turns the pull off.")
+                .defineInRange("magnatitePullRange", 5, 0, 16);
         BUILDER.pop();
 
         BUILDER.comment("Totem Compass").push("compass");

@@ -26,6 +26,20 @@
     {
       "type": "patchouli:crafting",
       "recipe": "bsp_core:diamond_filter"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Illyrium Ingots, Raw Illyrium and Dirty Illyrium Ingots pack nine to a block, and each block crafts back into nine. No machine takes the blocks.$(br2)A $(item)Block of Illyrium$() needs a diamond pickaxe, gives off a faint light and makes a beacon base.",
+      "title": "Storage blocks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:illyrium_block",
+      "recipe2": "bsp_core:raw_illyrium_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:dirty_illyrium_block"
     }
   ]
 }

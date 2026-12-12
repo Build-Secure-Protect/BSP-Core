@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storage Block Concepts</title>
+<meta name="claude:search" content="Concept board for nine Minecraft storage blocks, each a plain solid cube whose look comes from a 16 by 16 pixel texture in the manner of vanilla metal blocks. Three textures per block are shown on a turnable cube, flat and enlarged, and tiled as a wall, by day or by night. A pick list chooses one look per block and copies the picks as text.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Oswald:wght@500;600;700&display=swap">
+<style>
+/* VOICE work board, like the other BSP concept pages
+   IDEA a mint's sample tray: nine solid blocks of metal and ore, each a 16x16 texture on a plain cube
+   PICTURE a shelf of the nine chosen blocks on top; each look as a cube, its texture enlarged, and a 3x3 wall
+   COLOUR light board (dark at night), dark view wells, the BSP teal accent
+   TYPE Oswald titles + IBM Plex Sans text
+   LAYOUT shelf band, then nine bands of three looks; one column on a phone */
+:root{ --bg:#f3f1ea; --panel:#fff; --line:#d9d4c7; --fg:#1a1b20; --muted:#5f6472; --acc:#0c8f78;
+  --display:"Oswald",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:light; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --fg:#e8eaf0; --muted:#9aa3b5; --acc:#19d3b0; color-scheme:dark; } }
+:root[data-theme="dark"]{ --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --fg:#e8eaf0; --muted:#9aa3b5; --acc:#19d3b0; color-scheme:dark; }
+*{ box-sizing:border-box; min-width:0; }
+body{ background:var(--bg); color:var(--fg); font-family:var(--body); margin:0; font-size:15px; line-height:1.5; overflow-x:clip; }
+.wrap{ max-width:1180px; margin:0 auto; padding-block:28px 56px; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); display:flex; flex-direction:column; gap:32px; }
+h1{ font-family:var(--display); font-size:clamp(26px,3.6vw,36px); margin:0; line-height:1.05; text-wrap:balance; letter-spacing:.01em; }
+h2{ font-family:var(--display); font-size:21px; margin:0; color:var(--acc); letter-spacing:.02em; }
+h3{ font-family:var(--display); font-size:16px; margin:0; letter-spacing:.03em; }
+.lede{ color:var(--muted); margin:0; max-width:80ch; }
+section{ display:flex; flex-direction:column; gap:12px; }
+.facts{ margin:0; font-size:14px; color:var(--muted); max-width:90ch; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; display:flex; flex-direction:column; gap:9px; }
+.card.chosen{ border-color:var(--acc); box-shadow:inset 0 0 0 1px var(--acc); }
+.card p{ margin:0; font-size:14px; color:var(--muted); } .card p b{ color:var(--fg); font-weight:600; }
+.tag{ font:600 12px var(--body); color:var(--acc); min-height:18px; }
+.grid3{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
+.view{ width:100%; aspect-ratio:1/1; background:radial-gradient(ellipse at 50% 68%,#2d3342 0%,#0c0e12 74%); cursor:grab; touch-action:none; border-radius:4px; overflow:hidden; }
+.view.night,.shelf.night{ background:radial-gradient(ellipse at 50% 68%,#141822 0%,#050608 74%); }
+.view canvas,.shelf canvas{ display:block; width:100%; height:100%; }
+.shelf{ width:100%; aspect-ratio:4/1; min-height:150px; background:radial-gradient(ellipse at 50% 80%,#2d3342 0%,#0c0e12 78%); border-radius:6px; overflow:hidden; }
+.flat{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.flat figure{ margin:0; display:flex; flex-direction:column; gap:4px; }
+.flat canvas{ width:100%; aspect-ratio:1/1; image-rendering:pixelated; image-rendering:crisp-edges; border-radius:3px; background:#0c0e12; }
+.flat figcaption{ font-size:13px; color:var(--muted); }
+.bar{ position:sticky; top:0; z-index:5; background:var(--bg); padding-block:8px; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center; font-size:14px; }
+.bar label{ display:flex; gap:8px; align-items:center; min-height:44px; cursor:pointer; }
+.bar input{ width:18px; height:18px; accent-color:var(--acc); }
+.seg{ display:flex; flex-wrap:wrap; gap:6px; }
+.btn{ font:600 14px var(--body); color:var(--fg); background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:0 14px; min-height:44px; cursor:pointer; }
+.btn[aria-pressed="true"]{ border-color:var(--acc); color:var(--acc); }
+.btn:focus-visible,input:focus-visible{ outline:2px solid var(--acc); outline-offset:2px; }
+.jump{ display:flex; flex-wrap:wrap; gap:4px 14px; font-size:14px; }
+.jump a{ color:var(--acc); text-decoration:none; } .jump a:hover{ text-decoration:underline; }
+ul.share{ margin:0; padding-left:20px; color:var(--muted); font-size:14px; } ul.share li{ margin-bottom:5px; max-width:90ch; } ul.share b{ color:var(--fg); }
+ol.picks{ margin:0; padding-left:22px; } ol.picks li{ margin-bottom:10px; max-width:92ch; } ol.picks b{ color:var(--fg); } ol.picks .def{ color:var(--acc); font-weight:600; }
+.summary{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.summary code{ font-size:13px; overflow-wrap:anywhere; background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:8px 10px; flex:1 1 320px; }
+.nogl{ color:#c9ced8; padding:20px; font-size:14px; margin:0; }
+</style></head><body>
+<div class="wrap">
+<section>
+<h1>Storage Blocks, round 2: solid blocks of metal</h1>
+<p class="lede">Each block is now a plain, full cube like vanilla's iron, copper, diamond and redstone blocks, and its look comes entirely from its 16 by 16 texture. Every look below is shown three ways: on a cube you can drag to turn, flat and enlarged, and tiled as a 3 by 3 wall to show how the blocks join. Press "Pick this look" on the one you want for each block. The shelf and the copy line at the end follow your picks.</p>
+<div class="shelf" id="shelf" role="img" aria-label="The nine picked blocks side by side"></div>
+<nav class="jump" aria-label="Blocks" id="jump"></nav>
+</section>
+
+<div class="bar">
+<div class="seg" role="group" aria-label="View"><button class="btn" id="mOne" aria-pressed="true">One block</button><button class="btn" id="mWall" aria-pressed="false">Wall of nine</button></div>
+<label><input type="checkbox" id="night"> Night (shows what glows)</label>
+<label><input type="checkbox" id="turn" checked> Turn slowly</label>
+</div>
+
+<section><div class="card"><h3>What every look shares</h3><ul class="share">
+<li><b>A plain cube.</b> The model is one full block with the same texture on all six faces, like vanilla storage blocks. It costs no more than a vanilla block in a large build.</li>
+<li><b>Shaded like the game.</b> The cubes are lit the way Minecraft lights blocks: the top at full brightness, then the north and south faces, then the east and west faces a little darker.</li>
+<li><b>Two kinds of texture.</b> A texture with a bevelled edge shows each block on its own in a wall, as iron and diamond blocks do. A texture without an edge flows on across the wall as one surface, as the copper block does. The wall view shows which is which.</li>
+<li><b>Drawn new.</b> Every texture is drawn from scratch from the items' own palettes (<code>tools/gen_material_assets.py</code>, <code>tools/gen_magnatite_assets.py</code>). No vanilla texture is copied or recoloured. Each texture comes from a small seeded pattern, so a generator can draw the same pixels.</li>
+</ul></div></section>
+
+<div id="blocks"></div>
+
+<section id="picks"><h2>Picks to make</h2><div class="card">
+<ol class="picks" id="pickList"></ol>
+<p><b>Glow and light</b> (question 7):</p>
+<ol class="picks" start="10">
+<li><b>Block of Illyrium:</b> it gives off a faint light (level 6, dimmer than a torch), whichever look is picked; or it gives no light. <span class="def">Suggested: faint light, level 6.</span></li>
+<li><b>Raw Illyrium, Glinting chunks look:</b> the crystal glints glow in the dark without lighting anything around them; or they stay plain. <span class="def">Suggested: they glow, no light.</span></li>
+<li><b>Tetrium Slag, Ember cracks look:</b> the cracks glow orange without lighting anything around them; or they also give a faint light (level 3); or they stay dull. <span class="def">Suggested: they glow, no light.</span></li>
+<li><b>Block of Magnatite:</b> it slowly pulls dropped items within 3 blocks towards it, like a weak magnet; or it is a plain block. <span class="def">Suggested: a plain block.</span></li>
+</ol>
+<p>Turn on <b>Night</b> to see the glows and the Illyrium light on the floor.</p>
+<div class="summary"><code id="sumText"></code><button class="btn" id="copy">Copy picks</button></div>
+</div></section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const el=id=>document.getElementById(id);
+const PAL={
+  TET:['#241843','#3B2A66','#6B4FA3','#B49CE6','#E9DCFF'], ILL:['#064E44','#0B8F78','#19D3B0','#8CFFE6','#EFFFFB'],
+  MAG:['#12161C','#232831','#39414F','#5C6B85','#7FB3FF'], DIRTY:['#1B2C26','#2E4A40','#4F7A6A','#7FA896','#B7CFC4','#8A5A3A'],
+  SLAG:['#15121A','#221D27','#3A3340','#5A5062','#8A7F93','#FF8A3A'], CARBON:['#0B0C0E','#17191C','#2A2C30','#44474D','#6A6E76']};
+const RED='#B8322A', BLUE='#3E6FD8';
+const hash=s=>{ let h=2166136261; for(const ch of s){ h^=ch.charCodeAt(0); h=Math.imul(h,16777619); } return (h>>>0)%2147483646+1; };
+const rng=seed=>{ let s=seed; return ()=>(s=s*16807%2147483647)/2147483647; };
+
+// ---------- 16x16 patterns: each returns {g: 256 palette indices, glow: Set of pixel indices}
+// indices 0 deep, 1 dark, 2 base, 3 light, 4 shine, 5 accent, 6 red, 7 blue
+function pn(seed,cell){ const n=16/cell, r=rng(seed), L=[]; for(let i=0;i<n*n;i++) L.push(r());
+  const at=(i,j)=>L[((j%n)+n)%n*n+((i%n)+n)%n];
+  return (x,y)=>{ const fx=x/cell, fy=y/cell, i=Math.floor(fx), j=Math.floor(fy), tx=fx-i, ty=fy-j, sx=tx*tx*(3-2*tx), sy=ty*ty*(3-2*ty);
+    const a=at(i,j)+(at(i+1,j)-at(i,j))*sx, b=at(i,j+1)+(at(i+1,j+1)-at(i,j+1))*sx; return a+(b-a)*sy; }; }
+function grid(f){ const g=[]; for(let y=0;y<16;y++) for(let x=0;x<16;x++) g.push(f(x,y)); return g; }
+const put=(g,x,y,v)=>{ g[((y%16)+16)%16*16+((x%16)+16)%16]=v; };
+const out=(g,glow)=>({g,glow:glow||new Set()});
+function bevel(g){ for(let i=0;i<16;i++){ put(g,i,0,4); put(g,0,i,4); put(g,i,15,1); put(g,15,i,1); } put(g,15,0,2); put(g,0,15,2); }
+
+function base(seed){ const n=pn(seed,2), r=rng(seed+7), row=[]; for(let y=0;y<16;y++) row.push(r()<.25?1:0);
+  return grid((x,y)=>{ const v=n(x,y)*.6+row[y]*.12+(r()-.5)*.25; return v>.58?3:v<.04?1:2; }); }
+function plate(seed){ const g=base(seed);
+  bevel(g); for(let i=4;i<=11;i++){ put(g,i,4,1); put(g,4,i,1); put(g,i,11,3); put(g,11,i,3); } put(g,11,4,2); put(g,4,11,2);
+  for(const [x,y] of [[2,2],[13,2],[2,13],[13,13]]){ put(g,x,y,4); put(g,x+1,y+1,1); }
+  return g; }
+function slab(seed){ const a=pn(seed,8), b=pn(seed+1,4), c=pn(seed+2,2), r=rng(seed+3);
+  return grid((x,y)=>{ const v=a(x,y)*.3+b(x,y)*.35+c(x,y)*.25+.08*Math.sin(2*Math.PI*(x-y)/16)+(r()-.5)*.12; return v<.24?1:v<.5?2:v<.7?3:4; }); }
+function hammered(seed){ const g=base(seed);
+  for(let row=0;row<4;row++) for(let col=0;col<4;col++){ const cx=3+col*4-(row%2?2:0), cy=2+row*4; if(cx<2||cx>13) continue;
+    put(g,cx-1,cy-1,0); put(g,cx-1,cy,1); put(g,cx,cy-1,1); put(g,cx,cy,2); put(g,cx+1,cy,3); put(g,cx,cy+1,3); put(g,cx+1,cy+1,4); }
+  bevel(g); return g; }
+function facets(seed){ const r=rng(seed);
+  const g=grid((x,y)=>{ const dx=x-7.5, dy=y-7.5, ax=Math.abs(dx), ay=Math.abs(dy), d=Math.max(ax,ay);
+    if(d>=5.5) return 2;
+    if(d<1.6) return 3;
+    if(Math.abs(ax-ay)<.6) return dx<0&&dy<0?4:dx>0&&dy>0?1:2;
+    const v=ay>ax?(dy<0?4:1):(dx<0?3:2); return v===4&&r()<.12?3:v; });
+  bevel(g); put(g,7,7,4); put(g,8,8,4); put(g,5,3,4); put(g,3,6,4); return g; }
+function laminated(seed){ const r=rng(seed);
+  const g=grid((x,y)=>{ const k=((y-1)%3+3)%3, v=k===0?3:k===1?2:1; return v===2&&r()<.1?3:v; });
+  bevel(g); put(g,2,2,6); put(g,3,2,6); put(g,2,3,6); put(g,13,13,7); put(g,12,13,7); put(g,13,12,7); return g; }
+function cells(seed,count,edgeVal,crack){ crack=crack||.9; const r=rng(seed), pts=[], far=Math.max(2.4,7.5/Math.sqrt(count)); for(let tries=0;pts.length<count&&tries<500;tries++){ const p=[r()*16,r()*16];
+    if(pts.every(q=>{ let dx=p[0]-q[0], dy=p[1]-q[1]; dx-=16*Math.round(dx/16); dy-=16*Math.round(dy/16); return Math.hypot(dx,dy)>=far; })) pts.push(p); }
+  const g=[], edges=new Set();
+  for(let y=0;y<16;y++) for(let x=0;x<16;x++){ let d1=99,d2=99,bx=0,by=0;
+    for(const p of pts){ let dx=x+.5-p[0], dy=y+.5-p[1]; dx-=16*Math.round(dx/16); dy-=16*Math.round(dy/16); const d=Math.hypot(dx,dy);
+      if(d<d1){ d2=d1; d1=d; bx=dx; by=dy; } else if(d<d2) d2=d; }
+    if(d2-d1<crack){ g.push(edgeVal); edges.add(y*16+x); continue; }
+    const near=d2-d1<1.9; let v=2-(bx+by)/4*1.1+(r()-.5)*.6; if(near&&bx+by>0) v-=1; if(near&&bx+by<0) v+=.5;
+    g.push(Math.max(1,Math.min(4,Math.round(v)))); }
+  return {g,edges}; }
+function grain(seed,withBevel){ const n=pn(seed,4), r=rng(seed+9);
+  const g=grid((x,y)=>{ const c=n(x,y), q=r(); if(q<.03) return 0; if(q<.07) return 4; if(q<.3) return c>.5?2:1; return c>.62?3:2; });
+  if(withBevel) bevel(g); return g; }
+
+const T={
+  plate:s=>out(plate(s)), slab:s=>out(slab(s)), hammered:s=>out(hammered(s)), facets:s=>out(facets(s)), laminated:s=>out(laminated(s)),
+  chunks:s=>out(cells(s,7,0,.75).g), nuggets:s=>out(cells(s,13,0,.55).g),
+  veined:s=>{ const g=cells(s,7,0,.75).g; for(let t=0;t<16;t++){ const y=t+5+Math.round(Math.sin(t/16*2*Math.PI)*1.5); put(g,t,y,4); put(g,t,y+1,3); } return out(g); },
+  glints:s=>{ const g=cells(s,7,0,.75).g, glow=new Set(), r=rng(s+11);
+    for(let n=0;n<5;n++){ const x=Math.floor(r()*16), y=Math.floor(r()*16);
+      for(const [dx,dy,v] of [[0,0,4],[1,0,3],[-1,0,3],[0,1,3],[0,-1,3]]){ put(g,x+dx,y+dy,v); glow.add((((y+dy)%16+16)%16)*16+(((x+dx)%16+16)%16)); } }
+    return out(g,glow); },
+  filings:s=>{ const g=grain(s,false), r=rng(s+13); for(let n=0;n<9;n++){ const x=Math.floor(r()*16), y=Math.floor(r()*16); for(let k=0;k<3;k++){ put(g,x+k,y-k,4); put(g,x+k+1,y-k+1,0); } } return out(g); },
+  rusty:s=>{ const g=plate(s), n=pn(s+21,4); for(let y=2;y<14;y++) for(let x=2;x<14;x++) if(n(x,y)>.74) put(g,x,y,5); return out(g); },
+  grimy:s=>{ const g=slab(s), r=rng(s+17); for(let n=0;n<4;n++){ const x=Math.floor(r()*16), y=Math.floor(r()*16), L=3+Math.floor(r()*4); for(let k=0;k<L;k++) put(g,x,y+k,1); }
+    for(let i=0;i<256;i++) if(r()<.03) g[i]=5; return out(g); },
+  pitted:s=>{ const g=slab(s), r=rng(s+19); for(let n=0;n<10;n++){ const x=Math.floor(r()*16), y=Math.floor(r()*16); put(g,x,y,0); put(g,x+1,y+1,3); }
+    for(let i=0;i<256;i++) if(r()<.04) g[i]=5; return out(g); },
+  cinder:s=>{ const g=grain(s,false), r=rng(s+23); for(let i=0;i<256;i++) if(g[i]>0&&r()<.05) g[i]=5; return out(g); },
+  bevelGrain:s=>out(grain(s,true)),
+  ember:s=>{ const c=cells(s,6,5,.5); return out(c.g,c.edges); },
+  graphite:s=>{ const n=pn(s,4); const g=grid((x,y)=>{ const k=(x+y)%5; return k===0?3:k===1?(n(x,y)>.5?2:1):(n(x,y)>.6?2:1); }); bevel(g); return out(g); },
+  honeycomb:s=>{ const tile=['22333322','23111132','31111113','31111113','31111113','23111132','22333322','22222222'], r=rng(s);
+    return out(grid((x,y)=>{ const xx=(x+((y>>3)%2?4:0))%8; const v=+tile[y%8][xx]; return v===2&&r()<.08?1:v; })); }
+};
+
+const BLOCKS=[
+ {id:'tetrium', pk:'TET', name:'Block of Tetrium', facts:'9 Tetrium Ingots make one; it breaks back into 9. Beacon base. Iron pickaxe. Melts to 810 mB of Molten Tetrium in Tinkers and Thermal.', sug:0, looks:[
+  ['Bevelled plate','plate','A light edge along the top and left and a dark edge along the bottom and right make each block stand out like a cast plate. A square panel is pressed into the middle, and there is a bright rivet in each corner. The purple metal has faint horizontal brushing.','a bevelled purple plate with a pressed square panel and four corner rivets'],
+  ['Polished slab','slab','No edge at all: soft purple metal with gentle light and dark patches and a faint diagonal sheen. In a wall the blocks flow together into one smooth surface, as copper blocks do.','smooth purple metal with no edge, so a wall reads as one surface'],
+  ['Hammered','hammered','A bevelled block covered in staggered hammer dents. Each dent is dark on its upper left and catches the light on its lower right, like hand-worked metal.','a bevelled block covered in rows of hammer dents']]},
+ {id:'illyrium', pk:'ILL', name:'Block of Illyrium', facts:'9 Illyrium Ingots make one; it breaks back into 9. Beacon base. Diamond pickaxe. Melts to 810 mB of Molten Illyrium in Tinkers and Thermal.', sug:2, light:0x19D3B0, looks:[
+  ['Bevelled plate','plate','The bevelled plate in Illyrium teal: a light top and left edge, a dark bottom and right edge, a pressed square panel and four corner rivets.','a bevelled teal plate with a pressed panel and four corner rivets'],
+  ['Polished slab','slab','Smooth teal metal with no edge, soft light and dark patches and a faint diagonal sheen. In a wall the blocks flow together into one surface.','smooth teal metal with no edge'],
+  ['Cut facets','facets','A teal block cut like a gem: a narrow frame round four sloping facets that meet in a flat square in the middle. The top facet is brightest, the bottom one darkest, with a few sparkles on the facets.','a teal gem-cut block with four facets meeting in a flat centre']]},
+ {id:'magnatite', pk:'MAG', name:'Block of Magnatite', facts:'9 Magnatite Ingots make one; it breaks back into 9. Beacon base. Iron pickaxe. Melts to 810 mB of Molten Magnatite in Tinkers and Thermal.', sug:2, looks:[
+  ['Bevelled plate','plate','The bevelled plate in Magnatite blue-grey: a light top and left edge, a dark bottom and right edge, a pressed square panel and four corner rivets.','a bevelled blue-grey plate with a pressed panel and four corner rivets'],
+  ['Polished slab','slab','Smooth blue-grey metal with no edge and a faint diagonal sheen. In a wall the blocks flow together into one surface.','smooth blue-grey metal with no edge'],
+  ['Laminated','laminated','Thin horizontal plates stacked inside a bevelled edge, each with a light top line and a dark gap beneath, like the core of a magnet. A small red mark in the top-left corner and a blue one in the bottom-right corner show the poles.','stacked thin plates in a bevelled edge, with red and blue pole marks in two corners']]},
+ {id:'raw_tetrium', pk:'TET', name:'Block of Raw Tetrium', facts:'9 Raw Tetrium make one; it breaks back into 9. The machines refuse the block, so it is broken back into raw pieces first. Melts to 360 mB in Tinkers and Thermal (9 times the raw rate).', sug:0, looks:[
+  ['Chunks','chunks','Big rounded lumps of purple ore pressed together, each lit on its upper left and shaded on its lower right, with dark cracks between them. The lumps carry on across the block edges, so a wall looks like one mass of ore.','big rounded purple lumps with dark cracks, flowing across a wall'],
+  ['Packed nuggets','nuggets','Many small rounded nuggets packed tight, with dark gaps between them. A finer, busier grain than the chunks.','many small rounded purple nuggets packed tight'],
+  ['Veined chunks','veined','The big purple lumps with a bright vein running diagonally across them. The vein lines up from block to block, so a wall shows long unbroken veins.','big purple lumps with a bright diagonal vein that joins up across a wall']]},
+ {id:'raw_illyrium', pk:'ILL', name:'Block of Raw Illyrium', facts:'9 Raw Illyrium make one; it breaks back into 9. The machines refuse the block. It never melts, like Raw Illyrium itself.', sug:2, looks:[
+  ['Chunks','chunks','Big rounded lumps of teal ore with dark cracks between them, flowing across the block edges.','big rounded teal lumps with dark cracks'],
+  ['Packed nuggets','nuggets','Many small rounded teal nuggets packed tight with dark gaps between them.','many small rounded teal nuggets packed tight'],
+  ['Glinting chunks','glints','The big teal lumps with five small crystal glints shaped like a plus sign. At night the glints glow (pick 11).','big teal lumps with small plus-shaped crystal glints that glow at night']]},
+ {id:'raw_magnatite', pk:'MAG', name:'Block of Raw Magnatite', facts:'9 Raw Magnatite make one; it breaks back into 9. The machines refuse the block. Melts to 270 mB in Tinkers and Thermal (9 times the raw rate).', sug:0, looks:[
+  ['Chunks','chunks','Big rounded lumps of blue-grey ore with dark cracks between them, flowing across the block edges.','big rounded blue-grey lumps with dark cracks'],
+  ['Packed nuggets','nuggets','Many small rounded blue-grey nuggets packed tight with dark gaps between them.','many small rounded blue-grey nuggets packed tight'],
+  ['Filings','filings','A fine blue-grey grain, like the redstone block, scattered with short bright iron needles that all point the same way, as if lined up by a magnet.','fine grain scattered with short bright needles all pointing one way']]},
+ {id:'dirty_illyrium', pk:'DIRTY', name:'Block of Dirty Illyrium', facts:'9 Dirty Illyrium Ingots make one; it breaks back into 9. It never melts, like the ingot.', sug:0, looks:[
+  ['Rusty plate','rusty','The bevelled plate in dull green, with patches of rust-brown spreading over the panel, so it never passes for the real Illyrium block.','a dull green bevelled plate with rust patches'],
+  ['Grimy slab','grimy','Dull green metal with no edge, dark grime streaks running down it and rust-brown flecks.','dull green metal with no edge, grime streaks and rust flecks'],
+  ['Pitted','pitted','Dull green metal with no edge, covered in small dark pits with a light rim, and rust-brown flecks, like a casting that was never finished.','dull green metal with no edge, covered in small pits']]},
+ {id:'tetrium_slag', pk:'SLAG', name:'Block of Tetrium Slag', facts:'9 Tetrium Slag make one; it breaks back into 9. A building block for the slag that piles up; it does not melt and is not a beacon base.', sug:2, looks:[
+  ['Glassy cinder','cinder','A fine dark grain with lighter glassy patches and a scatter of orange flecks, with no edge, so a wall looks like one mass of cooled slag.','fine dark grain with orange flecks and no edge'],
+  ['Bevelled slag','bevelGrain','The same dark grain inside a bevelled edge, so each block reads as a separate cast brick of slag.','dark grain inside a bevelled edge'],
+  ['Ember cracks','ember','Dark slag broken into rounded crusts, with bright orange cracks between them that run on across the block edges. At night the cracks glow (pick 12).','dark crusts with orange cracks that glow at night']]},
+ {id:'carbon', pk:'CARBON', name:'Block of Carbon', facts:'9 Carbon Dust make one; it breaks back into 9. A building block for the dust that piles up; it is not a fuel and not a beacon base.', sug:1, looks:[
+  ['Pressed carbon','bevelGrain','Near-black grain with a few grey glints, inside a bevelled edge, like a pressed block of soot.','near-black grain with grey glints in a bevelled edge'],
+  ['Graphite plate','graphite','A dark bevelled plate with fine diagonal sheen lines, like polished graphite.','a dark bevelled plate with fine diagonal sheen lines'],
+  ['Honeycomb','honeycomb','Rows of small rounded cells outlined in grey on black, set in a staggered honeycomb with no edge, so a wall shows one unbroken lattice.','a staggered grey honeycomb lattice on black with no edge']]}
+];
+
+// ---------- textures
+const TX={};
+function texFor(b,i){ const key=b.id+':'+i; if(TX[key]) return TX[key];
+  const look=b.looks[i], res=T[look[1]](hash(key)), P=PAL[b.pk];
+  const col=v=>v===6?RED:v===7?BLUE:(P[v]||P[2]);
+  const base=document.createElement('canvas'); base.width=base.height=16; const bg=base.getContext('2d');
+  const glow=document.createElement('canvas'); glow.width=glow.height=16; const gg=glow.getContext('2d');
+  res.g.forEach((v,k)=>{ const x=k%16, y=k>>4; bg.fillStyle=col(v); bg.fillRect(x,y,1,1); if(res.glow.has(k)){ gg.fillStyle=col(v); gg.fillRect(x,y,1,1); } });
+  return TX[key]={base,glow,hasGlow:res.glow.size>0,grid:res.g}; }
+function drawFlat(c,t,tiles){ c.width=c.height=16*tiles; const g=c.getContext('2d'); g.imageSmoothingEnabled=false;
+  for(let i=0;i<tiles;i++) for(let j=0;j<tiles;j++) g.drawImage(t.base,i*16,j*16); }
+
+// ---------- page text (works without three.js)
+const picks=BLOCKS.map(b=>b.sug);
+try{ const saved=JSON.parse(localStorage.getItem('bsp-storage-picks-r2')||'null'); if(Array.isArray(saved)&&saved.length===BLOCKS.length) saved.forEach((v,i)=>{ if(v>=0&&v<3) picks[i]=v; }); }catch(e){}
+el('jump').innerHTML=BLOCKS.map(b=>'<a href="#'+b.id+'">'+b.name.replace('Block of ','')+'</a>').join('')+'<a href="#picks">Picks</a>';
+const cards=[], viewHosts=[];
+BLOCKS.forEach((b,bi)=>{ const sec=document.createElement('section'); sec.id=b.id;
+  sec.innerHTML='<h2></h2><p class="facts"></p><div class="grid3"></div>'; sec.querySelector('h2').textContent=b.name; sec.querySelector('.facts').textContent=b.facts;
+  const grid=sec.querySelector('.grid3'); el('blocks').appendChild(sec); cards[bi]=[];
+  b.looks.forEach((look,i)=>{ const card=document.createElement('div'); card.className='card';
+    card.innerHTML='<span class="tag"></span><div class="view" role="img"></div><div class="flat"><figure><canvas></canvas><figcaption>The texture, 16 by 16</figcaption></figure><figure><canvas></canvas><figcaption>As a 3 by 3 wall</figcaption></figure></div><h3></h3><p></p><button class="btn" aria-pressed="false">Pick this look</button>';
+    card.querySelector('h3').textContent='ABC'[i]+'. '+look[0]; card.querySelector('p').textContent=look[2];
+    const view=card.querySelector('.view'); view.setAttribute('aria-label',b.name+', '+look[0]+' look on a turnable cube');
+    const fl=card.querySelectorAll('.flat canvas'); const t=texFor(b,i); drawFlat(fl[0],t,1); drawFlat(fl[1],t,3);
+    card.querySelector('button').addEventListener('click',()=>{ picks[bi]=i; savePicks(); showPicks(); if(window.__shelf) window.__shelf(); });
+    grid.appendChild(card); cards[bi][i]=card; viewHosts.push({host:view,b,i}); }); });
+function savePicks(){ try{ localStorage.setItem('bsp-storage-picks-r2',JSON.stringify(picks)); }catch(e){} }
+function showPicks(){ BLOCKS.forEach((b,bi)=>cards[bi].forEach((c,i)=>{ const on=picks[bi]===i; c.classList.toggle('chosen',on);
+    c.querySelector('button').setAttribute('aria-pressed',on?'true':'false'); c.querySelector('button').textContent=on?'Picked':'Pick this look';
+    c.querySelector('.tag').textContent=(on?'Your pick':'')+(i===b.sug?(on?' · suggested':'Suggested'):''); }));
+  el('sumText').textContent='Storage block picks: '+BLOCKS.map((b,bi)=>b.name.replace('Block of ','')+' '+'ABC'[picks[bi]]+' ('+b.looks[picks[bi]][0]+')').join(', ')+'.'; }
+el('pickList').innerHTML=BLOCKS.map(b=>{ const order=[b.sug].concat([0,1,2].filter(i=>i!==b.sug));
+  return '<li><b>'+b.name+':</b> '+order.map(i=>b.looks[i][0]+' ('+'ABC'[i]+') is '+b.looks[i][3]+'.').join(' ')+' <span class="def">Suggested: '+'ABC'[b.sug]+', '+b.looks[b.sug][0]+'.</span></li>'; }).join('');
+el('copy').addEventListener('click',()=>{ const txt=el('sumText').textContent;
+  Promise.resolve().then(()=>navigator.clipboard.writeText(txt)).then(()=>{ el('copy').textContent='Copied'; },()=>{ el('copy').textContent='Select the line to copy'; });
+  setTimeout(()=>{ el('copy').textContent='Copy picks'; },2500); });
+showPicks();
+
+// ---------- 3D: one shared renderer drawn into a 2D canvas per view
+const S=Math.round(300*Math.min(2,window.devicePixelRatio||1));
+let R=null, R2=null; try{ R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); R.setPixelRatio(1); R.setSize(S,S,false); R.setClearColor(0,0); }catch(e){ R=null; }
+const state={wall:false,night:false,turn:true}; const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SHADE=[.6,.6,1,.5,.8,.8];
+const GEO=R?new THREE.BoxGeometry(16,16,16):null, GGEO=R?new THREE.BoxGeometry(16.04,16.04,16.04):null;
+const MATS={};
+function texture(c){ const t=new THREE.CanvasTexture(c); t.magFilter=t.minFilter=THREE.NearestFilter; t.generateMipmaps=false; return t; }
+function matsFor(b,i){ const key=b.id+':'+i; if(MATS[key]) return MATS[key]; const t=texFor(b,i), map=texture(t.base);
+  const faces=SHADE.map(s=>{ const m=new THREE.MeshBasicMaterial({map}); m.userData.shade=s; return m; });
+  const glow=t.hasGlow?new THREE.MeshBasicMaterial({map:texture(t.glow),transparent:true,alphaTest:.5}):null;
+  return MATS[key]={faces,glow}; }
+function cube(b,i){ const m=matsFor(b,i), g=new THREE.Group(); const c=new THREE.Mesh(GEO,m.faces); c.position.set(8,8,8); g.add(c);
+  if(m.glow){ const o=new THREE.Mesh(GGEO,m.glow); o.position.set(8,8,8); g.add(o); } return g; }
+function setNight(){ Object.values(MATS).forEach(m=>m.faces.forEach(f=>f.color.setScalar(f.userData.shade*(state.night?.2:1)))); }
+function stage(scene,w,d){ const amb=new THREE.AmbientLight(0xffffff,.6); scene.add(amb);
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(w,1,d),new THREE.MeshLambertMaterial({color:0x2a2e36})); floor.position.set(8,-.5,8); scene.add(floor); return amb; }
+const views=[];
+function makeView({host,b,i}){ const scene=new THREE.Scene(), amb=stage(scene,120,90);
+  const block=cube(b,i), one=new THREE.Group(); one.add(block); const wall=new THREE.Group();
+  for(let a=-1;a<=1;a++) for(let j=0;j<3;j++){ const c=block.clone(); c.position.set(a*16,j*16,0); wall.add(c); }
+  scene.add(one,wall);
+  let pl=null; if(b.light){ pl=new THREE.PointLight(b.light,0,80,1.4); pl.position.set(8,4,26); scene.add(pl); }
+  const cam=new THREE.PerspectiveCamera(30,1,1,900), c=document.createElement('canvas'); c.width=c.height=S; host.appendChild(c);
+  const v={host,scene,one,wall,amb,pl,cam,ctx:c.getContext('2d'),az:.62,el:.4,hold:0,seen:false}; views.push(v);
+  let drag=null;
+  c.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY}; c.setPointerCapture(e.pointerId); });
+  c.addEventListener('pointermove',e=>{ if(!drag) return; v.az-=(e.clientX-drag.x)*.012; v.el=Math.max(-.05,Math.min(1.25,v.el+(e.clientY-drag.y)*.01)); drag={x:e.clientX,y:e.clientY}; v.hold=performance.now()+4000; render(v); });
+  const end=()=>{ drag=null; }; c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); }
+function light(amb,pl){ amb.intensity=state.night?.12:.6; if(pl) pl.intensity=state.night?2:0; }
+function render(v){ v.one.visible=!state.wall; v.wall.visible=state.wall; light(v.amb,v.pl); v.host.classList.toggle('night',state.night);
+  const T=state.wall?[8,24,8]:[8,8,8], r=state.wall?165:64;
+  v.cam.position.set(T[0]+Math.sin(v.az)*Math.cos(v.el)*r,T[1]+Math.sin(v.el)*r,T[2]+Math.cos(v.az)*Math.cos(v.el)*r); v.cam.lookAt(T[0],T[1],T[2]);
+  R.render(v.scene,v.cam); v.ctx.clearRect(0,0,S,S); v.ctx.drawImage(R.domElement,0,0); }
+
+if(!R){ viewHosts.forEach(({host})=>{ host.innerHTML='<p class="nogl">The turnable cube needs three.js and WebGL, which did not load here. The flat texture and wall below are the same pixels.</p>'; });
+  el('shelf').innerHTML='<p class="nogl">The shelf needs three.js and WebGL.</p>'; }
+else {
+  viewHosts.forEach(makeView);
+  // the shelf: the nine picked blocks side by side
+  const SW=Math.round(1100*Math.min(2,window.devicePixelRatio||1)), SH=Math.round(SW/4);
+  try{ R2=new THREE.WebGLRenderer({antialias:true,alpha:true}); R2.setPixelRatio(1); R2.setSize(SW,SH,false); R2.setClearColor(0,0); el('shelf').appendChild(R2.domElement); }catch(e){ R2=null; }
+  const shelf=new THREE.Scene(), sAmb=stage(shelf,320,60), row=new THREE.Group(); shelf.add(row);
+  const sPl=new THREE.PointLight(0x19D3B0,0,80,1.4); sPl.position.set(8-4*22+22,4,28); shelf.add(sPl);
+  const sCam=new THREE.PerspectiveCamera(22,4,1,1200); sCam.position.set(8,48,138); sCam.lookAt(8,7,8);
+  window.__shelf=()=>{ if(!R2) return; while(row.children.length) row.remove(row.children[0]);
+    BLOCKS.forEach((b,bi)=>{ const c=cube(b,picks[bi]); c.position.set((bi-4)*22,0,0); row.add(c); });
+    setNight(); light(sAmb,sPl); el('shelf').classList.toggle('night',state.night); R2.render(shelf,sCam); };
+  const io=new IntersectionObserver(es=>es.forEach(e=>{ const v=views.find(x=>x.host===e.target); if(v) v.seen=e.isIntersecting; }));
+  views.forEach(v=>io.observe(v.host));
+  const all=()=>{ setNight(); views.forEach(render); window.__shelf(); };
+  const press=(on,off,wall)=>{ state.wall=wall; el(on).setAttribute('aria-pressed','true'); el(off).setAttribute('aria-pressed','false'); all(); };
+  el('mOne').addEventListener('click',()=>press('mOne','mWall',false)); el('mWall').addEventListener('click',()=>press('mWall','mOne',true));
+  el('night').addEventListener('change',e=>{ state.night=e.target.checked; all(); });
+  el('turn').addEventListener('change',e=>{ state.turn=e.target.checked; });
+  if(reduce){ el('turn').checked=false; state.turn=false; }
+  all();
+  let last=0;
+  const loop=now=>{ requestAnimationFrame(loop); if(!state.turn||state.wall||now-last<33) return; const dt=Math.min(.1,(now-last)/1000); last=now;
+    views.forEach(v=>{ if(v.seen&&now>v.hold){ v.az+=dt*.35; render(v); } }); };
+  requestAnimationFrame(loop);
+}
+}
+</script>
+</body></html>

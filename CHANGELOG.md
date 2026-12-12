@@ -4,6 +4,16 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.32.0] - 2026-12-12
+
+Network protocol 28 (unchanged), but the new blocks and items must exist on both sides: every player needs 1.32.0 to join a server running it, so put it on every server and in the pack together.
+
+### Added
+- **Storage blocks for every BSP material.** Nine make one block and the block crafts back into nine: Block of Tetrium, Block of Illyrium, Block of Magnatite, Block of Raw Tetrium, Block of Raw Illyrium, Block of Raw Magnatite, Block of Dirty Illyrium, Block of Tetrium Slag and Block of Carbon. Each is a plain full block with its own texture, as strong as an iron block; mine them with an iron pickaxe, or a diamond one for the Block of Illyrium.
+- The Blocks of Tetrium, Illyrium and Magnatite are beacon bases. The Block of Illyrium gives a faint light (level 6).
+- The Block of Magnatite slowly pulls dropped items within 5 blocks towards it, like a weak magnet (`storage_blocks.magnatitePullRange`, 0 turns it off). Items still stop at walls, and items marked `PreventRemoteMovement` are left alone.
+- With Tinkers' Construct or Thermal Expansion, the metal blocks melt to 810 mB and Tinkers casts them back in the casting basin; the Raw Tetrium and Raw Magnatite blocks melt to nine raw pieces' worth. The Raw Illyrium and Dirty Illyrium blocks never melt, like their items. The BSP machines take none of the blocks: break them back into nine first.
+
 ## [1.31.1] - 2026-12-10
 
 Network protocol 28 (unchanged): servers and players on 1.30.0 and 1.31.0 join each other.

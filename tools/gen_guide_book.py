@@ -324,6 +324,8 @@ ENTRIES = [
         craft("crucible_yield_upgrade", None, "Up to three $(item)Crucible Yield Upgrades$() fit a Tetrium Crucible. Each adds two nuggets per ore; three double the slag."),
         craft("tetrium_ingot_from_nuggets", None, "Nine nuggets make an ingot by hand."), craft("combination_forge", None, "The $(item)Combination Forge$() does the same job for you, on fuel or lava, and also presses plates."),
         {"type": "patchouli:smelting", "recipe": "bsp_core:slag_brick_from_smelting", "text": "Keep your slag. Smelted into $(item)Slag Bricks$() it goes into almost every machine part."},
+        text("Nine Tetrium Ingots, nine Raw Tetrium or nine Tetrium Slag pack into a block, and each block crafts back into nine. The crucibles take none of the blocks, so unpack them first.$(br2)A $(item)Block of Tetrium$() also makes a beacon base.", "Storage blocks"),
+        craft("tetrium_block", "raw_tetrium_block"), craft("tetrium_slag_block"),
     ]),
     ("materials", "crushing", "Dust and Crushing", "bsp_core:tetrium_dust", 1, [
         text("Several recipes need metal dust. A crusher from another mod turns an ingot into dust every time: Mekanism's Crusher, Create's crushing wheels and millstone, Thermal's Pulverizer, Ender IO's SAG Mill, Railcraft's Crusher, Integrated Dynamics' Squeezer and Mechanical Squeezer, and Electrodynamics' Mineral Grinder.$(br2)With no crusher, put any pickaxe and one ingot in a crafting grid. The pickaxe loses a little durability, and you get either dust or a few nuggets back, by chance."),
@@ -332,11 +334,15 @@ ENTRIES = [
         text("$(item)Illyrium Ore$() is rarer and needs a diamond pickaxe. Refining it takes four steps:$(br2)$(li)$(l:machines/illyrium_crucible)Illyrium Crucible$(): ore and slag become a Dirty Illyrium Ingot.$(li)Crush it into Dirty Illyrium Dust.$(li)$(l:machines/illyrium_refinery)Illyrium Refinery$(): dust, water and a filter give Pure Illyrium Dust.$(li)Back in the Crucible: Pure Illyrium Dust and Tetrium Dust alloy into Illyrium Nuggets."),
         craft("illyrium_ingot_from_nuggets", None, "Nine nuggets make an ingot by hand."), craft("illyrium_forge_upgrade", None, "To forge Illyrium in the Combination Forge, fit the $(item)Illyrium Forge Upgrade$()."),
         craft("iron_filter", None, "Filters wear out. Better filters refine far more dust before they are used up."), craft("diamond_filter"),
+        text("Illyrium Ingots, Raw Illyrium and Dirty Illyrium Ingots pack nine to a block, and each block crafts back into nine. No machine takes the blocks.$(br2)A $(item)Block of Illyrium$() needs a diamond pickaxe, gives off a faint light and makes a beacon base.", "Storage blocks"),
+        craft("illyrium_block", "raw_illyrium_block"), craft("dirty_illyrium_block"),
     ]),
     ("materials", "magnatite", "Magnatite", "bsp_core:magnatite_ingot", 3, [
         text("$(item)Magnatite Ore$() lies deep underground, mostly in deepslate, and needs a diamond pickaxe. It is a little easier to find than diamond. As with the other ores, keep the ore block: the machine takes it as it is.$(br2)The $(l:machines/magnetic_centrifuge)Magnetic Centrifuge$() spins each ore into Magnatite Nuggets and one $(item)Carbon Dust$()."),
         craft("magnatite_ingot_from_nuggets", None, "Nine nuggets make a $(item)Magnatite Ingot$() by hand or in the Combination Forge."),
         craft("copper_tetrium_coil", None, "Fit the $(item)Copper Tetrium Coil$() to a centrifuge and it can magnetise ingots into $(item)Charged Magnatite Ingots$(). Each try may fail; a failed try keeps the ingot."),
+        text("Magnatite Ingots, Raw Magnatite and Carbon Dust pack nine to a block, and each block crafts back into nine. The centrifuge takes none of the blocks.$(br2)A $(item)Block of Magnatite$() makes a beacon base and works like a weak magnet: dropped items within 5 blocks slowly slide towards it, unless a wall is in the way.", "Storage blocks"),
+        craft("magnatite_block", "raw_magnatite_block"), craft("carbon_block"),
     ]),
     ("machines", "magnetic_centrifuge", "Magnetic Centrifuge", "bsp_core:magnetic_centrifuge", 4, [
         text("A multiblock one block high and three by three. It separates Magnatite Ore and, with a Copper Tetrium Coil, charges Magnatite Ingots. It always needs RF, fed into the Power Port (yellow socket); the Item Hatch (blue socket) takes items in and out." + GUIDE_TIP),

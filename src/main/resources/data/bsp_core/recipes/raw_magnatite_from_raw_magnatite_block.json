@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "bsp_core:raw_magnatite_block"
+    }
+  ],
+  "result": {
+    "item": "bsp_core:raw_magnatite",
+    "count": 9
+  }
+}

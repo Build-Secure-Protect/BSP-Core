@@ -32,6 +32,20 @@
       "type": "patchouli:smelting",
       "recipe": "bsp_core:slag_brick_from_smelting",
       "text": "Keep your slag. Smelted into $(item)Slag Bricks$() it goes into almost every machine part."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Nine Tetrium Ingots, nine Raw Tetrium or nine Tetrium Slag pack into a block, and each block crafts back into nine. The crucibles take none of the blocks, so unpack them first.$(br2)A $(item)Block of Tetrium$() also makes a beacon base.",
+      "title": "Storage blocks"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:tetrium_block",
+      "recipe2": "bsp_core:raw_tetrium_block"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:tetrium_slag_block"
     }
   ]
 }

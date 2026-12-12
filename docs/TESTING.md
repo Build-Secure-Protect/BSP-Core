@@ -4567,3 +4567,15 @@ On a raid server with Region Guard's extraction mode, Sophisticated Backpacks, D
 - [ ] A main server without Sophisticated Backpacks or Dank Storage: logins and logouts work as before, with no warning in the log.
 
 GameTests (batch `raid_kits`): `raid_storage_removal_empties_kit_gear_in_every_carried_storage`, `raid_storage_logout_and_settle_remove_stored_kit_gear`, `raid_storage_kit_gear_is_pulled_out_of_held_storage`, `raid_storage_a_slot_that_refuses_the_change_yields_no_copy`, `raid_storage_upgrades_lose_kit_gear_and_pictures_are_no_gear` (on a stand-in storage, every run), `raid_storage_real_backpacks`, `raid_storage_real_danks` (against the real mods with `./gradlew runGameTestServer -PwithStorage=<the pack's mods folder>`, which uses its own world `run/world_storage`; skipped otherwise). Not covered by GameTests: Region Guard's held raid inventory, BSP-InventorySync's save and restore, pickup upgrades and dank pickup modes themselves, Curios (not in the test setup).
+
+## Storage blocks (2026-12-12, 1.32.0, protocol 28 unchanged)
+- [ ] In the creative tab, the nine storage blocks follow the raw ores. Each shows its own texture in the hand and placed, the same on every face: the three metal blocks as bevelled plates with a pressed panel and four rivets, the raw blocks as rounded lumps, Dirty Illyrium rust-flecked, Slag a dark grain with orange flecks, Carbon a near-black grain in a bevelled edge.
+- [ ] Nine Tetrium Ingots in a crafting table make a Block of Tetrium; the block alone gives nine ingots back. Do the same for one other block of each kind (a raw block, Dirty Illyrium, Slag, Carbon). JEI shows both recipes on each block.
+- [ ] A stone pickaxe breaks a Block of Tetrium without a drop; an iron pickaxe drops it. A Block of Illyrium drops only to a diamond pickaxe.
+- [ ] A Block of Illyrium lights the area around it a little in a dark room (level 6, under a torch's 14).
+- [ ] A beacon on a 3 x 3 base of Blocks of Tetrium (or Illyrium, or Magnatite) lights up; a base of Raw Tetrium blocks does not.
+- [ ] Drop some items 4 blocks from a Block of Magnatite: within a few seconds they slide up against it. Items 7 blocks away do not move. A wall between the items and the block stops them.
+- [ ] A Tetrium Crucible, Illyrium Crucible and Magnetic Centrifuge refuse their raw block, by hand and through a hopper.
+- [ ] With Tinkers: a Block of Tetrium melts to 810 mB of Molten Tetrium in the smeltery, and a casting basin under 810 mB gives the block back. A Block of Raw Illyrium does not melt.
+
+GameTests (class `StorageBlockGameTests`): `storage_blocks_craft_from_nine_and_back`, `machines_refuse_storage_blocks`, `storage_blocks_tags_and_light`, `storage_blocks_melt_to_nine_items_worth`, `magnatite_block_pulls_items_within_five_blocks`, `magnatite_block_without_a_tick_arms_one_on_a_random_tick`; `molten_recipes_load_only_with_their_mods` now counts 32 Tinkers and 20 Thermal recipes. Not covered by GameTests: textures, the beacon itself, the smeltery and casting basin (read from the recipe files only), hoppers into the machines.
