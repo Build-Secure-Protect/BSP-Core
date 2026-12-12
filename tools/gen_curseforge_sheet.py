@@ -679,6 +679,8 @@ def description(plates):
 
 
 def main():
+    raise SystemExit("The reference sheet and its numbered plates belong to the old CurseForge description, archived in "
+                     "docs/curseforge/archive/2026-12; the description's pictures are made by tools/gen_curseforge_headers.py.")
     totem_plates()
     progression()
     metals()

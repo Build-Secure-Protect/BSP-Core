@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CurseForge Header Plates</title>
+<meta name="claude:search" content="Three styles for the section header pictures of a Minecraft mod's CurseForge page, each shown on three sections with a matching small extra picture. A showcase card with icons, a wide poster banner, and a three-picture gallery strip, all in a dark game-board look with a teal accent.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Oswald:wght@500;600;700&display=swap">
+<style>
+/* VOICE work board, like the other BSP concept pages
+   IDEA the section plates of a printed game manual: one picture per chapter, same frame every time
+   PICTURE the plates themselves, at their real 800 px width, three sections per style
+   COLOUR light board around dark plates (#0f1218), BSP teal #19d3b0 accent, gold for the totem
+   TYPE Oswald titles + IBM Plex Sans text, as the existing plates
+   LAYOUT one band per style: three plates stacked, each with its small extra beside it; one column on a phone */
+:root{ --bg:#f3f1ea; --panel:#fff; --line:#d9d4c7; --fg:#1a1b20; --muted:#5f6472; --acc:#0c8f78; color-scheme:light;
+  --display:"Oswald",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --fg:#e8eaf0; --muted:#9aa3b5; --acc:#19d3b0; color-scheme:dark; } }
+:root[data-theme="dark"]{ --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --fg:#e8eaf0; --muted:#9aa3b5; --acc:#19d3b0; color-scheme:dark; }
+*{ box-sizing:border-box; min-width:0; }
+body{ margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 var(--body); overflow-x:clip; }
+.wrap{ max-width:1260px; margin:0 auto; padding:28px max(16px,env(safe-area-inset-left,0px)) 56px; display:flex; flex-direction:column; gap:30px; }
+h1{ font-family:var(--display); font-size:clamp(26px,3.6vw,36px); line-height:1.05; margin:0; }
+h2{ font-family:var(--display); font-size:22px; margin:0; color:var(--acc); letter-spacing:.02em; }
+.lede{ margin:0; color:var(--muted); max-width:82ch; }
+.style{ display:flex; flex-direction:column; gap:14px; }
+.style>p{ margin:0; color:var(--muted); max-width:90ch; }
+.row{ display:grid; grid-template-columns:minmax(0,800px) minmax(0,380px); gap:18px; align-items:start; }
+@media(max-width:1000px){ .row{ grid-template-columns:minmax(0,1fr); } }
+.cap{ font-size:13px; color:var(--muted); margin-top:6px; }
+.scale{ width:100%; }
+/* every plate is drawn at 800 px and scaled down on narrow screens */
+.plate{ width:800px; max-width:100%; background:#0f1218; color:#e8eaf0; position:relative; overflow:hidden; border-radius:4px; font-family:var(--body); }
+.plate img{ display:block; }
+.ic{ image-rendering:pixelated; }
+/* the screen pictures are finished plates: crop their title band and caption away */
+img[src*="feature_"]{ object-view-box:inset(7.5% 0 9.5% 0); object-fit:cover; }
+.wiki{ font:600 12px var(--body); color:#19d3b0; letter-spacing:.04em; }
+/* A: showcase card */
+.A{ height:450px; display:grid; grid-template-columns:480px 1fr; }
+.A .hero{ position:relative; overflow:hidden; }
+.A .hero img{ width:100%; height:100%; object-fit:cover; }
+.A .hero::after{ content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent 70%,#0f1218); }
+.A .side{ padding:26px 24px 20px 10px; display:flex; flex-direction:column; gap:12px; }
+.A .kick{ font:600 12px var(--body); color:#9aa3b5; letter-spacing:.06em; }
+.A h3{ font:700 34px/1 var(--display); margin:0; color:#fff; }
+.A .tag{ margin:0; font-size:14px; color:#c9cfdb; }
+.A .chips{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
+.A .chip{ display:flex; align-items:center; gap:8px; background:#171c25; border:1px solid #262d3a; border-radius:4px; padding:6px; font-size:12px; color:#dfe4ee; }
+.A .chip img{ width:40px; height:40px; }
+.A .wiki{ margin-top:auto; }
+/* B: poster banner */
+.B{ height:300px; }
+.B .bg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.B .shade{ position:absolute; inset:0; background:linear-gradient(90deg,#0f1218 0%,rgba(15,18,24,.92) 34%,rgba(15,18,24,.25) 70%,rgba(15,18,24,.05)); }
+.B .txt{ position:absolute; left:30px; top:34px; width:330px; }
+.B h3{ font:700 44px/1 var(--display); margin:0 0 10px; color:#fff; }
+.B .tag{ margin:0; font-size:15px; color:#d7dce6; }
+.B .shelf{ position:absolute; left:0; right:0; bottom:0; height:64px; background:rgba(10,12,16,.86); border-top:2px solid #19d3b0; display:flex; align-items:center; gap:18px; padding:0 30px; }
+.B .shelf img{ width:44px; height:44px; }
+.B .shelf .wiki{ margin-left:auto; }
+/* C: gallery strip */
+.C{ padding-bottom:16px; }
+.C .band{ display:flex; align-items:baseline; gap:10px; padding:16px 20px 12px; border-bottom:1px solid #232a36; }
+.C .band b{ font:600 20px var(--display); color:#19d3b0; } .C .band span{ font:600 20px var(--display); color:#fff; }
+.C .band span.wiki{ margin-left:auto; font:600 12px var(--body); color:#19d3b0; letter-spacing:.04em; }
+.C .tiles{ display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:10px; padding:14px 20px 0; }
+.C figure{ margin:0; } .C figure img{ width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:3px; }
+.C figcaption{ font-size:12px; color:#b9c0cd; margin-top:6px; }
+/* extras: small picture with a caption bar */
+.ex{ width:380px; max-width:100%; background:#0f1218; color:#e8eaf0; border-radius:4px; overflow:hidden; }
+.ex img{ display:block; width:100%; aspect-ratio:16/10; object-fit:cover; }
+.ex div{ padding:9px 12px; font-size:13px; }
+.ex.A2 div{ border-top:2px solid #19d3b0; } .ex.B2{ border:2px solid #19d3b0; } .ex.C2 div{ background:#151a22; }
+.ex b{ color:#fff; }
+.picks{ margin:0; padding-left:20px; } .picks li{ margin-bottom:8px; max-width:90ch; } .def{ color:var(--acc); font-weight:600; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:16px; }
+</style></head><body>
+<div class="wrap">
+<section class="style"><h1>Header plates for the new CurseForge page</h1>
+<p class="lede">Each of the eleven sections of the new description gets one header plate in the same frame, and a few sections get small extra pictures for something specific, like the Holo Grid popout. Below are three frames, each tried on three sections, with the matching small extra beside each. All are built from the mod's own renders, screens and inventory icons, and captured headless at 800 pixels wide. The renders used here are today's; the final plates use fresh renders (the totem with its lamp studs, for one).</p></section>
+
+<section class="style"><h2>A. Showcase card</h2>
+<p>A tall card, 800 by 450: the section's main picture on the left fading into a dark panel, with the title, one line, four of its key items as labelled icon chips, and the wiki tag at the foot. Every section reads the same way, picture then parts.</p>
+<div class="row"><div class="scale"><div class="plate A"><div class="hero"><img src="img/render_shatter_totem.jpg" alt=""></div><div class="side"><span class="kick">BSP-CORE</span><h3>The Shatter Totem</h3><p class="tag">One totem each. Carry it, place it, upgrade it, and keep it out of everyone else's hands.</p><div class="chips"><div class="chip"><img class="ic" src="img/shatter_totem.png" alt="">Shatter Totem</div><div class="chip"><img class="ic" src="img/totem_compass.png" alt="">Totem Compass</div><div class="chip"><img class="ic" src="img/decoy_totem.png" alt="">Decoy Totem</div><div class="chip"><img class="ic" src="img/totem_core.png" alt="">Totem Core</div></div><span class="wiki">MORE ON THE BSP WIKI →</span></div></div></div>
+<div><div class="ex A2"><img src="img/totem_hats.jpg" alt=""><div><b>Dress your totem.</b> Colours, paintings, heads and hats.</div></div></div></div>
+<div class="row"><div class="scale"><div class="plate A"><div class="hero"><img src="img/feature_trade_post_market.jpg" alt=""></div><div class="side"><span class="kick">BSP-CORE</span><h3>Money and Trading</h3><p class="tag">Pieces in the bank, shops at spawn, one market for the whole network.</p><div class="chips"><div class="chip"><img class="ic" src="img/bank_atm.png" alt="">Shatter Bank</div><div class="chip"><img class="ic" src="img/portable_banker.png" alt="">Portable Banker</div><div class="chip"><img class="ic" src="img/trade_post.png" alt="">Trade Post</div><div class="chip"><img class="ic" src="img/store_credit.png" alt="">Store Credit</div></div><span class="wiki">MORE ON THE BSP WIKI →</span></div></div></div>
+<div><div class="ex A2"><img src="img/feature_lottery_page.jpg" alt=""><div><b>The lottery.</b> One pot, one winner, the whole network.</div></div></div></div>
+<div class="row"><div class="scale"><div class="plate A"><div class="hero"><img src="img/feature_holo_grid_build.jpg" alt=""></div><div class="side"><span class="kick">BSP-CORE</span><h3>Machine Tracking</h3><p class="tag">Tag your machines, watch them live, and work them from anywhere.</p><div class="chips"><div class="chip"><img class="ic" src="img/machine_tagger.png" alt="">Machine Tagger</div><div class="chip"><img class="ic" src="img/remote_transmitter.png" alt="">Transmitter</div><div class="chip"><img class="ic" src="img/range_card.png" alt="">Range Card</div><div class="chip"><img class="ic" src="img/copper_shatter_coin.png" alt="">Tag slots</div></div><span class="wiki">MORE ON THE BSP WIKI →</span></div></div></div>
+<div><div class="ex A2"><img src="img/feature_tracking_popout.jpg" alt=""><div><b>The Holo Grid pops out</b> onto your second monitor.</div></div></div></div>
+</section>
+
+<section class="style"><h2>B. Poster banner</h2>
+<p>A wide, short banner, 800 by 300: the picture fills it, the left side darkens under a big title and one line, and a teal-edged shelf along the foot carries the section's item icons and the wiki tag. Lighter on the page: eleven of these read like chapter breaks.</p>
+<div class="row"><div class="scale"><div class="plate B"><img class="bg" src="img/render_totem_states.jpg" alt=""><div class="shade"></div><div class="txt"><h3>The Shatter Totem</h3><p class="tag">One totem each. Carry it, place it, upgrade it, and keep it out of everyone else's hands.</p></div><div class="shelf"><img class="ic" src="img/shatter_totem.png" alt=""><img class="ic" src="img/totem_compass.png" alt=""><img class="ic" src="img/decoy_totem.png" alt=""><img class="ic" src="img/totem_core.png" alt=""><span class="wiki">MORE ON THE BSP WIKI →</span></div></div></div>
+<div><div class="ex B2"><img src="img/totem_hats.jpg" alt=""><div><b>Dress your totem.</b> Colours, paintings, heads and hats.</div></div></div></div>
+<div class="row"><div class="scale"><div class="plate B"><img class="bg" src="img/feature_bank_atm.jpg" alt=""><div class="shade"></div><div class="txt"><h3>Money and Trading</h3><p class="tag">Pieces in the bank, shops at spawn, one market for the whole network.</p></div><div class="shelf"><img class="ic" src="img/bank_atm.png" alt=""><img class="ic" src="img/portable_banker.png" alt=""><img class="ic" src="img/trade_post.png" alt=""><img class="ic" src="img/store_credit.png" alt=""><span class="wiki">MORE ON THE BSP WIKI →</span></div></div></div>
+<div><div class="ex B2"><img src="img/feature_lottery_page.jpg" alt=""><div><b>The lottery.</b> One pot, one winner, the whole network.</div></div></div></div>
+<div class="row"><div class="scale"><div class="plate B"><img class="bg" src="img/feature_tracking_popout.jpg" alt=""><div class="shade"></div><div class="txt"><h3>Machine Tracking</h3><p class="tag">Tag your machines, watch them live, and work them from anywhere.</p></div><div class="shelf"><img class="ic" src="img/machine_tagger.png" alt=""><img class="ic" src="img/remote_transmitter.png" alt=""><img class="ic" src="img/range_card.png" alt=""><span class="wiki">MORE ON THE BSP WIKI →</span></div></div></div>
+<div><div class="ex B2"><img src="img/feature_tracking_pinned.jpg" alt=""><div><b>Pin a box</b> to a corner of your game screen.</div></div></div></div>
+</section>
+
+<section class="style"><h2>C. Gallery strip</h2>
+<p>A title band like the current plates ("BSP-Core · The Shatter Totem") over three pictures side by side, a large one and two smaller, each with a one-line caption. It shows the most in one picture, at the cost of smaller images.</p>
+<div class="row"><div class="scale"><div class="plate C"><div class="band"><b>BSP-Core</b><span>· The Shatter Totem</span><span class="wiki">MORE ON THE BSP WIKI →</span></div><div class="tiles"><figure><img src="img/render_shatter_totem.jpg" alt=""><figcaption>One totem each, given at your first login.</figcaption></figure><figure><img src="img/render_totem_states.jpg" alt=""><figcaption>Placed, carried, stolen.</figcaption></figure><figure><img src="img/totem_hats.jpg" alt=""><figcaption>Looks and hats.</figcaption></figure></div></div></div>
+<div><div class="ex C2"><img src="img/totem_hats.jpg" alt=""><div><b>Dress your totem.</b> Colours, paintings, heads and hats.</div></div></div></div>
+<div class="row"><div class="scale"><div class="plate C"><div class="band"><b>BSP-Core</b><span>· Money and Trading</span><span class="wiki">MORE ON THE BSP WIKI →</span></div><div class="tiles"><figure><img src="img/feature_trade_post_market.jpg" alt=""><figcaption>One market for the whole network.</figcaption></figure><figure><img src="img/feature_bank_atm.jpg" alt=""><figcaption>The Shatter Bank.</figcaption></figure><figure><img src="img/feature_shop_screen.jpg" alt=""><figcaption>Shops at spawn.</figcaption></figure></div></div></div>
+<div><div class="ex C2"><img src="img/feature_lottery_page.jpg" alt=""><div><b>The lottery.</b> One pot, one winner, the whole network.</div></div></div></div>
+<div class="row"><div class="scale"><div class="plate C"><div class="band"><b>BSP-Core</b><span>· Machine Tracking</span><span class="wiki">MORE ON THE BSP WIKI →</span></div><div class="tiles"><figure><img src="img/feature_holo_grid_build.jpg" alt=""><figcaption>Draw boxes on the Holo Grid.</figcaption></figure><figure><img src="img/feature_tracking_popout.jpg" alt=""><figcaption>Pop it out.</figcaption></figure><figure><img src="img/feature_tracking_pinned.jpg" alt=""><figcaption>Pin a box.</figcaption></figure></div></div></div>
+<div><div class="ex C2"><img src="img/feature_tracking_popout.jpg" alt=""><div><b>The Holo Grid pops out</b> onto your second monitor.</div></div></div></div>
+</section>
+
+<section class="style"><h2>Pick</h2><div class="card"><ol class="picks">
+<li><b>Header frame:</b> the showcase card (A) is a tall card with the picture on the left and four labelled item icons on the right; the poster banner (B) is a wide, short banner with a big title over the picture and an icon shelf along the foot; the gallery strip (C) is a title band over three captioned pictures side by side. <span class="def">Suggested: B, the poster banner, which keeps an eleven-section page light.</span></li>
+<li><b>Small extras:</b> each style's extra is shown beside its plates: a teal line over the caption (A), a teal border round the whole picture (B), or a dark caption bar (C). <span class="def">Suggested: the one that goes with the chosen frame.</span></li>
+</ol></div></section>
+</div>
+</body></html>

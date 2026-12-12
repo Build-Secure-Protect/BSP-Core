@@ -5,7 +5,7 @@
 
 Two sources, both written to assets/bsp_core/textures/gui/book/<name>.png as a 256 x 256 texture with the picture in the
 top-left 200 x 200, which is the layout Patchouli's picture pages expect:
-  - RENDERS: the 3D views captured from tools/preview/plasma_renders.html (docs/curseforge/images/render_<slug>.jpg,
+  - RENDERS: the 3D views captured from tools/preview/plasma_renders.html (docs/wiki/images/render_<slug>.jpg,
     made by `python3 tools/capture_images.py renders`), letterboxed to 200 x 125 on the render's own background. These are
     drawn from the mod's models, so they match the game.
   - docs/book_screenshots/*.png: in-game screenshots, middle square, shrunk to 200 x 200. A screenshot wins over a render
@@ -19,7 +19,8 @@ from pathlib import Path
 from gen_material_assets import ASSETS, ROOT, read_png, write_png
 
 SRC = ROOT / "docs/book_screenshots"
-RENDERS = ROOT / "docs/curseforge/images"
+RENDERS = ROOT / "docs/wiki/images"  # moved 2026-12-12 from docs/curseforge/images
+ARCHIVED = ROOT / "docs/curseforge/archive/2026-12/images"
 OUT = ASSETS / "textures/gui/book"
 SIZE, SHEET = 200, 256
 BG = (0x12, 0x15, 0x1b, 255)
@@ -33,6 +34,8 @@ RENDER_PICTURES = {"illyrium_crucible": "illyrium_crucible", "illyrium_refinery"
 def from_render(name, slug):
     """A render letterboxed to 200 x 125 in the picture square."""
     src = RENDERS / f"render_{slug}.jpg"
+    if not src.exists():
+        src = ARCHIVED / f"render_{slug}.jpg"
     if not src.exists():
         print("no render for", name, "(run capture_images.py renders", slug + ")")
         return False

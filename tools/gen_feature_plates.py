@@ -2,7 +2,7 @@
 """Feature plates for the CurseForge description: one screen of a mock-up page, isolated on an 800 x 600 plate with a title
 band and a caption, captured headlessly like the other pictures.
 
-  python3 tools/gen_feature_plates.py          -> tools/preview/feature_plates/<slug>.html and docs/curseforge/images/feature_<slug>.jpg
+  python3 tools/gen_feature_plates.py          -> tools/preview/feature_plates/<slug>.html and docs/wiki/images/feature_<slug>.jpg
   python3 tools/gen_feature_plates.py html     -> the pages only (open one with file:// to check it)
   python3 tools/gen_feature_plates.py only a b -> every page, but captures only the plates named
 
@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 PREVIEW = ROOT / "tools/preview"
 OUT = PREVIEW / "feature_plates"
-IMAGES = ROOT / "docs/curseforge/images"
+IMAGES = ROOT / "docs/wiki/images"  # screen plates are wiki pictures; moved 2026-12-12 from docs/curseforge/images
 
 PLATES = [
     ("bank_atm", "bank_ui_concepts.html", "document.querySelector('.screen')", "The Shatter Bank",

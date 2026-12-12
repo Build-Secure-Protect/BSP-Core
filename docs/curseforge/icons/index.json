@@ -434,6 +434,11 @@
     "name": "Decoy Power Base",
     "kind": "block"
   },
+  "compass_tuner": {
+    "file": "compass_tuner.png",
+    "name": "Compass Tuner",
+    "kind": "block"
+  },
   "magnet_core": {
     "file": "magnet_core.png",
     "name": "Magnet Core",
@@ -1058,5 +1063,95 @@
     "file": "totem_radiation_coating.png",
     "name": "Totem Radiation Coating",
     "kind": "item"
+  },
+  "wither_bone": {
+    "file": "wither_bone.png",
+    "name": "Wither Bone",
+    "kind": "item"
+  },
+  "spawn_grate": {
+    "file": "spawn_grate.png",
+    "name": "Spawn Grate",
+    "kind": "block"
+  },
+  "tank_extractor": {
+    "file": "tank_extractor.png",
+    "name": "Tank Extractor",
+    "kind": "block"
+  },
+  "bounty_board": {
+    "file": "bounty_board.png",
+    "name": "Bounty Board",
+    "kind": "block"
+  },
+  "demo_totem": {
+    "file": "demo_totem.png",
+    "name": "Demo Totem",
+    "kind": "block"
+  },
+  "machine_tagger": {
+    "file": "machine_tagger.png",
+    "name": "Machine Tagger",
+    "kind": "item"
+  },
+  "remote_transmitter": {
+    "file": "remote_transmitter.png",
+    "name": "Remote Control Transmitter",
+    "kind": "block"
+  },
+  "range_card": {
+    "file": "range_card.png",
+    "name": "Range Card",
+    "kind": "item"
+  },
+  "raid_kit_shop": {
+    "file": "raid_kit_shop.png",
+    "name": "Raid Kit Shop",
+    "kind": "block"
+  },
+  "tetrium_block": {
+    "file": "tetrium_block.png",
+    "name": "Block of Tetrium",
+    "kind": "block"
+  },
+  "illyrium_block": {
+    "file": "illyrium_block.png",
+    "name": "Block of Illyrium",
+    "kind": "block"
+  },
+  "magnatite_block": {
+    "file": "magnatite_block.png",
+    "name": "Block of Magnatite",
+    "kind": "block"
+  },
+  "raw_tetrium_block": {
+    "file": "raw_tetrium_block.png",
+    "name": "Block of Raw Tetrium",
+    "kind": "block"
+  },
+  "raw_illyrium_block": {
+    "file": "raw_illyrium_block.png",
+    "name": "Block of Raw Illyrium",
+    "kind": "block"
+  },
+  "raw_magnatite_block": {
+    "file": "raw_magnatite_block.png",
+    "name": "Block of Raw Magnatite",
+    "kind": "block"
+  },
+  "dirty_illyrium_block": {
+    "file": "dirty_illyrium_block.png",
+    "name": "Block of Dirty Illyrium",
+    "kind": "block"
+  },
+  "tetrium_slag_block": {
+    "file": "tetrium_slag_block.png",
+    "name": "Block of Tetrium Slag",
+    "kind": "block"
+  },
+  "carbon_block": {
+    "file": "carbon_block.png",
+    "name": "Block of Carbon",
+    "kind": "block"
   }
 }

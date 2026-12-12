@@ -2,7 +2,7 @@
 """Captures the CurseForge pictures with headless Chrome, so no hand screenshots are needed:
 
   python3 tools/capture_images.py icons             -> docs/curseforge/icons/<id>.png for every item and block (tools/gen_icons.py; no browser)
-  python3 tools/capture_images.py renders [slug...]  -> docs/curseforge/images/render_<slug>.jpg (the 3D views of tools/preview/plasma_renders.html)
+  python3 tools/capture_images.py renders [slug...]  -> docs/wiki/images/render_<slug>.jpg (the 3D views of tools/preview/plasma_renders.html)
   python3 tools/capture_images.py plates             -> docs/curseforge/images/NN_<slug>.jpg (every plate of tools/preview/curseforge_sheet.html)
 
 Run the generators first (gen_plasma_renders.py, gen_curseforge_sheet.py). Needs Google Chrome in /Applications.
@@ -21,7 +21,8 @@ from gen_material_assets import read_png, write_png  # noqa: E402
 from gen_plasma_renders import ICONS  # noqa: E402
 
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-IMAGES = ROOT / "docs/curseforge/images"
+# the 3D renders are wiki pictures (the website syncs docs/wiki/images); moved 2026-12-12 from docs/curseforge/images
+IMAGES = ROOT / "docs/wiki/images"
 ICON_DIR = ROOT / "docs/curseforge/icons"
 PROFILE = Path(tempfile.gettempdir()) / "bsp_capture_profile"
 
@@ -75,6 +76,8 @@ def renders(slugs):
 
 
 def plates():
+    raise SystemExit("The numbered plates belong to the old CurseForge description, archived in docs/curseforge/archive/2026-12; "
+                     "the description's pictures are made by tools/gen_curseforge_headers.py.")
     page = ROOT / "tools/preview/curseforge_sheet.html"
     plates = json.loads((IMAGES / "plates.json").read_text())
     for old in IMAGES.glob("[0-9][0-9]_*.jpg"):
