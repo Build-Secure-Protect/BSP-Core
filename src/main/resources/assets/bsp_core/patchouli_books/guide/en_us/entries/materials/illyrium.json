@@ -29,6 +29,11 @@
     },
     {
       "type": "patchouli:text",
+      "text": "Filters stack: 16 Iron, 12 Diamond, 8 Netherite or 4 Illyrium in one slot.$(br2)The Refinery takes the whole stack and wears the top filter. When it is used up, the next starts fresh.$(br2)A worn filter never stacks with another filter.",
+      "title": "Stacks of filters"
+    },
+    {
+      "type": "patchouli:text",
       "text": "Illyrium Ingots, Raw Illyrium and Dirty Illyrium Ingots pack nine to a block, and each block crafts back into nine. No machine takes the blocks.$(br2)A $(item)Block of Illyrium$() needs a diamond pickaxe, gives off a faint light and makes a beacon base.",
       "title": "Storage blocks"
     },

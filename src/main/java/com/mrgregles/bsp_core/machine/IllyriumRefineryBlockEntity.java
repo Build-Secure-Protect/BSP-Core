@@ -18,7 +18,7 @@ import java.util.List;
 
 /**
  * Illyrium Refinery controller. Dirty Illyrium Dust plus water, through a filter, becomes Pure
- * Illyrium Dust. Each dust uses the filter once; a spent filter is consumed.
+ * Illyrium Dust. Each dust uses the top filter of the loaded stack once; a spent filter is consumed.
  */
 public class IllyriumRefineryBlockEntity extends MultiblockControllerBlockEntity {
     private static final int IN = 0, WATER = 1, FILTER = 2, OUT = 3;
@@ -104,6 +104,7 @@ public class IllyriumRefineryBlockEntity extends MultiblockControllerBlockEntity
 
     @Override
     protected boolean canWork() {
+        dropSpentFilter();
         ItemStack filter = items.getStackInSlot(FILTER);
         return items.getStackInSlot(IN).is(ModItems.DIRTY_ILLYRIUM_DUST.get())
                 && filter.getItem() instanceof FilterItem f && f.usesLeft(filter) > 0
@@ -121,11 +122,33 @@ public class IllyriumRefineryBlockEntity extends MultiblockControllerBlockEntity
         drain(BSPConfig.REFINERY_WATER.get());
         ItemStack in = items.getStackInSlot(IN);
         items.setStackInSlot(IN, in.copyWithCount(in.getCount() - 1));
-        ItemStack filter = items.getStackInSlot(FILTER).copy();
-        if (filter.getItem() instanceof FilterItem f) {
-            items.setStackInSlot(FILTER, f.useOnce(filter) ? ItemStack.EMPTY : filter);
-        }
+        spendFilter();
         addOutput(OUT, result());
+    }
+
+    /** One refinement's wear on the loaded filters: the top filter wears; a spent one leaves the stack and the next starts fresh. */
+    public void spendFilter() {
+        ItemStack filter = items.getStackInSlot(FILTER);
+        if (filter.getItem() instanceof FilterItem f) {
+            items.setStackInSlot(FILTER, f.spendTop(filter));
+        }
+    }
+
+    /** Takes off a top filter already past its uses (its uses were lowered in the config), so the filters behind it carry on. */
+    public void dropSpentFilter() {
+        ItemStack filter = items.getStackInSlot(FILTER);
+        if (filter.getItem() instanceof FilterItem f) {
+            ItemStack left = f.withoutSpentTop(filter);
+            if (left != filter) {
+                items.setStackInSlot(FILTER, left);
+            }
+        }
+    }
+
+    /** The filter slot takes a whole stack of filters (up to the tier's stack size), not one like other upgrade slots. */
+    @Override
+    protected int slotCapacity(int slot) {
+        return slot == FILTER ? 64 : super.slotCapacity(slot);
     }
 
     @Override

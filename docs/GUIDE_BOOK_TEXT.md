@@ -960,15 +960,23 @@ Filters wear out. Better filters refine far more dust before they are used up.
 
 **Page 5**  `[recipe] diamond_filter`
 
-**Page 6: Storage blocks**
+**Page 6: Stacks of filters**
+
+Filters stack: 16 Iron, 12 Diamond, 8 Netherite or 4 Illyrium in one slot.
+
+The Refinery takes the whole stack and wears the top filter. When it is used up, the next starts fresh.
+
+A worn filter never stacks with another filter.
+
+**Page 7: Storage blocks**
 
 Illyrium Ingots, Raw Illyrium and Dirty Illyrium Ingots pack nine to a block, and each block crafts back into nine. No machine takes the blocks.
 
 A *Block of Illyrium* needs a diamond pickaxe, gives off a faint light and makes a beacon base.
 
-**Page 7**  `[recipe] illyrium_block, raw_illyrium_block`
+**Page 8**  `[recipe] illyrium_block, raw_illyrium_block`
 
-**Page 8**  `[recipe] dirty_illyrium_block`
+**Page 9**  `[recipe] dirty_illyrium_block`
 
 ## Magnatite
 

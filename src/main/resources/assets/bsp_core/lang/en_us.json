@@ -139,6 +139,7 @@
   "item.bsp_core.crucible_yield_upgrade.tip2": "Fits a Tetrium Crucible, up to three",
   "item.bsp_core.shatter_blank": "Shatter Blank",
   "tooltip.bsp_core.filter": "Refinements left: %s / %s",
+  "tooltip.bsp_core.filter_stack": "%s more behind it",
   "block.bsp_core.tetrium_crucible": "Tetrium Crucible",
   "block.bsp_core.combination_forge": "Combination Forge",
   "gui.bsp_core.machine.working": "Working: %ss",

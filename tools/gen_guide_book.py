@@ -334,6 +334,7 @@ ENTRIES = [
         text("$(item)Illyrium Ore$() is rarer and needs a diamond pickaxe. Refining it takes four steps:$(br2)$(li)$(l:machines/illyrium_crucible)Illyrium Crucible$(): ore and slag become a Dirty Illyrium Ingot.$(li)Crush it into Dirty Illyrium Dust.$(li)$(l:machines/illyrium_refinery)Illyrium Refinery$(): dust, water and a filter give Pure Illyrium Dust.$(li)Back in the Crucible: Pure Illyrium Dust and Tetrium Dust alloy into Illyrium Nuggets."),
         craft("illyrium_ingot_from_nuggets", None, "Nine nuggets make an ingot by hand."), craft("illyrium_forge_upgrade", None, "To forge Illyrium in the Combination Forge, fit the $(item)Illyrium Forge Upgrade$()."),
         craft("iron_filter", None, "Filters wear out. Better filters refine far more dust before they are used up."), craft("diamond_filter"),
+        text("Filters stack: 16 Iron, 12 Diamond, 8 Netherite or 4 Illyrium in one slot.$(br2)The Refinery takes the whole stack and wears the top filter. When it is used up, the next starts fresh.$(br2)A worn filter never stacks with another filter.", "Stacks of filters"),
         text("Illyrium Ingots, Raw Illyrium and Dirty Illyrium Ingots pack nine to a block, and each block crafts back into nine. No machine takes the blocks.$(br2)A $(item)Block of Illyrium$() needs a diamond pickaxe, gives off a faint light and makes a beacon base.", "Storage blocks"),
         craft("illyrium_block", "raw_illyrium_block"), craft("dirty_illyrium_block"),
     ]),

@@ -4,6 +4,9 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+### Changed
+- **Refinery filters stack:** Iron Filters to 16, Diamond to 12, Netherite to 8 and Illyrium to 4. The Illyrium Refinery's filter slot takes a whole stack and wears the top filter; when it is used up the stack is one smaller and the next filter starts fresh. A worn filter never stacks with another filter. A stack's tooltip shows the top filter's refinements left, with a second line saying how many more wait behind it. A top filter left past its uses after `refinery.filterUses` is lowered comes off by itself, so the filters behind it carry on.
+
 ## [1.32.0] - 2026-12-12
 
 Network protocol 28 (unchanged), but the new blocks and items must exist on both sides: every player needs 1.32.0 to join a server running it, so put it on every server and in the pack together.

@@ -4579,3 +4579,13 @@ GameTests (batch `raid_kits`): `raid_storage_removal_empties_kit_gear_in_every_c
 - [ ] With Tinkers: a Block of Tetrium melts to 810 mB of Molten Tetrium in the smeltery, and a casting basin under 810 mB gives the block back. A Block of Raw Illyrium does not melt.
 
 GameTests (class `StorageBlockGameTests`): `storage_blocks_craft_from_nine_and_back`, `machines_refuse_storage_blocks`, `storage_blocks_tags_and_light`, `storage_blocks_melt_to_nine_items_worth`, `magnatite_block_pulls_items_within_five_blocks`, `magnatite_block_without_a_tick_arms_one_on_a_random_tick`; `molten_recipes_load_only_with_their_mods` now counts 32 Tinkers and 20 Thermal recipes. Not covered by GameTests: textures, the beacon itself, the smeltery and casting basin (read from the recipe files only), hoppers into the machines.
+
+## Filters stack (2026-12-16, unreleased, protocol 28 unchanged)
+- [ ] Craft or take 16 Iron, 12 Diamond, 8 Netherite and 4 Illyrium Filters: each tier fills one slot to that number and no further.
+- [ ] Put 12 Diamond Filters in an Illyrium Refinery's filter slot by hand: all twelve go in. Shift-click and a hopper or pipe into the Item Hatch do the same.
+- [ ] Run the Refinery for 20 dust (default `filterUses`): the slot shows 11 filters, and their tooltip reads "Refinements left: 20 / 20" with "10 more behind it" under it. The refinery's filter lamps follow the top filter's wear.
+- [ ] Take a part-worn stack out and put it next to fresh Diamond Filters in your inventory: they stay in separate slots. Two single filters worn the same amount also stay apart. A single fresh filter shows only the single-filter line ("Refinements left: 20 / 20").
+- [ ] Lower Diamond in `refinery.filterUses` below a loaded stack's wear and reload: the top filter comes off and the Refinery carries on with the rest.
+- [ ] The guide book's Illyrium entry has a "Stacks of filters" page after the Diamond Filter recipe, and the pages after it still fit.
+
+GameTests (class `FilterGameTests`, batch `filters`): `filters_stack_to_16_12_8_and_4`, `a_stack_in_the_refinery_wears_only_its_top_filter`, `an_illyrium_stack_wears_one_filter_at_a_time`, `worn_filters_never_stack_with_another_filter`, `a_top_filter_past_its_uses_comes_off_so_the_rest_carry_on`. Not covered by GameTests: the tooltip, the refinery's lamps, hand and hopper insertion into a formed refinery.
