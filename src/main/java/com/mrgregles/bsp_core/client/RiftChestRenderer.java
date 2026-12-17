@@ -27,7 +27,8 @@ import net.minecraftforge.client.model.data.ModelData;
  * Draws what moves and glows on a Rift Chest (the Core Panel look); the body is the block model (tools/gen_rift_chest_assets.py). The lid
  * with its glass dome is its own baked model and swings open on its back edge like an ender chest's. Inside the dome the Dimensional Core
  * turns and bobs with a ring of Tetrium motes round it. The Illyrium parts glow (Q5): the seam under the lid while it is shut, the eye on
- * the latch (brighter while open), and the three team lights under the latch (Q77): reach, open somewhere, items queued (blinking).
+ * the latch (brighter while open), the ring under the dome (brighter while open), the inside while the lid is up, and the three team
+ * lights under the latch (Q77), left to right as seen from the front: reach, open somewhere, items queued (blinking).
  * Light for the rest is taken from the air above and in front. Everything goes into the cutout block sheet: tinted parts are a white
  * sprite, so a room of chests is not a draw call per chest.
  */
@@ -40,9 +41,13 @@ public class RiftChestRenderer implements BlockEntityRenderer<RiftChestBlockEnti
     private static final ResourceLocation WHITE = new ResourceLocation(BSPCore.MODID, "block/rift_chest_white"),
             CORE = new ResourceLocation(BSPCore.MODID, "block/rift_chest_core");
     private static final int TEAL = 0xFF19D3B0, TEAL_HI = 0xFF8CFFE6, SEAM = 0xFF0B8F78, AMBER = 0xFFF2B544, OFF = 0xFF0B2A26, MOTE = 0xFFB49CE6;
-    /** The team lights' centres and height (model pixels), as tools/gen_rift_chest_assets.py LIGHTS_X / LIGHTS_Y. */
-    private static final float[] LIGHT_X = {5.5f, 8f, 10.5f};
-    private static final float LIGHT_Y0 = 4.15f, LIGHT_Y1 = 5.05f;
+    /**
+     * The team lights' centres (model pixels, the chest facing north), as tools/gen_rift_chest_assets.py LIGHTS_X, in the order reach, open,
+     * queued: seen from the front a model's high x is on the left, so reach (the guide's "left light") sits at x 10.5.
+     */
+    private static final float[] LIGHT_X = {10.5f, 8f, 5.5f};
+    /** The lights' centre height, as the middle of tools/gen_rift_chest_assets.py LIGHTS_Y. */
+    private static final float LIGHT_CY = 4.6f;
 
     public RiftChestRenderer(BlockEntityRendererProvider.Context ctx) {}
 
@@ -74,6 +79,24 @@ public class RiftChestRenderer implements BlockEntityRenderer<RiftChestBlockEnti
                 vertex(vc, pose, p[0] / 16, p[1] / 16, z / 16, argb, u, v, light, 0, 0, pass == 0 ? -1 : 1);
             }
         }
+    }
+
+    /** A flat quad facing up at height {@code y}, both windings, corners in model pixels. */
+    private static void flat(VertexConsumer vc, PoseStack.Pose pose, TextureAtlasSprite white, float x0, float z0, float x1, float z1, float y, int argb, int light) {
+        float u = white.getU(8), v = white.getV(8);
+        float[][] q = {{x0, z0}, {x0, z1}, {x1, z1}, {x1, z0}};
+        for (int pass = 0; pass < 2; pass++) {
+            for (int i = 0; i < 4; i++) {
+                float[] p = q[pass == 0 ? i : 3 - i];
+                vertex(vc, pose, p[0] / 16, y / 16, p[1] / 16, argb, u, v, light, 0, pass == 0 ? 1 : -1, 0);
+            }
+        }
+    }
+
+    /** A round light facing north: two crossed quads, {@code w} by {@code h} and {@code h} by {@code w}, centred on (cx, cy). */
+    private static void dot(VertexConsumer vc, PoseStack.Pose pose, TextureAtlasSprite white, float cx, float cy, float w, float h, float z, int argb, int light) {
+        front(vc, pose, white, cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, z, argb, light);
+        front(vc, pose, white, cx - h / 2, cy - w / 2, cx + h / 2, cy + w / 2, z - 0.01f, argb, light);
     }
 
     /** A box centred on the origin, {@code half} pixels each way, each face the whole sprite. */
@@ -147,13 +170,17 @@ public class RiftChestRenderer implements BlockEntityRenderer<RiftChestBlockEnti
         int[] colour = {(lights & RiftChestBlockEntity.LIGHT_REACH) != 0 ? TEAL : OFF, (lights & RiftChestBlockEntity.LIGHT_OPEN) != 0 ? AMBER : OFF,
                 (lights & RiftChestBlockEntity.LIGHT_QUEUED) != 0 && blinkOn ? TEAL : OFF};
         for (int i = 0; i < 3 && chest.port(facing) == com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.NONE; i++) {
-            front(vc, pose.last(), white, LIGHT_X[i] - 0.5f, LIGHT_Y0, LIGHT_X[i] + 0.5f, LIGHT_Y1, 0.5f, colour[i], colour[i] == OFF ? lit : LightTexture.FULL_BRIGHT);
+            dot(vc, pose.last(), white, LIGHT_X[i], LIGHT_CY, 1.1f, 0.7f, 0.5f, colour[i], colour[i] == OFF ? lit : LightTexture.FULL_BRIGHT);
         }
 
         // the lid, hinged on its back edge (y 10, z 15 in model pixels), with what rides on it
         float open = chest.openness(partial);
         open = 1 - open;
         open = 1 - open * open * open;
+        if (open > 0.01f) { // while the lid is up the rift glows across the dark inside
+            flat(vc, pose.last(), white, 4f, 7f, 12f, 9f, 10.06f, SEAM, LightTexture.FULL_BRIGHT);
+            flat(vc, pose.last(), white, 3f, 7.6f, 13f, 8.4f, 10.08f, TEAL_HI, LightTexture.FULL_BRIGHT);
+        }
         pose.translate(0, 10 / 16f, 15 / 16f);
         pose.mulPose(Axis.XP.rotation(open * (float) Math.PI / 2));
         pose.translate(0, -10 / 16f, -15 / 16f);
@@ -163,17 +190,21 @@ public class RiftChestRenderer implements BlockEntityRenderer<RiftChestBlockEnti
             front(vc, pose.last(), white, 1.5f, 10.05f, 14.5f, 10.35f, 0.8f, SEAM, LightTexture.FULL_BRIGHT); // the lit seam in its groove
         }
         front(vc, pose.last(), white, 7.6f, 8.3f, 8.4f, 9.7f, -0.05f, open > 0.01f ? TEAL_HI : TEAL, LightTexture.FULL_BRIGHT); // the latch's eye
+        int ring = open > 0.01f ? TEAL_HI : SEAM; // the Illyrium ring on the dome's base, seen through the glass
+        flat(vc, pose.last(), white, 4.8f, 6f, 11.2f, 10f, 15.96f, ring, LightTexture.FULL_BRIGHT); // clear of the lip (15.9) at a distance
+        flat(vc, pose.last(), white, 6f, 4.8f, 10f, 11.2f, 15.97f, ring, LightTexture.FULL_BRIGHT);
 
         // the Dimensional Core in the dome, turning and bobbing, and its ring of motes
-        float spin = t * 0.8f, bob = (float) Math.sin(t * 1.4f) * 0.3f;
+        // the core's centre and bob keep its tilted corners (1.67 px below its centre) clear of the dome's base (15.97) and the motes under the dome's top step
+        float spin = t * 0.8f, bob = (float) Math.sin(t * 1.4f) * 0.15f;
         pose.pushPose();
-        pose.translate(8 / 16f, (17.6f + bob) / 16f, 8 / 16f);
+        pose.translate(8 / 16f, (17.8f + bob) / 16f, 8 / 16f);
         pose.mulPose(Axis.YP.rotation(spin));
         pose.mulPose(Axis.XP.rotationDegrees(20));
         cube(vc, pose.last(), core, 1.3f, 0xFFFFFFFF, LightTexture.FULL_BRIGHT);
         pose.popPose();
         pose.pushPose();
-        pose.translate(8 / 16f, (17.6f + bob) / 16f, 8 / 16f);
+        pose.translate(8 / 16f, (17.8f + bob) / 16f, 8 / 16f);
         pose.mulPose(Axis.XP.rotationDegrees(25));
         for (int i = 0; i < 10; i++) {
             double a = spin * 1.3 + i * Math.PI * 2 / 10;

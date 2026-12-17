@@ -10,6 +10,9 @@
     "tet": "bsp_core:block/rift_chest_tetrium",
     "inside": "bsp_core:block/rift_chest_inside",
     "glass": "bsp_core:block/rift_chest_glass",
+    "core": "bsp_core:block/rift_chest_core",
+    "membrane": "bsp_core:block/rift_chest_membrane",
+    "hinge": "bsp_core:block/rift_chest_hinge",
     "item": "bsp_core:block/rift_chest_port_item"
   },
   "elements": [

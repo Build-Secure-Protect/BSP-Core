@@ -7,7 +7,8 @@ The look is the owner's pick from tools/preview/rift_chest_concepts_2.html, "3. 
 the vanilla ender chest's texture (its own colours, read from ender.png: near-black blue-green, pale studs, dashed lines), a stepped lid
 with a glass dome on its upper step, a latch across the seam, three team lights under it and hinge barrels at the back. The body is the
 block model; the lid (with its dome) is its own model that RiftChestRenderer swings open, and the renderer draws what glows and moves:
-the lit seam, the latch's eye, the team lights and the Dimensional Core turning in the dome.
+the lit seam, the latch's eye, the team lights, the Illyrium ring under the dome, the rift inside while open and the Dimensional Core
+turning in the dome. tools/gen_rift_chest_preview.py draws these files in a page (tools/preview/rift_chest_final.html) to check by eye.
 Rerun after changing anything; never hand-edit the outputs.
 """
 from gen_lead_assets import FACES, el as lead_el, tag, write
@@ -116,6 +117,41 @@ def white(x, y):
     return (255, 255, 255, 255)
 
 
+def hinge(x, y):
+    """The hinge barrels: light Magnatite turned on a lathe. Rows are the way round the barrel (0-3 its lit top, 4-11 its sides, 12-15 its
+    underside: HINGE_UV picks them per face); columns run along it, with a groove ring at columns 4 and 11."""
+    if x in (4, 11):
+        return MAG[2]
+    return hexc("#A3B1C6") if y < 2 else hexc("#7F8FA8") if y < 4 else MAG[3] if y < 12 else MAG[2]
+
+
+def membrane(x, y):
+    """The fluid port's membrane, sunk in its socket: blue, with two ripples round the middle (not lit: only the Illyrium parts glow).
+    Pixel centres sit on half pixels, so d is 0.5, 1.5, ... 7.5."""
+    d = max(abs(x - 7.5), abs(y - 7.5))
+    return PORT_FLUID[0] if d in (2.5, 5.5) else PORT_FLUID[1] if d < 7 else PORT_FLUID[2]
+
+
+# the hinge barrels' faces (an x-axis barrel): the lit top, the sides, the underside; the ends a plain patch of the sides
+HINGE_UV = {"up": [0, 0, 16, 4], "north": [0, 4, 16, 12], "south": [0, 4, 16, 12], "down": [0, 12, 16, 16], "east": [5, 5, 10, 10], "west": [5, 5, 10, 10]}
+
+
+def rounded(cx, cy, cz, w, h, d, tex, axis):
+    """A round part as Minecraft models draw one: two crossed boxes (along {@code axis}), each cut back at the corners, so its end reads as
+    a disc rather than a square. w, h, d are the full size along x, y, z."""
+    a, b = (h, d) if axis == "x" else (w, d) if axis == "y" else (w, h)
+    out = []
+    for fa, fb in ((1, 0.62), (0.62, 1)):
+        sa, sb = a * fa / 2, b * fb / 2
+        if axis == "x":
+            out.append(el((cx - w / 2, cy - sa, cz - sb), (cx + w / 2, cy + sa, cz + sb), tex))
+        elif axis == "y":
+            out.append(el((cx - sa, cy - h / 2, cz - sb), (cx + sa, cy + h / 2, cz + sb), tex))
+        else:
+            out.append(el((cx - sa, cy - sb, cz - d / 2), (cx + sa, cy + sb, cz + d / 2), tex))
+    return out
+
+
 def collar(colour):
     """The port's coupling collar: the item (teal) or fluid (blue) colour, lit along the top edge, with a seam every four pixels."""
     hi, base, lo = colour
@@ -128,10 +164,11 @@ PORT_FLUID = (hexc("#6CC4FF"), hexc("#1F6FB0"), hexc("#0C3557"))
 
 TEXTURES = {"particle": "bsp_core:block/rift_chest_frame", "frame": "bsp_core:block/rift_chest_frame", "panel": "bsp_core:block/rift_chest_panel",
             "top": "bsp_core:block/rift_chest_lid_top", "dark": "bsp_core:block/rift_chest_dark", "tet": "bsp_core:block/rift_chest_tetrium",
-            "inside": "bsp_core:block/rift_chest_inside", "glass": "bsp_core:block/rift_chest_glass"}
+            "inside": "bsp_core:block/rift_chest_inside", "glass": "bsp_core:block/rift_chest_glass", "core": "bsp_core:block/rift_chest_core",
+            "membrane": "bsp_core:block/rift_chest_membrane", "hinge": "bsp_core:block/rift_chest_hinge"}
 SPRITES = {"rift_chest_port_item": collar(PORT_ITEM), "rift_chest_port_fluid": collar(PORT_FLUID), "rift_chest_frame": frame, "rift_chest_panel": panel, "rift_chest_lid_top": lid_top, "rift_chest_dark": dark,
            "rift_chest_tetrium": tetrium, "rift_chest_inside": inside, "rift_chest_glass": glass, "rift_chest_core": core,
-           "rift_chest_white": white}
+           "rift_chest_white": white, "rift_chest_membrane": membrane, "rift_chest_hinge": hinge}
 
 # where the renderer draws (model pixels, the chest facing north): keep RiftChestRenderer's numbers in step
 LIGHTS_X, LIGHTS_Y = (5.5, 8.0, 10.5), (4.0, 5.2)
@@ -144,10 +181,15 @@ def body():
          el((2, 1, 0.7), (14, 8.5, 1), "frame", north="panel", full=("north",)),  # the whole studded texture on each panel
          {**el((0.7, 1, 2), (1, 8.5, 14), "frame"), "faces": {**el((0.7, 1, 2), (1, 8.5, 14), "frame")["faces"], "west": {"texture": "#panel", "uv": FULL}}},
          {**el((15, 1, 2), (15.3, 8.5, 14), "frame"), "faces": {**el((15, 1, 2), (15.3, 8.5, 14), "frame")["faces"], "east": {"texture": "#panel", "uv": FULL}}},
-         # hinge barrels at the back
-         el((2.6, 9.2, 15), (4.4, 10.8, 15.9), "frame"), el((11.6, 9.2, 15), (13.4, 10.8, 15.9), "frame")]
-    for x in LIGHTS_X:  # the three team lights' sockets; the renderer lights them
-        e.append(el((x - 0.7, LIGHTS_Y[0], 0.55), (x + 0.7, LIGHTS_Y[1], 0.7), "dark"))
+         ]
+    for x in (3.5, 12.5):  # round hinge barrels at the back, centred on the lid's hinge line (y 10, z 15), on a Tetrium pin
+        for b in rounded(x, 10, 15, 3, 1.6, 1.6, "hinge", "x"):
+            for face, f in b["faces"].items():
+                f["uv"] = HINGE_UV[face]  # the same mapping on both boxes, so their shared end faces match
+            e.append(b)
+        e.append(el((x - 1.9, 9.65, 14.65), (x + 1.9, 10.35, 15.35), "tet"))
+    for x in LIGHTS_X:  # the three team lights' round sockets; the renderer lights them
+        e += rounded(x, sum(LIGHTS_Y) / 2, 0.625, 1.5, 1.5, 0.15, "dark", "z")
     return e
 
 
@@ -156,8 +198,12 @@ def lid():
             {**el((2, 13, 2), (14, 15, 14), "panel"), "faces": {**el((2, 13, 2), (14, 15, 14), "panel")["faces"], "up": {"texture": "#top", "uv": FULL}}},
             el((1.3, 10, 0.85), (14.7, 10.4, 1), "dark"),  # the seam's groove; the renderer lights it while the lid is shut
             el((7, 7, 0), (9, 11, 1), "tet"),  # the latch across the seam; its eye is the renderer's
-            el((4, 15, 4), (12, 15.6, 12), "tet"),  # the dome's ring
-            el((4.5, 15.6, 4.5), (11.5, 20, 11.5), "glass", full=FACES)]  # the dome, each pane framed; the core turns inside it
+            *rounded(8, 15.3, 8, 8, 0.6, 8, "frame", "y"),  # the dome's round Magnatite base; the renderer lights the Illyrium ring on it
+            *rounded(8, 15.75, 8, 8.6, 0.3, 8.6, "tet", "y"),  # the Tetrium lip round the base
+            # the dome, stepped in three so it reads round; each pane framed; the core turns inside it
+            el((4.4, 15.9, 4.4), (11.6, 17.8, 11.6), "glass", full=FACES),
+            el((5, 17.8, 5), (11, 19.3, 11), "glass", full=FACES),
+            el((6, 19.3, 6), (10, 20.3, 10), "glass", full=FACES)]
 
 
 # The picked port (round 2, "2. Coupling Socket"), on the chest's north face (z 1), centred at x 8, y PORT_CY: a Magnatite flange, a
@@ -176,6 +222,8 @@ def port(kind):
         hx, hy = (0.6, 0.3) if dy else (0.3, 0.6)
         e.append(el((8 + dx - hx, cy + dy - hy, z - 2.9), (8 + dx + hx, cy + dy + hy, z - 2.6), "tet"))
     e.append(el((5.8, cy - 2.2, z - 0.7), (10.2, cy + 2.2, z - 0.5), "dark"))
+    if kind == "fluid":  # the blue membrane in the fluid port's socket
+        e.append(el((5.8, cy - 2.2, z - 0.85), (10.2, cy + 2.2, z - 0.7), "dark", north="membrane", full=("north",)))
     return e
 
 
@@ -293,8 +341,10 @@ def main():
         "key": {"T": {"item": "bsp_core:tetrium_plate"}, "B": {"item": "minecraft:bucket"}, "I": {"item": "minecraft:iron_ingot"},
                 "P": {"item": "bsp_core:illyrium_processor"}}, "result": {"item": "bsp_core:rift_fluid_adapter"}})
     model("rift_chest_lid", lid())  # not in the block state: RiftChestRenderer draws it, swung open
+    # the item has no renderer: the core sits still in its dome, turned a quarter
+    item_core = el((6.7, 16.3, 6.7), (9.3, 18.9, 9.3), "core", rot={"origin": [8, 17.6, 8], "axis": "y", "angle": 45}, full=FACES)
     write(ASSETS / "models/item/rift_chest.json", {"parent": "minecraft:block/block", "textures": TEXTURES, "render_type": "minecraft:cutout",
-                                                   "elements": body() + lid()})
+                                                   "elements": body() + lid() + [item_core]})
     variants = {}
     for facing, rot in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
         for wet in ("false", "true"):

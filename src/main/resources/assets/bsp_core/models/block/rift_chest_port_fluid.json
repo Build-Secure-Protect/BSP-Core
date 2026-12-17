@@ -10,6 +10,9 @@
     "tet": "bsp_core:block/rift_chest_tetrium",
     "inside": "bsp_core:block/rift_chest_inside",
     "glass": "bsp_core:block/rift_chest_glass",
+    "core": "bsp_core:block/rift_chest_core",
+    "membrane": "bsp_core:block/rift_chest_membrane",
+    "hinge": "bsp_core:block/rift_chest_hinge",
     "fluid": "bsp_core:block/rift_chest_port_fluid"
   },
   "elements": [
@@ -737,6 +740,44 @@
         },
         "north": {
           "texture": "#dark"
+        },
+        "south": {
+          "texture": "#dark"
+        },
+        "east": {
+          "texture": "#dark"
+        },
+        "west": {
+          "texture": "#dark"
+        }
+      }
+    },
+    {
+      "from": [
+        5.8,
+        2.6,
+        0.15
+      ],
+      "to": [
+        10.2,
+        7.0,
+        0.3
+      ],
+      "faces": {
+        "down": {
+          "texture": "#dark"
+        },
+        "up": {
+          "texture": "#dark"
+        },
+        "north": {
+          "texture": "#membrane",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
         },
         "south": {
           "texture": "#dark"

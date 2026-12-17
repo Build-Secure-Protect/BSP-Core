@@ -25,7 +25,7 @@ import javax.annotation.Nullable;
 
 /**
  * Jade ("what am I looking at") support. Jade already shows every block's name and its RF, and that is
- * all BSP-Core wants shown; the lines added here are for plasma, cables and shops. It also corrects
+ * all BSP-Core wants shown; the lines added here are for plasma, cables, shops and Rift Chests. It also corrects
  * what Jade points at:
  * <ul>
  *   <li>the upper half of a Market Stall reads as its lower half (the block entity);</li>
@@ -52,6 +52,7 @@ public class BspJadePlugin implements IWailaPlugin {
         registration.registerBlockDataProvider(PlasmaLine.INSTANCE, com.mrgregles.bsp_core.link.DeceleratorBlockEntity.class);
         registration.registerBlockDataProvider(VenueLine.INSTANCE, com.mrgregles.bsp_core.shop.MarketStallBlockEntity.class);
         registration.registerBlockDataProvider(VenueLine.INSTANCE, com.mrgregles.bsp_core.shop.VendorPostBlockEntity.class);
+        registration.registerBlockDataProvider(RiftLine.INSTANCE, com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity.class);
     }
 
     @Override
@@ -70,6 +71,7 @@ public class BspJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(PlasmaLine.INSTANCE, com.mrgregles.bsp_core.link.DeceleratorPortBlock.class);
         registration.registerBlockComponent(VenueLine.INSTANCE, com.mrgregles.bsp_core.shop.MarketStallBlock.class);
         registration.registerBlockComponent(VenueLine.INSTANCE, com.mrgregles.bsp_core.shop.VendorPostBlock.class);
+        registration.registerBlockComponent(RiftLine.INSTANCE, com.mrgregles.bsp_core.riftchest.RiftChestBlock.class);
         registration.addRayTraceCallback((hit, accessor, original) -> redirect(registration, accessor));
     }
 
@@ -110,6 +112,92 @@ public class BspJadePlugin implements IWailaPlugin {
                     list.append(net.minecraft.network.chat.Component.translatable("gui.bsp_core.wrench.side." + net.minecraft.core.Direction.from3DDataValue(i).getSerializedName())).append(" ").append(net.minecraft.network.chat.Component.translatable(end.key()));
                 }
                 tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.cable_ends", list).withStyle(net.minecraft.ChatFormatting.GOLD));
+            }
+        }
+
+        @Override
+        public net.minecraft.resources.ResourceLocation getUid() {
+            return UID;
+        }
+    }
+
+    /**
+     * Lines on a Rift Chest (data from {@link com.mrgregles.bsp_core.riftchest.RiftJade}): its team; for that team the store's slots, its
+     * tanks and whether anything waits here; the port looked at and how it is doing, with a Fluid Adapter's filters for the team.
+     */
+    public enum RiftLine implements snownee.jade.api.IBlockComponentProvider, snownee.jade.api.IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        private static final net.minecraft.resources.ResourceLocation UID = new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_core.BSPCore.MODID, "rift_chest");
+
+        @Override
+        public void appendServerData(net.minecraft.nbt.CompoundTag data, BlockAccessor accessor) {
+            if (accessor.getBlockEntity() instanceof com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity chest) {
+                data.merge(com.mrgregles.bsp_core.riftchest.RiftJade.data(chest, accessor.getPlayer().getUUID(), accessor.getSide()));
+            }
+        }
+
+        private static String mb(int mB) {
+            return String.format(java.util.Locale.ROOT, "%,d", mB);
+        }
+
+        private static net.minecraft.network.chat.Component fluidName(String id) {
+            var fluid = net.minecraftforge.registries.ForgeRegistries.FLUIDS.getValue(net.minecraft.resources.ResourceLocation.tryParse(id));
+            return fluid == null || fluid == net.minecraft.world.level.material.Fluids.EMPTY ? net.minecraft.network.chat.Component.literal(id)
+                    : new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName();
+        }
+
+        @Override
+        public void appendTooltip(snownee.jade.api.ITooltip tooltip, BlockAccessor accessor, snownee.jade.api.config.IPluginConfig config) {
+            var data = accessor.getServerData();
+            var gray = net.minecraft.ChatFormatting.GRAY;
+            if (data.getBoolean(com.mrgregles.bsp_core.riftchest.RiftJade.NO_TEAM)) {
+                tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_no_team").withStyle(gray));
+            } else if (data.contains(com.mrgregles.bsp_core.riftchest.RiftJade.TEAM)) {
+                tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_team", data.getString(com.mrgregles.bsp_core.riftchest.RiftJade.TEAM)).withStyle(net.minecraft.ChatFormatting.AQUA));
+            }
+            if (data.getBoolean(com.mrgregles.bsp_core.riftchest.RiftJade.UNSEEN)) {
+                tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_unseen").withStyle(gray));
+            } else if (data.contains(com.mrgregles.bsp_core.riftchest.RiftJade.SLOTS)) {
+                tooltip.add(net.minecraft.network.chat.Component.translatable(data.getBoolean(com.mrgregles.bsp_core.riftchest.RiftJade.STALE)
+                        ? "jade.bsp_core.rift_slots_seen" : "jade.bsp_core.rift_slots", data.getInt(com.mrgregles.bsp_core.riftchest.RiftJade.SLOTS)).withStyle(gray));
+                var tanks = com.mrgregles.bsp_core.riftchest.RiftJade.tanks(data);
+                for (int i = 0; i < tanks.size(); i++) {
+                    var t = tanks.getCompound(i);
+                    boolean empty = t.getString("F").isEmpty() || t.getInt("A") <= 0;
+                    var line = !empty ? net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_tank", i + 1, fluidName(t.getString("F")), mb(t.getInt("A")), mb(t.getInt("C")))
+                            : t.getString("LF").isEmpty() ? net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_tank_empty", i + 1, mb(t.getInt("C")))
+                            : net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_tank_empty_locked", i + 1, fluidName(t.getString("LF")), mb(t.getInt("C")));
+                    if (!empty && t.getBoolean("L")) {
+                        line = line.append(net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_tank_locked"));
+                    }
+                    tooltip.add(line.withStyle(gray));
+                }
+            }
+            if (data.getBoolean(com.mrgregles.bsp_core.riftchest.RiftJade.QUEUED)) {
+                tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_queued").withStyle(net.minecraft.ChatFormatting.YELLOW));
+            }
+            if (data.contains(com.mrgregles.bsp_core.riftchest.RiftJade.PORT)) {
+                boolean fluid = "FLUID".equals(data.getString(com.mrgregles.bsp_core.riftchest.RiftJade.PORT));
+                int status = data.getInt(com.mrgregles.bsp_core.riftchest.RiftJade.PORT_STATUS);
+                var state = status == com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity.PORT_TAKING
+                        ? net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_port_taking").withStyle(net.minecraft.ChatFormatting.GREEN)
+                        : status == com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity.PORT_REFUSING
+                        ? net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_port_refusing").withStyle(net.minecraft.ChatFormatting.RED)
+                        : net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_port_idle").withStyle(gray);
+                tooltip.add(net.minecraft.network.chat.Component.translatable(fluid ? "jade.bsp_core.rift_port_fluid" : "jade.bsp_core.rift_port_item", state));
+                if (data.contains(com.mrgregles.bsp_core.riftchest.RiftJade.FILTERS)) {
+                    var list = data.getList(com.mrgregles.bsp_core.riftchest.RiftJade.FILTERS, net.minecraft.nbt.Tag.TAG_STRING);
+                    net.minecraft.network.chat.MutableComponent names = net.minecraft.network.chat.Component.empty();
+                    for (int i = 0; i < list.size(); i++) {
+                        if (i > 0) {
+                            names.append(", ");
+                        }
+                        names.append(fluidName(list.getString(i)));
+                    }
+                    tooltip.add((list.isEmpty() ? net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_filters_any")
+                            : net.minecraft.network.chat.Component.translatable("jade.bsp_core.rift_filters", names)).withStyle(gray));
+                }
             }
         }
 

@@ -252,6 +252,16 @@ public final class RiftStores {
         return l == null ? null : l.store;
     }
 
+    /**
+     * The store of {@code team} as this server knows it without asking the database: the live one while held here, else the tiers and
+     * tanks last seen here (items not kept). Null when this server has not seen it. Read only (the Jade lines): never change it.
+     */
+    @Nullable
+    static RiftStore seen(UUID team) {
+        RiftStore live = live(team);
+        return live != null ? live : KNOWN.get(team);
+    }
+
     /** A viewer did something: their screen stays open. */
     public static void touch(UUID team, UUID player) {
         Live l = LIVE.get(team);

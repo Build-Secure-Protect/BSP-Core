@@ -755,6 +755,83 @@ public class RiftChestGameTests {
         h.succeed();
     }
 
+    @GameTest(template = EMPTY, batch = "rift_jade", timeoutTicks = 100)
+    public void rift_jade_shows_the_store_only_to_its_team(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL), outsider = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        var W = net.minecraft.core.Direction.WEST;
+        var water = net.minecraft.world.level.material.Fluids.WATER;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            String teamName = name("Jade");
+            h.assertTrue(Teams.create(lead, teamName, ChatFormatting.AQUA).ok(), "the team is made");
+            h.assertTrue(Teams.create(outsider, name("Other"), ChatFormatting.RED).ok(), "the outsider is on a team of their own");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            var chest = (com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity) h.getLevel().getBlockEntity(pos);
+            var mine = jade(chest, lead, null);
+            h.assertTrue(teamName.equals(mine.getString(RJ.TEAM)) && mine.getBoolean(RJ.MINE), "the team's own member sees the team and that it is theirs");
+            h.assertTrue(mine.getBoolean(RJ.UNSEEN) && !mine.contains(RJ.SLOTS), "a store this server has not read says so, without asking the database");
+            h.assertTrue(!jade(chest, outsider, null).contains(RJ.UNSEEN), "another team's player is not told whether the store was read here");
+            use(lead, pos, com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES, 1);
+            use(lead, pos, com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES, 2);
+            fit(lead, pos, W, com.mrgregles.bsp_core.registry.ModItems.RIFT_FLUID_ADAPTER.get());
+            var menu = new com.mrgregles.bsp_core.riftchest.RiftFilterMenu(0, lead.getInventory(), pos, W);
+            menu.setCarried(new ItemStack(Items.WATER_BUCKET));
+            menu.clickMenuButton(lead, 2);
+            open(server, lead);
+            RiftStore live = RiftStores.live(team);
+            live.tanks.get(0).fill(fluid(water, 2000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            live.tanks.get(1).fill(fluid(water, 1000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            live.tanks.get(1).setLocked(true);
+            live.tanks.get(1).drain(1000, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            mine = jade(chest, lead, W);
+            var tanks = com.mrgregles.bsp_core.riftchest.RiftJade.tanks(mine);
+            h.assertTrue(mine.getInt(RJ.SLOTS) == 27 && !mine.contains(RJ.UNSEEN) && !mine.contains(RJ.STALE), "a store held here shows its slots, not marked as old");
+            h.assertTrue(tanks.size() == 2 && "minecraft:water".equals(tanks.getCompound(0).getString("F")) && tanks.getCompound(0).getInt("A") == 2000
+                    && tanks.getCompound(0).getInt("C") == 32_000, "a tank shows its fluid, amount and size");
+            h.assertTrue(tanks.getCompound(1).getInt("A") == 0 && tanks.getCompound(1).getBoolean("L") && "minecraft:water".equals(tanks.getCompound(1).getString("LF")),
+                    "a locked empty tank says what it is locked to");
+            var filters = mine.getList(RJ.FILTERS, net.minecraft.nbt.Tag.TAG_STRING);
+            h.assertTrue("FLUID".equals(mine.getString(RJ.PORT)) && filters.size() == 1 && "minecraft:water".equals(filters.getString(0)),
+                    "the Fluid Adapter looked at shows its filters to the team");
+            var theirs = jade(chest, outsider, W);
+            h.assertTrue(teamName.equals(theirs.getString(RJ.TEAM)) && "FLUID".equals(theirs.getString(RJ.PORT)), "anyone sees the chest's team and the port looked at");
+            h.assertTrue(!theirs.contains(RJ.MINE) && !theirs.contains(RJ.SLOTS) && !theirs.contains(RJ.TANKS) && !theirs.contains(RJ.FILTERS),
+                    "a player of another team sees nothing of the store, its tanks or filters");
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            mine = jade(chest, lead, null);
+            h.assertTrue(mine.getInt(RJ.SLOTS) == 27 && mine.getBoolean(RJ.STALE) && com.mrgregles.bsp_core.riftchest.RiftJade.tanks(mine).getCompound(0).getInt("A") == 2000,
+                    "once let go, the store shows as this server last saw it, marked so");
+            // items queued here while another server holds the store: the team is told, the other team is not
+            b.holdElsewhere(team, "moongrove", null, "Alex");
+            h.assertTrue(RiftStores.offer(server, team, new ItemStack(Items.IRON_INGOT, 4), false).isEmpty(), "piped iron is queued");
+            h.assertTrue(jade(chest, lead, null).getBoolean(RJ.QUEUED), "the team sees that items wait here");
+            h.assertTrue(!jade(chest, outsider, null).contains(RJ.QUEUED), "another team's player does not");
+            b.release(team, "moongrove");
+            RiftStores.deliverAll(server);
+            h.assertTrue(RiftInbox.get(server).stackCount(team) == 0 && !jade(chest, lead, null).contains(RJ.QUEUED), "delivered, nothing waits");
+            Teams.disband(lead);
+            h.assertTrue(Teams.create(lead, name("Again"), ChatFormatting.AQUA).ok(), "the old leader makes a new team");
+            var gone = jade(chest, lead, null);
+            h.assertTrue(gone.getBoolean(RJ.NO_TEAM) && !gone.contains(RJ.TEAM) && !gone.contains(RJ.MINE) && !gone.contains(RJ.SLOTS),
+                    "a chest whose team is gone says it has none and shows no store, even to its old leader's new team");
+        }, lead, outsider);
+        h.succeed();
+    }
+
+    /** Short name for the Jade data keys. */
+    private static final class RJ {
+        static final String TEAM = com.mrgregles.bsp_core.riftchest.RiftJade.TEAM, NO_TEAM = com.mrgregles.bsp_core.riftchest.RiftJade.NO_TEAM,
+                MINE = com.mrgregles.bsp_core.riftchest.RiftJade.MINE, SLOTS = com.mrgregles.bsp_core.riftchest.RiftJade.SLOTS,
+                UNSEEN = com.mrgregles.bsp_core.riftchest.RiftJade.UNSEEN, STALE = com.mrgregles.bsp_core.riftchest.RiftJade.STALE,
+                TANKS = com.mrgregles.bsp_core.riftchest.RiftJade.TANKS, QUEUED = com.mrgregles.bsp_core.riftchest.RiftJade.QUEUED,
+                PORT = com.mrgregles.bsp_core.riftchest.RiftJade.PORT, FILTERS = com.mrgregles.bsp_core.riftchest.RiftJade.FILTERS;
+    }
+
+    private static net.minecraft.nbt.CompoundTag jade(com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity chest, ServerPlayer viewer, @javax.annotation.Nullable net.minecraft.core.Direction side) {
+        return com.mrgregles.bsp_core.riftchest.RiftJade.data(chest, viewer.getUUID(), side);
+    }
+
     @GameTest(template = EMPTY, batch = "rift_w", timeoutTicks = 100)
     public void rift_fluids_and_plasma_wait_while_the_store_is_held_elsewhere(GameTestHelper h) {
         ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
