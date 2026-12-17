@@ -4580,7 +4580,7 @@ GameTests (batch `raid_kits`): `raid_storage_removal_empties_kit_gear_in_every_c
 
 GameTests (class `StorageBlockGameTests`): `storage_blocks_craft_from_nine_and_back`, `machines_refuse_storage_blocks`, `storage_blocks_tags_and_light`, `storage_blocks_melt_to_nine_items_worth`, `magnatite_block_pulls_items_within_five_blocks`, `magnatite_block_without_a_tick_arms_one_on_a_random_tick`; `molten_recipes_load_only_with_their_mods` now counts 32 Tinkers and 20 Thermal recipes. Not covered by GameTests: textures, the beacon itself, the smeltery and casting basin (read from the recipe files only), hoppers into the machines.
 
-## Filters stack (2026-12-16, unreleased, protocol 28 unchanged)
+## Filters stack (2026-12-16, 1.33.0, protocol 28 unchanged)
 - [ ] Craft or take 16 Iron, 12 Diamond, 8 Netherite and 4 Illyrium Filters: each tier fills one slot to that number and no further.
 - [ ] Put 12 Diamond Filters in an Illyrium Refinery's filter slot by hand: all twelve go in. Shift-click and a hopper or pipe into the Item Hatch do the same.
 - [ ] Run the Refinery for 20 dust (default `filterUses`): the slot shows 11 filters, and their tooltip reads "Refinements left: 20 / 20" with "10 more behind it" under it. The refinery's filter lamps follow the top filter's wear.
@@ -4590,7 +4590,7 @@ GameTests (class `StorageBlockGameTests`): `storage_blocks_craft_from_nine_and_b
 
 GameTests (class `FilterGameTests`, batch `filters`): `filters_stack_to_16_12_8_and_4`, `a_stack_in_the_refinery_wears_only_its_top_filter`, `an_illyrium_stack_wears_one_filter_at_a_time`, `worn_filters_never_stack_with_another_filter`, `a_top_filter_past_its_uses_comes_off_so_the_rest_carry_on`. Not covered by GameTests: the tooltip, the refinery's lamps, hand and hopper insertion into a formed refinery.
 
-## Dimensional Core and Teleport Core (2026-12-16, unreleased, protocol 28 unchanged)
+## Dimensional Core and Teleport Core (2026-12-16, 1.33.0, protocol 28 unchanged)
 - [ ] In the creative tab, the Dimensional Core and Teleport Core follow the Illyrium Processor. The Dimensional Core is a teal eye-like sphere with a dark pupil in a purple rim; the Teleport Core is the same with a pale blue ring round it.
 - [ ] Craft a Dimensional Core: Illyrium Ingots in the corners, Eyes of Ender on the edges, an Illyrium Processor in the middle. JEI shows the recipe.
 - [ ] Craft a Teleport Core: Charged Magnatite Ingots in the corners, Charged Resonance Crystals top and bottom, Shulker Shells left and right, a Dimensional Core in the middle.
@@ -4598,7 +4598,7 @@ GameTests (class `FilterGameTests`, batch `filters`): `filters_stack_to_16_12_8_
 
 GameTests (class `RiftChestGameTests`, batch `rift_i`): `dimensional_and_teleport_cores_craft_from_their_recipes`. Not covered: the textures, JEI, the guide.
 
-## Rift Chest, part 1: the chest and the team store (2026-12-16, unreleased)
+## Rift Chest, part 1: the chest and the team store (2026-12-16, 1.33.0)
 - [ ] In the creative tab the Rift Chest follows the Lead-Lined Chest, then Rift Slot Upgrades I to III. Placed, the chest is the Core Panel look: a Magnatite frame with dark ender-textured panels (pale studs, dashed lines), a stepped lid with a glass dome, hinge barrels at the back, a latch with a teal eye, and three lights under the latch.
 - [ ] In the dome the Dimensional Core turns and bobs with a ring of lilac motes; a teal seam glows under the shut lid; at night these glow while the rest is lit like a normal block.
 - [ ] Open it on a team: the lid lifts with the ender chest's sound, the screen reads "Rift Chest · <team>" with 27 slots and the inventory below. Close it: the lid lowers.
@@ -4616,7 +4616,7 @@ GameTests (class `RiftChestGameTests`, batch `rift_i`): `dimensional_and_telepor
 
 GameTests (class `RiftChestGameTests`, batches `rift_a` to `rift_m`): the store, holds, queue, disband wait and season reset (EC-1); the cores' recipes (EC-2); `rift_chest_offers_nothing_to_pipes_or_comparators`, `rift_chest_screen_shows_the_live_store_and_refuses_forbidden_items`, `rift_slot_upgrades_go_in_order`, `rift_chest_broken_in_a_steal_spills_a_stack_three_at_most` (with a simulated steal). Not covered by GameTests: the model, renderer and screen, the lid, the lights, the MySQL path, a real steal.
 
-## Rift Chest, part 2: the log (2026-12-16, unreleased, protocol 29)
+## Rift Chest, part 2: the log (2026-12-16, 1.33.0, protocol 29)
 - [ ] The screen has ITEMS and LOG keys on the right, ITEMS lit. Put a stack in and take some out, then press LOG: the store's slots give way to lines, newest first: a teal "+" with the item's icon, how many and what, then your name and "now"; an amber "-" for the take.
 - [ ] A teammate on the same server with LOG open sees your put appear without reopening. Lines get older: "2m", "1h", "3d".
 - [ ] With more lines than fit, the ▲ ▼ keys page through them ("1 / 3" under them). ITEMS brings the slots back.
@@ -4625,7 +4625,7 @@ GameTests (class `RiftChestGameTests`, batches `rift_a` to `rift_m`): the store,
 
 GameTests: `rift_log_records_puts_and_takes_from_the_screen` (`rift_n`), `rift_log_keeps_the_last_hundred_and_survives_saving` (`rift_o`); the spill test checks three SPILL lines. Not covered: the LOG view's drawing and paging.
 
-## Rift Chest, part 3: item ports (2026-12-16, unreleased, protocol 29)
+## Rift Chest, part 3: item ports (2026-12-16, 1.33.0, protocol 29)
 - [ ] Right-click a Rift Chest's left side with a Rift Item Adapter: a square Coupling Socket port appears on that face (Magnatite flange, teal collar, four teeth), and the adapter is used up. On the top or the front the adapter is kept and a line says ports go on the left, right, back or bottom. On the bottom the port sits centred under the chest.
 - [ ] Place a Mekanism logistical transporter (or an XNet connector, an Ender IO conduit, a hopper) against the port yourself: it connects, the strip turns green, and items it pushes go into the team store. The LOG shows "+ 64 Iron Ingot  <you>'s pipe".
 - [ ] Set the same pipe to pull from the port: nothing comes out. An AE2 storage bus or RS external storage on the port lists nothing.
@@ -4635,7 +4635,7 @@ GameTests: `rift_log_records_puts_and_takes_from_the_screen` (`rift_n`), `rift_l
 
 GameTests: `rift_item_port_takes_only_a_teammates_pipe_and_gives_nothing` (`rift_p`), `rift_ports_go_on_the_sides_and_come_back` (`rift_q`). Not covered: the port model and strip. Real pipe mods: part 7.
 
-## Rift Chest, part 4: tanks (2026-12-17, unreleased, protocol 29)
+## Rift Chest, part 4: tanks (2026-12-17, 1.33.0, protocol 29)
 - [ ] Use a Rift Capacity Upgrade I before any tank: "Your team's store has no tank yet" and it is kept. Use Rift Tank Upgrade II before I: "Use Rift Tank Upgrade I first."
 - [ ] Use Tank Upgrade I, then open the chest: a tank shows to the right of the store (the keys move right), with a bucket slot and two small icons (an arrow pointing up, a padlock) under it. The upgrade closes any open screens of the team. Upgrades II and III add the second and third tank.
 - [ ] Put a water bucket in tank 1's slot: the tank fills by a bucket (blue, with the water texture) and the slot holds an empty bucket. Hover the tank: "Water", "1,000 / 32,000 mB".
@@ -4646,7 +4646,7 @@ GameTests: `rift_item_port_takes_only_a_teammates_pipe_and_gives_nothing` (`rift
 
 GameTests: `rift_tank_and_capacity_upgrades_go_in_order` (`rift_t`), `rift_bucket_slots_pour_in_and_out_and_lock_keeps_the_fluid` (`rift_u`). Not covered: the tank column's drawing and tooltips. Fluid moves are not in the LOG.
 
-## Rift Chest, part 5: Fluid Adapter and Wave Plasma (2026-12-17, unreleased, protocol 29)
+## Rift Chest, part 5: Fluid Adapter and Wave Plasma (2026-12-17, 1.33.0, protocol 29)
 - [ ] Craft a Rift Fluid Adapter (the Item Adapter's recipe with two Buckets for the Hoppers). Fit it on a chest's side: a blue square port. On the top or front: refused with the usual message.
 - [ ] With Tank Upgrades I, II and III used (tank 3 stays empty for the plasma steps), place a Mekanism mechanical pipe (or a Thermal fluid duct) against the Fluid Adapter and pump water into it: tank 1 fills (an open screen shows it within a second). Pump lava too: it goes to tank 2. Pull from the pipe instead: nothing comes out, and the pipe shows no tank contents.
 - [ ] A friend not on your team places a pipe against another Fluid Adapter: nothing goes in; its strip is red.
@@ -4658,7 +4658,7 @@ GameTests: `rift_tank_and_capacity_upgrades_go_in_order` (`rift_t`), `rift_bucke
 
 GameTests: `rift_fluid_port_takes_a_teammates_pipe_through_its_filters_and_gives_nothing` (`rift_v`), `rift_fluids_and_plasma_wait_while_the_store_is_held_elsewhere` (`rift_w`), `rift_plasma_goes_out_only_into_a_power_cell` (`rift_x`), `rift_plasma_cable_run_fills_a_fluid_adapter` (`rift_y`), `rift_fluid_port_needs_a_cable_and_room_and_its_own_kind` (`rift_z`). Not covered: the filter screen's drawing, the two-server queue with MySQL. Real pipe mods: part 7.
 
-## Rift Chest, part 6: final looks and Jade (2026-12-17, unreleased, protocol 29)
+## Rift Chest, part 6: final looks and Jade (2026-12-17, 1.33.0, protocol 29)
 The page `tools/preview/rift_chest_final.html` (written by `tools/gen_rift_chest_preview.py` from the mod's own model and texture files) shows what to expect.
 - [ ] Place a chest facing each of the four ways, in daylight and in a dark room. The body: a Magnatite frame with dark ender-textured panels on the front and both sides (pale studs, dashed lines), a base slab, two round grey-blue hinge barrels on a purple pin at the back, centred on the lid's hinge, lighter along the top with two groove rings. Nothing is black with a block above the chest, a wall behind it, or both a block above and a wall in front. The outline when you look at it takes in the glass dome; a block placed on top of the chest covers the top of the dome, and the lid swings up into it (expected, as the dome stands above the block).
 - [ ] The lid: a stepped lid with a latch across the seam (purple, with a teal eye), a teal seam glowing under it while shut. On the upper step a round dark base with a purple lip, a teal ring glowing on it, and a glass dome in three steps with the Dimensional Core turning and bobbing inside it, ten lilac motes circling it. In the dark room only the teal parts, the core, the motes, a lit team light and the port strips glow.
@@ -4671,7 +4671,7 @@ The page `tools/preview/rift_chest_final.html` (written by `tools/gen_rift_chest
 
 GameTests: `rift_jade_shows_the_store_only_to_its_team` (`rift_jade`). Not covered: the model, renderer and icons in a game client (see the page above), Jade's own drawing.
 
-## Rift Chest, part 7: the pack's pipes and networks (2026-12-17, unreleased, protocol 29)
+## Rift Chest, part 7: the pack's pipes and networks (2026-12-17, 1.33.0, protocol 29)
 `./gradlew runGameTestServer "-PwithPipes=<the pack instance's mods folder>"` loads the pack's own Thermal Dynamics (with CoFH Core and Thermal Foundation unless `-PpackMods` loads them), Ender IO, AE2 (with GuideME), Refined Storage, XNet (with McJtyLib and RFTools Base), Integrated Tunnels (with Integrated Dynamics, Cyclops Core and Common Capabilities), Entangled (with SuperMartijn642's Core and Config libraries) and Create, in a world of its own (`run/world_pipes`). Mekanism is loaded in every dev run. `-PpackMods` also loads the pack's Mezz Config, which the pack's JEI (15.75 and later) needs; without it `-PpackMods` did not start. The two flags work together (`-PpackMods` then supplies CoFH Core and Thermal Foundation). Without `-PwithPipes` the tests below that need those mods pass as skipped and say so in the log.
 
 Most tests build the mod's own blocks against a Rift Chest's ports (pipes, ducts, conduits, buses and connectors placed by a teammate the way a player places them; controllers, energy cells and the Entangled Block set directly) and set them to pull out, with the same build beside it against a vanilla chest (or a Mekanism tank for fluids). The beside build must move something first, so a test never passes because the mod did nothing; then the store must still hold all of its 64 iron, 20 diamonds and 8,000 mB of water, with no take in its log, and nothing of it anywhere else.
@@ -4685,13 +4685,13 @@ Most tests build the mod's own blocks against a Rift Chest's ports (pipes, ducts
 
 GameTests (class `RiftPipeGameTests`, one batch each): `rift_chest_is_not_an_entangled_target` (`rift_pipes_tag`, no mods needed), `rift_entangled_block_cannot_reach_the_chest` (`rift_pipes_entangled`), `rift_mekanism_transporters_put_in_and_pull_nothing_out` (`rift_pipes_mek`, every dev run: a transporter fills the store with dirt, with a pipe line in the log), `rift_mekanism_pipes_fill_and_drain_nothing` (`rift_pipes_mek_fluid`, every dev run), `rift_create_funnels_chutes_and_contraptions_take_nothing` (`rift_pipes_create`), `rift_refined_storage_external_storage_sees_and_takes_nothing` (`rift_pipes_rs`), `rift_ae2_storage_bus_sees_and_takes_nothing` (`rift_pipes_ae2`), `rift_xnet_extract_channel_gets_nothing` (`rift_pipes_xnet`), `rift_thermal_servo_drains_nothing` (`rift_pipes_thermal`), `rift_ender_io_conduits_extract_nothing` (`rift_pipes_enderio`), `rift_integrated_tunnels_storage_view_is_empty` (`rift_pipes_tunnels`). Not covered: Integrated Tunnels is checked through the storage view its parts read (Common Capabilities over the port's handler), not a placed importer part (those need variable cards); XNet checks items only; the Entangled Block is bound by a direct call, not with the binder; Create contraptions are checked through Create's own mount call for the chest, not a moving contraption; PneumaticCraft, Industrial Foregoing, Cable Tiers, Functional Storage, Sophisticated Storage and Laser Bridges are not loaded by `-PwithPipes`. 820/820 GameTests twice with `-PwithPipes`, and once without (the tests of the mods it loads pass as skipped). Nothing here has been seen in a client.
 
-## Rift Chest, part 8: JEI and EMI pages, the guide (2026-12-17, unreleased, protocol 29)
+## Rift Chest, part 8: JEI and EMI pages, the guide (2026-12-17, 1.33.0, protocol 29)
 - [ ] In JEI, press U (uses) or R (recipe) on the Rift Chest: an information page describes the team store, what it refuses, ports, raids and the log. The Rift Item Adapter and Fluid Adapter share one page; all nine Slot, Tank and Capacity Upgrades share one; the Dimensional and Teleport Cores share one. EMI shows the same pages.
 - [ ] Open the guide book's "The Rift Chest" entry: the pages read Sharing, What it keeps, More slots, The log, Lights, Tanks, IN, OUT and LOCK, Ports, Taking a port off (with the Entangled line), Fluid ports, Fluid filters, Wave Plasma, When a team ends, then the recipes. No page runs over.
 
 GameTests: `rift_info_pages_name_real_items_and_have_text` (`rift_info`: every JEI/EMI information page has its text and names items that exist, and every Rift Chest item and both cores have a page). 821/821 GameTests with `-PwithPipes` and without. Not covered: JEI's and EMI's own drawing of the pages.
 
-## Rift Chest, part 9: after the line audit (2026-12-17, unreleased, protocol 29)
+## Rift Chest, part 9: after the line audit (2026-12-17, 1.33.0, protocol 29)
 - [ ] Put a Shatter Coin (or a raid kit sword) in a Sophisticated Backpack, then try the backpack in a Rift Chest by click, shift-click and a pipe: refused each way. A backpack of bread goes in. The same with a dank holding a coin.
 - [ ] Open the LOG view while a pipe feeds the store: the newest pipe line appears within a second. Names and item names that are too long end in "..." at full size; the age stays in its own column at the right.
 - [ ] Look at the chest: the outline takes in the glass dome, and clicking the dome opens the chest. Stand on the chest: you stand on the lid, not on the dome.
@@ -4701,7 +4701,7 @@ GameTests: `rift_info_pages_name_real_items_and_have_text` (`rift_info`: every J
 
 GameTests: `rift_hold_is_renewed_while_a_write_is_under_way` (`rift_audit_a`), `rift_hold_past_its_time_is_its_holders_until_another_server_takes_it` (`rift_audit_b`), `rift_disband_writes_an_open_store_and_reclaim_waits_for_a_hold` (`rift_audit_c`), `rift_store_refuses_forbidden_items_kept_in_a_backpack` (`rift_audit_d`, with a stand-in storage item). Each failed with its fix undone. 825/825 GameTests twice (once with `-PwithPipes`). Not covered: the MySQL path (no database in GameTests), the screen and outline in a client.
 
-## Rift Chest, part 10: the staff api (2026-12-17, unreleased, protocol 29)
+## Rift Chest, part 10: the staff api (2026-12-17, 1.33.0, protocol 29)
 These need BSP-Server Utilities' staff panel tab (not built yet; see the vault note "BSP-Core - Handoff for BSP-Server Utilities (Rift Chest)"). Until then the GameTests below are the check.
 - [ ] The panel lists every team's Rift Chest: slots used of slots, tanks, "open on <server> by <name>" while a teammate has it open, and a disbanded team's waiting store with its old leader and the end of the wait.
 - [ ] Open one team's chest in the panel: the slots match the chest in game (counts, names, enchantments), the tanks and upgrades match.

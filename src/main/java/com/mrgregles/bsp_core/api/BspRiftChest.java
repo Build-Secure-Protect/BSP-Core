@@ -33,7 +33,7 @@ import java.util.function.Consumer;
 public final class BspRiftChest {
     private BspRiftChest() {}
 
-    /** 1: the first version (BSP-Core after 1.32.0). */
+    /** 1: the first version (BSP-Core 1.33.0). */
     public static final int VERSION = 1;
 
     /** Who has a store open: a server id and the player there ("" when nobody: a short delivery). */
