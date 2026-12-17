@@ -4634,3 +4634,14 @@ GameTests: `rift_log_records_puts_and_takes_from_the_screen` (`rift_n`), `rift_l
 - [ ] (Network) open the store on another server, then pipe items in here: the right light blinks; close the store there: within 5 seconds the items are in the store and the light stops.
 
 GameTests: `rift_item_port_takes_only_a_teammates_pipe_and_gives_nothing` (`rift_p`), `rift_ports_go_on_the_sides_and_come_back` (`rift_q`). Not covered: real pipe mods (task EC-9), the port model and strip.
+
+## Rift Chest, part 4: tanks (2026-12-17, unreleased, protocol 29)
+- [ ] Use a Rift Capacity Upgrade I before any tank: "Your team's store has no tank yet" and it is kept. Use Rift Tank Upgrade II before I: "Use Rift Tank Upgrade I first."
+- [ ] Use Tank Upgrade I, then open the chest: a tank shows to the right of the store (the keys move right), with a bucket slot and two small icons (an arrow pointing up, a padlock) under it. The upgrade closes any open screens of the team. Upgrades II and III add the second and third tank.
+- [ ] Put a water bucket in tank 1's slot: the tank fills by a bucket (blue, with the water texture) and the slot holds an empty bucket. Hover the tank: "Water", "1,000 / 32,000 mB".
+- [ ] Click the arrow (it turns amber and points down, OUT) and put an empty bucket in: it comes back full. A stack of empty buckets puts only one in the slot. A Mekanism tank or a Portable Tank works the same.
+- [ ] Fill tank 2 with lava while tank 1 holds water. Lock tank 1 (padlock amber), empty it with OUT, switch to IN and try a lava bucket: refused, the bucket stays in the slot.
+- [ ] Capacity Upgrades I to III: hover shows 64,000, 128,000 and 256,000 mB.
+- [ ] Close the screen with a bucket in a slot: it comes back to your inventory. Log out with one in a slot: it drops where you stood. A teammate's open screen shows your fluid changes at once.
+
+GameTests: `rift_tank_and_capacity_upgrades_go_in_order` (`rift_t`), `rift_bucket_slots_pour_in_and_out_and_lock_keeps_the_fluid` (`rift_u`). Not covered: the tank column's drawing and tooltips. Fluid moves are not in the LOG.

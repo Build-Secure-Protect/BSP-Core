@@ -17,7 +17,7 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 /**
- * The Rift Chest's screen, look A (Tank Column) without tanks yet: the store's rows (3 to 6), then the player's inventory and hotbar, as
+ * The Rift Chest's screen, look A (Tank Column): the store's rows (3 to 6), a bucket slot under each tank, then the player's inventory and hotbar, as
  * a vanilla chest's. On the server its slots are the live store {@link RiftStores} holds for the team on this server, shared by every
  * teammate looking at it here: a change marks the store to be written, and a click keeps the screen from closing as idle. Forbidden
  * items ({@link RiftRules}) never go in. The screen closes when the store is no longer held here (lost, a season reset, a Slot Upgrade),
@@ -40,14 +40,14 @@ public class RiftChestMenu extends AbstractContainerMenu {
 
     /** Client side, from the packet {@link RiftChestBlock#openFor} writes: the position, the rows, the team's name. */
     public RiftChestMenu(int id, Inventory inv, FriendlyByteBuf buf) {
-        this(id, inv, null, null, buf.readBlockPos(), buf.readVarInt(), buf.readUtf(32));
+        this(id, inv, null, null, buf.readBlockPos(), buf.readVarInt(), buf.readUtf(32), buf.readVarInt());
     }
 
-    public RiftChestMenu(int id, Inventory inv, RiftStore store, UUID team, int rows, BlockPos pos) {
-        this(id, inv, store, team, pos, rows, "");
+    public RiftChestMenu(int id, Inventory inv, RiftStore store, UUID team, int rows, BlockPos pos, int tanks) {
+        this(id, inv, store, team, pos, rows, "", tanks);
     }
 
-    private RiftChestMenu(int id, Inventory inv, @Nullable RiftStore store, @Nullable UUID team, BlockPos pos, int rows, String teamName) {
+    private RiftChestMenu(int id, Inventory inv, @Nullable RiftStore store, @Nullable UUID team, BlockPos pos, int rows, String teamName, int tanks) {
         super(ModMenus.RIFT_CHEST.get(), id);
         this.rows = rows;
         this.pos = pos;
@@ -84,6 +84,27 @@ public class RiftChestMenu extends AbstractContainerMenu {
                 });
             }
         }
+        this.tanks = tanks;
+        for (int i = 0; i < tanks; i++) { // one bucket slot under each tank (Q18): the viewer's own container, given back on close
+            int tank = i;
+            addSlot(new SlotItemHandler(buckets, i, tankX(i) + 1, tankY() + tankHeight(rows) + 4) {
+                @Override
+                public int getMaxStackSize() {
+                    return 1;
+                }
+
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return net.minecraftforge.fluids.FluidUtil.getFluidHandler(stack.copyWithCount(1)).isPresent();
+                }
+
+                @Override
+                public void setChanged() {
+                    super.setChanged();
+                    pour(tank);
+                }
+            });
+        }
         int y = inventoryY(rows);
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 9; c++) {
@@ -92,6 +113,60 @@ public class RiftChestMenu extends AbstractContainerMenu {
         }
         for (int c = 0; c < 9; c++) {
             addSlot(new Slot(inv, c, SLOT_X + c * 18, y + 58));
+        }
+    }
+
+    private final int tanks;
+    /** One container per bucket slot: a stack would lose all but one to a pour. */
+    private final ItemStackHandler buckets = new ItemStackHandler(RiftStore.MAX_TANK_TIER) {
+        @Override
+        public int getSlotLimit(int slot) {
+            return 1;
+        }
+    };
+    private boolean pouring;
+    public static final int BUTTON_OUT = 10, BUTTON_LOCK = 20;
+
+    /** The tank column (look A): tanks to the right of the store, each 18 wide and 22 apart. */
+    public static int tankX(int i) {
+        return 175 + i * 22;
+    }
+
+    public static int tankY() {
+        return SLOT_Y - 1;
+    }
+
+    public static int tankHeight(int rows) {
+        return rows * 18 + 54;
+    }
+
+    public int tanks() {
+        return tanks;
+    }
+
+    /**
+     * The container in tank {@code i}'s bucket slot meets the tank: with IN a full container is emptied into it, with OUT an empty one
+     * is filled from it. Whatever comes back stays in the slot. Server only.
+     */
+    private void pour(int i) {
+        if (store == null || pouring || i >= store.tanks.size()) {
+            return;
+        }
+        ItemStack in = buckets.getStackInSlot(i);
+        if (in.isEmpty()) {
+            return;
+        }
+        RiftTank tank = store.tanks.get(i);
+        var result = tank.out() ? net.minecraftforge.fluids.FluidUtil.tryFillContainer(in, tank, Integer.MAX_VALUE, null, true)
+                : net.minecraftforge.fluids.FluidUtil.tryEmptyContainer(in, tank, Integer.MAX_VALUE, null, true);
+        if (result.isSuccess()) {
+            pouring = true;
+            buckets.setStackInSlot(i, result.getResult());
+            pouring = false;
+            if (viewer instanceof ServerPlayer sp) {
+                RiftStores.changed(team);
+                RiftLog.sendTanks(sp.server, team, store);
+            }
         }
     }
 
@@ -139,6 +214,22 @@ public class RiftChestMenu extends AbstractContainerMenu {
     /** The ITEMS and LOG keys: LOG sends the team's log and keeps it coming while the view is open. */
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (id >= BUTTON_OUT && id < BUTTON_LOCK + RiftStore.MAX_TANK_TIER) {
+            int i = id % 10;
+            if (store != null && i < store.tanks.size() && player instanceof ServerPlayer sp) {
+                RiftTank tank = store.tanks.get(i);
+                if (id < BUTTON_LOCK) {
+                    tank.setOut(!tank.out());
+                    pour(i); // a container waiting in the slot meets the tank the new way at once
+                } else {
+                    tank.setLocked(!tank.locked());
+                }
+                RiftStores.changed(team);
+                RiftStores.touch(team, player.getUUID());
+                RiftLog.sendTanks(sp.server, team, store);
+            }
+            return true;
+        }
         if (id != BUTTON_ITEMS && id != BUTTON_LOG) {
             return false;
         }
@@ -168,12 +259,12 @@ public class RiftChestMenu extends AbstractContainerMenu {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem(), before = stack.copy();
-        int storeSlots = rows * 9;
-        if (index < storeSlots) {
-            if (!moveItemStackTo(stack, storeSlots, slots.size(), true)) {
+        int storeSlots = rows * 9, firstInventory = storeSlots + tanks;
+        if (index < firstInventory) { // the store or a bucket slot: to the inventory
+            if (!moveItemStackTo(stack, firstInventory, slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (logOpen || !RiftRules.allowed(stack) || !moveItemStackTo(stack, 0, storeSlots, false)) { // never into the store hidden under the log
+        } else if (logOpen || !RiftRules.allowed(stack) || !moveItemStackTo(stack, 0, storeSlots, false)) { // never into a bucket slot, nor into the store hidden under the log
             return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) {
@@ -201,6 +292,17 @@ public class RiftChestMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
+        for (int i = 0; i < buckets.getSlots(); i++) { // the bucket slots' containers go back to the player
+            ItemStack s = buckets.extractItem(i, 64, false);
+            if (!s.isEmpty() && !player.level().isClientSide) {
+                // as vanilla's clearContainer: a player logging out (already saved) or dead gets it dropped where they stood
+                if (!player.isAlive() || player instanceof ServerPlayer sp && sp.hasDisconnected()) {
+                    player.drop(s, false);
+                } else {
+                    player.getInventory().placeItemBackInInventory(s);
+                }
+            }
+        }
         if (store != null && player instanceof ServerPlayer sp) {
             if (sp.level().getBlockEntity(pos) instanceof RiftChestBlockEntity chest) {
                 chest.stopOpen(player);

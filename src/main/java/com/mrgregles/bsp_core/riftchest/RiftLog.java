@@ -85,6 +85,15 @@ public final class RiftLog {
         }
     }
 
+    /** Sends the team's tanks to every player here with the team's Rift Chest screen open. */
+    static void sendTanks(MinecraftServer server, UUID team, RiftStore store) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p.containerMenu instanceof RiftChestMenu m && team.equals(m.team())) {
+                BSPNetwork.sendTo(p, com.mrgregles.bsp_core.network.RiftTanksPacket.of(store));
+            }
+        }
+    }
+
     static void send(ServerPlayer p, RiftStore store) {
         BSPNetwork.sendTo(p, RiftLogPacket.of(store.log, System.currentTimeMillis()));
     }

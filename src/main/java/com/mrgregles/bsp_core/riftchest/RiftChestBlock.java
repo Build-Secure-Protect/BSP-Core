@@ -118,12 +118,14 @@ public class RiftChestBlock extends BaseEntityBlock implements SimpleWaterlogged
                     String teamName = team == null ? "" : team.name;
                     int rows = store.slots() / 9;
                     java.util.UUID id = opened.team();
-                    NetworkHooks.openScreen(sp, new SimpleMenuProvider((cid, inv, p) -> new RiftChestMenu(cid, inv, store, id, rows, pos),
+                    NetworkHooks.openScreen(sp, new SimpleMenuProvider((cid, inv, p) -> new RiftChestMenu(cid, inv, store, id, rows, pos, store.tanks.size()),
                             Component.translatable("block.bsp_core.rift_chest")), buf -> {
                         buf.writeBlockPos(pos);
                         buf.writeVarInt(rows);
                         buf.writeUtf(teamName, 32);
+                        buf.writeVarInt(store.tanks.size());
                     });
+                    com.mrgregles.bsp_core.network.BSPNetwork.sendTo(sp, com.mrgregles.bsp_core.network.RiftTanksPacket.of(store));
                     sp.awardStat(Stats.CUSTOM.get(Stats.OPEN_ENDERCHEST));
                 }
             }

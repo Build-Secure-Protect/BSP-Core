@@ -39,6 +39,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.LEAD_LINED_CHEST.get());
                 output.accept(ModItems.RIFT_CHEST.get());
                 ModItems.RIFT_SLOT_UPGRADES.forEach(i -> output.accept(i.get()));
+                ModItems.RIFT_TANK_UPGRADES.forEach(i -> output.accept(i.get()));
+                ModItems.RIFT_CAPACITY_UPGRADES.forEach(i -> output.accept(i.get()));
                 output.accept(ModItems.RIFT_ITEM_ADAPTER.get());
                 output.accept(ModItems.RADIATION_SHIELDING_PANEL.get());
                 output.accept(ModItems.RADIATION_SHIELDING_WINDOW.get());

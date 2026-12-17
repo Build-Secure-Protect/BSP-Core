@@ -216,6 +216,32 @@ def model(name, elements):
                                                   "elements": elements})
 
 
+def upgrade_icon(symbol, tier):
+    """Style A cards for every Rift upgrade: the slot grid, a tank (outlined, half full) or an up arrow (capacity)."""
+    base = slot_upgrade(tier) if symbol == "slot" else None
+    if base:
+        return base
+    g = [[slot_upgrade(tier)(x, y) for x in range(16)] for y in range(16)]
+    for y in range(4, 10):  # clear the slot symbol
+        for x in range(5, 11):
+            g[y][x] = MAG[1]
+    o, q, c = 5, 4, ILL[2]
+    if symbol == "tank":
+        for x in range(o, o + 6):
+            g[q][x] = g[q + 5][x] = c
+        for y in range(q, q + 6):
+            g[y][o] = g[y][o + 5] = c
+        for y in (q + 3, q + 4):
+            for x in range(o + 1, o + 5):
+                g[y][x] = c
+    else:
+        for i in range(3):
+            g[q + i][o + 2 - i] = g[q + i][o + 3 + i] = c
+        for y in range(q + 1, q + 6):
+            g[y][o + 2] = g[y][o + 3] = c
+    return lambda x, y: g[y][x]
+
+
 def slot_upgrade(tier):
     """The picked icon style A (Module Card, tools/preview/rift_chest_concepts_2.html): a dark card in a Tetrium rim with a notch, the slot
     symbol in Illyrium and one pip per tier. Ported from the page's own drawing."""
@@ -245,10 +271,11 @@ def slot_upgrade(tier):
 
 
 def main():
-    for tier in (1, 2, 3):
-        write_png(ASSETS / f"textures/item/rift_slot_upgrade_{tier}.png", 16, 16, slot_upgrade(tier))
-        write(ASSETS / f"models/item/rift_slot_upgrade_{tier}.json", {"parent": "minecraft:item/generated",
-                                                                      "textures": {"layer0": f"bsp_core:item/rift_slot_upgrade_{tier}"}})
+    for name, symbol in (("slot", "slot"), ("tank", "tank"), ("capacity", "cap")):
+        for tier in (1, 2, 3):
+            write_png(ASSETS / f"textures/item/rift_{name}_upgrade_{tier}.png", 16, 16, upgrade_icon(symbol, tier))
+            write(ASSETS / f"models/item/rift_{name}_upgrade_{tier}.json", {"parent": "minecraft:item/generated",
+                                                                             "textures": {"layer0": f"bsp_core:item/rift_{name}_upgrade_{tier}"}})
     for name, px in SPRITES.items():
         write_png(ASSETS / f"textures/block/{name}.png", 16, 16, px)
     model("rift_chest", body())
@@ -285,6 +312,16 @@ def main():
                "I": {"item": "bsp_core:illyrium_ingot"}}
         write(ROOT_DATA / f"bsp_core/recipes/rift_slot_upgrade_{tier}.json", {"type": "minecraft:crafting_shaped", "pattern": rows, "key": key,
                                                                              "result": {"item": f"bsp_core:rift_slot_upgrade_{tier}"}})
+    # Q24: Tank Upgrades are Glass, Tetrium Plates, a Bucket and 1, 2 then 4 Illyrium Ingots; Capacity Upgrades twice the ingots,
+    # round a Bucket with Tetrium Coils, and a Dimensional Core at III (Claude's layout of the default, the patterns kept apart)
+    common = {"G": {"item": "minecraft:glass"}, "T": {"item": "bsp_core:tetrium_plate"}, "B": {"item": "minecraft:bucket"},
+              "I": {"item": "bsp_core:illyrium_ingot"}, "C": {"item": "bsp_core:tetrium_coil"}, "D": {"item": "bsp_core:dimensional_core"}}
+    shapes = {"tank_upgrade_1": ["GTG", "TBT", "GIG"], "tank_upgrade_2": ["GTG", "IBI", "GTG"], "tank_upgrade_3": ["ITI", "TBT", "ITI"],
+              "capacity_upgrade_1": [" I ", "CBC", " I "], "capacity_upgrade_2": ["I I", "CBC", "I I"], "capacity_upgrade_3": ["ICI", "IDI", "ICI"]}
+    for name, rows in shapes.items():
+        used = set("".join(rows)) - {" "}
+        write(ROOT_DATA / f"bsp_core/recipes/rift_{name}.json", {"type": "minecraft:crafting_shaped", "pattern": rows,
+              "key": {k: v for k, v in common.items() if k in used}, "result": {"item": f"bsp_core:rift_{name}"}})
     write(ROOT_DATA / "bsp_core/recipes/rift_chest.json", {"type": "minecraft:crafting_shaped", "pattern": ["TMT", "IDI", "TET"],
         "key": {"T": {"item": "bsp_core:tetrium_plate"}, "M": {"item": "bsp_core:charged_magnatite_ingot"}, "I": {"item": "bsp_core:illyrium_ingot"},
                 "D": {"item": "bsp_core:dimensional_core"}, "E": {"item": "minecraft:ender_chest"}},

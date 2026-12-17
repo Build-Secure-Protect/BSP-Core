@@ -20,8 +20,44 @@ public final class RiftStore {
 
     public final NonNullList<ItemStack> items = NonNullList.withSize(MAX_SLOTS, ItemStack.EMPTY);
     public int slotTier, tankTier, capTier;
-    /** The tanks as saved data: their rules come with the Tank Upgrades (task EC-6); kept and carried untouched until then. */
-    public ListTag tanks = new ListTag();
+    /** The tanks the Tank Upgrades added (0 to 3), each {@link #tankCapacity()} mB. */
+    public final List<RiftTank> tanks = new ArrayList<>();
+    public static final int MAX_TANK_TIER = 3, MAX_CAP_TIER = 3, BASE_TANK_MB = 32_000;
+
+    /** Each tank's size: 32 buckets, doubled by each Capacity Upgrade (64, 128, 256). */
+    public int tankCapacity() {
+        return BASE_TANK_MB << Math.max(0, Math.min(MAX_CAP_TIER, capTier));
+    }
+
+    /** One tank per Tank Upgrade, each sized by the Capacity Upgrades: called after a tier changes and after loading. */
+    public void fitTanks() {
+        int n = Math.max(0, Math.min(MAX_TANK_TIER, tankTier));
+        while (tanks.size() < n) {
+            tanks.add(new RiftTank(tankCapacity()));
+        }
+        for (RiftTank t : tanks) {
+            t.setCapacity(tankCapacity());
+        }
+    }
+
+    /**
+     * Fills from {@code fluid} as pipes would (task EC-7): the tank already holding it first, then the first empty tank that may take
+     * it (a locked tank takes only its own fluid). Returns the mB taken.
+     */
+    public int fill(net.minecraftforge.fluids.FluidStack fluid, boolean simulate) {
+        var action = simulate ? net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE : net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        for (RiftTank t : tanks) {
+            if (!t.getFluid().isEmpty() && t.getFluid().isFluidEqual(fluid)) {
+                return t.fill(fluid, action);
+            }
+        }
+        for (RiftTank t : tanks) {
+            if (t.getFluid().isEmpty() && t.isFluidValid(fluid)) {
+                return t.fill(fluid, action);
+            }
+        }
+        return 0;
+    }
     /** The last {@link #LOG_MAX} puts and takes, oldest first (Q10). */
     public final List<LogLine> log = new ArrayList<>();
     public static final int LOG_MAX = 100;
@@ -46,7 +82,7 @@ public final class RiftStore {
     }
 
     public boolean isEmpty() {
-        return items.stream().allMatch(ItemStack::isEmpty) && tanks.isEmpty();
+        return items.stream().allMatch(ItemStack::isEmpty) && tanks.stream().allMatch(t -> t.getFluid().isEmpty());
     }
 
     /**
@@ -102,7 +138,11 @@ public final class RiftStore {
         t.putInt("TankTier", tankTier);
         t.putInt("CapTier", capTier);
         t.put("Items", itemsTag());
-        t.put("Tanks", tanks.copy());
+        ListTag tl = new ListTag();
+        for (RiftTank tank : tanks) {
+            tl.add(tank.save());
+        }
+        t.put("Tanks", tl);
         ListTag lines = new ListTag();
         for (LogLine l : log) {
             CompoundTag e = new CompoundTag();
@@ -152,7 +192,15 @@ public final class RiftStore {
         s.tankTier = t.getInt("TankTier");
         s.capTier = t.getInt("CapTier");
         s.loadItems(t.getList("Items", Tag.TAG_COMPOUND));
-        s.tanks = t.getList("Tanks", Tag.TAG_COMPOUND).copy();
+        s.fitTanks();
+        ListTag tl = t.getList("Tanks", Tag.TAG_COMPOUND);
+        for (int i = 0; i < s.tanks.size() && i < tl.size(); i++) {
+            s.tanks.get(i).load(tl.getCompound(i));
+            s.tanks.get(i).setCapacity(s.tankCapacity());
+            if (s.tanks.get(i).getFluidAmount() > s.tankCapacity()) {
+                s.tanks.get(i).getFluid().setAmount(s.tankCapacity()); // never more than the tank holds, whatever the saved data says
+            }
+        }
         Kind[] kinds = Kind.values();
         for (Tag tag : t.getList("Log", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) tag;

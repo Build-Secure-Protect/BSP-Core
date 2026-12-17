@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ITI",
+    "TBT",
+    "ITI"
+  ],
+  "key": {
+    "T": {
+      "item": "bsp_core:tetrium_plate"
+    },
+    "B": {
+      "item": "minecraft:bucket"
+    },
+    "I": {
+      "item": "bsp_core:illyrium_ingot"
+    }
+  },
+  "result": {
+    "item": "bsp_core:rift_tank_upgrade_3"
+  }
+}

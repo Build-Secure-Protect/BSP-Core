@@ -39,7 +39,7 @@ public final class BSPNetwork {
      * 27: {@link TeamNoticePacket}: notes about the player's team and alliance go to the Team screen when it is open, otherwise to chat.
      * 28: raid kits (RG-C18): the Raid Kit Shop's screen ({@link RaidShopPacket}, {@link RaidShopActionPacket}) and the KITS tab's
      *     RAID KITS and PACKS lists ({@link RaidAdminPacket}, {@link RaidEditPacket}).
-     * 29: {@link RiftLogPacket}: the Rift Chest's LOG view.
+     * 29: {@link RiftLogPacket}: the Rift Chest's LOG view; {@link RiftTanksPacket}: its tank column.
      */
     private static final String PROTOCOL = "29";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -386,6 +386,9 @@ public final class BSPNetwork {
         CHANNEL.messageBuilder(RiftLogPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(RiftLogPacket::encode).decoder(RiftLogPacket::decode)
                 .consumerMainThread(RiftLogPacket::handle).add();
+        CHANNEL.messageBuilder(RiftTanksPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RiftTanksPacket::encode).decoder(RiftTanksPacket::decode)
+                .consumerMainThread(RiftTanksPacket::handle).add();
     }
 
     public static void sendTo(ServerPlayer player, Object packet) {

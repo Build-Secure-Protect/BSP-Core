@@ -786,27 +786,45 @@ It takes only from a block a teammate placed: its strip is green when it takes, 
 
 Sneak and right-click a port with an empty hand to take the adapter back.
 
-**Page 7: When a team ends**
+**Page 7: Tanks**
+
+A *Rift Tank Upgrade* gives the store a tank, up to three, each holding one fluid. *Rift Capacity Upgrades* take every tank from 32 buckets to 64, 128 and 256, in order, once there is a tank.
+
+**Page 8: IN, OUT and LOCK**
+
+Under each tank is a slot for a bucket or other fluid container. Click the arrow to switch IN (emptied into the tank) and OUT (filled from it).
+
+The padlock is LOCK: the tank keeps its fluid when it runs dry and takes only that fluid again.
+
+**Page 9: When a team ends**
 
 If your team is disbanded, its store waits a month for the old leader's next team, then its items go to the old leader.
 
-**Page 8: The log**
+**Page 10: The log**
 
 The **LOG** key lists the store's last hundred puts and takes: what, how many, who and how long ago. Stacks a raid spilled show in red.
 
-**Page 9: More slots**
+**Page 11: More slots**
 
 A *Rift Slot Upgrade* used on any of your team's chests adds a row of nine slots to the store, up to 54. Use I, then II, then III.
 
 Upgrades stay with the store and are used up.
 
-**Page 10**  `[recipe] rift_chest`
+**Page 12**  `[recipe] rift_chest`
 
-**Page 11**  `[recipe] rift_slot_upgrade_1, rift_slot_upgrade_2`
+**Page 13**  `[recipe] rift_slot_upgrade_1, rift_slot_upgrade_2`
 
-**Page 12**  `[recipe] rift_slot_upgrade_3`
+**Page 14**  `[recipe] rift_slot_upgrade_3`
 
-**Page 13**  `[recipe] rift_item_adapter`
+**Page 15**  `[recipe] rift_item_adapter`
+
+**Page 16**  `[recipe] rift_tank_upgrade_1, rift_tank_upgrade_2`
+
+**Page 17**  `[recipe] rift_tank_upgrade_3`
+
+**Page 18**  `[recipe] rift_capacity_upgrade_1, rift_capacity_upgrade_2`
+
+**Page 19**  `[recipe] rift_capacity_upgrade_3`
 
 ## Alliances
 

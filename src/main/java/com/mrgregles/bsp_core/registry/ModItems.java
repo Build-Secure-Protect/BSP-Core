@@ -245,10 +245,14 @@ public final class ModItems {
     /** The Rift Chest and its Slot Upgrades (vault note "Team Ender Chest - Brief"). */
     public static final RegistryObject<Item> RIFT_CHEST = ITEMS.register("rift_chest",
             () -> new net.minecraft.world.item.BlockItem(ModBlocks.RIFT_CHEST.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
-    public static final List<RegistryObject<Item>> RIFT_SLOT_UPGRADES = List.of(
-            ITEMS.register("rift_slot_upgrade_1", () -> new com.mrgregles.bsp_core.riftchest.RiftUpgrades.SlotUpgrade(1)),
-            ITEMS.register("rift_slot_upgrade_2", () -> new com.mrgregles.bsp_core.riftchest.RiftUpgrades.SlotUpgrade(2)),
-            ITEMS.register("rift_slot_upgrade_3", () -> new com.mrgregles.bsp_core.riftchest.RiftUpgrades.SlotUpgrade(3)));
+    public static final List<RegistryObject<Item>> RIFT_SLOT_UPGRADES = riftUpgrades("slot", com.mrgregles.bsp_core.riftchest.RiftUpgrades.Line.SLOTS),
+            RIFT_TANK_UPGRADES = riftUpgrades("tank", com.mrgregles.bsp_core.riftchest.RiftUpgrades.Line.TANKS),
+            RIFT_CAPACITY_UPGRADES = riftUpgrades("capacity", com.mrgregles.bsp_core.riftchest.RiftUpgrades.Line.CAPACITY);
+
+    private static List<RegistryObject<Item>> riftUpgrades(String name, com.mrgregles.bsp_core.riftchest.RiftUpgrades.Line line) {
+        return List.of(1, 2, 3).stream().map(tier -> ITEMS.register("rift_" + name + "_upgrade_" + tier,
+                () -> (Item) new com.mrgregles.bsp_core.riftchest.RiftUpgrades.Upgrade(line, tier))).toList();
+    }
     public static final RegistryObject<Item> RIFT_ITEM_ADAPTER = ITEMS.register("rift_item_adapter",
             () -> new com.mrgregles.bsp_core.riftchest.RiftPorts.Adapter(com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.ITEM));
     public static final RegistryObject<Item> RADIATION_SHIELDING_PANEL = ITEMS.register("radiation_shielding_panel",

@@ -497,7 +497,7 @@ public final class RiftStores {
                     NetworkStorage.addPending(f.leader(), owed);
                 }
                 BSPCore.LOGGER.info("Rift Chest: disbanded team {}'s store went to its old leader {} ({} stack(s){})", f.team(), f.leader(), owed.size(),
-                        f.store().tanks.isEmpty() ? "" : "; its fluids are gone");
+                        f.store().tanks.stream().allMatch(x -> x.getFluid().isEmpty()) ? "" : "; its fluids are gone");
             }
         });
     }

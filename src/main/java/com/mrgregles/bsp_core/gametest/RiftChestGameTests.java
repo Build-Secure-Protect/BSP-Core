@@ -569,6 +569,85 @@ public class RiftChestGameTests {
         h.succeed();
     }
 
+    // ------------------------------------------------------------------ EC-6: tanks
+
+    private static void use(ServerPlayer p, net.minecraft.core.BlockPos pos, java.util.List<net.minecraftforge.registries.RegistryObject<Item>> line, int tier) {
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        p.setItemInHand(hand, new ItemStack(line.get(tier - 1).get()));
+        com.mrgregles.bsp_core.riftchest.RiftUpgrades.tryApply(p, hand, pos);
+        p.getInventory().clearContent();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_t", timeoutTicks = 100)
+    public void rift_tank_and_capacity_upgrades_go_in_order(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Tanks"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            var tanks = com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES;
+            var caps = com.mrgregles.bsp_core.registry.ModItems.RIFT_CAPACITY_UPGRADES;
+            use(lead, pos, caps, 1);
+            use(lead, pos, tanks, 2);
+            RiftStores.Opened o = open(server, lead);
+            h.assertTrue(o.store().tanks.isEmpty() && o.store().capTier == 0, "no capacity without a tank, no Tank Upgrade II before I");
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            use(lead, pos, tanks, 1);
+            use(lead, pos, caps, 1);
+            o = open(server, lead);
+            h.assertTrue(o.store().tanks.size() == 1 && o.store().tanks.get(0).getCapacity() == 64_000, "one tank of 64 buckets, got " + o.store().tanks.size());
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            use(lead, pos, caps, 2);
+            use(lead, pos, caps, 3);
+            use(lead, pos, tanks, 2);
+            use(lead, pos, tanks, 3);
+            o = open(server, lead);
+            h.assertTrue(o.store().tanks.size() == 3 && o.store().tanks.stream().allMatch(x -> x.getCapacity() == 256_000), "three tanks of 256 buckets");
+            RiftStore back = RiftStore.load(o.store().save());
+            h.assertTrue(back.tanks.size() == 3 && back.tanks.get(2).getCapacity() == 256_000, "tanks and sizes survive saving");
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_u", timeoutTicks = 100)
+    public void rift_bucket_slots_pour_in_and_out_and_lock_keeps_the_fluid(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Pour"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            use(lead, pos, com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES, 1);
+            use(lead, pos, com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES, 2);
+            com.mrgregles.bsp_core.riftchest.RiftChestBlock.openFor(lead, pos);
+            var menu = (com.mrgregles.bsp_core.riftchest.RiftChestMenu) lead.containerMenu;
+            h.assertTrue(menu.tanks() == 2, "the screen has two tanks");
+            int b0 = menu.rows() * 9, b1 = b0 + 1;
+            h.assertTrue(menu.getSlot(b0).getMaxStackSize(new ItemStack(Items.BUCKET, 16)) == 1, "a bucket slot holds one container, not a stack");
+            RiftStore live = RiftStores.live(team);
+            menu.getSlot(b0).set(new ItemStack(Items.WATER_BUCKET));
+            h.assertTrue(live.tanks.get(0).getFluidAmount() == 1000 && menu.getSlot(b0).getItem().is(Items.BUCKET), "IN: a water bucket empties into tank 1");
+            menu.getSlot(b1).set(new ItemStack(Items.LAVA_BUCKET));
+            h.assertTrue(live.tanks.get(1).getFluid().getFluid().isSame(net.minecraft.world.level.material.Fluids.LAVA), "tank 2 holds lava beside tank 1's water");
+            menu.clickMenuButton(lead, com.mrgregles.bsp_core.riftchest.RiftChestMenu.BUTTON_LOCK);
+            menu.clickMenuButton(lead, com.mrgregles.bsp_core.riftchest.RiftChestMenu.BUTTON_OUT);
+            h.assertTrue(live.tanks.get(0).isEmpty() && menu.getSlot(b0).getItem().is(Items.WATER_BUCKET), "switched to OUT, the empty bucket waiting in the slot fills from tank 1");
+            menu.getSlot(b0).set(new ItemStack(Items.WATER_BUCKET));
+            h.assertTrue(live.tanks.get(0).isEmpty() && menu.getSlot(b0).getItem().is(Items.WATER_BUCKET), "OUT leaves a full bucket alone");
+            menu.getSlot(b0).set(ItemStack.EMPTY);
+            menu.clickMenuButton(lead, com.mrgregles.bsp_core.riftchest.RiftChestMenu.BUTTON_OUT);
+            menu.getSlot(b0).set(new ItemStack(Items.LAVA_BUCKET));
+            h.assertTrue(live.tanks.get(0).isEmpty() && menu.getSlot(b0).getItem().is(Items.LAVA_BUCKET), "a locked empty water tank refuses lava");
+            RiftStore back = RiftStore.load(live.save());
+            h.assertTrue(back.tanks.get(0).locked() && back.tanks.get(1).getFluidAmount() == 1000, "LOCK and the lava survive saving");
+            lead.closeContainer();
+            h.assertTrue(lead.getInventory().countItem(Items.LAVA_BUCKET) == 1, "the bucket slot's container goes back to the player");
+        }, lead);
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY, batch = "rift_h")
     public void rift_season_reset_empties_the_stores(GameTestHelper h) {
         ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);

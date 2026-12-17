@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    "CBC",
+    " I "
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bucket"
+    },
+    "I": {
+      "item": "bsp_core:illyrium_ingot"
+    },
+    "C": {
+      "item": "bsp_core:tetrium_coil"
+    }
+  },
+  "result": {
+    "item": "bsp_core:rift_capacity_upgrade_1"
+  }
+}
