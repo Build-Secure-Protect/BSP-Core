@@ -4589,3 +4589,48 @@ GameTests (class `StorageBlockGameTests`): `storage_blocks_craft_from_nine_and_b
 - [ ] The guide book's Illyrium entry has a "Stacks of filters" page after the Diamond Filter recipe, and the pages after it still fit.
 
 GameTests (class `FilterGameTests`, batch `filters`): `filters_stack_to_16_12_8_and_4`, `a_stack_in_the_refinery_wears_only_its_top_filter`, `an_illyrium_stack_wears_one_filter_at_a_time`, `worn_filters_never_stack_with_another_filter`, `a_top_filter_past_its_uses_comes_off_so_the_rest_carry_on`. Not covered by GameTests: the tooltip, the refinery's lamps, hand and hopper insertion into a formed refinery.
+
+## Dimensional Core and Teleport Core (2026-12-16, unreleased, protocol 28 unchanged)
+- [ ] In the creative tab, the Dimensional Core and Teleport Core follow the Illyrium Processor. The Dimensional Core is a teal eye-like sphere with a dark pupil in a purple rim; the Teleport Core is the same with a pale blue ring round it.
+- [ ] Craft a Dimensional Core: Illyrium Ingots in the corners, Eyes of Ender on the edges, an Illyrium Processor in the middle. JEI shows the recipe.
+- [ ] Craft a Teleport Core: Charged Magnatite Ingots in the corners, Charged Resonance Crystals top and bottom, Shulker Shells left and right, a Dimensional Core in the middle.
+- [ ] The guide's Machine Parts entry has a "Cores" page and both recipes after it, and nothing overflows.
+
+GameTests (class `RiftChestGameTests`, batch `rift_i`): `dimensional_and_teleport_cores_craft_from_their_recipes`. Not covered: the textures, JEI, the guide.
+
+## Rift Chest, part 1: the chest and the team store (2026-12-16, unreleased)
+- [ ] In the creative tab the Rift Chest follows the Lead-Lined Chest, then Rift Slot Upgrades I to III. Placed, the chest is the Core Panel look: a Magnatite frame with dark ender-textured panels (pale studs, dashed lines), a stepped lid with a glass dome, hinge barrels at the back, a latch with a teal eye, and three lights under the latch.
+- [ ] In the dome the Dimensional Core turns and bobs with a ring of lilac motes; a teal seam glows under the shut lid; at night these glow while the rest is lit like a normal block.
+- [ ] Open it on a team: the lid lifts with the ender chest's sound, the screen reads "Rift Chest · <team>" with 27 slots and the inventory below. Close it: the lid lowers.
+- [ ] A teammate opens another Rift Chest on the same server: both screens show the same items, and a change on one shows on the other at once.
+- [ ] With no team, right-click: "Make a team to use a Rift Chest. A team of one is fine." and nothing opens.
+- [ ] A Shatter Coin, a Shatter Totem and a raid kit item will not go into a slot by click or shift-click, nor a shulker box holding one.
+- [ ] A hopper under the chest pulls nothing; a comparator next to it reads 0; Jade shows no inventory.
+- [ ] Break the chest with items in the store: only the chest drops. Place it again: the items are there.
+- [ ] Use Rift Slot Upgrade II first: "Use Rift Slot Upgrade I first." and it is kept. Use I, then II, then III: each adds a row (36, 45, 54) and is used up; an open screen closes and reopens with the new rows.
+- [ ] Leave a screen open without clicking for 5 minutes: it closes.
+- [ ] Disband the team with items in the store, make a new team with the same leader: the items are there.
+- [ ] The left light is lit while the server is connected to the database; the middle light is amber while anyone on the team has the store open.
+- [ ] **Network (MySQL live test):** open the store on one server; a teammate on another server gets "in use on <server> by <name>"; close it, and the other server opens it with the same items. Stop a server with the store open: after at most `holdSeconds` (60) the store opens elsewhere.
+- [ ] Raid spill: with a teammate's totem being stolen, break a team chest: one stack of the store drops; break four: three stacks drop in all.
+
+GameTests (class `RiftChestGameTests`, batches `rift_a` to `rift_m`): the store, holds, queue, disband wait and season reset (EC-1); the cores' recipes (EC-2); `rift_chest_offers_nothing_to_pipes_or_comparators`, `rift_chest_screen_shows_the_live_store_and_refuses_forbidden_items`, `rift_slot_upgrades_go_in_order`, `rift_chest_broken_in_a_steal_spills_a_stack_three_at_most` (with a simulated steal). Not covered by GameTests: the model, renderer and screen, the lid, the lights, the MySQL path, a real steal.
+
+## Rift Chest, part 2: the log (2026-12-16, unreleased, protocol 29)
+- [ ] The screen has ITEMS and LOG keys on the right, ITEMS lit. Put a stack in and take some out, then press LOG: the store's slots give way to lines, newest first: a teal "+" with the item's icon, how many and what, then your name and "now"; an amber "-" for the take.
+- [ ] A teammate on the same server with LOG open sees your put appear without reopening. Lines get older: "2m", "1h", "3d".
+- [ ] With more lines than fit, the ▲ ▼ keys page through them ("1 / 3" under them). ITEMS brings the slots back.
+- [ ] A raid spill (part 1) shows as a red "!" line with "Raid".
+- [ ] The log survives closing, the server restarting, and (network) opening on another server.
+
+GameTests: `rift_log_records_puts_and_takes_from_the_screen` (`rift_n`), `rift_log_keeps_the_last_hundred_and_survives_saving` (`rift_o`); the spill test checks three SPILL lines. Not covered: the LOG view's drawing and paging.
+
+## Rift Chest, part 3: item ports (2026-12-16, unreleased, protocol 29)
+- [ ] Right-click a Rift Chest's left side with a Rift Item Adapter: a square Coupling Socket port appears on that face (Magnatite flange, teal collar, four teeth), and the adapter is used up. On the top or the front the adapter is kept and a line says ports go on the left, right, back or bottom. On the bottom the port sits centred under the chest.
+- [ ] Place a Mekanism logistical transporter (or a Thermal itemduct, an Ender IO conduit, a hopper) against the port yourself: it connects, the strip turns green, and items it pushes go into the team store. The LOG shows "+ 64 Iron Ingot  <you>'s pipe".
+- [ ] Set the same pipe to pull from the port: nothing comes out. An AE2 storage bus or RS external storage on the port lists nothing.
+- [ ] A player off your team places a pipe against a port: its strip turns red and nothing goes in. Replace your own pipe with a gadget or by a machine: red.
+- [ ] Sneak-right-click a port with an empty hand: the adapter comes back. Break the chest with ports fitted: the adapters drop with it.
+- [ ] (Network) open the store on another server, then pipe items in here: the right light blinks; close the store there: within 5 seconds the items are in the store and the light stops.
+
+GameTests: `rift_item_port_takes_only_a_teammates_pipe_and_gives_nothing` (`rift_p`), `rift_ports_go_on_the_sides_and_come_back` (`rift_q`). Not covered: real pipe mods (task EC-9), the port model and strip.

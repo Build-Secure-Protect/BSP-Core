@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rift Chest Concepts, Round 2</title>
+<meta name="claude:search" content="Second round of concepts for the BSP-Core Rift Chest, a team ender chest for a Minecraft mod. Three detailed, textured versions of the Core Dome chest inspired by the vanilla ender chest, and three square input ports that pipes connect to, as turnable 3D models, with the picked icons and picks to choose.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Oswald:wght@500;600&display=swap">
+<style>
+:root{ --bg:#eef0ee; --panel:#ffffff; --line:#d3d8d4; --fg:#191c1f; --muted:#5c6470; --acc:#0b8f78;
+  --display:"Oswald",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:light; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0f1214; --panel:#171b1f; --line:#2a3036; --fg:#e7eaee; --muted:#9aa4b0; --acc:#19d3b0; color-scheme:dark; } }
+:root[data-theme="dark"]{ --bg:#0f1214; --panel:#171b1f; --line:#2a3036; --fg:#e7eaee; --muted:#9aa4b0; --acc:#19d3b0; color-scheme:dark; }
+*{ box-sizing:border-box; min-width:0; }
+body{ background:var(--bg); color:var(--fg); font-family:var(--body); margin:0; font-size:15px; line-height:1.5; overflow-x:clip; }
+.wrap{ max-width:1200px; margin:0 auto; padding:28px 16px 56px; display:flex; flex-direction:column; gap:32px; }
+h1{ font-family:var(--display); font-size:clamp(26px,4vw,40px); line-height:1.05; margin:0; letter-spacing:.02em; }
+h2{ font-family:var(--display); font-size:21px; margin:0; color:var(--acc); letter-spacing:.02em; }
+h3{ font-family:var(--display); font-size:16px; margin:0; letter-spacing:.03em; }
+.lede{ color:var(--muted); margin:0; max-width:80ch; }
+.lede b{ color:var(--fg); }
+section{ display:flex; flex-direction:column; gap:14px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.card p{ margin:0; font-size:14px; color:var(--muted); }
+.grid3{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
+.view{ width:100%; aspect-ratio:1/1; background:radial-gradient(ellipse at 50% 70%,#2a3034 0%,#0b0d0f 75%); cursor:grab; touch-action:none; border-radius:4px; overflow:hidden; }
+.view canvas{ display:block; width:100%!important; height:100%!important; }
+.ctl{ display:flex; flex-wrap:wrap; gap:10px 20px; align-items:center; font-size:14px; }
+.ctl label{ display:flex; gap:8px; align-items:center; cursor:pointer; min-height:32px; }
+.ctl select{ font:inherit; font-size:16px; padding:4px 8px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--fg); }
+input:focus-visible, select:focus-visible, button:focus-visible{ outline:2px solid var(--acc); outline-offset:2px; }
+.stripe{ height:6px; border-radius:2px; background:repeating-linear-gradient(-45deg,#19d3b0 0 8px,#6b4fa3 8px 16px); max-width:220px; }
+.sheet{ display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+.sheet figure{ margin:0; display:flex; flex-direction:column; gap:4px; align-items:center; font-size:12px; color:var(--muted); }
+.sheet canvas{ image-rendering:pixelated; border:1px solid var(--line); }
+.icons{ display:flex; flex-wrap:wrap; gap:10px; }
+.icon{ display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; color:var(--muted); text-align:center; width:104px; }
+.icon canvas{ width:72px; height:72px; image-rendering:pixelated; background:#8b8b8b; border:2px solid #373737; border-right-color:#fff; border-bottom-color:#fff; }
+ol.picks{ margin:0; padding-left:22px; display:flex; flex-direction:column; gap:14px; }
+ol.picks li{ max-width:90ch; }
+.opts{ display:flex; flex-direction:column; gap:6px; margin-top:6px; }
+.opts label{ display:flex; gap:10px; align-items:flex-start; cursor:pointer; font-size:14px; color:var(--muted); }
+.opts input{ margin-top:4px; width:18px; height:18px; flex:none; }
+.opts b{ color:var(--fg); }
+.copy{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.copy code{ background:var(--bg); border:1px solid var(--line); padding:6px 10px; border-radius:4px; font-size:14px; overflow-wrap:anywhere; }
+button{ font:inherit; font-size:15px; padding:8px 16px; min-height:44px; border-radius:4px; border:1px solid var(--acc); background:var(--acc); color:#06231e; cursor:pointer; font-weight:600; }
+.note{ font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section>
+<div class="stripe"></div>
+<h1>Rift Chest concepts, round 2</h1>
+<p class="lede">You picked <b>B, Core Dome</b>, with more detail and better textures taken from the <b>vanilla ender chest</b>. Its texture is near-black blue-green, with pale studs round the lid, dashed lines down the sides and a lit eye on the latch. You also picked <b>B's ports</b>, made <b>square</b> and detailed enough to read as ports a pipe connects to. Below are three takes on each, drawn with 16-pixel textures like the game's. <b>Screen A</b>, the <b>Module Card icons</b> with <b>C's cores</b>, and <b>Illyrium-only glow</b> are settled and shown at the end.</p>
+<div class="card"><div class="ctl">
+<label><input type="checkbox" id="open"> Lid open</label>
+<label><input type="checkbox" id="night"> Night</label>
+<label><input type="checkbox" id="pipe" checked> Pipes attached</label>
+<label><input type="checkbox" id="refused"> Port refusing</label>
+<label>Ports on the chests <select id="portOnChest"><option value="1">Port 1</option><option value="2">Port 2</option><option value="3">Port 3</option></select></label>
+<label><input type="checkbox" id="faceon"> Face on</label>
+</div><p class="note">Drag a view to turn it. "Face on" turns every view to look straight at the front.</p></div>
+</section>
+
+<section>
+<h2>1. The chest</h2>
+<p class="lede">Each chest keeps the vanilla ender chest's shape: a 14 by 14 body 10 pixels high, a 5-pixel lid and a latch across the seam. The <b>Dimensional Core</b> turns in a glass dome on the lid. The body and lid are the baked model and texture. The core, the dome's glow and the lit eye are drawn by the renderer. The Item port sits on the left side and the Fluid port on the right.</p>
+<div class="grid3" id="chests"></div>
+<div class="card"><h3>The textures, flat</h3><p>These are the front, side and lid-top faces of each chest, drawn eight times larger, as they would be painted into the chest's 64 by 64 texture.</p><div class="sheet" id="sheet"></div></div>
+</section>
+
+<section>
+<h2>2. The ports</h2>
+<p class="lede">Each port is <b>square</b> and has a socket a pipe plugs into. The views show an <b>Item port</b> (left) and a <b>Fluid port</b> (right), with a pipe running into each. The pipe is a stand-in for any mod's pipe. Teal marks items and blue marks fluids. The status light turns red while the port refuses the pipe on it.</p>
+<div class="grid3" id="ports"></div>
+</section>
+
+<section>
+<h2>3. Settled picks</h2>
+<div class="card"><p><b>Screen A, Tank Column</b> (from round 1, unchanged). The icons are <b>A's Module Cards</b> for the upgrades and adapters, and <b>C's eye-like spheres</b> for the two cores. Only the Illyrium parts glow.</p><div class="icons" id="icons"></div></div>
+</section>
+
+<section>
+<h2>4. Pick, with defaults</h2>
+<div class="card">
+<ol class="picks" id="picks"></ol>
+<div class="copy"><code id="copyline"></code><button type="button" id="copybtn">Copy my picks</button><span id="copied" class="note"></span></div>
+<p class="note" id="checks"></p>
+</div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+"use strict";
+const $=id=>document.getElementById(id);
+const reduce=typeof matchMedia==="function"&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state={open:false,night:false,pipe:true,refused:false,port:1,faceon:false};
+if(location.hash==='#face-on'){ state.faceon=true; addEventListener('DOMContentLoaded',()=>{ const f=document.getElementById('faceon'); if(f) f.checked=true; }); }
+const CHECKS=[]; const check=(n,ok)=>CHECKS.push({n,ok:!!ok});
+
+// palettes: the vanilla ender chest's own (read from ender.png), and BSP's Tetrium, Illyrium and Magnatite
+const ENDER=['#020e14','#05151c','#10232d','#192328'], STUD='#4b645c', STUD2='#34494b', DASH='#163035';
+const TETP=['#241843','#3b2a66','#6b4fa3','#b49ce6'], MAGP=['#12161c','#232831','#39414f','#5c6b85'];
+const ILL=[0x064e44,0x0b8f78,0x19d3b0,0x8cffe6], TET=[0x241843,0x3b2a66,0x6b4fa3,0xb49ce6], MAG=[0x12161c,0x232831,0x39414f,0x5c6b85,0x7fb3ff];
+const BLUE=0x3fa9f5, RED=0xe0473a, GLASS=0x9fd8e8;
+
+// ---------------------------------------------------------------- 16-pixel textures
+function rng(seed){ let s=(seed*2654435761)>>>0||1; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+// paint(w,h,spec) draws one face: noise from the palette, then decoration
+function paint(w,h,spec){ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const c=cv.getContext('2d'); const r=rng(spec.seed||7), P=spec.pal;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const v=r(); c.fillStyle=v<0.15?P[0]:v<0.78?P[1]:v<0.97?P[2]:P[3]; c.fillRect(x,y,1,1); }
+  const px=(x,y,col)=>{ if(x>=0&&y>=0&&x<w&&y<h){ c.fillStyle=col; c.fillRect(x,y,1,1); } };
+  const d=spec.deco||'';
+  if(d.includes('edge')){ for(let x=0;x<w;x++){ px(x,0,P[2]); px(x,h-1,P[0]); } for(let y=0;y<h;y++){ px(0,y,P[2]); px(w-1,y,P[0]); } }
+  if(d.includes('studs')){ if(w>=8&&h>=8){ for(let x=1;x<w-1;x+=2){ px(x,1,STUD); px(x,h-2,STUD); } for(let y=3;y<h-2;y+=2){ px(1,y,STUD); px(w-2,y,STUD); } }
+    else { const m=Math.floor(h/2); for(let x=1;x<w-1;x+=3){ px(x,m-1,STUD2); px(x,m,STUD); } } }
+  if(d.includes('frame')){ const m=Math.max(2,Math.floor(Math.min(w,h)/5)); for(let x=m;x<w-m;x+=2){ px(x,m,STUD2); px(x,h-1-m,STUD2); } for(let y=m;y<h-m;y+=2){ px(m,y,STUD2); px(w-1-m,y,STUD2); } }
+  if(d.includes('dash')){ for(let x=2;x<w-1;x+=3) for(let y=1;y<h-1;y++) if((y+x)%4<2) px(x,y,DASH); }
+  if(d.includes('rivets')){ for(let x=1;x<w;x+=Math.max(3,Math.floor(w/4))){ px(x,Math.floor(h/2),TETP[3]); } }
+  if(d.includes('grid')){ for(let x=0;x<w;x+=4) for(let y=0;y<h;y++) px(x,y,P[0]); for(let y=0;y<h;y+=4) for(let x=0;x<w;x++) px(x,y,P[0]); }
+  return cv; }
+const texCache=[];
+function tmat(w,h,spec){ const cv=paint(Math.max(1,Math.round(w)),Math.max(1,Math.round(h)),spec); texCache.push({cv,spec,w,h}); const t=new THREE.CanvasTexture(cv); t.magFilter=THREE.NearestFilter; t.minFilter=THREE.NearestFilter; return new THREE.MeshLambertMaterial({map:t}); }
+// a textured box: spec for the sides, and optional top/bottom/front specs. faces: +x -x +y -y +z -z (front is -z)
+function tbox(g,f,t,spec){ const W=t[0]-f[0], H=t[1]-f[1], D=t[2]-f[2];
+  const side=spec.side||spec, mats=[tmat(D,H,side),tmat(D,H,side),tmat(W,D,spec.top||side),tmat(W,D,spec.bottom||side),tmat(W,H,spec.back||side),tmat(W,H,spec.front||side)];
+  const m=new THREE.Mesh(new THREE.BoxGeometry(W,H,D),mats); m.position.set((f[0]+t[0])/2,(f[1]+t[1])/2,(f[2]+t[2])/2); g.add(m); return m; }
+
+// ---------------------------------------------------------------- three.js helpers
+const HAS3D=typeof THREE!=="undefined", views=[];
+function mat(c,glow,op){ const m=glow?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshLambertMaterial({color:c}); if(op!==undefined){ m.transparent=true; m.opacity=op; m.depthWrite=false; } return m; }
+function bx(g,f,t,c,glow,op){ const m=new THREE.Mesh(new THREE.BoxGeometry(t[0]-f[0],t[1]-f[1],t[2]-f[2]),mat(c,glow,op)); m.position.set((f[0]+t[0])/2,(f[1]+t[1])/2,(f[2]+t[2])/2); g.add(m); return m; }
+function grp(g,pos,rx,ry,rz){ const s=new THREE.Group(); s.position.set(pos[0],pos[1],pos[2]); s.rotation.set(rx||0,ry||0,rz||0); g.add(s); return s; }
+function cyl(g,pos,r,h,axis,c,sides,glow,op){ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,sides||12),mat(c,glow,op)); m.position.set(pos[0],pos[1],pos[2]); if(axis==='x') m.rotation.z=Math.PI/2; if(axis==='z') m.rotation.x=Math.PI/2; g.add(m); return m; }
+function makeView(host,title,text,build,dist){
+  const card=document.createElement('div'); card.className='card'; card.innerHTML=`<h3>${title}</h3><div class="view"></div><p>${text}</p>`; host.appendChild(card);
+  const box=card.querySelector('.view'); if(!HAS3D){ box.textContent='3D needs three.js, which did not load.'; return; }
+  let renderer; try{ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); }catch(e){ box.textContent='This browser cannot draw WebGL.'; return; }
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); box.appendChild(renderer.domElement);
+  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(30,1,1,500);
+  const amb=new THREE.AmbientLight(0xffffff,0.62), sun=new THREE.DirectionalLight(0xffffff,0.7); sun.position.set(-30,50,-40); scene.add(amb,sun);
+  const root=new THREE.Group(); scene.add(root); const inner=grp(root,[-8,-7,-8]); const tick=build(inner)||(()=>{});
+  let yaw=-0.55, pitch=0.38, drag=null; const R=dist||64;
+  box.addEventListener('pointerdown',e=>{ drag=[e.clientX,e.clientY,yaw,pitch]; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove',e=>{ if(!drag) return; yaw=drag[2]+(e.clientX-drag[0])*0.01; pitch=Math.max(-0.2,Math.min(1.3,drag[3]+(e.clientY-drag[1])*0.01)); });
+  box.addEventListener('pointerup',()=>{ drag=null; });
+  const size=()=>{ const w=box.clientWidth||300; renderer.setSize(w,w,false); }; new ResizeObserver(size).observe(box); size();
+  views.push(t=>{ tick(t); const d=state.night?0.2:1; amb.intensity=0.62*d; sun.intensity=0.7*d; const y=state.faceon?0:yaw, p=state.faceon?0.08:pitch;
+    cam.position.set(Math.sin(y)*Math.cos(p)*-R,Math.sin(p)*R,Math.cos(y)*Math.cos(p)*-R); cam.lookAt(0,1,0); renderer.render(scene,cam); });
+}
+
+// ---------------------------------------------------------------- the chest parts every variant shares
+// Body x 1..15, y 0..10, z 1..15. Lid y 10..15, hinged at the back; in the lid's own frame the lid runs z -14..0 and y 0..5. The front is -z.
+const lidOf=g=>grp(g,[0,10,15]);
+function domeCore(L,cx,cz,y){ // the glass dome and the turning Dimensional Core
+  cyl(L,[cx,y+0.3,cz],3.9,0.6,'y',MAG[1],16); const glow=cyl(L,[cx,y+0.7,cz],3.5,0.2,'y',ILL[1],16,true);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(3.4,18,10,0,Math.PI*2,0,Math.PI/2),mat(GLASS,false,0.26)); dome.position.set(cx,y+0.7,cz); L.add(dome);
+  const core=new THREE.Mesh(new THREE.SphereGeometry(1.45,14,10),mat(ILL[2],true)); core.position.set(cx,y+2.4,cz); L.add(core);
+  const pupil=new THREE.Mesh(new THREE.SphereGeometry(0.6,10,8),mat(MAG[0],true)); L.add(pupil);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,0.16,6,24),mat(TET[3],true)); ring.position.set(cx,y+2.4,cz); ring.rotation.x=Math.PI/2.5; L.add(ring);
+  return t=>{ const a=reduce?0.6:t*0.8; ring.rotation.z=a; core.position.y=y+2.4+(reduce?0:Math.sin(t*1.4)*0.2);
+    pupil.position.set(cx+Math.sin(a)*1.0,core.position.y,cz-Math.cos(a)*1.0); glow.material.color.setHex(state.open?ILL[3]:ILL[1]); }; }
+function latch(g,L,kind){ // the vanilla-shaped latch across the seam: on the lid, 2 wide, 4 tall, 1 deep, with a lit eye
+  const s=grp(L,[8,0,-14]); const eye=[];
+  if(kind==='clasp'){ tbox(s,[-2,-3,-1.2],[2,2,0],{pal:TETP,seed:31,deco:'edge'}); eye.push(bx(s,[-0.6,-2,-1.3],[0.6,0.6,-1.2],ILL[2],true)); bx(s,[-1.4,-2.7,-1.25],[1.4,-2.3,-1.2],MAG[0]); }
+  else { tbox(s,[-1,-3,-1],[1,1,0],{pal:TETP,seed:32,deco:'edge'}); eye.push(bx(s,[-0.5,-2,-1.05],[0.5,0,-1],ILL[2],true)); }
+  return eye; }
+let portStyle=1;
+function sidePorts(g){ const holders=[]; for(const [side,kind] of [['west','item'],['east','fluid']]){
+    const f=side==='west'?grp(g,[1,0,8],0,Math.PI/2,0):grp(g,[15,0,8],0,-Math.PI/2,0); holders.push({f,kind}); }
+  const built={}; const show=()=>{ for(const h of holders){ const k=state.port+'_'+h.kind; if(!h.g||h.style!==state.port){ if(h.g) h.f.remove(h.g); h.g=grp(h.f,[0,0,0]); h.style=state.port; PORTS[state.port](h.g,h.kind,5); } } };
+  return show; }
+const lamps=[], pipes=[];
+function lampTick(){ lamps.forEach(l=>l.m.material.color.setHex(state.refused?RED:l.c)); pipes.forEach(p=>p.visible=state.pipe); }
+
+// 1. Ender Classic: the vanilla chest's dark texture with pale studs round each face, dashed sides, a Tetrium rim under the lid, the vanilla latch, the dome in a studded frame on the lid
+function chest1(g){
+  tbox(g,[1,0,1],[15,10,15],{side:{pal:ENDER,seed:11,deco:'dash studs'},front:{pal:ENDER,seed:12,deco:'studs'},bottom:{pal:ENDER,seed:13,deco:'grid'}});
+  const L=lidOf(g); tbox(L,[1,0,-14],[15,5,0],{side:{pal:ENDER,seed:14,deco:'dash studs'},top:{pal:ENDER,seed:15,deco:'studs frame'},front:{pal:ENDER,seed:16,deco:'studs'}});
+  tbox(L,[0.8,0,-14.2],[15.2,0.8,0.2],{pal:TETP,seed:17,deco:'edge'});
+  const dt=domeCore(L,8,-7,5); const eye=latch(g,L,'latch');
+  const inside=bx(g,[2,9.7,2],[14,9.9,14],ILL[3],true); const ports=sidePorts(g);
+  return t=>{ L.rotation.x=state.open?1.2:0; inside.visible=state.open; dt(t); eye.forEach(e=>e.material.color.setHex(state.open?ILL[3]:ILL[2])); ports(); lampTick(); }; }
+
+// 2. Tetrium Banded: the ender texture held in riveted Tetrium corner brackets and a band round the middle; straps on the lid run from its corners to the dome; a larger clasp
+function chest2(g){
+  tbox(g,[1,0,1],[15,10,15],{side:{pal:ENDER,seed:21,deco:'dash'},front:{pal:ENDER,seed:22,deco:'dash'},bottom:{pal:ENDER,seed:23,deco:'grid'}});
+  tbox(g,[0.8,4.2,0.8],[15.2,5.6,15.2],{pal:TETP,seed:24,deco:'edge rivets'});
+  for(const [x,z] of [[1,1],[15,1],[1,15],[15,15]]) for(const y of [0,7.5]){ const sx=x<8?1:-1, sz=z<8?1:-1;
+    tbox(g,[Math.min(x-0.2*sx,x+3*sx),y,Math.min(z-0.2*sz,z+0.6*sz)],[Math.max(x-0.2*sx,x+3*sx),y+2.5,Math.max(z-0.2*sz,z+0.6*sz)],{pal:TETP,seed:25,deco:'edge'});
+    tbox(g,[Math.min(x-0.2*sx,x+0.6*sx),y,Math.min(z-0.2*sz,z+3*sz)],[Math.max(x-0.2*sx,x+0.6*sx),y+2.5,Math.max(z-0.2*sz,z+3*sz)],{pal:TETP,seed:26,deco:'edge'}); }
+  const L=lidOf(g); tbox(L,[1,0,-14],[15,5,0],{side:{pal:ENDER,seed:27,deco:'studs'},top:{pal:ENDER,seed:28,deco:'studs'},front:{pal:ENDER,seed:29,deco:'studs'}});
+  for(const [x,z] of [[2.2,-12.8],[13.8,-12.8],[2.2,-1.2],[13.8,-1.2]]){ const len=Math.hypot(8-x,-7-z)-3.6; const s=grp(L,[x,5.15,z],0,Math.atan2(8-x,-7-z),0);
+    tbox(s,[-0.6,-0.15,0],[0.6,0.35,len],{pal:TETP,seed:30,deco:'edge'}); }
+  const dt=domeCore(L,8,-7,5); const eye=latch(g,L,'clasp');
+  const inside=bx(g,[2,9.7,2],[14,9.9,14],ILL[3],true); const ports=sidePorts(g);
+  return t=>{ L.rotation.x=state.open?1.2:0; inside.visible=state.open; dt(t); eye.forEach(e=>e.material.color.setHex(state.open?ILL[3]:ILL[2])); ports(); lampTick(); }; }
+
+// 3. Core Panel: a Magnatite frame with sunk ender-texture panels, three team lights over the latch, a lit Illyrium seam under the lid, a stepped lid with the dome on its upper step, hinge barrels at the back
+function chest3(g){
+  tbox(g,[1,0,1],[15,10,15],{pal:MAGP,seed:41,deco:'edge'});
+  tbox(g,[2,1,0.7],[14,8.5,1],{pal:ENDER,seed:42,deco:'studs dash'});
+  for(const s of [[0.7,1,2,1,8.5,14],[15,1,2,15.3,8.5,14]]) tbox(g,[s[0],s[1],s[2]],[s[3],s[4],s[5]],{pal:ENDER,seed:43,deco:'studs dash'});
+  const lights=[]; for(const x of [5.5,8,10.5]) lights.push(cyl(g,[x,4.6,0.55],0.55,0.3,'z',ILL[2],10,true));
+  const L=lidOf(g); tbox(L,[1,0,-14],[15,3,0],{pal:MAGP,seed:44,deco:'edge'}); tbox(L,[2,3,-13],[14,5,-1],{side:{pal:ENDER,seed:45,deco:'studs'},top:{pal:ENDER,seed:46,deco:'studs frame'},front:{pal:ENDER,seed:47,deco:'studs'}});
+  const seam=bx(L,[1.3,-0.25,-13.7],[14.7,0.15,-0.3],ILL[1],true);
+  for(const x of [3.5,12.5]) cyl(g,[x,10,15.3],0.8,3,'x',MAG[3],10);
+  const dt=domeCore(L,8,-7,5); const eye=latch(g,L,'latch');
+  const inside=bx(g,[2,9.7,2],[14,9.9,14],ILL[3],true); const ports=sidePorts(g);
+  return t=>{ L.rotation.x=state.open?1.2:0; inside.visible=state.open; seam.visible=!state.open; dt(t); eye.forEach(e=>e.material.color.setHex(state.open?ILL[3]:ILL[2]));
+    lights.forEach((m,i)=>m.material.color.setHex(state.open&&i===1?0xf2b544:ILL[2])); ports(); lampTick(); }; }
+
+// ---------------------------------------------------------------- the square ports (in a face frame: x along the face, y up, -z out of it). cy is the port's centre height.
+function pipe(f,kind,cy,from){ // a square pipe running out from the socket: a stand-in for any mod's pipe
+  const s=grp(f,[0,cy,0]); const core=kind==='item'?ILL[2]:BLUE;
+  bx(s,[-1.6,-1.6,from-9],[1.6,1.6,from],GLASS,false,0.32); bx(s,[-0.8,-0.8,from-9],[0.8,0.8,from],core,true);
+  bx(s,[-2,-2,from-1.2],[2,2,from-0.4],MAG[2]); bx(s,[-2,-2,from-9],[2,2,from-8.2],MAG[2]); pipes.push(s); return s; }
+const ITEMC=ILL[1], FLUIDC=0x1f6fb0;
+const PORTS={
+  // 1. Flanged Socket: a square flange with four bolts, a square collar standing out of it, a recess with a grate (items) or a lit membrane (fluids)
+  1(f,kind,cy){ const c=kind==='item'?ITEMC:FLUIDC;
+    tbox(f,[-4.5,cy-4.5,-0.6],[4.5,cy+4.5,0],{pal:MAGP,seed:51,deco:'edge'});
+    for(const [x,y] of [[-3.6,-3.6],[3.6,-3.6],[-3.6,3.6],[3.6,3.6]]){ cyl(f,[x,cy+y,-0.8],0.5,0.4,'z',MAG[3],6); }
+    for(const [a,b] of [[[-2.8,-2.8],[2.8,-2]],[[-2.8,2],[2.8,2.8]],[[-2.8,-2],[-2,2]],[[2,-2],[2.8,2]]]) bx(f,[a[0],cy+a[1],-2.2],[b[0],cy+b[1],-0.6],c);
+    bx(f,[-2,cy-2,-0.9],[2,cy+2,-0.6],MAG[0]);
+    if(kind==='item'){ for(const x of [-1,0,1]) bx(f,[x-0.25,cy-2,-1.4],[x+0.25,cy+2,-0.9],MAG[3]); }
+    else { const m=bx(f,[-2,cy-2,-1.1],[2,cy+2,-1],0x6cc4ff,true); lamps.push({m,c:0x6cc4ff}); }
+    const lamp=bx(f,[2.6,cy+3.4,-0.9],[3.4,cy+4.2,-0.6],0x58f29a,true); lamps.push({m:lamp,c:0x58f29a});
+    pipe(f,kind,cy,-2.2); },
+  // 2. Coupling Socket: a deeper square socket with a stepped coupling collar, four latch teeth that grip the pipe, and a lit status strip under it
+  2(f,kind,cy){ const c=kind==='item'?ITEMC:FLUIDC;
+    tbox(f,[-5,cy-4,-0.5],[5,cy+4.5,0],{pal:MAGP,seed:52,deco:'edge'});
+    for(const [w,z0,z1,col] of [[3.6,-1.4,-0.5,MAG[2]],[3.0,-2.6,-1.4,c]]) for(const [a,b] of [[[-w,-w],[w,-w+0.8]],[[-w,w-0.8],[w,w]],[[-w,-w+0.8],[-w+0.8,w-0.8]],[[w-0.8,-w+0.8],[w,w-0.8]]]) bx(f,[a[0],cy+a[1],z0],[b[0],cy+b[1],z1],col);
+    for(const [x,y] of [[0,-2.6],[0,2.6],[-2.6,0],[2.6,0]]) bx(f,[x-(y?0.6:0.3),cy+y-(y?0.3:0.6),-2.9],[x+(y?0.6:0.3),cy+y+(y?0.3:0.6),-2.6],TET[3]);
+    bx(f,[-2.2,cy-2.2,-0.7],[2.2,cy+2.2,-0.5],MAG[0]);
+    if(kind==='fluid'){ const m=bx(f,[-2.2,cy-2.2,-0.8],[2.2,cy+2.2,-0.7],0x6cc4ff,true); lamps.push({m,c:0x6cc4ff}); }
+    const strip=bx(f,[-3.5,cy-3.7,-0.7],[3.5,cy-3.2,-0.5],0x58f29a,true); lamps.push({m:strip,c:0x58f29a});
+    pipe(f,kind,cy,-2.6); },
+  // 3. Hatch Port: a framed square opening with a stepped bevel, a hatch slid up its rails, an inward arrow in the opening, and a light in the corner
+  3(f,kind,cy){ const c=kind==='item'?ITEMC:FLUIDC;
+    tbox(f,[-4.6,cy-4.6,-0.5],[4.6,cy+4.6,0],{pal:TETP,seed:53,deco:'edge'});
+    for(const [w,z] of [[3.6,-1.1],[2.8,-0.8]]) for(const [a,b] of [[[-w,-w],[w,-w+0.7]],[[-w,w-0.7],[w,w]],[[-w,-w+0.7],[-w+0.7,w-0.7]],[[w-0.7,-w+0.7],[w,w-0.7]]]) bx(f,[a[0],cy+a[1],z],[b[0],cy+b[1],-0.5],w>3?MAG[2]:c);
+    bx(f,[-2.1,cy-2.1,-0.6],[2.1,cy+2.1,-0.5],MAG[0]);
+    for(const x of [-3.9,3.9]) bx(f,[x-0.3,cy-1,-1.3],[x+0.3,cy+5.4,-1.1],MAG[3]);
+    tbox(f,[-3.6,cy+2.6,-1.5],[3.6,cy+5,-1.2],{pal:MAGP,seed:54,deco:'edge'});
+    const ar=[]; ar.push(bx(f,[-0.3,cy-1.4,-0.75],[0.3,cy+0.9,-0.6],c,true)); ar.push(bx(f,[-1.2,cy-0.5,-0.75],[1.2,cy-0.1,-0.6],c,true)); ar.forEach(m=>lamps.push({m,c}));
+    const lamp=cyl(f,[-3.7,cy-3.7,-0.65],0.45,0.3,'z',0x58f29a,8,true); lamps.push({m:lamp,c:0x58f29a});
+    pipe(f,kind,cy,-1.1); }
+};
+function portView(style){ return g=>{ for(const [dx,kind] of [[-9,'item'],[9,'fluid']]){ const s=grp(g,[dx,0,0]);
+    tbox(s,[1,0,1],[15,10,15],{side:{pal:ENDER,seed:61,deco:'dash studs'},front:{pal:ENDER,seed:62,deco:'studs'}});
+    const L=lidOf(s); tbox(L,[1,0,-14],[15,5,0],{side:{pal:ENDER,seed:63,deco:'studs'},top:{pal:ENDER,seed:64,deco:'studs'},front:{pal:ENDER,seed:65,deco:'studs'}});
+    const f=grp(s,[8,0,1]); PORTS[style](f,kind,5); }
+  return ()=>lampTick(); }; }
+
+// ---------------------------------------------------------------- icons: A's cards for the upgrades and adapters, C's spheres for the cores
+function px16(draw){ const cv=document.createElement('canvas'); cv.width=16; cv.height=16; const c=cv.getContext('2d'); draw((x,y,col)=>{ c.fillStyle=col; c.fillRect(x,y,1,1); }); return cv; }
+const H=n=>'#'+n.toString(16).padStart(6,'0');
+const rect=(P,x0,y0,x1,y1,col)=>{ for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) P(x,y,col); };
+const outline=(P,x0,y0,x1,y1,col)=>{ for(let x=x0;x<=x1;x++){ P(x,y0,col); P(x,y1,col); } for(let y=y0;y<=y1;y++){ P(x0,y,col); P(x1,y,col); } };
+const disc=(P,cx,cy,r,f)=>{ for(let y=0;y<16;y++) for(let x=0;x<16;x++){ const d=Math.hypot(x+0.5-cx,y+0.5-cy); if(d<=r) P(x,y,f(d,x,y)); } };
+const SYM={ slot:(P,o,q,c)=>{ outline(P,o,q,o+2,q+2,c); outline(P,o+3,q,o+5,q+2,c); outline(P,o,q+3,o+2,q+5,c); outline(P,o+3,q+3,o+5,q+5,c); },
+  tank:(P,o,q,c)=>{ outline(P,o,q,o+5,q+5,c); rect(P,o+1,q+3,o+4,q+4,c); },
+  cap:(P,o,q,c)=>{ for(let i=0;i<3;i++){ P(o+2-i,q+i,c); P(o+3+i,q+i,c); } rect(P,o+2,q+1,o+3,q+5,c); },
+  item:(P,o,q,c)=>{ rect(P,o,q+3,o+5,q+5,c); rect(P,o+1,q+1,o+4,q+1,c); P(o+2,q,c); P(o+3,q,c); },
+  fluid:(P,o,q,c)=>{ P(o+2,q,c); P(o+3,q,c); rect(P,o+1,q+1,o+4,q+1,c); rect(P,o,q+2,o+5,q+4,c); rect(P,o+1,q+5,o+4,q+5,c); } };
+const card=(sym,tier)=>px16(P=>{ rect(P,2,1,13,14,H(TET[1])); outline(P,2,1,13,14,H(TET[2])); rect(P,6,1,9,1,H(MAG[0])); rect(P,3,2,12,13,H(MAG[1])); SYM[sym](P,5,4,H(ILL[2])); for(let i=0;i<tier;i++) rect(P,4+i*3,12,5+i*3,12,H(ILL[3])); });
+const adapter=sym=>px16(P=>{ rect(P,1,3,14,12,H(MAG[2])); outline(P,1,3,14,12,H(TET[2])); for(const [x,y] of [[1,3],[13,3],[1,11],[13,11]]) rect(P,x,y,x+1,y+1,H(TET[3])); SYM[sym](P,5,5,sym==='fluid'?H(BLUE):H(ILL[2])); });
+const coreC=tele=>px16(P=>{ disc(P,8,8,6.6,(d,x,y)=>d>5.6?H(TET[1]):d<1.4?H(MAG[0]):d<3.4?H(ILL[2]):(x+y<15?H(ILL[1]):H(ILL[0])));
+  if(tele) for(let a=0;a<40;a++){ const t=a/40*Math.PI*2, x=Math.round(7.5+Math.cos(t)*7.2), y=Math.round(7.5+Math.sin(t)*2.6); if(Math.sin(t)>-0.2||Math.abs(Math.cos(t))>0.8) P(x,y,H(MAG[4])); } });
+function iconCell(cv,name){ const d=document.createElement('div'); d.className='icon'; d.appendChild(cv); const s=document.createElement('span'); s.textContent=name; d.appendChild(s); return d; }
+
+// ---------------------------------------------------------------- picks
+const PICKS=[
+  {id:'chest',q:'The chest.',d:'1',o:{
+    '1':'<b>1, Ender Classic.</b> It is closest to the vanilla ender chest. The dark texture has pale studs round each face and dashed lines down the sides, with a thin Tetrium rim under the lid. It keeps the vanilla latch with a lit Illyrium eye, and the dome sits in a studded frame on the lid. This is the default.',
+    '2':'<b>2, Tetrium Banded.</b> The same dark texture is held in riveted Tetrium corner brackets and a band round the middle. Straps run from the lid\'s corners to the dome, with a larger clasp on the front. It is the heaviest and most armoured.',
+    '3':'<b>3, Core Panel.</b> A Magnatite frame holds sunk panels in the ender texture. It has three team lights under the latch, a lit Illyrium seam under the lid, a stepped lid with the dome on its upper step, and hinge barrels at the back. It is the most machine-like.'}},
+  {id:'port',q:'The ports.',d:'1',o:{
+    '1':'<b>1, Flanged Socket.</b> A square flange with four bolts, and a square collar standing out of it in teal for items or blue for fluids. Inside sits a grate (items) or a lit membrane (fluids), with a small status light in the corner. This is the default.',
+    '2':'<b>2, Coupling Socket.</b> A deeper square socket with a stepped collar and four latch teeth that grip the pipe, plus a lit status strip under it. It looks the most like a pipe fitting.',
+    '3':'<b>3, Hatch Port.</b> A square opening with a stepped bevel and a hatch slid up its rails. A lit arrow points in, and a light sits in the corner.'}},
+  {id:'top',q:'Ports on the top face.',d:'1',o:{
+    '1':'<b>Ports go on the four sides and the bottom</b>, since the dome takes the top. Pipes from above come down beside the chest. This is the default.',
+    '2':'<b>A port may also go on the top</b>, sitting in front of the dome, and the dome moves back to make room.'}}
+];
+function renderPicks(){ $('picks').innerHTML=PICKS.map(p=>`<li><b>${p.q}</b><div class="opts">${Object.keys(p.o).map(k=>`<label><input type="radio" name="p_${p.id}" id="p_${p.id}_${k}" value="${k}"${k===p.d?' checked':''}><span>${p.o[k]}</span></label>`).join('')}</div></li>`).join(''); }
+const copyLine=()=>'Rift Chest round 2: chest '+(document.querySelector('input[name="p_chest"]:checked')||{value:'1'}).value+', port '+(document.querySelector('input[name="p_port"]:checked')||{value:'1'}).value+', top '+(document.querySelector('input[name="p_top"]:checked')||{value:'1'}).value;
+
+// ---------------------------------------------------------------- build the page
+renderPicks(); const upd=()=>$('copyline').textContent=copyLine(); upd(); $('picks').addEventListener('change',upd);
+$('copybtn').addEventListener('click',()=>{ try{ navigator.clipboard.writeText(copyLine()).then(()=>$('copied').textContent='Copied.',()=>$('copied').textContent='Copy failed: select the line instead.'); }catch(e){ $('copied').textContent='Copy failed: select the line instead.'; } });
+
+const CH=[['1. Ender Classic','The vanilla ender chest\'s dark texture, with pale studs round each face and dashed lines down the sides. A thin Tetrium rim sits under the lid, the vanilla latch has a lit Illyrium eye, and the dome stands in a studded frame on the lid.',chest1],
+  ['2. Tetrium Banded','The same texture held in riveted Tetrium corner brackets and a band round the middle. Straps run from the lid\'s corners to the dome, and a larger clasp carries the eye.',chest2],
+  ['3. Core Panel','A Magnatite frame with sunk ender-texture panels. Three team lights sit under the latch, a lit Illyrium seam runs under the lid, the stepped lid carries the dome, and hinge barrels sit at the back.',chest3]];
+const before=texCache.length; const sheetFrom={};
+CH.forEach(([n,t,b],i)=>{ const s=texCache.length; makeView($('chests'),n,t,b); sheetFrom[i]=[s,texCache.length]; });
+makeView($('ports'),'1. Flanged Socket','A bolted square flange with a square collar in teal (items) or blue (fluids). A grate or a lit membrane sits inside, and a status light in the corner.',portView(1));
+makeView($('ports'),'2. Coupling Socket','A deeper socket with a stepped collar and four latch teeth that grip the pipe. A lit status strip runs under it.',portView(2));
+makeView($('ports'),'3. Hatch Port','A bevelled square opening with a hatch slid up its rails, a lit inward arrow and a corner light.',portView(3));
+
+// the flat texture sheet: the front, a side and the lid top of each chest, eight times larger
+CH.forEach(([n],i)=>{ const [a,b]=sheetFrom[i]; const faces=texCache.slice(a,b);
+  const pickFace=(w,h,want)=>faces.find(f=>Math.round(f.w)===w&&Math.round(f.h)===h&&(!want||(f.spec.deco||'').includes(want)));
+  const chosen=[['front',pickFace(14,10)],['side',pickFace(14,10,'dash')||pickFace(14,10)],['lid top',pickFace(14,14,'frame')||pickFace(12,12)||pickFace(14,14)]];
+  const fig=document.createElement('figure'); fig.innerHTML=`<b style="color:var(--fg)">${n}</b>`;
+  const row=document.createElement('div'); row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end';
+  for(const [lbl,f] of chosen){ if(!f) continue; const cv=document.createElement('canvas'); cv.width=f.cv.width*8; cv.height=f.cv.height*8; const c=cv.getContext('2d'); c.imageSmoothingEnabled=false; c.drawImage(f.cv,0,0,cv.width,cv.height);
+    const fg=document.createElement('figure'); fg.appendChild(cv); const cap=document.createElement('span'); cap.textContent=lbl; fg.appendChild(cap); row.appendChild(fg); }
+  fig.appendChild(row); $('sheet').appendChild(fig); check(n+': front, side and lid-top textures found for the sheet',row.children.length===3); });
+
+const ic=$('icons'); ic.appendChild(iconCell(coreC(false),'Dimensional Core')); ic.appendChild(iconCell(coreC(true),'Teleport Core'));
+for(const [sym,nm] of [['slot','Slot Upgrade'],['tank','Tank Upgrade'],['cap','Capacity Upgrade']]) for(const t of [1,2,3]) ic.appendChild(iconCell(card(sym,t),nm+' '+['I','II','III'][t-1]));
+ic.appendChild(iconCell(adapter('item'),'Rift Item Adapter')); ic.appendChild(iconCell(adapter('fluid'),'Rift Fluid Adapter'));
+
+// checks: the noise uses only the palette, and the studs fall on the face's edge ring
+(function(){ const cv=paint(14,10,{pal:ENDER,seed:1,deco:'studs'}); const d=cv.getContext('2d').getImageData(0,0,14,10).data; const hex=i=>'#'+[d[i],d[i+1],d[i+2]].map(v=>v.toString(16).padStart(2,'0')).join('');
+  const ok=new Set([...ENDER,STUD]); let all=true; for(let i=0;i<d.length;i+=4) if(!ok.has(hex(i))) all=false; check('a studded face uses only the ender palette and the stud colour',all);
+  check('a stud sits one pixel in from the top-left corner',hex((1*14+1)*4)===STUD); })();
+check('three chests and three port views are drawn',document.querySelectorAll('.view').length===6);
+const bad=CHECKS.filter(c=>!c.ok); $('checks').textContent=bad.length?'Checks failed: '+bad.map(c=>c.n).join('; '):'Checks: '+CHECKS.length+' passed.';
+window.__rift2Checks=CHECKS;
+
+for(const id of ['open','night','pipe','refused','faceon']) $(id).addEventListener('change',e=>{ state[id]=e.target.checked; });
+$('portOnChest').addEventListener('change',e=>{ state.port=+e.target.value; });
+if(HAS3D){ const t0=performance.now(); const loop=now=>{ const t=(now-t0)/1000; views.forEach(v=>v(t)); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

@@ -46,6 +46,7 @@ public final class ClientSetup {
             MenuScreens.register(ModMenus.TOTEM_COMPASS.get(), TotemCompassScreen::new);
             MenuScreens.register(ModMenus.COIN_VAULT.get(), CoinVaultScreen::new);
             MenuScreens.register(ModMenus.LEAD_LINED_CHEST.get(), LeadLinedChestScreen::new);
+            MenuScreens.register(ModMenus.RIFT_CHEST.get(), RiftChestScreen::new);
             MenuScreens.register(ModMenus.DECOY.get(), DecoyScreen::new);
             MenuScreens.register(ModMenus.COMPASS_TUNER.get(), CompassTunerScreen::new);
             MenuScreens.register(ModMenus.REMOTE_TRANSMITTER.get(), com.mrgregles.bsp_core.client.tracking.TransmitterScreen::new);
@@ -124,6 +125,9 @@ public final class ClientSetup {
         event.register(LeadLinedChestRenderer.LID);
         event.register(LeadLinedChestRenderer.LID_LEFT);
         event.register(LeadLinedChestRenderer.LID_RIGHT);
+        event.register(RiftChestRenderer.LID);
+        event.register(RiftChestRenderer.PORT_ITEM);
+        event.register(RiftChestRenderer.PORT_FLUID);
     }
 
     @SubscribeEvent
@@ -135,6 +139,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.COIN_VAULT.get(), CoinVaultRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.LEAD_LINED_CHEST.get(), LeadLinedChestRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RIFT_CHEST.get(), RiftChestRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.DECOY_TOTEM.get(), DecoyTotemRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.DEMO_TOTEM.get(), DemoTotemRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.COMPASS_TUNER.get(), CompassTunerRenderer::new);

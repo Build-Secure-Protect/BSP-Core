@@ -113,6 +113,11 @@ public final class ModBlockEntities {
                     .of(com.mrgregles.bsp_core.shield.LeadLinedChestBlockEntity::new, ModBlocks.LEAD_LINED_CHEST.get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity>> RIFT_CHEST =
+            BLOCK_ENTITIES.register("rift_chest", () -> BlockEntityType.Builder
+                    .of(com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity::new, ModBlocks.RIFT_CHEST.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.zone.AntiTotemBlockEntity>> ANTI_TOTEM =
             BLOCK_ENTITIES.register("anti_totem", () -> BlockEntityType.Builder
                     .of(com.mrgregles.bsp_core.zone.AntiTotemBlockEntity::new, ModBlocks.ANTI_TOTEM.get()).build(null));

@@ -242,6 +242,12 @@ final class MySqlStore implements AutoCloseable {
             }
             st.executeUpdate("CREATE TABLE IF NOT EXISTS " + t("bank_boxes") + " (uuid CHAR(36) NOT NULL PRIMARY KEY, slots INT NOT NULL, rent_until BIGINT NOT NULL, "
                     + "items MEDIUMTEXT NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP)");
+            // Rift Chest stores, one per team (the store as SNBT), and which server holds each open: ages by the database's clock
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS " + t("rift_stores") + " (team CHAR(36) NOT NULL PRIMARY KEY, data MEDIUMTEXT NOT NULL, "
+                    + "frozen_leader CHAR(36) NULL, frozen_until BIGINT NOT NULL DEFAULT 0, "
+                    + "updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, INDEX (frozen_leader))");
+            st.executeUpdate("CREATE TABLE IF NOT EXISTS " + t("rift_leases") + " (team CHAR(36) NOT NULL PRIMARY KEY, server_id VARCHAR(64) NOT NULL, "
+                    + "player CHAR(36) NOT NULL DEFAULT '', name VARCHAR(32) NOT NULL DEFAULT '', until_s BIGINT NOT NULL)");
             st.executeUpdate("CREATE TABLE IF NOT EXISTS " + t("teams") + " (id CHAR(36) NOT NULL PRIMARY KEY, name VARCHAR(32) NOT NULL, colour VARCHAR(16) NOT NULL, "
                     + "leader CHAR(36) NOT NULL, created_ms BIGINT NOT NULL, seq INT NOT NULL DEFAULT 0, pin_text VARCHAR(255) NOT NULL DEFAULT '', pin_by CHAR(36) NOT NULL DEFAULT '', "
                     + "pin_by_name VARCHAR(16) NOT NULL DEFAULT '', pin_ms BIGINT NOT NULL DEFAULT 0, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, INDEX (name))");
@@ -1827,6 +1833,181 @@ final class MySqlStore implements AutoCloseable {
             ps.setString(4, items);
             ps.executeUpdate();
         }
+    }
+
+    // ------------------------------------------------------------------ Rift Chest stores
+
+    /**
+     * Holds {@code team}'s store open for {@code server} unless another server holds it unexpired, then reads who holds it and, when it is
+     * {@code server}, the store. Returns {server, player, name, data}: data is null when another server holds it, "" when the team has
+     * no store yet. One transaction; the assignments run left to right, so the hold's server is decided before its time is.
+     */
+    Object[] riftTake(UUID team, String server, String player, String name, int leaseSeconds, @Nullable String emptyData) throws SQLException {
+        return inTransaction(c -> {
+            String mine = "(server_id = VALUES(server_id) OR until_s < UNIX_TIMESTAMP())";
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + t("rift_leases") + " (team, server_id, player, name, until_s) VALUES (?, ?, ?, ?, UNIX_TIMESTAMP() + ?) "
+                    + "ON DUPLICATE KEY UPDATE player = IF(" + mine + ", VALUES(player), player), name = IF(" + mine + ", VALUES(name), name), "
+                    + "server_id = IF(" + mine + ", VALUES(server_id), server_id), until_s = IF(server_id = VALUES(server_id), VALUES(until_s), until_s)")) {
+                ps.setString(1, team.toString());
+                ps.setString(2, server);
+                ps.setString(3, player);
+                ps.setString(4, name.length() > 32 ? name.substring(0, 32) : name);
+                ps.setInt(5, leaseSeconds);
+                ps.executeUpdate();
+            }
+            String holder, who, whoName;
+            try (PreparedStatement ps = c.prepareStatement("SELECT server_id, player, name FROM " + t("rift_leases") + " WHERE team = ?")) {
+                ps.setString(1, team.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new SQLException("the hold was not written");
+                    }
+                    holder = rs.getString(1);
+                    who = rs.getString(2);
+                    whoName = rs.getString(3);
+                }
+            }
+            if (!holder.equals(server)) {
+                return new Object[]{holder, who, whoName, null};
+            }
+            if (emptyData != null) { // the team's store is made with its first hold, so a write only ever updates a row that is there
+                try (PreparedStatement ps = c.prepareStatement("INSERT IGNORE INTO " + t("rift_stores") + " (team, data) VALUES (?, ?)")) {
+                    ps.setString(1, team.toString());
+                    ps.setString(2, emptyData);
+                    ps.executeUpdate();
+                }
+            }
+            try (PreparedStatement ps = c.prepareStatement("SELECT data FROM " + t("rift_stores") + " WHERE team = ?")) {
+                ps.setString(1, team.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    return new Object[]{holder, who, whoName, rs.next() ? rs.getString(1) : ""};
+                }
+            }
+        });
+    }
+
+    /** Renews {@code server}'s unexpired hold: false when it holds the store no longer. */
+    boolean riftRenew(UUID team, String server, int leaseSeconds) throws SQLException {
+        return inTransaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT server_id, until_s >= UNIX_TIMESTAMP() FROM " + t("rift_leases") + " WHERE team = ? FOR UPDATE")) {
+                ps.setString(1, team.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next() || !rs.getString(1).equals(server) || !rs.getBoolean(2)) {
+                        return false;
+                    }
+                }
+            }
+            try (PreparedStatement ps = c.prepareStatement("UPDATE " + t("rift_leases") + " SET until_s = UNIX_TIMESTAMP() + ? WHERE team = ?")) {
+                ps.setInt(1, leaseSeconds);
+                ps.setString(2, team.toString());
+                ps.executeUpdate();
+            }
+            return true;
+        });
+    }
+
+    /**
+     * Writes the store only while {@code server} holds it unexpired (the hold row locked for the write) and its row is there (a store
+     * moved to a new team, or taken out after its wait, is never made again under the old id): false when not.
+     */
+    boolean riftWrite(UUID team, String server, String data) throws SQLException {
+        return inTransaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT server_id, until_s >= UNIX_TIMESTAMP() FROM " + t("rift_leases") + " WHERE team = ? FOR UPDATE")) {
+                ps.setString(1, team.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next() || !rs.getString(1).equals(server) || !rs.getBoolean(2)) {
+                        return false;
+                    }
+                }
+            }
+            try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM " + t("rift_stores") + " WHERE team = ? FOR UPDATE")) {
+                ps.setString(1, team.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        return false;
+                    }
+                }
+            }
+            try (PreparedStatement ps = c.prepareStatement("UPDATE " + t("rift_stores") + " SET data = ? WHERE team = ?")) {
+                ps.setString(1, data);
+                ps.setString(2, team.toString());
+                ps.executeUpdate();
+            }
+            return true;
+        });
+    }
+
+    void riftRelease(UUID team, String server) throws SQLException {
+        try (PreparedStatement ps = conn().prepareStatement("DELETE FROM " + t("rift_leases") + " WHERE team = ? AND server_id = ?")) {
+            ps.setString(1, team.toString());
+            ps.setString(2, server);
+            ps.executeUpdate();
+        }
+    }
+
+    /** The team was disbanded: its store (an empty one if it had none) waits {@code keepDays} under its old leader. */
+    void riftFreeze(UUID team, UUID leader, int keepDays, String emptyData) throws SQLException {
+        try (PreparedStatement ps = conn().prepareStatement("INSERT INTO " + t("rift_stores") + " (team, data, frozen_leader, frozen_until) "
+                + "VALUES (?, ?, ?, UNIX_TIMESTAMP() + ?) ON DUPLICATE KEY UPDATE frozen_leader = VALUES(frozen_leader), frozen_until = VALUES(frozen_until)")) {
+            ps.setString(1, team.toString());
+            ps.setString(2, emptyData);
+            ps.setString(3, leader.toString());
+            ps.setLong(4, keepDays * 86_400L);
+            ps.executeUpdate();
+        }
+    }
+
+    /** The leader's newest waiting store becomes {@code newTeam}'s; any hold on it under its old team is dropped. */
+    void riftReclaim(UUID leader, UUID newTeam) throws SQLException {
+        inTransaction(c -> {
+            String old = null;
+            try (PreparedStatement ps = c.prepareStatement("SELECT team FROM " + t("rift_stores") + " WHERE frozen_leader = ? ORDER BY frozen_until DESC LIMIT 1 FOR UPDATE")) {
+                ps.setString(1, leader.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        old = rs.getString(1);
+                    }
+                }
+            }
+            if (old != null) {
+                try (PreparedStatement ps = c.prepareStatement("UPDATE " + t("rift_stores") + " SET team = ?, frozen_leader = NULL, frozen_until = 0 WHERE team = ?")) {
+                    ps.setString(1, newTeam.toString());
+                    ps.setString(2, old);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = c.prepareStatement("DELETE FROM " + t("rift_leases") + " WHERE team = ?")) {
+                    ps.setString(1, old);
+                    ps.executeUpdate();
+                }
+            }
+            return null;
+        });
+    }
+
+    /** Takes out (deletes and returns) up to 20 waiting stores whose wait is over and that no server holds: {team, leader, data}. */
+    List<String[]> riftTakeDue() throws SQLException {
+        return inTransaction(c -> {
+            List<String[]> due = new ArrayList<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT s.team, s.frozen_leader, s.data FROM " + t("rift_stores") + " s WHERE s.frozen_leader IS NOT NULL "
+                    + "AND s.frozen_until < UNIX_TIMESTAMP() AND NOT EXISTS (SELECT 1 FROM " + t("rift_leases") + " l WHERE l.team = s.team AND l.until_s >= UNIX_TIMESTAMP()) "
+                    + "LIMIT 20 FOR UPDATE")) {
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        due.add(new String[]{rs.getString(1), rs.getString(2), rs.getString(3)});
+                    }
+                }
+            }
+            try (PreparedStatement ps = c.prepareStatement("DELETE FROM " + t("rift_stores") + " WHERE team = ?")) {
+                for (String[] d : due) {
+                    ps.setString(1, d[0]);
+                    ps.addBatch();
+                }
+                if (!due.isEmpty()) {
+                    ps.executeBatch();
+                }
+            }
+            return due;
+        });
     }
 
     void shopWrite(String id, String name, String data) throws SQLException {
@@ -5085,8 +5266,8 @@ final class MySqlStore implements AutoCloseable {
      * account back to {@code startingPieces} with no banked coins, stamps or unlocks (the Safety Deposit Box, its own table, stays;
      * so do the accounts in {@code keep}, the lottery pot and the bounty board's), daily rewards, lottery entries,
      * players' shop limits, compass waits and steal-back records gone, every kit record back to never taken (kits still owed stay
-     * owed), the Collect boxes emptied, every open trade decided "aborted" with its escrow gone, and anything left of lots, orders
-     * and bounties listed since they were read. Returns rows changed.
+     * owed), the Collect boxes emptied, every open trade decided "aborted" with its escrow gone, every Rift Chest store and hold gone,
+     * and anything left of lots, orders and bounties listed since they were read. Returns rows changed.
      */
     private int clearRows(Connection c, long startingPieces, java.util.Collection<UUID> keep) throws SQLException {
         {
@@ -5125,7 +5306,7 @@ final class MySqlStore implements AutoCloseable {
             }
             try (Statement st = c.createStatement()) {
                 for (String table : new String[] {"daily_rewards", "lottery_players", "compass_waits", "steal_watch", "totem_losses", "market_collect",
-                        "trade_escrow", "market_lots", "market_orders", "bounty_hunters", "bounties", "raid_waiting"}) {
+                        "trade_escrow", "market_lots", "market_orders", "bounty_hunters", "bounties", "raid_waiting", "rift_stores", "rift_leases"}) {
                     n += st.executeUpdate("DELETE FROM " + t(table));
                 }
                 n += st.executeUpdate("DELETE FROM " + t("shop_counts") + " WHERE who <> ''"); // the shops' own stock stays

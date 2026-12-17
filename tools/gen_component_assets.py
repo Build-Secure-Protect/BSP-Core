@@ -126,6 +126,25 @@ def die(x, y):
     return hexc("#6FE7F2") if (x + y) % 2 else hexc("#2BA9B8")
 
 
+def core(teleport):
+    """The picked Rift Chest concept C core (tools/preview/rift_chest_concepts.html): an eye-like Illyrium sphere in a Tetrium rim; the
+    Teleport Core adds a blue Magnatite ring round it. Ported from the page's own maths; JS Math.round rounds .5 up, so floor(x + .5)."""
+    rim, pupil, ring = TET["dark"], hexc("#12161C"), hexc("#7FB3FF")
+    grid = [[CLEAR] * 16 for _ in range(16)]
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x + 0.5 - 8, y + 0.5 - 8)
+            if d <= 6.6:
+                grid[y][x] = rim if d > 5.6 else pupil if d < 1.4 else ILL["base"] if d < 3.4 else (ILL["dark"] if x + y < 15 else ILL["ramp"][0])
+    if teleport:
+        for a in range(40):
+            t = a / 40 * math.pi * 2
+            x, y = math.floor(7.5 + math.cos(t) * 7.2 + 0.5), math.floor(7.5 + math.sin(t) * 2.6 + 0.5)
+            if math.sin(t) > -0.2 or abs(math.cos(t)) > 0.8:
+                grid[y][x] = ring
+    return lambda x, y: grid[y][x]
+
+
 def main():
     sprites = {
         "slag_brick": recolour(vanilla("item/brick.png"), SLAG, 4), "tetrium_plate": plate, "machine_chassis": chassis, "tetrium_coil": coil,
@@ -133,6 +152,7 @@ def main():
         "crucible_control_circuit": circuit("#FF7A1A"), "refinery_control_circuit": circuit("#3A8BFF"), "mint_control_circuit": circuit("#FFD23A"),
         "thermal_lining": lining, "conveyor_belt": conveyor, "press_die": die,
         "resonance_crystal": recolour(vanilla("item/amethyst_shard.png"), ILL), "illyrium_processor": circuit("#19D3B0", True),
+        "dimensional_core": core(False), "teleport_core": core(True),
     }
     for name, px in sprites.items():
         write_png(ASSETS / f"textures/item/{name}.png", 16, 16, px)

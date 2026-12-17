@@ -2301,6 +2301,100 @@ public final class NetworkStorage {
         });
     }
 
+    // ------------------------------------------------------------------ Rift Chest stores (riftchest/NetworkRiftBackend)
+
+    /** {server, player, name, data} as {@link MySqlStore#riftTake} gives it, on the server thread; null when the database cannot be reached. */
+    public static void riftTake(UUID team, String player, String name, int leaseSeconds, @Nullable String emptyData, Consumer<Object[]> then) {
+        MySqlStore s = store;
+        if (s == null) {
+            then.accept(null);
+            return;
+        }
+        String server = BSPConfig.STORAGE_SERVER_ID.get();
+        worker().execute(() -> {
+            Object[] row = null;
+            try {
+                row = s.riftTake(team, server, player, name, leaseSeconds, emptyData);
+            } catch (SQLException | RuntimeException e) {
+                BSPCore.LOGGER.error("BSP-Core storage: could not open a Rift Chest store: {}", e.toString());
+            }
+            Object[] r = row;
+            onServer(() -> then.accept(r));
+        });
+    }
+
+    /** Renews this server's hold; {@code then} gets true, false when the hold is lost, or null when the database could not answer. */
+    public static void riftRenew(UUID team, int leaseSeconds, Consumer<Boolean> then) {
+        MySqlStore s = store;
+        if (s == null) {
+            then.accept(null);
+            return;
+        }
+        String server = BSPConfig.STORAGE_SERVER_ID.get();
+        worker().execute(() -> {
+            Boolean held = null;
+            try {
+                held = s.riftRenew(team, server, leaseSeconds);
+            } catch (SQLException | RuntimeException e) {
+                BSPCore.LOGGER.warn("BSP-Core storage: could not renew a Rift Chest hold: {}", e.toString());
+            }
+            Boolean h = held;
+            onServer(() -> then.accept(h));
+        });
+    }
+
+    /** Writes a store this server holds: kept, refused (the hold is lost or the row gone), or failed (the database; try again). */
+    public static void riftWrite(UUID team, String data, Consumer<com.mrgregles.bsp_core.riftchest.RiftBackend.Written> then) {
+        MySqlStore s = store;
+        if (s == null) {
+            then.accept(com.mrgregles.bsp_core.riftchest.RiftBackend.Written.FAILED);
+            return;
+        }
+        String server = BSPConfig.STORAGE_SERVER_ID.get();
+        worker().execute(() -> {
+            var result = com.mrgregles.bsp_core.riftchest.RiftBackend.Written.FAILED;
+            try {
+                result = s.riftWrite(team, server, data) ? com.mrgregles.bsp_core.riftchest.RiftBackend.Written.OK : com.mrgregles.bsp_core.riftchest.RiftBackend.Written.LOST;
+            } catch (SQLException | RuntimeException e) {
+                BSPCore.LOGGER.error("BSP-Core storage: could not save a Rift Chest store (kept here, tried again): {}", e.toString());
+            }
+            var done = result;
+            onServer(() -> then.accept(done));
+        });
+    }
+
+    public static void riftRelease(UUID team) {
+        String server = BSPConfig.STORAGE_SERVER_ID.get();
+        async("let go of a Rift Chest store", s -> s.riftRelease(team, server));
+    }
+
+    public static void riftFreeze(UUID team, UUID leader, int keepDays, String emptyData) {
+        async("keep a disbanded team's Rift Chest store", s -> s.riftFreeze(team, leader, keepDays, emptyData));
+    }
+
+    public static void riftReclaim(UUID leader, UUID newTeam) {
+        async("give a leader's waiting Rift Chest store to their new team", s -> s.riftReclaim(leader, newTeam));
+    }
+
+    /** The waiting stores whose wait is over, taken out of the database: {team, leader, data}; an empty list when off or unreachable. */
+    public static void riftTakeDue(Consumer<List<String[]>> then) {
+        MySqlStore s = store;
+        if (s == null) {
+            then.accept(List.of());
+            return;
+        }
+        worker().execute(() -> {
+            List<String[]> due = List.of();
+            try {
+                due = s.riftTakeDue();
+            } catch (SQLException | RuntimeException e) {
+                BSPCore.LOGGER.error("BSP-Core storage: could not read the disbanded teams' Rift Chest stores: {}", e.toString());
+            }
+            List<String[]> d = due;
+            onServer(() -> then.accept(d));
+        });
+    }
+
     // ------------------------------------------------------------------ shops
 
     public static void shopWrite(String id, String name, String data) {

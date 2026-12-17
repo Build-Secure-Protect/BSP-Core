@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IEI",
+    "EPE",
+    "IEI"
+  ],
+  "key": {
+    "I": {
+      "item": "bsp_core:illyrium_ingot"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    },
+    "P": {
+      "item": "bsp_core:illyrium_processor"
+    }
+  },
+  "result": {
+    "item": "bsp_core:dimensional_core"
+  }
+}

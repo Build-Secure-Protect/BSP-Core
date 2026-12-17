@@ -1,0 +1,70 @@
+{
+  "name": "The Rift Chest",
+  "category": "bsp_core:totem",
+  "icon": "bsp_core:rift_chest",
+  "sortnum": 12,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:rift_chest",
+      "text": "Every $(item)Rift Chest$() opens your team's store: the same store from any Rift Chest, on any server of the network. A team of one has one too. With no team the chest stays shut."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Every member may put items in and take them out.$(br2)One server holds the store open at a time. If a teammate has it open elsewhere, you are told where and by whom; open it again once they close it. A screen left alone for a few minutes closes itself.",
+      "title": "Sharing"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Shatter Totems, Decoy Totems, Shatter Coins and raid kit gear never go in, not even inside a shulker box.$(br2)Breaking the chest drops only the chest. Broken during a steal on your team's totem, it spills one stack of the store, three at most a steal.",
+      "title": "What it keeps"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Under the latch, the left light shows the chest can reach your team's store. The middle light turns amber while anyone on your team has the store open. The right light blinks while piped items wait to go in.",
+      "title": "Lights"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A $(item)Rift Item Adapter$() fits on a chest's left, right, back or bottom as a port. A pipe on it puts items in and never takes any out.$(br2)It takes only from a block a teammate placed: its strip is green when it takes, red when it refuses.",
+      "title": "Ports"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Sneak and right-click a port with an empty hand to take the adapter back.",
+      "title": "Taking a port off"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "If your team is disbanded, its store waits a month for the old leader's next team, then its items go to the old leader.",
+      "title": "When a team ends"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "The $(l)LOG$() key lists the store's last hundred puts and takes: what, how many, who and how long ago. Stacks a raid spilled show in red.",
+      "title": "The log"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A $(item)Rift Slot Upgrade$() used on any of your team's chests adds a row of nine slots to the store, up to 54. Use I, then II, then III.$(br2)Upgrades stay with the store and are used up.",
+      "title": "More slots"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:rift_chest"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:rift_slot_upgrade_1",
+      "recipe2": "bsp_core:rift_slot_upgrade_2"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:rift_slot_upgrade_3"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:rift_item_adapter"
+    }
+  ]
+}

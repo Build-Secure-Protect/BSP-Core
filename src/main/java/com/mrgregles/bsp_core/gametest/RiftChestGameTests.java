@@ -1,0 +1,589 @@
+package com.mrgregles.bsp_core.gametest;
+
+import com.mrgregles.bsp_core.BSPCore;
+import com.mrgregles.bsp_core.admin.SeasonData;
+import com.mrgregles.bsp_core.raid.RaidMark;
+import com.mrgregles.bsp_core.riftchest.LocalRiftBackend;
+import com.mrgregles.bsp_core.riftchest.RiftInbox;
+import com.mrgregles.bsp_core.riftchest.RiftRules;
+import com.mrgregles.bsp_core.riftchest.RiftStore;
+import com.mrgregles.bsp_core.riftchest.RiftStores;
+import com.mrgregles.bsp_core.team.Teams;
+import net.minecraft.ChatFormatting;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * GameTests for the Rift Chest's store (vault note "Team Ender Chest - Brief", task EC-1): one store per team, none without a team;
+ * forbidden items refused; a row of slots per Slot Upgrade; a store held open on another server queues piped items until it is free,
+ * and the queue takes no more than its stacks; a disbanded team's store waits for the leader's next team, then goes to the leader as
+ * items owed; a season reset empties the stores. Each test has its own batch and an in-memory backend: the backend and the stores held
+ * here are global, and tests in one batch run side by side.
+ */
+@GameTestHolder(BSPCore.MODID)
+@PrefixGameTestTemplate(false)
+public class RiftChestGameTests {
+    private static final String EMPTY = "empty";
+
+    private static String name(String prefix) {
+        String n = prefix + " " + Long.toString(System.nanoTime() % 1_000_000_000L, 36);
+        return n.substring(0, Math.min(16, n.length()));
+    }
+
+    private static Item item(String id) {
+        return ForgeRegistries.ITEMS.getValue(new ResourceLocation(BSPCore.MODID, id));
+    }
+
+    /** Opens synchronously (the in-memory backend answers at once). */
+    private static RiftStores.Opened open(MinecraftServer server, ServerPlayer p) {
+        RiftStores.Opened[] got = {null};
+        RiftStores.open(server, p.getUUID(), p.getGameProfile().getName(), o -> got[0] = o);
+        if (got[0] == null) {
+            throw new IllegalStateException("the open did not answer at once");
+        }
+        return got[0];
+    }
+
+    private static int count(RiftStore s, Item item) {
+        return s.contents().stream().filter(x -> x.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    private static void disbandIfIn(ServerPlayer p) {
+        if (Teams.teamOf(p.server, p.getUUID()) != null) {
+            Teams.disband(p);
+        }
+    }
+
+    /** Runs {@code body} with an in-memory backend; the teams of {@code players} are disbanded before the backend is put back. */
+    private static void withBackend(LocalRiftBackend b, Consumer<LocalRiftBackend> body, ServerPlayer... players) {
+        RiftStores.useBackend(b);
+        try {
+            body.accept(b);
+        } finally {
+            for (ServerPlayer p : players) {
+                disbandIfIn(p);
+            }
+            RiftStores.forgetAllForTest();
+            RiftStores.useBackend(null);
+        }
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_a")
+    public void rift_members_share_one_store_and_no_team_has_none(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL), mate = MockPlayers.serverPlayer(h, GameType.SURVIVAL),
+                loner = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Rift"), ChatFormatting.AQUA).ok(), "the team is made");
+            h.assertTrue(Teams.invite(lead, mate).ok() && Teams.accept(mate).ok(), "the teammate joins");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            RiftStores.Opened a = open(server, lead);
+            h.assertTrue(a.answer() == RiftStores.Answer.OPENED && team.equals(a.team()), "the leader opens the team's store, got " + a.answer());
+            h.assertTrue(RiftStores.offer(server, team, new ItemStack(Items.DIAMOND, 5), false).isEmpty(), "five diamonds go in");
+            RiftStores.Opened m = open(server, mate);
+            h.assertTrue(m.store() == a.store() && count(m.store(), Items.DIAMOND) == 5, "the teammate sees the same store with the diamonds");
+            h.assertTrue(open(server, loner).answer() == RiftStores.Answer.NO_TEAM, "a player with no team has no store");
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            h.assertTrue(RiftStores.live(team) != null, "the store stays held while a teammate looks at it");
+            RiftStores.viewerLeft(server, team, mate.getUUID());
+            h.assertTrue(RiftStores.live(team) == null, "the last viewer gone, the store is written and let go");
+            RiftStores.Opened again = open(server, mate);
+            h.assertTrue(again.answer() == RiftStores.Answer.OPENED && count(again.store(), Items.DIAMOND) == 5, "opened again, the diamonds were kept");
+            RiftStores.viewerLeft(server, team, mate.getUUID());
+        }, lead, mate);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_b")
+    public void rift_store_refuses_totems_coins_and_kit_gear(GameTestHelper h) {
+        String[] refused = {"shatter_totem", "decoy_totem", "copper_shatter_coin", "gold_shatter_coin", "diamond_shatter_coin", "netherite_shatter_coin", "illyrium_shatter_coin"};
+        for (String id : refused) {
+            h.assertTrue(item(id) != Items.AIR && !RiftRules.allowed(new ItemStack(item(id))), id + " is refused");
+        }
+        h.assertTrue(!RiftRules.allowed(RaidMark.mark(new ItemStack(Items.IRON_SWORD), "rift_test")), "raid kit gear is refused");
+        h.assertTrue(RiftRules.allowed(new ItemStack(Items.DIRT)), "dirt goes in");
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        net.minecraft.nbt.CompoundTag inner = new ItemStack(item("copper_shatter_coin")).save(new net.minecraft.nbt.CompoundTag());
+        inner.putByte("Slot", (byte) 0);
+        net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
+        items.add(inner);
+        box.getOrCreateTagElement("BlockEntityTag").put("Items", items);
+        h.assertTrue(!RiftRules.allowed(box), "a shulker box holding a coin is refused");
+        ItemStack coin = new ItemStack(item("gold_shatter_coin"), 3);
+        h.assertTrue(RiftStores.offer(h.getLevel().getServer(), UUID.randomUUID(), coin, false).getCount() == 3, "a piped coin comes back whole");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_c")
+    public void rift_store_grows_a_row_per_slot_upgrade(GameTestHelper h) {
+        RiftStore s = new RiftStore();
+        for (int i = 0; i < 27; i++) {
+            h.assertTrue(s.insert(new ItemStack(Items.COBBLESTONE, 64), false).isEmpty(), "stack " + (i + 1) + " of 27 fits");
+        }
+        h.assertTrue(s.insert(new ItemStack(Items.COBBLESTONE, 64), false).getCount() == 64, "a 28th stack has no room in 27 slots");
+        h.assertTrue(s.insert(new ItemStack(Items.STONE, 1), true).getCount() == 1, "nothing else fits either");
+        s.slotTier = 1;
+        h.assertTrue(s.slots() == 36, "Slot Upgrade I gives 36 slots");
+        for (int i = 0; i < 9; i++) {
+            h.assertTrue(s.insert(new ItemStack(Items.COBBLESTONE, 64), false).isEmpty(), "row stack " + (i + 1) + " fits");
+        }
+        h.assertTrue(s.insert(new ItemStack(Items.COBBLESTONE, 1), false).getCount() == 1, "36 full slots take no more");
+        s.slotTier = 3;
+        h.assertTrue(s.slots() == 54, "Slot Upgrade III gives 54 slots");
+        RiftStore back = RiftStore.load(s.save());
+        h.assertTrue(back.slotTier == 3 && count(back, Items.COBBLESTONE) == 36 * 64, "the store and its tier survive saving");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_d")
+    public void rift_store_held_elsewhere_queues_piped_items_until_free(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Queue"), ChatFormatting.GOLD).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            UUID alex = UUID.randomUUID();
+            b.holdElsewhere(team, "moongrove", alex, "Alex");
+            RiftStores.Opened o = open(server, lead);
+            h.assertTrue(o.answer() == RiftStores.Answer.IN_USE && o.heldBy() != null && o.heldBy().server().equals("moongrove")
+                    && o.heldBy().playerName().equals("Alex"), "the store is in use on Moongrove by Alex, got " + o.answer());
+            h.assertTrue(RiftStores.offer(server, team, new ItemStack(Items.IRON_INGOT, 64), false).isEmpty(), "piped iron is taken into the queue");
+            RiftStores.deliverAll(server);
+            h.assertTrue(RiftInbox.get(server).stackCount(team) == 1, "the iron waits while Moongrove holds the store");
+            b.release(team, "moongrove");
+            RiftStores.deliverAll(server);
+            h.assertTrue(RiftInbox.get(server).stackCount(team) == 0, "once free, the iron is delivered");
+            RiftStores.Opened now = open(server, lead);
+            h.assertTrue(now.answer() == RiftStores.Answer.OPENED && count(now.store(), Items.IRON_INGOT) == 64, "the store holds the 64 iron");
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_e")
+    public void rift_queue_takes_no_more_than_its_stacks(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Full"), ChatFormatting.RED).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            b.holdElsewhere(team, "moongrove", null, "");
+            try {
+                for (int i = 0; i < 27; i++) {
+                    h.assertTrue(RiftStores.offer(server, team, new ItemStack(Items.SAND, 64), false).isEmpty(), "queued stack " + (i + 1));
+                }
+                h.assertTrue(RiftStores.offer(server, team, new ItemStack(Items.SAND, 64), true).getCount() == 64, "a full queue offers no room");
+                h.assertTrue(RiftStores.offer(server, team, new ItemStack(Items.SAND, 10), false).getCount() == 10, "a full queue takes nothing more");
+            } finally {
+                b.release(team, "moongrove");
+                RiftStores.deliverAll(server); // the sand goes into the test store, not left in this world's queue
+            }
+            h.assertTrue(RiftInbox.get(server).stackCount(team) == 0, "the queue is delivered once free");
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_f")
+    public void rift_disbanded_store_waits_for_the_leaders_next_team(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Old"), ChatFormatting.BLUE).ok(), "the first team is made");
+            UUID first = Teams.teamOf(server, lead.getUUID()).id;
+            open(server, lead);
+            RiftStores.offer(server, first, new ItemStack(Items.EMERALD, 12), false);
+            RiftStores.viewerLeft(server, first, lead.getUUID());
+            h.assertTrue(Teams.disband(lead).ok(), "the team is disbanded");
+            h.assertTrue(Teams.create(lead, name("New"), ChatFormatting.GREEN).ok(), "the leader makes a new team");
+            UUID second = Teams.teamOf(server, lead.getUUID()).id;
+            RiftStores.Opened o = open(server, lead);
+            h.assertTrue(!second.equals(first) && o.answer() == RiftStores.Answer.OPENED && count(o.store(), Items.EMERALD) == 12,
+                    "the new team has the old team's emeralds");
+            RiftStores.viewerLeft(server, second, lead.getUUID());
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_g")
+    public void rift_disbanded_store_goes_to_the_leader_after_the_wait(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        SeasonData season = SeasonData.get(server);
+        try {
+            withBackend(LocalRiftBackend.inMemory(), b -> {
+                h.assertTrue(Teams.create(lead, name("Gone"), ChatFormatting.YELLOW).ok(), "the team is made");
+                UUID team = Teams.teamOf(server, lead.getUUID()).id;
+                open(server, lead);
+                RiftStores.offer(server, team, new ItemStack(Items.GOLD_INGOT, 20), false);
+                RiftStores.viewerLeft(server, team, lead.getUUID());
+                h.assertTrue(Teams.disband(lead).ok(), "the team is disbanded");
+                RiftStores.sweep(server, System.currentTimeMillis() + 29L * 86_400_000L);
+                h.assertTrue(!season.pendingItems.containsKey(lead.getUUID()), "29 days on, the store still waits");
+                RiftStores.sweep(server, System.currentTimeMillis() + 31L * 86_400_000L);
+                int gold = season.pendingItems.getOrDefault(lead.getUUID(), java.util.List.of()).stream().filter(s -> s.is(Items.GOLD_INGOT)).mapToInt(ItemStack::getCount).sum();
+                h.assertTrue(gold == 20, "31 days on, the 20 gold are owed to the old leader, got " + gold);
+            }, lead);
+        } finally {
+            season.pendingItems.remove(lead.getUUID());
+        }
+        h.succeed();
+    }
+
+    /** EC-2: each core comes from its recipe, one at a time, from exactly the agreed parts. */
+    @GameTest(template = EMPTY, batch = "rift_i")
+    public void dimensional_and_teleport_cores_craft_from_their_recipes(GameTestHelper h) {
+        var level = h.getLevel();
+        java.util.Map<String, java.util.Map<Item, Integer>> want = java.util.Map.of(
+                "dimensional_core", java.util.Map.of(item("illyrium_ingot"), 4, Items.ENDER_EYE, 4, item("illyrium_processor"), 1),
+                "teleport_core", java.util.Map.of(item("charged_magnatite_ingot"), 4, item("charged_resonance_crystal"), 2, Items.SHULKER_SHELL, 2, item("dimensional_core"), 1));
+        for (var e : want.entrySet()) {
+            var recipe = level.getRecipeManager().byKey(new ResourceLocation(BSPCore.MODID, e.getKey())).orElse(null);
+            h.assertTrue(recipe != null, "the " + e.getKey() + " recipe loads");
+            ItemStack out = recipe.getResultItem(level.registryAccess());
+            h.assertTrue(out.is(item(e.getKey())) && out.getCount() == 1, e.getKey() + " gives one");
+            java.util.Map<Item, Integer> got = new java.util.HashMap<>();
+            for (var ing : recipe.getIngredients()) {
+                if (!ing.isEmpty()) {
+                    ItemStack[] options = ing.getItems();
+                    h.assertTrue(options.length == 1, "each part of " + e.getKey() + " is one item");
+                    got.merge(options[0].getItem(), 1, Integer::sum);
+                }
+            }
+            h.assertTrue(got.equals(e.getValue()), e.getKey() + " takes " + e.getValue() + ", got " + got);
+        }
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ EC-3: the block, its screen, Slot Upgrades, the raid spill
+
+    private static net.minecraft.core.BlockPos placeChest(GameTestHelper h, ServerPlayer owner) {
+        net.minecraft.core.BlockPos rel = new net.minecraft.core.BlockPos(2, 1, 2), abs = h.absolutePos(rel);
+        h.setBlock(rel, com.mrgregles.bsp_core.registry.ModBlocks.RIFT_CHEST.get());
+        owner.setPos(abs.getX() + 0.5, abs.getY(), abs.getZ() - 1.5);
+        com.mrgregles.bsp_core.registry.ModBlocks.RIFT_CHEST.get().setPlacedBy(h.getLevel(), abs, h.getLevel().getBlockState(abs), owner, ItemStack.EMPTY);
+        return abs;
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_j")
+    public void rift_chest_offers_nothing_to_pipes_or_comparators(GameTestHelper h) {
+        net.minecraft.core.BlockPos rel = new net.minecraft.core.BlockPos(2, 2, 2);
+        h.setBlock(rel, com.mrgregles.bsp_core.registry.ModBlocks.RIFT_CHEST.get());
+        var be = h.getBlockEntity(rel);
+        h.assertTrue(be instanceof com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity, "the chest has its block entity");
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            h.assertFalse(be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, d).isPresent(), "no item handler on " + d);
+            h.assertFalse(be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, d).isPresent(), "no fluid handler on " + d);
+        }
+        h.assertFalse(be.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, null).isPresent(), "no item handler at all");
+        h.assertFalse(h.getLevel().getBlockState(h.absolutePos(rel)).hasAnalogOutputSignal(), "comparators read nothing");
+        h.setBlock(rel.below(), net.minecraft.world.level.block.Blocks.HOPPER);
+        h.assertTrue(net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(h.getLevel(), h.absolutePos(rel)) == null, "a hopper finds no container in it");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_k", timeoutTicks = 100)
+    public void rift_chest_screen_shows_the_live_store_and_refuses_forbidden_items(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Screen"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            com.mrgregles.bsp_core.riftchest.RiftChestBlock.openFor(lead, pos);
+            h.assertTrue(lead.containerMenu instanceof com.mrgregles.bsp_core.riftchest.RiftChestMenu, "the chest's screen opens");
+            var menu = (com.mrgregles.bsp_core.riftchest.RiftChestMenu) lead.containerMenu;
+            h.assertTrue(menu.rows() == 3 && team.equals(menu.team()), "27 slots of the team's store");
+            menu.getSlot(0).set(new ItemStack(Items.REDSTONE, 40));
+            h.assertTrue(count(RiftStores.live(team), Items.REDSTONE) == 40, "what goes in a slot is in the team's live store");
+            h.assertFalse(menu.getSlot(1).mayPlace(new ItemStack(item("gold_shatter_coin"))), "a coin may not go in a slot");
+            int invSlot = 27 + 5;
+            menu.getSlot(invSlot).set(new ItemStack(item("shatter_totem")));
+            menu.quickMoveStack(lead, invSlot);
+            h.assertTrue(menu.getSlot(invSlot).getItem().is(item("shatter_totem")), "a shift-clicked totem stays in the inventory");
+            menu.getSlot(invSlot).set(ItemStack.EMPTY);
+            h.assertTrue(menu.stillValid(lead), "the screen is valid while near and on the team");
+            lead.closeContainer();
+            h.assertTrue(RiftStores.live(team) == null, "closing the last screen writes and lets go of the store");
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_l", timeoutTicks = 100)
+    public void rift_slot_upgrades_go_in_order(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Slots"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            lead.setItemInHand(hand, new ItemStack(com.mrgregles.bsp_core.registry.ModItems.RIFT_SLOT_UPGRADES.get(1).get()));
+            h.assertTrue(com.mrgregles.bsp_core.riftchest.RiftUpgrades.tryApply(lead, hand, pos), "the click is the upgrade's");
+            h.assertTrue(lead.getInventory().countItem(com.mrgregles.bsp_core.registry.ModItems.RIFT_SLOT_UPGRADES.get(1).get()) == 1, "Slot Upgrade II before I is given back");
+            lead.getInventory().clearContent();
+            lead.setItemInHand(hand, new ItemStack(com.mrgregles.bsp_core.registry.ModItems.RIFT_SLOT_UPGRADES.get(0).get()));
+            com.mrgregles.bsp_core.riftchest.RiftUpgrades.tryApply(lead, hand, pos);
+            h.assertTrue(lead.getItemInHand(hand).isEmpty(), "Slot Upgrade I is used up");
+            RiftStores.Opened o = open(server, lead);
+            h.assertTrue(o.store().slotTier == 1 && o.store().slots() == 36, "the store has 36 slots, got " + o.store().slots());
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_m", timeoutTicks = 100)
+    public void rift_chest_broken_in_a_steal_spills_a_stack_three_at_most(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        try {
+            withBackend(LocalRiftBackend.inMemory(), b -> {
+                h.assertTrue(Teams.create(lead, name("Spill"), ChatFormatting.RED).ok(), "the team is made");
+                UUID team = Teams.teamOf(server, lead.getUUID()).id;
+                open(server, lead);
+                for (Item it : new Item[] {Items.APPLE, Items.BREAD, Items.CARROT, Items.POTATO, Items.BEETROOT}) {
+                    RiftStores.offer(server, team, new ItemStack(it, 10), false);
+                }
+                RiftStores.viewerLeft(server, team, lead.getUUID());
+                net.minecraft.core.BlockPos at = h.absolutePos(new net.minecraft.core.BlockPos(2, 2, 2));
+                com.mrgregles.bsp_core.riftchest.RiftSpill.chestBroken(h.getLevel(), at, team);
+                h.assertTrue(food(h, at) == 0, "with no steal running nothing spills");
+                var steal = new com.mrgregles.bsp_core.api.BspTotems.Steal(net.minecraft.core.GlobalPos.of(h.getLevel().dimension(), at.above(5)), UUID.randomUUID(), "thief", 0.5f);
+                com.mrgregles.bsp_core.riftchest.RiftSpill.stealProbe = (s, id) -> id.equals(team) ? java.util.Optional.of(steal) : java.util.Optional.empty();
+                for (int i = 0; i < 4; i++) {
+                    com.mrgregles.bsp_core.riftchest.RiftSpill.chestBroken(h.getLevel(), at, team);
+                }
+                h.assertTrue(food(h, at) == 30, "four chests broken in one steal spill three stacks, got " + food(h, at));
+                RiftStores.Opened o = open(server, lead);
+                h.assertTrue(o.store().contents().size() == 2, "two stacks are left in the store");
+                h.assertTrue(o.store().log.stream().filter(l -> l.kind() == RiftStore.Kind.SPILL).count() == 3, "the log has the three spilled stacks");
+                RiftStores.viewerLeft(server, team, lead.getUUID());
+                for (var e : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(3))) {
+                    e.discard();
+                }
+            }, lead);
+        } finally {
+            com.mrgregles.bsp_core.riftchest.RiftSpill.stealProbe = null;
+            com.mrgregles.bsp_core.riftchest.RiftSpill.forgetForTest();
+        }
+        h.succeed();
+    }
+
+    private static int food(GameTestHelper h, net.minecraft.core.BlockPos at) {
+        int n = 0;
+        for (var e : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(3))) {
+            ItemStack s = e.getItem();
+            if (s.is(Items.APPLE) || s.is(Items.BREAD) || s.is(Items.CARROT) || s.is(Items.POTATO) || s.is(Items.BEETROOT)) {
+                n += s.getCount();
+            }
+        }
+        return n;
+    }
+
+    // ------------------------------------------------------------------ EC-4: the log
+
+    @GameTest(template = EMPTY, batch = "rift_n", timeoutTicks = 100)
+    public void rift_log_records_puts_and_takes_from_the_screen(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Log"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            com.mrgregles.bsp_core.riftchest.RiftChestBlock.openFor(lead, pos);
+            var menu = (com.mrgregles.bsp_core.riftchest.RiftChestMenu) lead.containerMenu;
+            int invSlot = 27 + 3;
+            menu.getSlot(invSlot).set(new ItemStack(Items.QUARTZ, 24));
+            menu.clicked(invSlot, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, lead);
+            RiftStore live = RiftStores.live(team);
+            RiftStore.LogLine put = live.log.get(live.log.size() - 1);
+            h.assertTrue(put.kind() == RiftStore.Kind.PUT && put.item().is(Items.QUARTZ) && put.count() == 24 && put.who().equals(lead.getGameProfile().getName()),
+                    "shift-clicking 24 quartz in logs one put by the player, got " + put);
+            int storeSlot = -1;
+            for (int i = 0; i < 27; i++) {
+                if (menu.getSlot(i).getItem().is(Items.QUARTZ)) {
+                    storeSlot = i;
+                }
+            }
+            menu.clicked(storeSlot, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, lead);
+            RiftStore.LogLine take = live.log.get(live.log.size() - 1);
+            h.assertTrue(take.kind() == RiftStore.Kind.TAKE && take.count() == 24, "shift-clicking it back out logs one take of 24, got " + take);
+            h.assertTrue(menu.clickMenuButton(lead, com.mrgregles.bsp_core.riftchest.RiftChestMenu.BUTTON_LOG) && menu.logOpen(), "the LOG key opens the log view");
+            menu.clicked(-999, 0, net.minecraft.world.inventory.ClickType.PICKUP, lead);
+            h.assertTrue(live.log.size() == 2, "a click that moves nothing logs nothing");
+            lead.closeContainer();
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_o")
+    public void rift_log_keeps_the_last_hundred_and_survives_saving(GameTestHelper h) {
+        RiftStore s = new RiftStore();
+        for (int i = 0; i < 105; i++) {
+            s.addLog(new RiftStore.LogLine(1000L + i, "p" + i, new ItemStack(Items.STICK), i + 1, i % 2 == 0 ? RiftStore.Kind.PUT : RiftStore.Kind.TAKE));
+        }
+        h.assertTrue(s.log.size() == RiftStore.LOG_MAX && s.log.get(0).who().equals("p5"), "the oldest five are dropped, got " + s.log.size() + " from " + s.log.get(0).who());
+        RiftStore back = RiftStore.load(s.save());
+        RiftStore.LogLine last = back.log.get(back.log.size() - 1);
+        h.assertTrue(back.log.size() == 100 && last.who().equals("p104") && last.count() == 105 && last.ms() == 1104L && last.kind() == RiftStore.Kind.PUT
+                && last.item().is(Items.STICK), "the log survives saving, got " + last);
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ EC-5: item ports
+
+    private static void place(GameTestHelper h, net.minecraft.core.BlockPos abs, net.minecraft.world.level.block.Block block, ServerPlayer by) {
+        h.getLevel().setBlockAndUpdate(abs, block.defaultBlockState());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.EntityPlaceEvent(
+                net.minecraftforge.common.util.BlockSnapshot.create(h.getLevel().dimension(), h.getLevel(), abs), h.getLevel().getBlockState(abs.below()), by));
+    }
+
+    private static net.minecraftforge.items.IItemHandler port(com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity chest, net.minecraft.core.Direction face) {
+        return chest.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, face).orElse(null);
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_p", timeoutTicks = 100)
+    public void rift_item_port_takes_only_a_teammates_pipe_and_gives_nothing(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL), outsider = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Ports"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            var chest = (com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity) h.getLevel().getBlockEntity(pos);
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            for (net.minecraft.core.Direction face : new net.minecraft.core.Direction[] {net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST}) {
+                lead.setItemInHand(hand, new ItemStack(com.mrgregles.bsp_core.registry.ModItems.RIFT_ITEM_ADAPTER.get()));
+                h.assertTrue(com.mrgregles.bsp_core.riftchest.RiftPorts.tryUse(lead, hand, pos, face), "the adapter fits on " + face);
+            }
+            h.assertTrue(port(chest, net.minecraft.core.Direction.NORTH) == null && port(chest, net.minecraft.core.Direction.UP) == null, "faces without a port offer nothing");
+            place(h, pos.west(), net.minecraft.world.level.block.Blocks.HOPPER, lead);
+            place(h, pos.east(), net.minecraft.world.level.block.Blocks.HOPPER, outsider);
+            open(server, lead);
+            var west = port(chest, net.minecraft.core.Direction.WEST);
+            h.assertTrue(west != null && west.getSlots() == 1 && west.getStackInSlot(0).isEmpty(), "the port shows one empty slot");
+            h.assertTrue(west.insertItem(0, new ItemStack(Items.IRON_INGOT, 32), true).isEmpty(), "a teammate's pipe may put iron in (simulated)");
+            west.insertItem(0, new ItemStack(Items.IRON_INGOT, 32), false);
+            west.insertItem(0, new ItemStack(Items.IRON_INGOT, 32), false);
+            RiftStore live = RiftStores.live(team);
+            h.assertTrue(count(live, Items.IRON_INGOT) == 64, "64 iron came in through the port");
+            RiftStore.LogLine last = live.log.get(live.log.size() - 1);
+            h.assertTrue(last.kind() == RiftStore.Kind.PIPE && last.count() == 64 && last.who().equals(Teams.nameOf(server, lead.getUUID())),
+                    "one pipe line of 64 by the teammate, got " + last);
+            h.assertTrue(west.extractItem(0, 64, false).isEmpty(), "nothing comes out of the port");
+            h.assertTrue(!west.isItemValid(0, new ItemStack(item("gold_shatter_coin"))) && west.insertItem(0, new ItemStack(item("gold_shatter_coin")), false).getCount() == 1,
+                    "a coin is refused at the port");
+            var east = port(chest, net.minecraft.core.Direction.EAST);
+            h.assertTrue(!east.isItemValid(0, new ItemStack(Items.DIRT)) && east.insertItem(0, new ItemStack(Items.DIRT, 5), false).getCount() == 5,
+                    "the pipe of a player off the team is refused");
+            h.getLevel().setBlockAndUpdate(pos.west(), net.minecraft.world.level.block.Blocks.DROPPER.defaultBlockState()); // swapped with no player placing it
+            h.assertTrue(west.insertItem(0, new ItemStack(Items.DIRT, 5), false).getCount() == 5, "a block swapped since it was placed is refused");
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_q", timeoutTicks = 100)
+    public void rift_ports_go_on_the_sides_and_come_back(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Fit"), ChatFormatting.AQUA).ok(), "the team is made");
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            var chest = (com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity) h.getLevel().getBlockEntity(pos);
+            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+            lead.setItemInHand(hand, new ItemStack(com.mrgregles.bsp_core.registry.ModItems.RIFT_ITEM_ADAPTER.get(), 2));
+            com.mrgregles.bsp_core.riftchest.RiftPorts.tryUse(lead, hand, pos, net.minecraft.core.Direction.UP);
+            h.assertTrue(chest.port(net.minecraft.core.Direction.UP) == com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.NONE && lead.getItemInHand(hand).getCount() == 2,
+                    "no port on the top, and the adapter is kept");
+            com.mrgregles.bsp_core.riftchest.RiftPorts.tryUse(lead, hand, pos, net.minecraft.core.Direction.DOWN);
+            h.assertTrue(chest.port(net.minecraft.core.Direction.DOWN) == com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.ITEM && lead.getItemInHand(hand).getCount() == 1,
+                    "a port fits on the bottom");
+            lead.setItemInHand(hand, ItemStack.EMPTY);
+            lead.setShiftKeyDown(true);
+            com.mrgregles.bsp_core.riftchest.RiftPorts.tryUse(lead, hand, pos, net.minecraft.core.Direction.DOWN);
+            lead.setShiftKeyDown(false);
+            h.assertTrue(chest.port(net.minecraft.core.Direction.DOWN) == com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.NONE
+                    && lead.getInventory().countItem(com.mrgregles.bsp_core.registry.ModItems.RIFT_ITEM_ADAPTER.get()) == 1, "sneak-clicking takes the port back");
+            lead.setItemInHand(hand, new ItemStack(com.mrgregles.bsp_core.registry.ModItems.RIFT_ITEM_ADAPTER.get()));
+            com.mrgregles.bsp_core.riftchest.RiftPorts.tryUse(lead, hand, pos, net.minecraft.core.Direction.SOUTH);
+            h.getLevel().destroyBlock(pos, false);
+            long adapters = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2)).stream()
+                    .filter(e -> e.getItem().is(com.mrgregles.bsp_core.registry.ModItems.RIFT_ITEM_ADAPTER.get())).count();
+            h.assertTrue(adapters == 1, "breaking the chest drops its fitted adapter");
+            for (var e : h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2))) {
+                e.discard();
+            }
+        }, lead);
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ audit fixes
+
+    @GameTest(template = EMPTY, batch = "rift_r")
+    public void rift_store_is_kept_through_a_failed_write(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Blip"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            open(server, lead);
+            RiftStores.offer(server, team, new ItemStack(Items.DIAMOND, 9), false);
+            b.failWrites = 1;
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            h.assertTrue(RiftStores.live(team) != null && count(RiftStores.live(team), Items.DIAMOND) == 9, "a failed write keeps the store here with its diamonds");
+            RiftStores.secondTick(server, System.currentTimeMillis() + 2000);
+            h.assertTrue(RiftStores.live(team) == null, "the next second it is written and let go");
+            RiftStores.Opened o = open(server, lead);
+            h.assertTrue(count(o.store(), Items.DIAMOND) == 9, "the diamonds were kept");
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_s")
+    public void rift_two_screens_of_one_player_are_counted_apart(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Twice"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            open(server, lead);
+            open(server, lead);
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            h.assertTrue(RiftStores.live(team) != null, "one of two screens closed: the store stays held");
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            h.assertTrue(RiftStores.live(team) == null, "both closed: let go");
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_h")
+    public void rift_season_reset_empties_the_stores(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Season"), ChatFormatting.LIGHT_PURPLE).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            open(server, lead);
+            RiftStores.offer(server, team, new ItemStack(Items.LAPIS_LAZULI, 30), false);
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            RiftStores.seasonReset(server);
+            RiftStores.Opened o = open(server, lead);
+            h.assertTrue(o.answer() == RiftStores.Answer.OPENED && o.store().contents().isEmpty(), "after the reset the team's store is empty");
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+        }, lead);
+        h.succeed();
+    }
+}

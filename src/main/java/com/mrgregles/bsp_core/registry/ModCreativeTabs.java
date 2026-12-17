@@ -37,6 +37,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.WITHER_BONE.get());
                 output.accept(ModItems.COIN_VAULT.get());
                 output.accept(ModItems.LEAD_LINED_CHEST.get());
+                output.accept(ModItems.RIFT_CHEST.get());
+                ModItems.RIFT_SLOT_UPGRADES.forEach(i -> output.accept(i.get()));
+                output.accept(ModItems.RIFT_ITEM_ADAPTER.get());
                 output.accept(ModItems.RADIATION_SHIELDING_PANEL.get());
                 output.accept(ModItems.RADIATION_SHIELDING_WINDOW.get());
                 output.accept(ModItems.RADIATION_SHIELDING_DOOR.get());

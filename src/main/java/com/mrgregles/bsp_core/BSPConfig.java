@@ -156,6 +156,7 @@ public final class BSPConfig {
     public static final ForgeConfigSpec.BooleanValue TEAM_ENABLED, TEAM_MEMBERS_INVITE, TEAM_CHAT_TAG, TEAM_TEAMMATES_STEAL, TEAM_COMPASS_IGNORES;
     public static final ForgeConfigSpec.BooleanValue PROXY_RELAY_CHAT;
     public static final ForgeConfigSpec.IntValue TEAM_UPGRADE_SURCHARGE;
+    public static final ForgeConfigSpec.IntValue RIFT_INBOX_STACKS, RIFT_LEASE_SECONDS, RIFT_IDLE_MINUTES, RIFT_KEEP_DAYS;
     public static final ForgeConfigSpec.IntValue TEAM_MAX_MEMBERS, TEAM_INVITE_SECONDS, TEAM_HISTORY_SIZE, TEAM_NAME_MIN, TEAM_NAME_MAX;
     public static final ForgeConfigSpec.BooleanValue ALLIANCE_ENABLED, ALLIANCE_ALLOW_CLOAK, ALLIANCE_ALLOW_WARD, ALLIANCE_ALLOW_ALARM, ALLIANCE_ALLOW_MACHINES;
     public static final ForgeConfigSpec.IntValue ALLIANCE_MAX_TEAMS, ALLIANCE_BREAK_HOURS, ALLIANCE_POSITION_SECONDS, ALLIANCE_LEFT_HOURS;
@@ -853,6 +854,17 @@ public final class BSPConfig {
         TEAM_COMPASS_IGNORES = BUILDER.comment("When true the Totem Compass does not count teammates' totems as rivals.").define("compassIgnoresTeam", true);
         TEAM_NAME_MIN = BUILDER.comment("Shortest team name.").defineInRange("nameMin", 3, 1, 32);
         TEAM_NAME_MAX = BUILDER.comment("Longest team name.").defineInRange("nameMax", 16, 3, 32);
+        BUILDER.pop();
+
+        BUILDER.comment("Rift Chest: one store per team for the whole network, opened on one server at a time.").push("rift_chest");
+        RIFT_INBOX_STACKS = BUILDER.comment("Stacks piped into a team's Rift Chest that this server keeps waiting while the store is open on another server.",
+                "When they are full the chest's ports take nothing more until the store has them.").defineInRange("queueStacks", 27, 1, 270);
+        RIFT_LEASE_SECONDS = BUILDER.comment("How long a server's hold on an open store lasts without being renewed (it is renewed while the screen is used).",
+                "A server that stops without letting go blocks the store for at most this long.").defineInRange("holdSeconds", 60, 15, 600);
+        RIFT_IDLE_MINUTES = BUILDER.comment("Minutes without a click after which an open Rift Chest screen closes, so teammates on other servers can open it.")
+                .defineInRange("idleMinutes", 5, 1, 120);
+        RIFT_KEEP_DAYS = BUILDER.comment("Days a disbanded team's store waits for its old leader's next team; after that its items go to the old leader",
+                "(delivered at their next login) and its fluids are lost.").defineInRange("disbandedKeepDays", 30, 1, 365);
         BUILDER.pop();
 
         BUILDER.comment("Alliances: teams that ally share a chat, see where each other's players are and may give each other some totem perks.",

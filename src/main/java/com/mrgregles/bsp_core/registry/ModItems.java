@@ -161,7 +161,7 @@ public final class ModItems {
     static {
         for (String name : List.of("slag_brick", "tetrium_plate", "machine_chassis", "tetrium_coil", "drive_motor", "circuit_substrate", "basic_control_circuit",
                 "crucible_control_circuit", "refinery_control_circuit", "mint_control_circuit", "thermal_lining", "conveyor_belt", "press_die",
-                "resonance_crystal", "illyrium_processor")) {
+                "resonance_crystal", "illyrium_processor", "dimensional_core", "teleport_core")) {
             COMPONENTS.put(name, simple(name));
         }
     }
@@ -169,6 +169,8 @@ public final class ModItems {
     /** Pressed from a Tetrium Ingot in the Combination Forge. */
     public static final RegistryObject<Item> TETRIUM_PLATE = COMPONENTS.get("tetrium_plate");
     public static final RegistryObject<Item> RESONANCE_CRYSTAL = COMPONENTS.get("resonance_crystal");
+    /** The Rift Chest's and the relocation machine's crafting parts (vault note "Team Chest and Relocation - Plan", task EC-2). */
+    public static final RegistryObject<Item> DIMENSIONAL_CORE = COMPONENTS.get("dimensional_core"), TELEPORT_CORE = COMPONENTS.get("teleport_core");
 
     public static final RegistryObject<Item> ADMIN_RACK = ITEMS.register("admin_rack",
             () -> new net.minecraft.world.item.BlockItem(ModBlocks.ADMIN_RACK.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
@@ -239,6 +241,16 @@ public final class ModItems {
             () -> new com.mrgregles.bsp_core.vault.CoinVaultBlockItem(ModBlocks.COIN_VAULT.get(), new Item.Properties()));
     public static final RegistryObject<Item> LEAD_LINED_CHEST = ITEMS.register("lead_lined_chest",
             () -> new net.minecraft.world.item.BlockItem(ModBlocks.LEAD_LINED_CHEST.get(), new Item.Properties()));
+
+    /** The Rift Chest and its Slot Upgrades (vault note "Team Ender Chest - Brief"). */
+    public static final RegistryObject<Item> RIFT_CHEST = ITEMS.register("rift_chest",
+            () -> new net.minecraft.world.item.BlockItem(ModBlocks.RIFT_CHEST.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final List<RegistryObject<Item>> RIFT_SLOT_UPGRADES = List.of(
+            ITEMS.register("rift_slot_upgrade_1", () -> new com.mrgregles.bsp_core.riftchest.RiftUpgrades.SlotUpgrade(1)),
+            ITEMS.register("rift_slot_upgrade_2", () -> new com.mrgregles.bsp_core.riftchest.RiftUpgrades.SlotUpgrade(2)),
+            ITEMS.register("rift_slot_upgrade_3", () -> new com.mrgregles.bsp_core.riftchest.RiftUpgrades.SlotUpgrade(3)));
+    public static final RegistryObject<Item> RIFT_ITEM_ADAPTER = ITEMS.register("rift_item_adapter",
+            () -> new com.mrgregles.bsp_core.riftchest.RiftPorts.Adapter(com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.ITEM));
     public static final RegistryObject<Item> RADIATION_SHIELDING_PANEL = ITEMS.register("radiation_shielding_panel",
             () -> com.mrgregles.bsp_core.shield.ShieldItems.block(ModBlocks.RADIATION_SHIELDING_PANEL.get()));
     public static final RegistryObject<Item> RADIATION_SHIELDING_WINDOW = ITEMS.register("radiation_shielding_window",

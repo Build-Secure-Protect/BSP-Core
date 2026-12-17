@@ -754,6 +754,60 @@ Any member may buy upgrades on a teammate's placed totem and raise its tier; the
 
 A team's leader can also ally the team with up to two other teams: a shared chat, each other's whereabouts and the perks each team chooses to give. See Alliances. An alliance, unlike a team, breaks when an ally starts a steal on an ally's totem.
 
+## The Rift Chest
+
+**Page 1**  `[item shown] rift_chest`
+
+Every *Rift Chest* opens your team's store: the same store from any Rift Chest, on any server of the network. A team of one has one too. With no team the chest stays shut.
+
+**Page 2: Sharing**
+
+Every member may put items in and take them out.
+
+One server holds the store open at a time. If a teammate has it open elsewhere, you are told where and by whom; open it again once they close it. A screen left alone for a few minutes closes itself.
+
+**Page 3: What it keeps**
+
+Shatter Totems, Decoy Totems, Shatter Coins and raid kit gear never go in, not even inside a shulker box.
+
+Breaking the chest drops only the chest. Broken during a steal on your team's totem, it spills one stack of the store, three at most a steal.
+
+**Page 4: Lights**
+
+Under the latch, the left light shows the chest can reach your team's store. The middle light turns amber while anyone on your team has the store open. The right light blinks while piped items wait to go in.
+
+**Page 5: Ports**
+
+A *Rift Item Adapter* fits on a chest's left, right, back or bottom as a port. A pipe on it puts items in and never takes any out.
+
+It takes only from a block a teammate placed: its strip is green when it takes, red when it refuses.
+
+**Page 6: Taking a port off**
+
+Sneak and right-click a port with an empty hand to take the adapter back.
+
+**Page 7: When a team ends**
+
+If your team is disbanded, its store waits a month for the old leader's next team, then its items go to the old leader.
+
+**Page 8: The log**
+
+The **LOG** key lists the store's last hundred puts and takes: what, how many, who and how long ago. Stacks a raid spilled show in red.
+
+**Page 9: More slots**
+
+A *Rift Slot Upgrade* used on any of your team's chests adds a row of nine slots to the store, up to 54. Use I, then II, then III.
+
+Upgrades stay with the store and are used up.
+
+**Page 10**  `[recipe] rift_chest`
+
+**Page 11**  `[recipe] rift_slot_upgrade_1, rift_slot_upgrade_2`
+
+**Page 12**  `[recipe] rift_slot_upgrade_3`
+
+**Page 13**  `[recipe] rift_item_adapter`
+
 ## Alliances
 
 **Page 1**
@@ -1044,6 +1098,12 @@ Every machine block is built from the same few parts. Make these first:
 **Page 4**  `[recipe] basic_control_circuit`
 
 Each controller needs this circuit upgraded for its job: Crucible, Refinery or Mint.
+
+**Page 5: Cores**
+
+The *Dimensional Core* is an Illyrium Processor sealed in Illyrium with Eyes of Ender. The *Teleport Core* binds one with Charged Magnatite, Charged Resonance Crystals and Shulker Shells.
+
+**Page 6**  `[recipe] dimensional_core, teleport_core`
 
 ## Illyrium Crucible
 

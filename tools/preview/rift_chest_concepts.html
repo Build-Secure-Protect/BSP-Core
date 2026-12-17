@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rift Chest Concepts</title>
+<meta name="claude:search" content="Concept board for the BSP-Core Rift Chest, a team ender chest for a Minecraft mod. Turnable 3D models of three chest looks and three input adapter plates, three layouts of the chest screen with tanks and a log, and three icon styles for the cores and upgrades, with picks and defaults to choose from.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Oswald:wght@500;600&display=swap">
+<style>
+/* The BSP concept board: dark by default, three concepts per part, picks with defaults at the end. */
+:root{ --bg:#eef0ee; --panel:#ffffff; --line:#d3d8d4; --fg:#191c1f; --muted:#5c6470; --acc:#0b8f78; --hz:#19d3b0;
+  --display:"Oswald",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:light; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0f1214; --panel:#171b1f; --line:#2a3036; --fg:#e7eaee; --muted:#9aa4b0; --acc:#19d3b0; color-scheme:dark; } }
+:root[data-theme="dark"]{ --bg:#0f1214; --panel:#171b1f; --line:#2a3036; --fg:#e7eaee; --muted:#9aa4b0; --acc:#19d3b0; color-scheme:dark; }
+*{ box-sizing:border-box; min-width:0; }
+body{ background:var(--bg); color:var(--fg); font-family:var(--body); margin:0; font-size:15px; line-height:1.5; overflow-x:clip; }
+.wrap{ max-width:1200px; margin:0 auto; padding:28px 16px 56px; display:flex; flex-direction:column; gap:32px; }
+h1{ font-family:var(--display); font-size:clamp(26px,4vw,40px); line-height:1.05; margin:0; letter-spacing:.02em; }
+h2{ font-family:var(--display); font-size:21px; margin:0; color:var(--acc); letter-spacing:.02em; }
+h3{ font-family:var(--display); font-size:16px; margin:0; letter-spacing:.03em; }
+.lede{ color:var(--muted); margin:0; max-width:80ch; }
+.lede b{ color:var(--fg); }
+section{ display:flex; flex-direction:column; gap:14px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.card p{ margin:0; font-size:14px; color:var(--muted); }
+.grid3{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
+.view{ width:100%; aspect-ratio:1/1; background:radial-gradient(ellipse at 50% 70%,#2a3034 0%,#0b0d0f 75%); cursor:grab; touch-action:none; border-radius:4px; overflow:hidden; }
+.view canvas{ display:block; width:100%!important; height:100%!important; }
+.stack1{ display:flex; flex-direction:column; gap:14px; }
+.shot{ width:100%; overflow-x:auto; background:#0b0d0f; border-radius:4px; padding:10px; }
+.shot canvas{ display:block; margin:0 auto; image-rendering:pixelated; }
+.ctl{ display:flex; flex-wrap:wrap; gap:10px 20px; align-items:center; font-size:14px; }
+.ctl label{ display:flex; gap:8px; align-items:center; cursor:pointer; min-height:32px; }
+.ctl select{ font:inherit; font-size:16px; padding:4px 8px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--fg); }
+input:focus-visible, select:focus-visible, button:focus-visible{ outline:2px solid var(--acc); outline-offset:2px; }
+.stripe{ height:6px; border-radius:2px; background:repeating-linear-gradient(-45deg,#19d3b0 0 8px,#6b4fa3 8px 16px); max-width:220px; }
+.icons{ display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
+.icon{ display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; color:var(--muted); text-align:center; }
+.icon canvas{ width:96px; height:96px; image-rendering:pixelated; background:#8b8b8b; border:2px solid #373737; border-right-color:#fff; border-bottom-color:#fff; }
+.refs{ display:flex; flex-wrap:wrap; gap:14px; align-items:center; font-size:13px; color:var(--muted); }
+.refs img{ width:48px; height:48px; image-rendering:pixelated; background:#8b8b8b; }
+ol.picks{ margin:0; padding-left:22px; display:flex; flex-direction:column; gap:14px; }
+ol.picks li{ max-width:90ch; }
+.opts{ display:flex; flex-direction:column; gap:6px; margin-top:6px; }
+.opts label{ display:flex; gap:10px; align-items:flex-start; cursor:pointer; font-size:14px; color:var(--muted); }
+.opts input{ margin-top:4px; width:18px; height:18px; flex:none; }
+.opts b{ color:var(--fg); }
+.copy{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.copy code{ background:var(--bg); border:1px solid var(--line); padding:6px 10px; border-radius:4px; font-size:14px; overflow-wrap:anywhere; }
+button{ font:inherit; font-size:15px; padding:8px 16px; min-height:44px; border-radius:4px; border:1px solid var(--acc); background:var(--acc); color:#06231e; cursor:pointer; font-weight:600; }
+.checks{ font-size:12px; color:var(--muted); }
+.sample{ font-size:12px; color:var(--muted); }
+@media (prefers-reduced-motion: reduce){ *{ scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section>
+<div class="stripe"></div>
+<h1>Rift Chest concepts</h1>
+<p class="lede">The team's network-wide store has <b>27 slots</b>, <b>Slot Upgrades to 54</b>, up to <b>three tanks</b>, and <b>Item and Fluid Adapters</b> as plates on its faces. This page shows three looks each for the <b>chest</b>, the <b>adapter plates</b>, the <b>screen</b>, and the <b>item icons</b> (Dimensional Core, Teleport Core and the upgrades). Your picks go at the end, with a default for each. Drag a 3D view to turn it.</p>
+<div class="card"><div class="ctl">
+<label><input type="checkbox" id="open"> Lid open</label>
+<label><input type="checkbox" id="night"> Night (shows what glows)</label>
+<label><input type="checkbox" id="plates" checked> Adapter plates on the sides</label>
+<label><input type="checkbox" id="refused"> Adapter refusing (pipe not a teammate's)</label>
+</div></div>
+</section>
+
+<section>
+<h2>1. The chest</h2>
+<p class="lede">All three are feature blocks with real detail, not plain cubes. The block is the size of a vanilla ender chest (14 by 14), and the lid opens like one. The parts that glow are drawn by the renderer, and the body is the baked model.</p>
+<div class="grid3" id="chests"></div>
+</section>
+
+<section>
+<h2>2. The adapter plates</h2>
+<p class="lede">Each view shows the same chest side twice: the <b>Item Adapter</b> on the left and the <b>Fluid Adapter</b> on the right. A plate sits on one face of the chest and adds about one pixel of depth. Tick "Adapter refusing" to see how each plate shows a pipe it won't take items from.</p>
+<div class="grid3" id="plates3"></div>
+</section>
+
+<section>
+<h2>3. The screen</h2>
+<div class="card"><div class="ctl">
+<label>Store size <select id="rows"><option value="3">27 slots</option><option value="4">36 (Slot Upgrade I)</option><option value="5">45 (II)</option><option value="6">54 (III)</option></select></label>
+<label>Tanks <select id="tanks"><option value="0">none</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option></select></label>
+<label>View <select id="viewSel"><option value="items">Items</option><option value="log">Log</option></select></label>
+<label><input type="checkbox" id="inuse"> In use on another server</label>
+</div><p class="sample">The items, tank levels and log lines are sample content.</p></div>
+<div class="stack1" id="screens"></div>
+<p class="checks" id="checks"></p>
+</section>
+
+<section>
+<h2>4. Item icons</h2>
+<p class="lede">These are 16 by 16 textures, drawn six times larger here on the inventory's grey. For comparison, here are the existing BSP parts and upgrades they should sit beside:</p>
+<div class="refs">
+<span><img alt="RF Upgrade Mk I" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAN0lEQVR42mNgGJTAWivtf7b/YhQMEqOfAV1eSv+xYaINeD4r6T8Inyi2QsGjLhhSLhj4lEhXAADN26FZYNHktQAAAABJRU5ErkJggg=="> RF Upgrade</span>
+<span><img alt="Crucible Yield Upgrade" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAbklEQVR42mNgGJRg1sJ1/2E0MpsojcRgvAZoG1jgxUQZ8MBIG0xLXt4AxshiRLsAphnZEJIMoMgLIPzyzv//lw58+b9t3nPSDTBViwVrBBnQX3oEzCc5EFUknMEaQRjEJjkQyQ4DihISxUl5QAAARyn4Rwk/c/0AAAAASUVORK5CYII="> Crucible Yield Upgrade</span>
+<span><img alt="Illyrium Processor" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAiElEQVR42mNgGD5AVEHmPykYqwHv///+L3l5w399b8f/Bj5O/3Xdbf/rutn+1/dyAPNBciA1OA0AKQBhHkExrBgmj9MAkE0wA2CKkQ0F0QZA1+E0ACRJyAA9T3s8LiDCAFBY4DQAZDohA0DepF0gwqIRFH0g14CiUMfNBsyGBTDeaKQoIQ1dAACn19wVFfeGBgAAAABJRU5ErkJggg=="> Illyrium Processor</span>
+<span><img alt="Charged Resonance Crystal" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAi0lEQVR42mNgGBJALHLuf3RMkuZDz/+jYG6bqv9Eaw7dhdD44df//zWniDQAZjPIABCGadasP0HYAJBmkGKYASA2SAykmaABMGfDDIDZCjOAKM0wA0DOhmkE0QQ1w5wIwjDnE2UzCIAUwBSDNMJogjYjGwDDyAYRHefImkE0Uc7GZQgs0ChK93TLaAAMwN9zk1N0dQAAAABJRU5ErkJggg=="> Charged Resonance Crystal</span>
+</div>
+<div class="grid3" id="iconsets"></div>
+</section>
+
+<section>
+<h2>5. Pick, with defaults</h2>
+<div class="card">
+<ol class="picks" id="picks"></ol>
+<div class="copy"><code id="copyline"></code><button type="button" id="copybtn">Copy my picks</button><span id="copied" class="sample"></span></div>
+</div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+"use strict";
+const $=id=>document.getElementById(id);
+const reduce=typeof matchMedia==="function"&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state={open:false,night:false,plates:true,refused:false,rows:3,tanks:3,view:'items',inuse:false};
+const CHECKS=[]; const check=(n,ok)=>CHECKS.push({n,ok:!!ok});
+
+// BSP palettes (from tools/gen_storage_block_assets.py)
+const TET=[0x241843,0x3b2a66,0x6b4fa3,0xb49ce6,0xe9dcff], ILL=[0x064e44,0x0b8f78,0x19d3b0,0x8cffe6,0xefffd8],
+      MAG=[0x12161c,0x232831,0x39414f,0x5c6b85,0x7fb3ff], BLUE=0x3fa9f5, RED=0xe0473a, GLASS=0x9fd8e8, STONE=0x6c6f73;
+
+// ---------------------------------------------------------------- three.js helpers
+const HAS3D=typeof THREE!=="undefined";
+const views=[];
+function mat(c,glow,op){ const m=glow?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshLambertMaterial({color:c}); if(op!==undefined){ m.transparent=true; m.opacity=op; m.depthWrite=false; } return m; }
+function bx(g,f,t,c,glow,op){ const m=new THREE.Mesh(new THREE.BoxGeometry(t[0]-f[0],t[1]-f[1],t[2]-f[2]),mat(c,glow,op)); m.position.set((f[0]+t[0])/2,(f[1]+t[1])/2,(f[2]+t[2])/2); g.add(m); return m; }
+function grp(g,pos,rx,ry,rz){ const s=new THREE.Group(); s.position.set(pos[0],pos[1],pos[2]); s.rotation.set(rx||0,ry||0,rz||0); g.add(s); return s; }
+function cyl(g,pos,r,h,axis,c,sides,glow,op){ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,sides||12),mat(c,glow,op)); m.position.set(pos[0],pos[1],pos[2]); if(axis==='x') m.rotation.z=Math.PI/2; if(axis==='z') m.rotation.x=Math.PI/2; g.add(m); return m; }
+function label(g,text,pos,w,h,fg,bg){ const cv=document.createElement('canvas'); cv.width=128; cv.height=32; const c=cv.getContext('2d');
+  c.fillStyle=bg; c.fillRect(0,0,128,32); c.fillStyle=fg; c.font='bold 20px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(text,64,17);
+  const tx=new THREE.CanvasTexture(cv); tx.magFilter=THREE.NearestFilter; const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx}));
+  m.position.set(pos[0],pos[1],pos[2]); m.rotation.y=Math.PI; g.add(m); return m; }
+
+function makeView(host,title,text,build){
+  const card=document.createElement('div'); card.className='card';
+  card.innerHTML=`<h3>${title}</h3><div class="view"></div><p>${text}</p>`; host.appendChild(card);
+  const box=card.querySelector('.view');
+  if(!HAS3D){ box.textContent='3D needs three.js, which did not load.'; return; }
+  let renderer; try{ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); }catch(e){ box.textContent='This browser cannot draw WebGL.'; return; }
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); box.appendChild(renderer.domElement);
+  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(30,1,1,400);
+  const amb=new THREE.AmbientLight(0xffffff,0.55), sun=new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(-30,50,-40); scene.add(amb,sun);
+  const root=new THREE.Group(); scene.add(root); const inner=grp(root,[-8,-6,-8]);
+  const tick=build(inner)||(()=>{});
+  let yaw=-0.55, pitch=0.42, drag=null;
+  box.addEventListener('pointerdown',e=>{ drag=[e.clientX,e.clientY,yaw,pitch]; box.setPointerCapture(e.pointerId); box.style.cursor='grabbing'; });
+  box.addEventListener('pointermove',e=>{ if(!drag) return; yaw=drag[2]+(e.clientX-drag[0])*0.01; pitch=Math.max(-0.2,Math.min(1.3,drag[3]+(e.clientY-drag[1])*0.01)); });
+  box.addEventListener('pointerup',()=>{ drag=null; box.style.cursor='grab'; });
+  const size=()=>{ const w=box.clientWidth||300; renderer.setSize(w,w,false); };
+  new ResizeObserver(size).observe(box); size();
+  views.push(t=>{ tick(t); const d=state.night?0.18:1; amb.intensity=0.55*d; sun.intensity=0.75*d;
+    cam.position.set(Math.sin(yaw)*Math.cos(pitch)*-62,Math.sin(pitch)*62,Math.cos(yaw)*Math.cos(pitch)*-62); cam.lookAt(0,1,0); renderer.render(scene,cam); });
+}
+
+// ---------------------------------------------------------------- the chest: shared lid hinge, faces, plates
+// Front faces -z. Body x 1..15, z 1..15, y 0..10; the lid hinges at the back (z 15, y 10) and reaches z -14 in its own frame.
+function lidGroup(g){ return grp(g,[0,10,15]); }
+function faceGroup(g,side){ // a frame whose -z points out of the chest's side face; x runs along the face, y up
+  return side==='west'?grp(g,[1,0,8],0,Math.PI/2,0):grp(g,[15,0,8],0,-Math.PI/2,0); }
+let plateStyle='C';
+function addPlates(g){ const holders=[]; for(const side of ['west','east']){ const f=faceGroup(g,side); holders.push(f); PLATES[plateStyle](f,side==='west'?'item':'fluid'); } return holders; }
+
+// A. Rift Seam: a dark Magnatite body with Tetrium corner posts, and an Illyrium rift line down the front that splits as the lid opens
+function chestA(g){
+  bx(g,[1,0,1],[15,10,15],MAG[1]); bx(g,[1,0,1],[15,1,15],TET[1]);
+  for(const [x,z] of [[1,1],[13.8,1],[1,13.8],[13.8,13.8]]) bx(g,[x-0.1,0,z-0.1],[x+1.3,10,z+1.3],TET[2]);
+  bx(g,[3,2,0.7],[6.8,8.5,1],MAG[2]); bx(g,[9.2,2,0.7],[13,8.5,1],MAG[2]);
+  const seam=[bx(g,[7.3,1,0.6],[8.7,10,1],ILL[2],true)];
+  const L=lidGroup(g); bx(L,[1,0,-14],[15,4,0],MAG[2]); bx(L,[1,3.6,-14],[15,4.2,0],TET[1]);
+  bx(L,[4,4.2,-11],[12,4.6,-3],MAG[1]); seam.push(bx(L,[7.3,4.21,-11],[8.7,4.7,-3],ILL[2],true)); seam.push(bx(L,[7.3,0,-14.4],[8.7,4,-14],ILL[2],true));
+  for(const [x,z] of [[1,-14],[13.8,-14],[1,-1.2],[13.8,-1.2]]) bx(L,[x-0.1,0,z-0.1],[x+1.3,4.3,z+1.3],TET[2]);
+  const inside=bx(g,[2,9.7,2],[14,9.9,14],ILL[3],true);
+  const plates=addPlates(g);
+  return t=>{ L.rotation.x=state.open?1.2:0; inside.visible=state.open; seam.forEach(m=>m.material.color.setHex(state.open?ILL[3]:ILL[2]));
+    plates.forEach(p=>p.visible=state.plates); plateTick(t); }; }
+
+// B. Core Dome: Tetrium panels in a Magnatite frame; a glass dome on the lid holds a turning Dimensional Core; three team lights on the front
+function chestB(g){
+  bx(g,[1,0,1],[15,10,15],MAG[1]);
+  bx(g,[2,1.2,0.75],[14,9,1],TET[2]); bx(g,[3,2.2,0.6],[13,8,0.75],TET[1]);
+  for(const s of [[0.75,1.2,2],[15,1.2,2]]) bx(g,[s[0]-0.05,1.2,2],[s[0]+0.3,9,14],TET[2]);
+  const lights=[]; for(const x of [5.5,8,10.5]) lights.push(cyl(g,[x,6.6,0.5],0.7,0.4,'z',ILL[2],10,true));
+  bx(g,[6.6,3,0.5],[9.4,4.6,0.7],MAG[0]);
+  const L=lidGroup(g); bx(L,[1,0,-14],[15,3.4,0],MAG[2]); bx(L,[2,3.4,-13],[14,3.8,-1],TET[2]);
+  cyl(L,[8,4.1,-7],4.4,0.6,'y',MAG[1],16); cyl(L,[8,4.5,-7],3.9,0.3,'y',ILL[1],16,true);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(3.8,18,10,0,Math.PI*2,0,Math.PI/2),mat(GLASS,false,0.28)); dome.position.set(8,4.5,-7); L.add(dome);
+  const core=new THREE.Mesh(new THREE.OctahedronGeometry(1.7),mat(ILL[2],true)); core.position.set(8,6.4,-7); L.add(core);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.4,0.18,6,24),mat(TET[3],true)); ring.position.set(8,6.4,-7); ring.rotation.x=Math.PI/2.6; L.add(ring);
+  const inside=bx(g,[2,9.7,2],[14,9.9,14],ILL[3],true);
+  const plates=addPlates(g);
+  return t=>{ L.rotation.x=state.open?1.2:0; inside.visible=state.open; if(!reduce){ core.rotation.y=t*0.9; ring.rotation.z=t*0.6; core.position.y=6.4+Math.sin(t*1.5)*0.25; }
+    lights.forEach((m,i)=>m.material.color.setHex(state.open&&i===1?0xf2b544:ILL[2])); plates.forEach(p=>p.visible=state.plates); plateTick(t); }; }
+
+// C. Shard Locker: a chamfered Magnatite body, four Illyrium shards at the lid corners, a ringed lens on the front, the lid seam lit all round
+function chestC(g){
+  bx(g,[2,0,1],[14,10,15],MAG[1]); bx(g,[1,0,2],[15,10,14],MAG[1]);
+  for(const [x,z] of [[2,2],[14,2],[2,14],[14,14]]){ const k=bx(g,[-0.75,0,-0.75],[0.75,10,0.75],MAG[2]); k.position.set(x,5,z); k.rotation.y=Math.PI/4; }
+  bx(g,[3,1,0.7],[13,9,1],MAG[2]);
+  cyl(g,[8,5,0.5],2.6,0.4,'z',TET[2],16); const lens=cyl(g,[8,5,0.3],1.8,0.2,'z',ILL[2],16,true); cyl(g,[8,5,0.2],0.6,0.1,'z',MAG[0],10);
+  const L=lidGroup(g); bx(L,[2,0,-14],[14,3.6,0],MAG[2]); bx(L,[1,0,-13],[15,3.6,-1],MAG[2]); bx(L,[3,3.6,-12],[13,4.2,-2],TET[1]);
+  const seam=[bx(L,[1.2,-0.2,-13.2],[14.8,0.25,-0.8],ILL[2],true)];
+  const shards=[];
+  for(const [x,z] of [[2.3,-12.7],[13.7,-12.7],[2.3,-1.3],[13.7,-1.3]]){ const s=new THREE.Mesh(new THREE.ConeGeometry(0.9,4.5,4),mat(ILL[2],true));
+    s.position.set(x,5.6,z); s.rotation.z=(x<8?0.3:-0.3); s.rotation.x=(z<-7?-0.3:0.3); L.add(s); shards.push(s); }
+  const inside=bx(g,[2,9.7,2],[14,9.9,14],ILL[3],true);
+  const plates=addPlates(g);
+  return t=>{ L.rotation.x=state.open?1.2:0; inside.visible=state.open; const p=reduce?1:0.8+0.2*Math.sin(t*2);
+    lens.material.color.setRGB(0.1*p,0.83*p,0.69*p); seam.forEach(m=>m.visible=!state.open); plates.forEach(q=>q.visible=state.plates); plateTick(t); }; }
+
+// ---------------------------------------------------------------- adapter plates (drawn in a face frame: x along the face, -z out of it)
+const lamps=[]; let pulse=0;
+function plateTick(t){ pulse=t; lamps.forEach(l=>l.m.material.color.setHex(state.refused?RED:(l.c))); }
+const PLATES={
+  // A. Funnel and Valve: an item plate with a stepped funnel and inward chevrons; a fluid plate with a valve wheel and a drop
+  A(f,kind){ bx(f,[-5.5,1,-0.8],[5.5,9,0],MAG[2]); bx(f,[-5.5,1,-0.9],[5.5,1.6,-0.8],TET[2]); bx(f,[-5.5,8.4,-0.9],[5.5,9,-0.8],TET[2]);
+    if(kind==='item'){ bx(f,[-3,2.5,-0.95],[3,7.5,-0.8],MAG[1]); bx(f,[-2,3.5,-0.97],[2,6.5,-0.95],MAG[0]);
+      for(const y of [3.9,5,6.1]){ const c=bx(f,[-1.2,y-0.25,-1],[1.2,y+0.25,-0.97],ILL[2],true); lamps.push({m:c,c:ILL[2]}); } }
+    else { const w=new THREE.Mesh(new THREE.TorusGeometry(2.6,0.35,6,20),mat(BLUE)); w.position.set(0,5,-1.1); f.add(w);
+      bx(f,[-2.6,4.8,-1.15],[2.6,5.2,-1.05],BLUE); bx(f,[-0.2,2.4,-1.15],[0.2,7.6,-1.05],BLUE);
+      const d=cyl(f,[0,5,-1.25],0.8,0.2,'z',0x8fd3ff,10,true); lamps.push({m:d,c:0x8fd3ff}); } },
+  // B. Port Ring: a raised round port; the item one has a cross grate in an Illyrium ring, the fluid one a lit blue membrane
+  B(f,kind){ bx(f,[-4.5,0.5,-0.5],[4.5,9.5,0],MAG[1]);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(3.3,0.6,8,24),mat(kind==='item'?ILL[1]:0x1f6fb0)); ring.position.set(0,5,-0.9); f.add(ring);
+    if(kind==='item'){ cyl(f,[0,5,-0.7],2.9,0.3,'z',MAG[0],20); bx(f,[-2.7,4.7,-1],[2.7,5.3,-0.8],MAG[3]); bx(f,[-0.3,2.3,-1],[0.3,7.7,-0.8],MAG[3]); }
+    else { const m=cyl(f,[0,5,-0.8],2.9,0.2,'z',0x6cc4ff,20,true); lamps.push({m,c:0x6cc4ff}); }
+    const dot=cyl(f,[3.6,8.6,-0.6],0.45,0.3,'z',ILL[2],8,true); lamps.push({m:dot,c:ILL[2]}); },
+  // C. Clamp Plate: corner clamps that bite over the face's edges, a status lamp, a label strip and a picture of what it takes
+  C(f,kind){ bx(f,[-6,0.8,-0.7],[6,9.2,0],MAG[2]);
+    for(const [x,y] of [[-6,0.8],[6,0.8],[-6,9.2],[6,9.2]]){ const sx=x<0?1:-1, sy=y<1?1:-1;
+      bx(f,[Math.min(x,x+sx*2.2),Math.min(y,y+sy*0.7),-1],[Math.max(x,x+sx*2.2),Math.max(y,y+sy*0.7),-0.7],TET[2]);
+      bx(f,[Math.min(x,x+sx*0.7),Math.min(y,y+sy*2.2),-1],[Math.max(x,x+sx*0.7),Math.max(y,y+sy*2.2),-0.7],TET[2]); }
+    label(f,kind==='item'?'ITEM IN':'FLUID IN',[0,2.4,-0.72],7.4,1.6,'#19d3b0','#12161c');
+    const lamp=cyl(f,[4.3,7.8,-0.85],0.55,0.3,'z',0x58f29a,10,true); lamps.push({m:lamp,c:0x58f29a});
+    if(kind==='item'){ for(const [x,y] of [[-1.1,5.9],[1.1,5.9],[-1.1,3.9],[1.1,3.9]]) { bx(f,[x-0.9,y-0.9,-0.9],[x+0.9,y+0.9,-0.72],MAG[0]); bx(f,[x-0.5,y-0.5,-0.95],[x+0.5,y+0.5,-0.9],TET[3]); } }
+    else { const s=new THREE.Mesh(new THREE.SphereGeometry(1.4,12,8),mat(BLUE)); s.position.set(0,4.4,-1.2); f.add(s);
+      const c=new THREE.Mesh(new THREE.ConeGeometry(1.25,1.9,12),mat(BLUE)); c.position.set(0,6.2,-1.2); f.add(c); } }
+};
+
+// chest side stand-in for the plate views: two blocks of chest B's side
+function plateView(style){ return g=>{ const prev=plateStyle; plateStyle=style;
+  for(const [dx,kind] of [[-9,'item'],[9,'fluid']]){ const s=grp(g,[dx,0,0]); bx(s,[1,0,1],[15,10,15],MAG[1]); bx(s,[2,1.2,0.75],[14,9,1],TET[1]);
+    const L=lidGroup(s); bx(L,[1,0,-14],[15,3.4,0],MAG[2]);
+    const f=grp(s,[8,0,1]); PLATES[style](f,kind); }
+  plateStyle=prev; return t=>plateTick(t); }; }
+
+// ---------------------------------------------------------------- the screens (drawn at GUI pixel size, then scaled)
+const COL={panel:'#1b1f24',edge:'#2e353d',hi:'#3a434d',slot:'#0f1215',slotHi:'#2a3139',ink:'#e7eaee',dim:'#8d97a3',tq:'#19d3b0',tet:'#6b4fa3',red:'#e0473a',amber:'#f2b544'};
+const ITEMS=[['#c9ccd1',64],['#6b4fa3',32],['#19d3b0',17],['#c0392b',64],['#2a2a2a',48],['#8a5a3a',64],['#7fe0ff',5],['#d9824a',40],['#5c6b85',12],['#e7c51d',9],['#3b7a3b',64],['#b49ce6',3]];
+const TANKS=[{n:'Water',c:'#3a6ff0',a:21},{n:'Lava',c:'#e06a1c',a:8},{n:'Wave Plasma',c:'#19d3b0',a:30}];
+const LOG=[['+','32 Iron Ingot','Alex','2 min'],['-','5 Diamond','Sam','6 min'],['+','16 Tetrium Ingot','Alex','11 min'],['+','8 buckets Lava','pipe, Sam','20 min'],['-','1 Tank Upgrade II','Rae','1 h'],['+','64 Redstone','Rae','2 h'],['-','12 Coal','Sam','3 h']];
+function slot(c,x,y){ c.fillStyle=COL.slot; c.fillRect(x,y,18,18); c.fillStyle=COL.slotHi; c.fillRect(x+1,y+17,17,1); c.fillRect(x+17,y+1,1,17); }
+function item(c,x,y,i){ const [col,n]=ITEMS[i%ITEMS.length]; c.fillStyle=col; c.fillRect(x+3,y+3,12,12); c.fillStyle='rgba(255,255,255,.25)'; c.fillRect(x+3,y+3,12,3);
+  if(n>1){ c.font='6px sans-serif'; c.textAlign='right'; c.fillStyle='#000'; c.fillText(n,x+17.5,y+17.5); c.fillStyle='#fff'; c.fillText(n,x+17,y+17); c.textAlign='left'; } }
+function text(c,s,x,y,col,size,align){ c.font=(size||7)+'px sans-serif'; c.fillStyle=col||COL.ink; c.textAlign=align||'left'; c.fillText(s,x,y); c.textAlign='left'; }
+function panel(c,x,y,w,h){ c.fillStyle=COL.edge; c.fillRect(x,y,w,h); c.fillStyle=COL.panel; c.fillRect(x+1,y+1,w-2,h-2); }
+function key(c,x,y,w,h,s,on){ c.fillStyle=on?COL.tq:COL.hi; c.fillRect(x,y,w,h); c.fillStyle=on?'#06231e':COL.ink; c.font='7px sans-serif'; c.textAlign='center'; c.fillText(s,x+w/2,y+h/2+2.5); c.textAlign='left'; }
+function tankV(c,x,y,w,h,t){ c.fillStyle=COL.slot; c.fillRect(x,y,w,h); const f=Math.round((h-2)*t.a/32); c.fillStyle=t.c; c.fillRect(x+1,y+h-1-f,w-2,f);
+  c.fillStyle='rgba(255,255,255,.18)'; c.fillRect(x+1,y+h-1-f,2,f); c.fillStyle=COL.edge; for(let i=1;i<4;i++) c.fillRect(x+w-4,y+Math.round(h*i/4),3,1); }
+function tankH(c,x,y,w,h,t){ c.fillStyle=COL.slot; c.fillRect(x,y,w,h); const f=Math.round((w-2)*t.a/32); c.fillStyle=t.c; c.fillRect(x+1,y+1,f,h-2);
+  c.fillStyle='rgba(255,255,255,.18)'; c.fillRect(x+1,y+1,f,2); text(c,t.n+'  '+t.a+' / 32 B',x+4,y+h-3,'#fff',6); }
+function inOut(c,x,y,out){ c.fillStyle=COL.hi; c.fillRect(x,y,9,9); c.fillStyle=out?COL.amber:COL.tq; // an arrow pointing out of the tank (up) or into it (down)
+  if(out){ c.fillRect(x+4,y+3,1,5); c.fillRect(x+2,y+4,5,1); c.fillRect(x+3,y+3,3,1); c.fillRect(x+4,y+2,1,1); }
+  else { c.fillRect(x+4,y+2,1,5); c.fillRect(x+2,y+5,5,1); c.fillRect(x+3,y+6,3,1); c.fillRect(x+4,y+7,1,1); } }
+function lock(c,x,y,on){ c.fillStyle=COL.hi; c.fillRect(x,y,9,9); c.fillStyle=on?COL.amber:COL.dim; c.fillRect(x+2,y+4,5,4); c.fillRect(x+3,y+2,1,2); c.fillRect(x+5,y+2,1,2); c.fillRect(x+3,y+1,3,1); }
+function inv(c,x,y){ text(c,'Inventory',x,y-3,COL.dim); for(let r=0;r<3;r++) for(let i=0;i<9;i++){ slot(c,x+i*18,y+r*18); if((r*9+i)%5===0) item(c,x+i*18,y+r*18,r*9+i+3); }
+  for(let i=0;i<9;i++){ slot(c,x+i*18,y+58); if(i<4) item(c,x+i*18,y+58,i+7); } }
+function store(c,x,y,rows){ for(let r=0;r<rows;r++) for(let i=0;i<9;i++){ slot(c,x+i*18,y+r*18); const k=r*9+i; if(k<rows*9-5&&(k*7)%3!==2) item(c,x+i*18,y+r*18,k); } }
+function logRows(c,x,y,w,h){ c.fillStyle=COL.slot; c.fillRect(x,y,w,h); const n=Math.floor((h-4)/10);
+  LOG.slice(0,n).forEach((l,i)=>{ const yy=y+9+i*10; text(c,l[0],x+3,yy,l[0]==='+'?COL.tq:COL.amber); text(c,l[1],x+10,yy,COL.ink,6.5); text(c,l[2]+' · '+l[3],x+w-3,yy,COL.dim,6,'right'); }); }
+function inUse(c,w,h){ c.fillStyle='rgba(8,10,12,.78)'; c.fillRect(0,0,w,h); const bw=Math.min(150,w-20); const bx0=(w-bw)/2, by=h/2-22;
+  panel(c,bx0,by,bw,44); text(c,'In use on Moongrove by Alex',w/2,by+16,COL.amber,7,'center'); text(c,'Opens on your next click',w/2,by+28,COL.dim,6.5,'center'); text(c,'once they close it.',w/2,by+37,COL.dim,6.5,'center'); }
+
+// each layout returns its GUI size and draws; boxes are listed for the overlap check
+const SCREENS={
+  // A. Tank Column: tanks stand to the right of the store, bucket slot and the IN/OUT and LOCK icons under each; keys in a right-hand column
+  A:{ name:'A. Tank Column', text:'The tanks stand beside the store, each with its bucket slot under it and the IN/OUT and LOCK icons below that. ITEMS and LOG keys sit in a column on the right. Everything is on one screen.',
+    size(s){ const tw=s.tanks?s.tanks*22+4:0; return [176+tw+48, 18+s.rows*18+14+76+8]; },
+    draw(c,s){ const [W,H]=this.size(s); panel(c,0,0,W,H); text(c,'Rift Chest · North Star',8,11,COL.ink,8); const boxes=[];
+      const gy=16; if(s.view==='log'){ logRows(c,7,gy,162,s.rows*18); } else store(c,7,gy,s.rows); boxes.push([7,gy,162,s.rows*18]);
+      const tx=7+162+6; const th=s.rows*18+14+76-18-14-4;
+      for(let i=0;i<s.tanks;i++){ const x=tx+i*22; tankV(c,x,gy,18,th,TANKS[i]); slot(c,x,gy+th+3); inOut(c,x,gy+th+24,i===1); lock(c,x+10,gy+th+24,i===2); boxes.push([x,gy,18,th+33]); }
+      const kx=W-44; key(c,kx,gy,38,14,'ITEMS',s.view==='items'); key(c,kx,gy+17,38,14,'LOG',s.view==='log'); boxes.push([kx,gy,38,31]);
+      const iy=gy+s.rows*18+14; inv(c,7,iy); boxes.push([7,iy-10,162,76+10]); return boxes; } },
+  // B. Tank Shelf: each tank is a bar between the store and the inventory: bucket slot on its left, icons on its right; ITEMS and LOG as tabs on top
+  B:{ name:'B. Tank Shelf', text:'Each tank is a bar between the store and the inventory, with its bucket slot on the left and the IN/OUT and LOCK icons on the right. ITEMS and LOG are tabs along the top. The screen stays as wide as a vanilla chest.',
+    size(s){ return [176, 18+s.rows*18+6+s.tanks*20+12+76+8]; },
+    draw(c,s){ const [W,H]=this.size(s); panel(c,0,0,W,H); text(c,'Rift Chest · North Star',8,11,COL.ink,8); const boxes=[];
+      key(c,W-74,3,34,11,'ITEMS',s.view==='items'); key(c,W-38,3,31,11,'LOG',s.view==='log'); boxes.push([W-74,3,67,11]);
+      const gy=16; if(s.view==='log') logRows(c,7,gy,162,s.rows*18); else store(c,7,gy,s.rows); boxes.push([7,gy,162,s.rows*18]);
+      let y=gy+s.rows*18+6; for(let i=0;i<s.tanks;i++){ slot(c,7,y); tankH(c,28,y+2,118,14,TANKS[i]); inOut(c,149,y+4,i===1); lock(c,160,y+4,i===2); boxes.push([7,y,162,18]); y+=20; }
+      inv(c,7,y+10); boxes.push([7,y,162,86]); return boxes; } },
+  // C. Side Panel: a vanilla-sized chest screen with a panel attached on the right holding TANKS and LOG tabs
+  C:{ name:'C. Side Panel', text:'The chest screen keeps vanilla\'s size, with a panel attached on its right. That panel has TANKS and LOG tabs, so the log can sit beside the items. The tanks are tall gauges, with their bucket slots and icons underneath.',
+    size(s){ return [176+4+78, Math.max(18+s.rows*18+14+76+8, 120)]; },
+    draw(c,s){ const H=this.size(s)[1]; panel(c,0,0,176,H); text(c,'Rift Chest · North Star',8,11,COL.ink,8); const boxes=[];
+      const gy=16; store(c,7,gy,s.rows); boxes.push([7,gy,162,s.rows*18]); inv(c,7,gy+s.rows*18+14); boxes.push([7,gy+s.rows*18+4,162,86]);
+      const px=180; panel(c,px,0,78,H); key(c,px+4,4,34,11,'TANKS',s.view==='items'); key(c,px+40,4,34,11,'LOG',s.view==='log'); boxes.push([px+4,4,70,11]);
+      if(s.view==='log'){ logRows(c,px+4,19,70,H-24); boxes.push([px+4,19,70,H-24]); }
+      else if(!s.tanks){ text(c,'No tanks yet.',px+39,40,COL.dim,6.5,'center'); text(c,'Use a Tank Upgrade',px+39,50,COL.dim,6.5,'center'); text(c,'on the chest.',px+39,59,COL.dim,6.5,'center'); }
+      else { const gh=H-19-38; for(let i=0;i<s.tanks;i++){ const x=px+5+i*24; tankV(c,x,19,20,gh,TANKS[i]); slot(c,x+1,19+gh+3); inOut(c,x,19+gh+24,i===1); lock(c,x+11,19+gh+24,i===2); boxes.push([x,19,20,gh+33]); } }
+      return boxes; } }
+};
+function overlaps(a,b){ return a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3]; }
+const screenCanvases={};
+function drawScreen(k){ const L=SCREENS[k], cv=screenCanvases[k]; if(!cv) return; const [W,H]=L.size(state); const host=cv.parentElement;
+  const sc=Math.max(1,Math.min(4,Math.floor(((host.clientWidth||600)-20)/W))); cv.width=W*sc; cv.height=H*sc; cv.style.width=W*sc+'px'; cv.style.height=H*sc+'px';
+  const c=cv.getContext('2d'); c.imageSmoothingEnabled=false; c.setTransform(sc,0,0,sc,0,0); L.draw(c,state); if(state.inuse) inUse(c,W,H); }
+function drawScreens(){ for(const k in SCREENS) drawScreen(k); }
+// layout checks for every size, tank count and view, using a context that only records
+(function(){ const stub=new Proxy({},{get:(t,p)=>p==='measureText'?()=>({width:0}):()=>{},set:()=>true});
+  for(const k in SCREENS) for(const rows of [3,4,5,6]) for(const tanks of [0,1,2,3]) for(const view of ['items','log']){
+    const s={rows,tanks,view}, [W,H]=SCREENS[k].size(s), b=SCREENS[k].draw.call(SCREENS[k],stub,s); let ok=true;
+    for(let i=0;i<b.length;i++){ const r=b[i]; if(r[0]<0||r[1]<0||r[0]+r[2]>W||r[1]+r[3]>H) ok=false; for(let j=i+1;j<b.length;j++) if(overlaps(r,b[j])) ok=false; }
+    if(!ok) check(`${k} rows ${rows} tanks ${tanks} ${view}: parts overlap or leave the panel`,false); }
+  for(const k in SCREENS) check(`${k}: no part overlaps another or leaves the panel at any size`,!CHECKS.some(c=>!c.ok&&c.n.startsWith(k+' '))); })();
+
+// ---------------------------------------------------------------- item icons (16 x 16)
+function px16(draw){ const cv=document.createElement('canvas'); cv.width=16; cv.height=16; const c=cv.getContext('2d'); const P=(x,y,col)=>{ c.fillStyle=col; c.fillRect(x,y,1,1); }; draw(P,c); return cv; }
+const H=n=>'#'+n.toString(16).padStart(6,'0');
+const disc=(P,cx,cy,r,f)=>{ for(let y=0;y<16;y++) for(let x=0;x<16;x++){ const d=Math.hypot(x+0.5-cx,y+0.5-cy); if(d<=r) P(x,y,f(d,x,y)); } };
+const rect=(P,x0,y0,x1,y1,col)=>{ for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) P(x,y,col); };
+const outline=(P,x0,y0,x1,y1,col)=>{ for(let x=x0;x<=x1;x++){ P(x,y0,col); P(x,y1,col); } for(let y=y0;y<=y1;y++){ P(x0,y,col); P(x1,y,col); } };
+// symbols, drawn in a 6 x 6 box at (ox, oy)
+const SYM={
+  slot:(P,ox,oy,c)=>{ outline(P,ox,oy,ox+2,oy+2,c); outline(P,ox+3,oy,ox+5,oy+2,c); outline(P,ox,oy+3,ox+2,oy+5,c); outline(P,ox+3,oy+3,ox+5,oy+5,c); },
+  tank:(P,ox,oy,c)=>{ outline(P,ox,oy,ox+5,oy+5,c); rect(P,ox+1,oy+3,ox+4,oy+4,c); },
+  cap:(P,ox,oy,c)=>{ for(let i=0;i<3;i++){ P(ox+2-i,oy+i,c); P(ox+3+i,oy+i,c); } rect(P,ox+2,oy+1,ox+3,oy+5,c); },
+  item:(P,ox,oy,c)=>{ rect(P,ox,oy+3,ox+5,oy+5,c); P(ox+2,oy,c); P(ox+3,oy,c); P(ox+2,oy+1,c); P(ox+3,oy+1,c); P(ox+1,oy+1,c); P(ox+4,oy+1,c); },
+  fluid:(P,ox,oy,c)=>{ P(ox+2,oy,c); P(ox+3,oy,c); rect(P,ox+1,oy+1,ox+4,oy+1,c); rect(P,ox,oy+2,ox+5,oy+4,c); rect(P,ox+1,oy+5,ox+4,oy+5,c); }
+};
+const UPG=[['slot','Slot Upgrade'],['tank','Tank Upgrade'],['cap','Capacity Upgrade']];
+const pips=(P,n,y,col)=>{ for(let i=0;i<n;i++) rect(P,4+i*3,y,5+i*3,y,col); };
+const STYLES={
+  A:{ name:'A. Module Card', text:'Upgrades are dark cards with a Tetrium rim, a notch at the top, the symbol in Illyrium and one to three tier pips. They sit well beside the dark face of the Illyrium Processor. The cores are a lit orb held in a square Tetrium cage with corner bolts.',
+    upg:(sym,tier)=>px16(P=>{ rect(P,2,1,13,14,H(TET[1])); outline(P,2,1,13,14,H(TET[2])); rect(P,6,1,9,1,H(MAG[0])); rect(P,3,2,12,13,H(MAG[1])); SYM[sym](P,5,4,H(ILL[2])); pips(P,tier,12,H(ILL[3])); }),
+    adapter:(sym)=>px16(P=>{ rect(P,1,3,14,12,H(MAG[2])); outline(P,1,3,14,12,H(TET[2])); rect(P,1,3,2,4,H(TET[3])); rect(P,13,3,14,4,H(TET[3])); rect(P,1,11,2,12,H(TET[3])); rect(P,13,11,14,12,H(TET[3])); SYM[sym](P,5,5,sym==='fluid'?H(BLUE):H(ILL[2])); }),
+    core:(tele)=>px16(P=>{ outline(P,1,1,14,14,H(TET[2])); outline(P,2,2,13,13,H(TET[1])); for(const [x,y] of [[1,1],[14,1],[1,14],[14,14]]) P(x,y,H(TET[3]));
+      disc(P,8,8,4.6,d=>d<1.6?H(ILL[4]):d<3?H(ILL[3]):H(ILL[2])); if(tele){ for(const [x,y] of [[3,8],[4,6],[12,8],[11,10],[6,3],[10,13]]) P(x,y,H(MAG[4])); P(7,7,H(MAG[4])); } }) },
+  B:{ name:'B. Chip', text:'Upgrades are square chips with Tetrium pins down both sides and the symbol on the chip\'s face. Roman-numeral bars mark the tier. The cores are cut gems: the Dimensional Core is a single Illyrium gem, and the Teleport Core sets a blue Magnatite gem over it.',
+    upg:(sym,tier)=>px16(P=>{ for(let y=4;y<=11;y+=2){ P(1,y,H(TET[3])); P(14,y,H(TET[3])); } rect(P,2,2,13,13,H(MAG[1])); outline(P,2,2,13,13,H(MAG[3])); rect(P,3,3,4,4,H(ILL[1])); SYM[sym](P,5,5,H(ILL[2])); for(let i=0;i<tier;i++) rect(P,10+i,11,10+i,12,H(ILL[3])); }),
+    adapter:(sym)=>px16(P=>{ for(let x=4;x<=11;x+=2){ P(x,1,H(TET[3])); P(x,14,H(TET[3])); } rect(P,2,2,13,13,H(MAG[1])); outline(P,2,2,13,13,H(MAG[3])); SYM[sym](P,5,5,sym==='fluid'?H(BLUE):H(ILL[2])); }),
+    core:(tele)=>px16(P=>{ const gem=(cx,cy,r,a,b,c)=>{ for(let y=0;y<16;y++) for(let x=0;x<16;x++){ const d=Math.abs(x+0.5-cx)+Math.abs(y+0.5-cy); if(d<=r) P(x,y,d<r-2?(x<cx?a:b):c); } };
+      gem(8,8,7,H(ILL[3]),H(ILL[2]),H(ILL[1])); if(tele) gem(8,8,3.6,H(MAG[4]),'#5c8fe0',H(MAG[3])); P(6,5,H(ILL[4])); P(5,6,H(ILL[4])); }) },
+  C:{ name:'C. Canister', text:'Upgrades are upright canisters with metal caps and a glass window, where a coloured band shows the symbol. Tier rings sit on the lower cap. The cores are spheres like an Eye of Ender, with an Illyrium iris; the Teleport Core adds a blue Magnatite ring round it.',
+    upg:(sym,tier)=>px16(P=>{ rect(P,4,1,11,2,H(MAG[3])); rect(P,4,13,11,14,H(MAG[3])); rect(P,3,3,12,12,H(MAG[1])); rect(P,4,3,11,12,H(TET[1])); rect(P,4,3,5,12,H(TET[2]));
+      SYM[sym](P,5,5,H(ILL[3])); for(let i=0;i<tier;i++) rect(P,5+i*2,13,5+i*2,14,H(ILL[2])); }),
+    adapter:(sym)=>px16(P=>{ rect(P,2,4,13,11,H(MAG[2])); rect(P,1,5,1,10,H(MAG[3])); rect(P,14,5,14,10,H(MAG[3])); rect(P,3,5,12,10,H(TET[1])); SYM[sym](P,5,5,sym==='fluid'?H(BLUE):H(ILL[3])); }),
+    core:(tele)=>px16(P=>{ disc(P,8,8,6.6,(d,x,y)=>d>5.6?H(TET[1]):d<1.4?H(MAG[0]):d<3.4?H(ILL[2]):(x+y<15?H(ILL[1]):H(ILL[0])));
+      if(tele) for(let a=0;a<40;a++){ const t=a/40*Math.PI*2, x=Math.round(7.5+Math.cos(t)*7.2), y=Math.round(7.5+Math.sin(t)*2.6); if(Math.sin(t)>-0.2||Math.abs(Math.cos(t))>0.8) P(x,y,H(MAG[4])); } }) }
+};
+function iconCell(cv,name){ const d=document.createElement('div'); d.className='icon'; d.appendChild(cv); const s=document.createElement('span'); s.textContent=name; d.appendChild(s); return d; }
+
+// ---------------------------------------------------------------- picks
+const PICKS=[
+  {id:'chest', q:'The chest.', d:'B', o:{
+    A:'<b>A, Rift Seam.</b> A dark Magnatite chest with Tetrium corner posts and an Illyrium rift line down the front that splits as the lid opens. It is the quietest of the three, and reads as an ender chest at a glance.',
+    B:'<b>B, Core Dome.</b> Tetrium panels sit in a Magnatite frame, and a glass dome on the lid holds a turning Dimensional Core. Three team lights sit on the front. The core in its recipe shows on the block. This is the default.',
+    C:'<b>C, Shard Locker.</b> A chamfered body with four Illyrium shards at the lid corners and a ringed lens on the front like an eye. The lid seam glows all the way round. It is the most crystal-like.'}},
+  {id:'plates', q:'The adapter plates.', d:'C', o:{
+    A:'<b>A, Funnel and Valve.</b> The item plate has a stepped funnel with lit chevrons pointing in. The fluid plate has a blue valve wheel with a lit drop. Refusing turns the chevrons and the drop red.',
+    B:'<b>B, Port Ring.</b> A raised round port. The item one has a cross grate in an Illyrium ring, and the fluid one has a lit blue membrane. A small lamp shows red when the plate refuses.',
+    C:'<b>C, Clamp Plate.</b> Tetrium clamps bite over the face\'s corners. An ITEM IN or FLUID IN strip, a picture of slots or a drop, and a status lamp that turns red when refusing make it the plainest to read. This is the default.'}},
+  {id:'screen', q:'The screen.', d:'A', o:{
+    A:'<b>A, Tank Column.</b> The tanks stand beside the store, each with its bucket slot and the IN/OUT and LOCK icons under it. ITEMS and LOG keys sit in a column on the right, so you see everything without switching. This is the default.',
+    B:'<b>B, Tank Shelf.</b> The tanks are bars between the store and your inventory, each with its bucket slot on the left and its icons on the right. ITEMS and LOG are tabs on top, and the screen stays vanilla width.',
+    C:'<b>C, Side Panel.</b> The chest screen is vanilla-sized, with a panel on its right that switches between TANKS and LOG. The log can sit next to the items while you sort.'}},
+  {id:'icons', q:'The item icons (cores, upgrades, adapters).', d:'A', o:{
+    A:'<b>A, Module Card</b> for the upgrades, with the lit orb in a cage for the cores. It sits well beside the Illyrium Processor already in the game. This is the default.',
+    B:'<b>B, Chip</b> for the upgrades, with cut gems for the cores.',
+    C:'<b>C, Canister</b> for the upgrades, with eye-like spheres for the cores.'}},
+  {id:'lit', q:'What glows.', d:'1', o:{
+    '1':'<b>Only the Illyrium parts glow</b> (the rift line, core, shards or lens, and the adapter lamps), and the rest is lit like normal blocks. This is the default.',
+    '2':'<b>Nothing glows</b> until the lid opens, and then the inside and the Illyrium parts light up.'}}
+];
+function renderPicks(){ $('picks').innerHTML=PICKS.map(p=>`<li><b>${p.q}</b><div class="opts">${Object.keys(p.o).map(k=>`<label><input type="radio" name="p_${p.id}" id="p_${p.id}_${k}" value="${k}"${k===p.d?' checked':''}><span>${p.o[k]}</span></label>`).join('')}</div></li>`).join(''); }
+function copyLine(){ const v=PICKS.map((p,i)=>(i+1)+(document.querySelector(`input[name="p_${p.id}"]:checked`)||{value:p.d}).value); return 'Rift Chest picks: '+v.join(' '); }
+
+// ---------------------------------------------------------------- build the page
+renderPicks(); const upd=()=>$('copyline').textContent=copyLine(); upd();
+$('picks').addEventListener('change',upd);
+$('copybtn').addEventListener('click',()=>{ const t=copyLine(); try{ navigator.clipboard.writeText(t).then(()=>$('copied').textContent='Copied.',()=>$('copied').textContent='Copy failed: select the line instead.'); }catch(e){ $('copied').textContent='Copy failed: select the line instead.'; } });
+
+makeView($('chests'),'A. Rift Seam','A dark Magnatite body with Tetrium corner posts. An Illyrium rift line runs down the front and over the lid, and splits as the lid opens. The inside glows when open.',chestA);
+makeView($('chests'),'B. Core Dome','Tetrium panels in a Magnatite frame. A glass dome on the lid holds a turning Dimensional Core with an orbit ring. Three team lights sit on the front, and the middle one turns amber while a teammate has it open.',chestB);
+makeView($('chests'),'C. Shard Locker','A chamfered body with four Illyrium shards rising from the lid corners and a ringed lens on the front that slowly breathes. The lid seam is lit all the way round.',chestC);
+makeView($('plates3'),'A. Funnel and Valve','The item plate has a stepped funnel with lit chevrons pointing in. The fluid plate has a valve wheel and a lit drop. Both are framed in Tetrium.',plateView('A'));
+makeView($('plates3'),'B. Port Ring','A raised round port: a cross grate for items and a lit membrane for fluids, with a small status lamp at the corner.',plateView('B'));
+makeView($('plates3'),'C. Clamp Plate','Corner clamps bite over the face\'s edges. A label strip, a picture of slots or a drop, and a status lamp (green to take, red to refuse) make it easy to read.',plateView('C'));
+
+for(const k in SCREENS){ const L=SCREENS[k]; const card=document.createElement('div'); card.className='card';
+  card.innerHTML=`<h3>${L.name}</h3><div class="shot"><canvas></canvas></div><p>${L.text}</p>`; $('screens').appendChild(card); screenCanvases[k]=card.querySelector('canvas');
+  new ResizeObserver(()=>drawScreen(k)).observe(card.querySelector('.shot')); }
+drawScreens();
+
+for(const k in STYLES){ const S=STYLES[k]; const card=document.createElement('div'); card.className='card';
+  card.innerHTML=`<h3>${S.name}</h3><div class="icons"></div><p>${S.text}</p>`; const g=card.querySelector('.icons');
+  g.appendChild(iconCell(S.core(false),'Dimensional Core')); g.appendChild(iconCell(S.core(true),'Teleport Core'));
+  for(const [sym,nm] of UPG) for(const t of [1,2,3]) g.appendChild(iconCell(S.upg(sym,t),nm+' '+['I','II','III'][t-1]));
+  g.appendChild(iconCell(S.adapter('item'),'Rift Item Adapter')); g.appendChild(iconCell(S.adapter('fluid'),'Rift Fluid Adapter'));
+  $('iconsets').appendChild(card); }
+
+check('three chest views, three plate views, three screens and three icon sets are on the page',document.querySelectorAll('.view').length===6&&Object.keys(SCREENS).length===3&&Object.keys(STYLES).length===3);
+const bad=CHECKS.filter(c=>!c.ok); $('checks').textContent=bad.length?'Checks failed: '+bad.map(c=>c.n).join('; '):'Checks: '+CHECKS.length+' passed (every screen layout fits its panel with nothing overlapping, at all four sizes, every tank count and both views).';
+window.__riftChecks=CHECKS;
+
+for(const id of ['open','night','plates','refused','inuse']) $(id).addEventListener('change',e=>{ state[id]=e.target.checked; drawScreens(); });
+$('rows').addEventListener('change',e=>{ state.rows=+e.target.value; drawScreens(); });
+$('tanks').addEventListener('change',e=>{ state.tanks=+e.target.value; drawScreens(); });
+$('viewSel').addEventListener('change',e=>{ state.view=e.target.value; drawScreens(); });
+
+if(HAS3D){ const t0=performance.now(); const loop=now=>{ const t=(now-t0)/1000; views.forEach(v=>v(t)); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

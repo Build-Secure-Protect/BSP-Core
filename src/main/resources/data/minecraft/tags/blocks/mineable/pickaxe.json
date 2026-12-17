@@ -126,6 +126,7 @@
     "bsp_core:raw_magnatite_block",
     "bsp_core:dirty_illyrium_block",
     "bsp_core:tetrium_slag_block",
-    "bsp_core:carbon_block"
+    "bsp_core:carbon_block",
+    "bsp_core:rift_chest"
   ]
 }

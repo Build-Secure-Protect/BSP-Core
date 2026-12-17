@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ICI",
+    "IPI",
+    "TPT"
+  ],
+  "key": {
+    "T": {
+      "item": "bsp_core:tetrium_plate"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    },
+    "P": {
+      "item": "bsp_core:tetrium_plate"
+    },
+    "I": {
+      "item": "bsp_core:illyrium_ingot"
+    }
+  },
+  "result": {
+    "item": "bsp_core:rift_slot_upgrade_3"
+  }
+}

@@ -22,6 +22,16 @@
       "type": "patchouli:crafting",
       "recipe": "bsp_core:basic_control_circuit",
       "text": "Each controller needs this circuit upgraded for its job: Crucible, Refinery or Mint."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "The $(item)Dimensional Core$() is an Illyrium Processor sealed in Illyrium with Eyes of Ender. The $(item)Teleport Core$() binds one with Charged Magnatite, Charged Resonance Crystals and Shulker Shells.",
+      "title": "Cores"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:dimensional_core",
+      "recipe2": "bsp_core:teleport_core"
     }
   ]
 }

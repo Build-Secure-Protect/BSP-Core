@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TMT",
+    "IDI",
+    "TET"
+  ],
+  "key": {
+    "T": {
+      "item": "bsp_core:tetrium_plate"
+    },
+    "M": {
+      "item": "bsp_core:charged_magnatite_ingot"
+    },
+    "I": {
+      "item": "bsp_core:illyrium_ingot"
+    },
+    "D": {
+      "item": "bsp_core:dimensional_core"
+    },
+    "E": {
+      "item": "minecraft:ender_chest"
+    }
+  },
+  "result": {
+    "item": "bsp_core:rift_chest"
+  }
+}

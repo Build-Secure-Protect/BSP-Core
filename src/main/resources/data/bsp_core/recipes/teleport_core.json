@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MRM",
+    "SDS",
+    "MRM"
+  ],
+  "key": {
+    "M": {
+      "item": "bsp_core:charged_magnatite_ingot"
+    },
+    "R": {
+      "item": "bsp_core:charged_resonance_crystal"
+    },
+    "S": {
+      "item": "minecraft:shulker_shell"
+    },
+    "D": {
+      "item": "bsp_core:dimensional_core"
+    }
+  },
+  "result": {
+    "item": "bsp_core:teleport_core"
+  }
+}

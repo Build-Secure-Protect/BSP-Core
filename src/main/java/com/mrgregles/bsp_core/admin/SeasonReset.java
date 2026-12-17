@@ -353,6 +353,7 @@ public final class SeasonReset {
         com.mrgregles.bsp_core.totem.StealBacks.clearAll(server);
         int kitRows = com.mrgregles.bsp_core.kit.KitLedger.get(server).seasonReset();
         com.mrgregles.bsp_core.raid.RaidKits.seasonReset(server); // waiting raid gear goes with no refund: the bank and coins were reset too
+        com.mrgregles.bsp_core.riftchest.RiftStores.seasonReset(server); // every team's Rift Chest store (the database's are cleared with the season)
         var market = com.mrgregles.bsp_core.market.MarketLedger.get(server);
         for (UUID collector : new ArrayList<>(market.collectors())) {
             market.takeCollect(collector);

@@ -203,6 +203,7 @@ public final class Teams {
         INVITES.remove(player.getUUID());
         TeamSync.written(team);
         TeamSync.joined(server, team, player.getUUID()); // the leader's seat, after the team row (one storage thread: in order)
+        com.mrgregles.bsp_core.riftchest.RiftStores.teamCreated(server, team.id, player.getUUID()); // the leader's waiting Rift Chest store, if any
         MinecraftForge.EVENT_BUS.post(new TeamEvent.Created(server, team.id, team.name, player.getUUID()));
         return Outcome.done("created", styled(team));
     }
@@ -538,6 +539,7 @@ public final class Teams {
         CHAT_ON.removeAll(members);
         members.forEach(Alliances::chatOff);
         TeamSync.removed(team);
+        com.mrgregles.bsp_core.riftchest.RiftStores.teamDisbanded(server, team.id, team.leader); // its Rift Chest store waits for the leader's next team
         Component line = Component.translatable("message.bsp_core.team.disbanded", styled(team)).withStyle(ChatFormatting.YELLOW);
         for (UUID m : members) {
             if (!m.equals(by)) {

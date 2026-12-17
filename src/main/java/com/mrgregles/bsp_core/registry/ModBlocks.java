@@ -110,6 +110,7 @@ public final class ModBlocks {
     public static final RegistryObject<Block> COIN_VAULT = BLOCKS.register("coin_vault", com.mrgregles.bsp_core.vault.CoinVaultBlock::new);
     /** A chest whose contents never radiate (Voltaic's container scan skips it): see {@code shield/LeadLinedChestBlockEntity}. */
     public static final RegistryObject<Block> LEAD_LINED_CHEST = BLOCKS.register("lead_lined_chest", com.mrgregles.bsp_core.shield.LeadLinedChestBlock::new);
+    public static final RegistryObject<Block> RIFT_CHEST = BLOCKS.register("rift_chest", com.mrgregles.bsp_core.riftchest.RiftChestBlock::new);
     /** The radiation shielding set (see {@code shield/ShieldingBlocks}): what each lets through is Voltaic data. */
     public static final RegistryObject<Block> RADIATION_SHIELDING_PANEL = BLOCKS.register("radiation_shielding_panel", com.mrgregles.bsp_core.shield.ShieldingBlocks::panel);
     public static final RegistryObject<Block> RADIATION_SHIELDING_WINDOW = BLOCKS.register("radiation_shielding_window", com.mrgregles.bsp_core.shield.ShieldingBlocks::window);
