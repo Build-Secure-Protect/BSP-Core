@@ -29,7 +29,7 @@ import net.minecraftforge.client.model.data.ModelData;
  * turns and bobs with a ring of Tetrium motes round it. The Illyrium parts glow (Q5): the seam under the lid while it is shut, the eye on
  * the latch (brighter while open), the ring under the dome (brighter while open), the inside while the lid is up, and the three team
  * lights under the latch (Q77), left to right as seen from the front: reach, open somewhere, items queued (blinking).
- * Light for the rest is taken from the air above and in front. Everything goes into the cutout block sheet: tinted parts are a white
+ * Light for the rest is taken from the brightest neighbouring block (the air beside it). Everything goes into the cutout block sheet: tinted parts are a white
  * sprite, so a room of chests is not a draw call per chest.
  */
 public class RiftChestRenderer implements BlockEntityRenderer<RiftChestBlockEntity> {
@@ -125,7 +125,11 @@ public class RiftChestRenderer implements BlockEntityRenderer<RiftChestBlockEnti
         }
         Direction facing = state.getValue(RiftChestBlock.FACING);
         BlockPos p = chest.getBlockPos();
-        int lit = brighter(LevelRenderer.getLightColor(chest.getLevel(), p.above()), LevelRenderer.getLightColor(chest.getLevel(), p.relative(facing)));
+        // light from the brightest neighbour: a solid one reads dark, so this is the air beside the chest, whichever side it is on
+        int lit = 0;
+        for (Direction d : Direction.values()) {
+            lit = brighter(lit, LevelRenderer.getLightColor(chest.getLevel(), p.relative(d)));
+        }
         VertexConsumer vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
         var atlas = Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS);
         TextureAtlasSprite white = atlas.getSprite(WHITE), core = atlas.getSprite(CORE);
@@ -165,11 +169,11 @@ public class RiftChestRenderer implements BlockEntityRenderer<RiftChestBlockEnti
         pose.mulPose(Axis.YP.rotationDegrees(-yRot(facing)));
         pose.translate(-0.5, 0, -0.5);
 
-        // the three team lights, just in front of their sockets (z 0.55); a port on the front covers them
+        // the three team lights, just in front of their sockets (z 0.55); ports never go on the front
         boolean blinkOn = (t % 1f) < 0.5f;
         int[] colour = {(lights & RiftChestBlockEntity.LIGHT_REACH) != 0 ? TEAL : OFF, (lights & RiftChestBlockEntity.LIGHT_OPEN) != 0 ? AMBER : OFF,
                 (lights & RiftChestBlockEntity.LIGHT_QUEUED) != 0 && blinkOn ? TEAL : OFF};
-        for (int i = 0; i < 3 && chest.port(facing) == com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.NONE; i++) {
+        for (int i = 0; i < 3; i++) {
             dot(vc, pose.last(), white, LIGHT_X[i], LIGHT_CY, 1.1f, 0.7f, 0.5f, colour[i], colour[i] == OFF ? lit : LightTexture.FULL_BRIGHT);
         }
 

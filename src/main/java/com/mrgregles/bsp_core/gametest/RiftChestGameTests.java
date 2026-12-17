@@ -1033,6 +1033,458 @@ public class RiftChestGameTests {
         }
     }
 
+    // ------------------------------------------------------------------ the line audit (2026-12-17)
+
+    /** A backend whose writes wait until the test answers them, counting renewals: a write still under way when the next second comes. */
+    private static final class SlowWrites implements com.mrgregles.bsp_core.riftchest.RiftBackend {
+        final LocalRiftBackend inner = LocalRiftBackend.inMemory();
+        final java.util.List<Runnable> pending = new java.util.ArrayList<>();
+        int renewals;
+
+        @Override
+        public void take(UUID team, String server, @javax.annotation.Nullable UUID player, String playerName, int leaseSeconds, boolean create, Consumer<Take> then) {
+            inner.take(team, server, player, playerName, leaseSeconds, create, then);
+        }
+
+        @Override
+        public void renew(UUID team, String server, int leaseSeconds, Consumer<Boolean> then) {
+            renewals++;
+            inner.renew(team, server, leaseSeconds, then);
+        }
+
+        @Override
+        public void write(UUID team, String server, RiftStore copy, Consumer<Written> then) {
+            pending.add(() -> inner.write(team, server, copy, then));
+        }
+
+        @Override
+        public void release(UUID team, String server) {
+            inner.release(team, server);
+        }
+
+        @Override
+        public void freeze(UUID team, UUID leader, int keepDays, long nowMs) {
+            inner.freeze(team, leader, keepDays, nowMs);
+        }
+
+        @Override
+        public void reclaim(UUID leader, UUID newTeam, Consumer<Boolean> then) {
+            inner.reclaim(leader, newTeam, then);
+        }
+
+        @Override
+        public void takeDue(long nowMs, Consumer<java.util.List<Frozen>> then) {
+            inner.takeDue(nowMs, then);
+        }
+
+        @Override
+        public void list(@javax.annotation.Nullable UUID team, Consumer<java.util.List<Listed>> then) {
+            inner.list(team, then);
+        }
+
+        @Override
+        public void takeForStaff(UUID team, String server, int leaseSeconds, boolean create, int graceSeconds, Consumer<Take> then) {
+            inner.takeForStaff(team, server, leaseSeconds, create, graceSeconds, then);
+        }
+
+        @Override
+        public void writeOwing(UUID team, String server, RiftStore copy, UUID player, java.util.List<String> owed, Consumer<Written> then) {
+            pending.add(() -> inner.writeOwing(team, server, copy, player, owed, then));
+        }
+
+        @Override
+        public void seasonReset() {
+            inner.seasonReset();
+        }
+
+        void answerAll() {
+            while (!pending.isEmpty()) {
+                pending.remove(0).run();
+            }
+        }
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_audit_a")
+    public void rift_hold_is_renewed_while_a_write_is_under_way(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        SlowWrites b = new SlowWrites();
+        RiftStores.useBackend(b);
+        try {
+            h.assertTrue(Teams.create(lead, name("Renew"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            open(server, lead);
+            long renewDue = System.currentTimeMillis() + 60_000L / 3 + 1_000L; // past the renew time for the default 60 s hold
+            RiftStores.offer(server, team, new ItemStack(Items.IRON_INGOT, 5), false);
+            RiftStores.secondTick(server, renewDue);
+            h.assertTrue(!b.pending.isEmpty(), "a write is under way (a pipe changed the store)");
+            h.assertTrue(b.renewals == 1, "the hold is renewed though a write is under way, got " + b.renewals);
+            b.answerAll();
+            RiftStores.offer(server, team, new ItemStack(Items.IRON_INGOT, 5), false);
+            RiftStores.secondTick(server, renewDue + 60_000L / 3 + 1_000L);
+            h.assertTrue(b.renewals == 2, "and again at the next renew time, got " + b.renewals);
+            b.answerAll();
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            b.answerAll();
+        } finally {
+            disbandIfIn(lead);
+            b.answerAll();
+            RiftStores.forgetAllForTest();
+            RiftStores.useBackend(null);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_audit_b")
+    public void rift_hold_past_its_time_is_its_holders_until_another_server_takes_it(GameTestHelper h) {
+        UUID team = UUID.randomUUID();
+        LocalRiftBackend b = LocalRiftBackend.inMemory();
+        com.mrgregles.bsp_core.riftchest.RiftBackend.Written[] w = {null};
+        Boolean[] renewed = {null};
+        b.take(team, "here", null, "", 60, true, t -> h.assertTrue(t.store() != null, "this server takes the store"));
+        RiftStore s = new RiftStore();
+        s.insert(new ItemStack(Items.DIAMOND, 3), false);
+        b.expireForTest(team); // a database outage or a stall longer than the hold
+        b.write(team, "here", s, x -> w[0] = x);
+        h.assertTrue(w[0] == com.mrgregles.bsp_core.riftchest.RiftBackend.Written.OK, "a hold past its time that nobody took is still written, got " + w[0]);
+        b.expireForTest(team);
+        b.renew(team, "here", 60, x -> renewed[0] = x);
+        h.assertTrue(Boolean.TRUE.equals(renewed[0]), "and renewed");
+        b.expireForTest(team);
+        b.take(team, "there", null, "", 60, true, t -> h.assertTrue(t.store() != null, "another server takes the expired hold"));
+        b.write(team, "here", s, x -> w[0] = x);
+        b.renew(team, "here", 60, x -> renewed[0] = x);
+        h.assertTrue(w[0] == com.mrgregles.bsp_core.riftchest.RiftBackend.Written.LOST && Boolean.FALSE.equals(renewed[0]),
+                "once another server took it, this server's write and renewal are refused");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_audit_c")
+    public void rift_disband_writes_an_open_store_and_reclaim_waits_for_a_hold(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            // a store changed a moment before the disband (not yet written) arrives whole at the leader's next team
+            h.assertTrue(Teams.create(lead, name("Open"), ChatFormatting.BLUE).ok(), "the first team is made");
+            UUID first = Teams.teamOf(server, lead.getUUID()).id;
+            open(server, lead);
+            RiftStores.offer(server, first, new ItemStack(Items.EMERALD, 12), false);
+            h.assertTrue(Teams.disband(lead).ok(), "the team is disbanded with its store open and unwritten");
+            h.assertTrue(Teams.create(lead, name("Next"), ChatFormatting.GREEN).ok(), "the leader makes a new team");
+            UUID second = Teams.teamOf(server, lead.getUUID()).id;
+            RiftStores.Opened o = open(server, lead);
+            h.assertTrue(o.answer() == RiftStores.Answer.OPENED && count(o.store(), Items.EMERALD) == 12, "the new team has the 12 emeralds put in just before");
+            RiftStores.viewerLeft(server, second, lead.getUUID());
+            // another server holding the waiting store in time: the new team takes it over only once that hold ends
+            h.assertTrue(Teams.disband(lead).ok(), "disbanded again");
+            b.holdElsewhere(second, "other", null, "Someone");
+            h.assertTrue(Teams.create(lead, name("Third"), ChatFormatting.RED).ok(), "a third team");
+            h.assertTrue(b.waitingForTest(second), "while another server holds it, the store keeps waiting");
+            b.release(second, "other");
+            RiftStores.secondTick(server, System.currentTimeMillis() + 6_000L);
+            h.assertTrue(!b.waitingForTest(second), "once it is let go, the next try gives it to the new team");
+            UUID third = Teams.teamOf(server, lead.getUUID()).id;
+            RiftStores.Opened o3 = open(server, lead);
+            h.assertTrue(count(o3.store(), Items.EMERALD) == 12, "the third team has the emeralds");
+            RiftStores.viewerLeft(server, third, lead.getUUID());
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_audit_d")
+    public void rift_store_refuses_forbidden_items_kept_in_a_backpack(GameTestHelper h) {
+        ItemStack coin = new ItemStack(item("gold_shatter_coin"));
+        ItemStack pack = RaidStorageGameTests.standIn("rift_audit_coin", new ItemStack(Items.BREAD, 3), coin);
+        ItemStack clean = RaidStorageGameTests.standIn("rift_audit_clean", new ItemStack(Items.BREAD, 3));
+        ItemStack kit = new ItemStack(Items.IRON_SWORD);
+        try {
+            h.assertTrue(!RiftRules.allowed(pack), "a storage item keeping a Shatter Coin in the world is refused");
+            h.assertTrue(RiftRules.allowed(clean), "one keeping only bread is taken");
+            ItemStack nested = new ItemStack(Items.SHULKER_BOX);
+            net.minecraft.nbt.ListTag items = new net.minecraft.nbt.ListTag();
+            net.minecraft.nbt.CompoundTag inner = pack.save(new net.minecraft.nbt.CompoundTag());
+            inner.putByte("Slot", (byte) 0);
+            items.add(inner);
+            nested.getOrCreateTagElement("BlockEntityTag").put("Items", items);
+            h.assertTrue(!RiftRules.allowed(nested), "the same storage item inside a shulker box is refused too");
+            h.assertTrue(RiftRules.allowed(kit), "a plain sword is taken");
+        } finally {
+            RaidStorageGameTests.forget("rift_audit_coin", "rift_audit_clean");
+        }
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ EC-11: the staff api (BspRiftChest)
+
+    private static com.mrgregles.bsp_core.api.BspRiftChest.Answer[] answerBox() {
+        return new com.mrgregles.bsp_core.api.BspRiftChest.Answer[1];
+    }
+
+    private static com.mrgregles.bsp_core.api.BspRiftChest.Detail detail(MinecraftServer server, UUID team) {
+        com.mrgregles.bsp_core.api.BspRiftChest.Detail[] d = {null};
+        com.mrgregles.bsp_core.api.BspRiftChest.store(server, team, x -> d[0] = x);
+        return d[0];
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_staff_a")
+    public void rift_staff_lists_and_reads_every_store(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            String name = name("Panel");
+            h.assertTrue(Teams.create(lead, name, ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            use(lead, pos, com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES, 1);
+            open(server, lead);
+            RiftStores.offer(server, team, new ItemStack(Items.IRON_INGOT, 20), false);
+            RiftStores.offer(server, team, new ItemStack(Items.DIAMOND, 3), false);
+            RiftStores.offerFluid(server, team, new net.minecraftforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 2000), false);
+            // open here: the panel sees it as it is now, and who has it open
+            java.util.List<com.mrgregles.bsp_core.api.BspRiftChest.Summary>[] all = new java.util.List[1];
+            com.mrgregles.bsp_core.api.BspRiftChest.stores(server, x -> all[0] = x);
+            var mine = all[0].stream().filter(s -> s.team().equals(team)).findFirst().orElse(null);
+            h.assertTrue(mine != null && mine.teamName().equals(name) && mine.used() == 2 && mine.slots() == 27, "the list shows the team's store: " + mine);
+            h.assertTrue(mine.openBy() != null && mine.openBy().playerName().equals(Teams.nameOf(server, lead.getUUID())), "and who has it open: " + mine.openBy());
+            h.assertTrue(mine.tanks().size() == 1 && mine.tanks().get(0).fluid().equals("minecraft:water") && mine.tanks().get(0).mB() == 2000
+                    && mine.tanks().get(0).capacityMb() == 32_000, "and its tank: " + mine.tanks());
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            var d = detail(server, team);
+            h.assertTrue(d != null && d.slots().size() == 27 && d.slots().get(0).is(Items.IRON_INGOT) && d.slots().get(0).getCount() == 20
+                    && d.slots().get(1).is(Items.DIAMOND) && d.tankTier() == 1 && d.summary().openBy() == null, "the store in full, nobody in it now");
+            h.assertTrue(d.summary().stamp() != 0 && d.summary().stamp() != com.mrgregles.bsp_core.api.BspRiftChest.emptyStamp(), "it carries the store's own stamp");
+            h.assertTrue(detail(server, UUID.randomUUID()) == null, "a team with no store has none to show");
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_staff_b")
+    public void rift_staff_change_is_refused_while_open_or_stale(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Stale"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            open(server, lead);
+            RiftStores.offer(server, team, new ItemStack(Items.IRON_INGOT, 4), false);
+            long stamp = detail(server, team).summary().stamp();
+            var a = answerBox();
+            com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, stamp, java.util.List.of(new ItemStack(Items.APPLE, 5)), "Mod (panel)", x -> a[0] = x);
+            h.assertTrue(!a[0].ok() && a[0].key().equals("in_use") && a[0].openBy() != null && a[0].openBy().playerName().equals(Teams.nameOf(server, lead.getUUID())),
+                    "refused while a player has it open here, naming them: " + a[0]);
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            stamp = detail(server, team).summary().stamp();
+            open(server, lead);
+            RiftStores.offer(server, team, new ItemStack(Items.IRON_INGOT, 1), false); // a player changes it after the panel read it
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, stamp, java.util.List.of(new ItemStack(Items.APPLE, 5)), "Mod (panel)", x -> a[0] = x);
+            h.assertTrue(!a[0].ok() && a[0].key().equals("stale") && a[0].stamp() != stamp, "refused as stale after a change, with the new stamp: " + a[0]);
+            long fresh = a[0].stamp();
+            b.holdElsewhere(team, "moongrove", null, "Alex");
+            com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, fresh, java.util.List.of(new ItemStack(Items.APPLE, 5)), "Mod (panel)", x -> a[0] = x);
+            h.assertTrue(!a[0].ok() && a[0].key().equals("in_use") && a[0].openBy().server().equals("moongrove") && a[0].openBy().playerName().equals("Alex"),
+                    "refused while open on another server, naming it: " + a[0]);
+            b.release(team, "moongrove");
+            com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, fresh, java.util.List.of(new ItemStack(Items.APPLE, 5)), "Mod (panel)", x -> a[0] = x);
+            h.assertTrue(a[0].ok() && a[0].key().equals("put") && a[0].stamp() != fresh, "with the stamp read and nobody in it, the change is made: " + a[0]);
+            h.assertTrue(detail(server, team).summary().stamp() == a[0].stamp(), "the answer's stamp is the store's now");
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_staff_c")
+    public void rift_staff_puts_and_takes_items_with_staff_log_lines(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL), target = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        SeasonData season = SeasonData.get(server);
+        try {
+            withBackend(LocalRiftBackend.inMemory(), b -> {
+                h.assertTrue(Teams.create(lead, name("Return"), ChatFormatting.AQUA).ok(), "the team is made");
+                UUID team = Teams.teamOf(server, lead.getUUID()).id;
+                var a = answerBox();
+                // a team that never opened its store: the empty stamp gives it items
+                com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, com.mrgregles.bsp_core.api.BspRiftChest.emptyStamp(),
+                        java.util.List.of(new ItemStack(Items.APPLE, 5), new ItemStack(Items.BREAD, 2)), "Mod (panel)", x -> a[0] = x);
+                h.assertTrue(a[0].ok() && a[0].key().equals("put"), "items go back to a team with no store yet: " + a[0]);
+                var d = detail(server, team);
+                h.assertTrue(d.slots().get(0).is(Items.APPLE) && d.slots().get(0).getCount() == 5 && d.slots().get(1).is(Items.BREAD), "the apples and bread are there");
+                var last = d.log().get(d.log().size() - 1);
+                h.assertTrue(last.kind().equals("STAFF_PUT") && last.who().equals("Mod (panel)") && last.item().is(Items.BREAD) && last.count() == 2,
+                        "each put has a staff line in the log: " + last);
+                com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, d.summary().stamp(), java.util.List.of(new ItemStack(Items.DIRT), new ItemStack(item("gold_shatter_coin"))),
+                        "Mod (panel)", x -> a[0] = x);
+                h.assertTrue(!a[0].ok() && a[0].key().equals("refused_item") && a[0].row() == 1, "a Shatter Coin is refused, by its row: " + a[0]);
+                java.util.List<ItemStack> lots = new java.util.ArrayList<>();
+                for (int i = 0; i < 26; i++) {
+                    lots.add(new ItemStack(Items.STONE, 64));
+                }
+                lots.add(new ItemStack(Items.COBBLESTONE, 10));
+                com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, d.summary().stamp(), lots, "Mod (panel)", x -> a[0] = x);
+                h.assertTrue(!a[0].ok() && a[0].key().equals("no_room") && a[0].fit() == 25 * 64 && a[0].stamp() == d.summary().stamp(),
+                        "27 stacks into 25 free slots: nothing goes in, and it says how many would fit: " + a[0]);
+                h.assertTrue(detail(server, team).slots().get(2).isEmpty(), "nothing half done");
+                // two apples to a player, then the bread deleted
+                com.mrgregles.bsp_core.api.BspRiftChest.take(server, team, d.summary().stamp(), 0, 2, target.getUUID(), "Mod (panel)", x -> a[0] = x);
+                h.assertTrue(a[0].ok() && a[0].key().equals("taken"), "two apples taken for a player: " + a[0]);
+                int owed = season.pendingItems.getOrDefault(target.getUUID(), java.util.List.of()).stream().filter(s -> s.is(Items.APPLE)).mapToInt(ItemStack::getCount).sum();
+                h.assertTrue(owed == 2, "the player is owed the two apples, got " + owed);
+                d = detail(server, team);
+                h.assertTrue(d.slots().get(0).getCount() == 3 && d.log().get(d.log().size() - 1).kind().equals("STAFF_TAKE"), "three apples left, a staff take line");
+                com.mrgregles.bsp_core.api.BspRiftChest.take(server, team, d.summary().stamp(), 1, 0, null, "Mod (panel)", x -> a[0] = x);
+                h.assertTrue(a[0].ok() && a[0].key().equals("deleted") && detail(server, team).slots().get(1).isEmpty(), "the bread is deleted: " + a[0]);
+                long st = a[0].stamp();
+                com.mrgregles.bsp_core.api.BspRiftChest.take(server, team, st, 1, 0, null, "Mod (panel)", x -> a[0] = x);
+                h.assertTrue(!a[0].ok() && a[0].key().equals("empty_slot"), "an empty slot: " + a[0]);
+                com.mrgregles.bsp_core.api.BspRiftChest.take(server, team, st, 27, 1, null, "Mod (panel)", x -> a[0] = x);
+                h.assertTrue(!a[0].ok() && a[0].key().equals("bad_slot"), "a slot the store does not have: " + a[0]);
+            }, lead);
+        } finally {
+            season.pendingItems.remove(target.getUUID());
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_staff_d")
+    public void rift_staff_sets_tanks_and_upgrades(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        var water = net.minecraft.world.level.material.Fluids.WATER;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Tanks"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            var a = answerBox();
+            long st = com.mrgregles.bsp_core.api.BspRiftChest.emptyStamp();
+            com.mrgregles.bsp_core.api.BspRiftChest.setUpgrades(server, team, st, 0, 0, 1, "Mod", x -> a[0] = x);
+            h.assertTrue(!a[0].ok() && a[0].key().equals("bad_tier"), "a Capacity Upgrade with no tank: " + a[0]);
+            com.mrgregles.bsp_core.api.BspRiftChest.setUpgrades(server, team, st, 1, 2, 1, "Mod", x -> a[0] = x);
+            h.assertTrue(a[0].ok() && a[0].key().equals("upgrades_set"), "upgrades set: " + a[0]);
+            var d = detail(server, team);
+            h.assertTrue(d.slotTier() == 1 && d.slots().size() == 36 && d.summary().tanks().size() == 2 && d.summary().tanks().get(0).capacityMb() == 64_000,
+                    "36 slots and two tanks of 64 buckets: " + d.summary());
+            com.mrgregles.bsp_core.api.BspRiftChest.setTank(server, team, a[0].stamp(), 1, water, 5000, "Mod", x -> a[0] = x);
+            h.assertTrue(a[0].ok() && detail(server, team).summary().tanks().get(1).mB() == 5000, "tank 2 set to 5 buckets of water: " + a[0]);
+            long s2 = a[0].stamp();
+            com.mrgregles.bsp_core.api.BspRiftChest.setTank(server, team, s2, 0, water, 70_000, "Mod", x -> a[0] = x);
+            h.assertTrue(!a[0].ok() && a[0].key().equals("too_much"), "over the tank's size: " + a[0]);
+            com.mrgregles.bsp_core.api.BspRiftChest.setTank(server, team, s2, 0, com.mrgregles.bsp_core.plasma.ModFluids.WAVE_PLASMA.get(), 1000, "Mod", x -> a[0] = x);
+            h.assertTrue(!a[0].ok() && a[0].key().equals("plasma"), "plasma is never set by hand: " + a[0]);
+            com.mrgregles.bsp_core.api.BspRiftChest.setTank(server, team, s2, 3, water, 1000, "Mod", x -> a[0] = x);
+            h.assertTrue(!a[0].ok() && a[0].key().equals("no_tank"), "a tank the store does not have: " + a[0]);
+            com.mrgregles.bsp_core.api.BspRiftChest.setUpgrades(server, team, s2, 1, 1, 1, "Mod", x -> a[0] = x);
+            h.assertTrue(!a[0].ok() && a[0].key().equals("tank_not_empty") && a[0].row() == 1, "tank 2 holds water: " + a[0]);
+            com.mrgregles.bsp_core.api.BspRiftChest.setUpgrades(server, team, s2, 1, 2, 0, "Mod", x -> a[0] = x);
+            h.assertTrue(a[0].ok(), "32 buckets still hold its 5: " + a[0]);
+            java.util.List<ItemStack> lots = new java.util.ArrayList<>();
+            for (int i = 0; i < 28; i++) {
+                lots.add(new ItemStack(Items.STONE, 64));
+            }
+            com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, a[0].stamp(), lots, "Mod", x -> a[0] = x);
+            h.assertTrue(a[0].ok(), "28 stacks fill into the fourth row");
+            com.mrgregles.bsp_core.api.BspRiftChest.setUpgrades(server, team, a[0].stamp(), 0, 2, 0, "Mod", x -> a[0] = x);
+            h.assertTrue(!a[0].ok() && a[0].key().equals("items_in_rows") && a[0].row() == 27, "a filled slot in the row it would cut off: " + a[0]);
+            com.mrgregles.bsp_core.api.BspRiftChest.setTank(server, team, a[0].stamp(), 1, null, 0, "Mod", x -> a[0] = x);
+            h.assertTrue(a[0].ok() && detail(server, team).summary().tanks().get(1).mB() == 0, "tank 2 emptied: " + a[0]);
+            var log = detail(server, team).log();
+            h.assertTrue(log.stream().anyMatch(l -> l.kind().equals("STAFF_TAKE") && l.item().is(Items.WATER_BUCKET) && l.count() == 5),
+                    "the emptied water is a staff line of 5 buckets");
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_staff_e")
+    public void rift_staff_take_owes_nothing_unless_written_and_holds_past_their_time_refuse(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL), target = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        SeasonData season = SeasonData.get(server);
+        try {
+            withBackend(LocalRiftBackend.inMemory(), b -> {
+                h.assertTrue(Teams.create(lead, name("Owed"), ChatFormatting.AQUA).ok(), "the team is made");
+                UUID team = Teams.teamOf(server, lead.getUUID()).id;
+                var a = answerBox();
+                com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, com.mrgregles.bsp_core.api.BspRiftChest.emptyStamp(), java.util.List.of(new ItemStack(Items.APPLE, 5)), "Mod", x -> a[0] = x);
+                long s1 = a[0].stamp();
+                b.failWrites = 1;
+                com.mrgregles.bsp_core.api.BspRiftChest.take(server, team, s1, 0, 2, target.getUUID(), "Mod", x -> a[0] = x);
+                h.assertTrue(!a[0].ok() && a[0].key().equals("unreachable") && a[0].stamp() == s1, "a failed write answers unreachable with the stamp: " + a[0]);
+                h.assertTrue(!season.pendingItems.containsKey(target.getUUID()) && detail(server, team).slots().get(0).getCount() == 5,
+                        "nothing is owed and the store keeps its five apples");
+                com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, s1, java.util.List.of(new ItemStack(item("gold_shatter_coin"))), "Mod", x -> a[0] = x);
+                h.assertTrue(!a[0].ok() && a[0].key().equals("refused_item") && a[0].stamp() == s1, "a refusal before reading keeps the stamp given: " + a[0]);
+                com.mrgregles.bsp_core.api.BspRiftChest.setUpgrades(server, team, s1, 9, 0, 0, "Mod", x -> a[0] = x);
+                h.assertTrue(!a[0].ok() && a[0].key().equals("bad_tier") && a[0].stamp() == s1, "so does bad_tier: " + a[0]);
+                // another server's hold run out a minute ago (it may only have lost the database): still in use, and listed so
+                b.holdElsewhere(team, "moongrove", null, "Alex");
+                b.expireForTest(team, 60_000L);
+                com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, s1, java.util.List.of(new ItemStack(Items.BREAD)), "Mod", x -> a[0] = x);
+                h.assertTrue(!a[0].ok() && a[0].key().equals("in_use") && a[0].openBy().server().equals("moongrove") && a[0].stamp() == s1,
+                        "a hold a minute past its time still refuses a staff change: " + a[0]);
+                java.util.List<com.mrgregles.bsp_core.api.BspRiftChest.Summary>[] all = new java.util.List[1];
+                com.mrgregles.bsp_core.api.BspRiftChest.stores(server, x -> all[0] = x);
+                h.assertTrue(all[0].stream().anyMatch(s -> s.team().equals(team) && s.openBy() != null && s.openBy().server().equals("moongrove")), "and the list names it");
+                b.expireForTest(team, 400_000L);
+                com.mrgregles.bsp_core.api.BspRiftChest.take(server, team, s1, 0, 2, target.getUUID(), "Mod", x -> a[0] = x);
+                h.assertTrue(a[0].ok() && a[0].key().equals("taken"), "a hold long past its time no longer does: " + a[0]);
+                int owed = season.pendingItems.getOrDefault(target.getUUID(), java.util.List.of()).stream().filter(s -> s.is(Items.APPLE)).mapToInt(ItemStack::getCount).sum();
+                h.assertTrue(owed == 2, "the written take owes the two apples, got " + owed);
+                // a flowing fluid is kept as its source
+                com.mrgregles.bsp_core.api.BspRiftChest.setUpgrades(server, team, a[0].stamp(), 0, 1, 0, "Mod", x -> a[0] = x);
+                com.mrgregles.bsp_core.api.BspRiftChest.setTank(server, team, a[0].stamp(), 0, net.minecraft.world.level.material.Fluids.FLOWING_WATER, 1000, "Mod", x -> a[0] = x);
+                h.assertTrue(a[0].ok() && detail(server, team).summary().tanks().get(0).fluid().equals("minecraft:water"), "flowing water is kept as water: " + a[0]);
+            }, lead);
+        } finally {
+            season.pendingItems.remove(target.getUUID());
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_staff_f")
+    public void rift_staff_change_waiting_behind_a_take_is_answered_on_a_reset(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        SlowWrites b = new SlowWrites();
+        RiftStores.useBackend(b);
+        try {
+            h.assertTrue(Teams.create(lead, name("Waits"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            var first = answerBox();
+            var second = answerBox();
+            long empty = com.mrgregles.bsp_core.api.BspRiftChest.emptyStamp();
+            com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, empty, java.util.List.of(new ItemStack(Items.APPLE)), "Mod", x -> first[0] = x);
+            h.assertTrue(first[0] == null && !b.pending.isEmpty(), "the first change is being written");
+            com.mrgregles.bsp_core.api.BspRiftChest.put(server, team, empty, java.util.List.of(new ItemStack(Items.BREAD)), "Mod", x -> second[0] = x);
+            h.assertTrue(second[0] == null, "the second waits behind it");
+            RiftStores.seasonReset(server);
+            h.assertTrue(second[0] != null && second[0].key().equals("unreachable") && second[0].stamp() == empty, "a reset answers the waiting change: " + second[0]);
+        } finally {
+            b.answerAll();
+            disbandIfIn(lead);
+            RiftStores.forgetAllForTest();
+            RiftStores.useBackend(null);
+        }
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ EC-10: JEI and EMI information pages
+
+    @GameTest(template = EMPTY, batch = "rift_info")
+    public void rift_info_pages_name_real_items_and_have_text(GameTestHelper h) {
+        var lang = net.minecraft.locale.Language.getInstance();
+        java.util.Set<String> shown = new java.util.HashSet<>();
+        for (var page : com.mrgregles.bsp_core.compat.BspProcesses.INFO) {
+            h.assertTrue(lang.has(page.getKey()), "the page " + page.getKey() + " has its text");
+            for (String id : page.getValue()) {
+                h.assertTrue(item(id) != null && item(id) != Items.AIR, page.getKey() + " names an item that exists: " + id);
+                shown.add(id);
+            }
+        }
+        for (String id : java.util.List.of("rift_chest", "rift_item_adapter", "rift_fluid_adapter", "rift_slot_upgrade_1", "rift_slot_upgrade_2",
+                "rift_slot_upgrade_3", "rift_tank_upgrade_1", "rift_tank_upgrade_2", "rift_tank_upgrade_3", "rift_capacity_upgrade_1",
+                "rift_capacity_upgrade_2", "rift_capacity_upgrade_3", "dimensional_core", "teleport_core")) {
+            h.assertTrue(shown.contains(id), "JEI and EMI show an information page on " + id);
+        }
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY, batch = "rift_h")
     public void rift_season_reset_empties_the_stores(GameTestHelper h) {
         ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);

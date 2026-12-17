@@ -94,7 +94,8 @@ public final class RiftStore {
     public static final int LOG_MAX = 100;
 
     /** What a line of the log records: a player putting in or taking out, or a raid spilling a stack. */
-    public enum Kind { PUT, TAKE, SPILL, PIPE }
+    /** What a log line records; new kinds go last (saved and sent by their order). STAFF_PUT and STAFF_TAKE: a staff tool's change (EC-11). */
+    public enum Kind { PUT, TAKE, SPILL, PIPE, STAFF_PUT, STAFF_TAKE }
 
     /** One line of the log: when, who, what kind of item (count 1) and how many. */
     public record LogLine(long ms, String who, ItemStack item, int count, Kind kind) {}

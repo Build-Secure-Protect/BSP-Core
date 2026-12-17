@@ -764,69 +764,69 @@ Every *Rift Chest* opens your team's store: the same store from any Rift Chest, 
 
 Every member may put items in and take them out.
 
-One server holds the store open at a time. If a teammate has it open elsewhere, you are told where and by whom; open it again once they close it. A screen left alone for a few minutes closes itself.
+One server holds the store open at a time. If a teammate has it open elsewhere, you are told where and by whom. A screen left alone for a few minutes closes itself.
 
 **Page 3: What it keeps**
 
 Shatter Totems, Decoy Totems, Shatter Coins and raid kit gear never go in, not even inside a shulker box.
 
-Breaking the chest drops only the chest. Broken during a steal on your team's totem, it spills one stack of the store, three at most a steal.
+Breaking the chest drops it and its ports, never the store. Broken during a steal on your team's totem, it spills one stack, three at most a steal.
 
-**Page 4: Lights**
+**Page 4: More slots**
+
+A *Rift Slot Upgrade* used on any of your team's chests adds a row of nine slots to the store, up to 54. Use I, then II, then III.
+
+Upgrades stay with the store and are used up.
+
+**Page 5: The log**
+
+The **LOG** key lists the store's last hundred puts, takes and spills: what, how many, who and how long ago. A raid's spills are marked with a red !
+
+**Page 6: Lights**
 
 Under the latch, the left light shows the chest can reach your team's store. The middle light turns amber while anyone on your team has the store open. The right light blinks while piped items or fluids wait to go in.
 
-**Page 5: Ports**
+**Page 7: Tanks**
+
+A *Rift Tank Upgrade* gives the store a tank, up to three, each holding one fluid. *Rift Capacity Upgrades* take every tank from 32 buckets to 64, 128 and 256, in order, once there is a tank.
+
+**Page 8: IN, OUT and LOCK**
+
+Under each tank is a slot for a bucket or other fluid container. Click the arrow to switch IN (emptied into the tank) and OUT (filled from it).
+
+The padlock is LOCK: set on a tank holding a fluid, it keeps that fluid when the tank runs dry.
+
+**Page 9: Ports**
 
 A *Rift Item Adapter* fits on a chest's left, right, back or bottom as a port. A pipe on it puts items in and never takes any out.
 
 It takes only from a block a teammate placed: its strip is green when it takes, red when it refuses.
 
-**Page 6: Taking a port off**
+**Page 10: Taking a port off**
 
 Sneak and right-click a port with an empty hand to take the adapter back.
 
 An *Entangled Block* does not work on a Rift Chest: bound to one, it passes nothing through.
 
-**Page 7: Fluid ports**
+**Page 11: Fluid ports**
 
 A *Rift Fluid Adapter* is the port for fluids. A pipe a teammate placed on it fills the store's tanks: the tank holding that fluid first, else the first empty one. Nothing drains out of it.
 
-**Page 8: Fluid filters**
+**Page 12: Fluid filters**
 
 Right-click a Fluid Adapter to set its six filters: click a cell with a bucket or tank holding a fluid, or with an empty hand to clear it.
 
 With any filter set, only those fluids come in. With none set, any fluid does.
 
-**Page 9: Wave Plasma**
+**Page 13: Wave Plasma**
 
 A *Plasma Cable* a teammate placed on a Fluid Adapter brings Wave Plasma into a tank, with the powers it carries.
 
 Only a *Power Cell* takes it out: put one in a plasma tank's slot, set to OUT. The cell's stamped powers stay as they are.
 
-**Page 10: Tanks**
+**Page 14: When a team ends**
 
-A *Rift Tank Upgrade* gives the store a tank, up to three, each holding one fluid. *Rift Capacity Upgrades* take every tank from 32 buckets to 64, 128 and 256, in order, once there is a tank.
-
-**Page 11: IN, OUT and LOCK**
-
-Under each tank is a slot for a bucket or other fluid container. Click the arrow to switch IN (emptied into the tank) and OUT (filled from it).
-
-The padlock is LOCK: the tank keeps its fluid when it runs dry and takes only that fluid again.
-
-**Page 12: When a team ends**
-
-If your team is disbanded, its store waits a month for the old leader's next team, then its items go to the old leader.
-
-**Page 13: The log**
-
-The **LOG** key lists the store's last hundred puts and takes: what, how many, who and how long ago. Stacks a raid spilled show in red.
-
-**Page 14: More slots**
-
-A *Rift Slot Upgrade* used on any of your team's chests adds a row of nine slots to the store, up to 54. Use I, then II, then III.
-
-Upgrades stay with the store and are used up.
+If your team is disbanded, its store waits a month for the old leader's next team, then its items go to the old leader and its fluids are lost.
 
 **Page 15**  `[recipe] rift_chest`
 

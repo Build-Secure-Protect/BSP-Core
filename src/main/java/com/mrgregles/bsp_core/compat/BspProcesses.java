@@ -285,6 +285,11 @@ public final class BspProcesses {
             Map.entry("jei.bsp_core.info.bounty_board", List.of("bounty_board")),
             Map.entry("jei.bsp_core.info.stall_display", List.of("stall_display")),
             Map.entry("jei.bsp_core.info.totem", List.of("shatter_totem")),
+            Map.entry("jei.bsp_core.info.rift_chest", List.of("rift_chest")),
+            Map.entry("jei.bsp_core.info.rift_adapters", List.of("rift_item_adapter", "rift_fluid_adapter")),
+            Map.entry("jei.bsp_core.info.rift_upgrades", List.of("rift_slot_upgrade_1", "rift_slot_upgrade_2", "rift_slot_upgrade_3",
+                    "rift_tank_upgrade_1", "rift_tank_upgrade_2", "rift_tank_upgrade_3", "rift_capacity_upgrade_1", "rift_capacity_upgrade_2", "rift_capacity_upgrade_3")),
+            Map.entry("jei.bsp_core.info.cores", List.of("dimensional_core", "teleport_core")),
             Map.entry("jei.bsp_core.info.plate", List.of("tetrium_plate")));
 
 

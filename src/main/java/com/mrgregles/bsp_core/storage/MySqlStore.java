@@ -1843,8 +1843,13 @@ final class MySqlStore implements AutoCloseable {
      * no store yet. One transaction; the assignments run left to right, so the hold's server is decided before its time is.
      */
     Object[] riftTake(UUID team, String server, String player, String name, int leaseSeconds, @Nullable String emptyData) throws SQLException {
+        return riftTake(team, server, player, name, leaseSeconds, emptyData, 0);
+    }
+
+    /** As above; another server's hold counts as held until {@code graceSeconds} past its time (a staff change: 300). */
+    Object[] riftTake(UUID team, String server, String player, String name, int leaseSeconds, @Nullable String emptyData, int graceSeconds) throws SQLException {
         return inTransaction(c -> {
-            String mine = "(server_id = VALUES(server_id) OR until_s < UNIX_TIMESTAMP())";
+            String mine = "(server_id = VALUES(server_id) OR until_s < UNIX_TIMESTAMP() - " + Math.max(0, graceSeconds) + ")";
             try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + t("rift_leases") + " (team, server_id, player, name, until_s) VALUES (?, ?, ?, ?, UNIX_TIMESTAMP() + ?) "
                     + "ON DUPLICATE KEY UPDATE player = IF(" + mine + ", VALUES(player), player), name = IF(" + mine + ", VALUES(name), name), "
                     + "server_id = IF(" + mine + ", VALUES(server_id), server_id), until_s = IF(server_id = VALUES(server_id), VALUES(until_s), until_s)")) {
@@ -1886,13 +1891,16 @@ final class MySqlStore implements AutoCloseable {
         });
     }
 
-    /** Renews {@code server}'s unexpired hold: false when it holds the store no longer. */
+    /**
+     * Renews {@code server}'s hold: false when it holds the store no longer. A hold past its time is still this server's while no other
+     * server has taken it (taking it writes the taker's id), so it is renewed: nothing has read or written the store since.
+     */
     boolean riftRenew(UUID team, String server, int leaseSeconds) throws SQLException {
         return inTransaction(c -> {
-            try (PreparedStatement ps = c.prepareStatement("SELECT server_id, until_s >= UNIX_TIMESTAMP() FROM " + t("rift_leases") + " WHERE team = ? FOR UPDATE")) {
+            try (PreparedStatement ps = c.prepareStatement("SELECT server_id FROM " + t("rift_leases") + " WHERE team = ? FOR UPDATE")) {
                 ps.setString(1, team.toString());
                 try (ResultSet rs = ps.executeQuery()) {
-                    if (!rs.next() || !rs.getString(1).equals(server) || !rs.getBoolean(2)) {
+                    if (!rs.next() || !rs.getString(1).equals(server)) {
                         return false;
                     }
                 }
@@ -1907,15 +1915,21 @@ final class MySqlStore implements AutoCloseable {
     }
 
     /**
-     * Writes the store only while {@code server} holds it unexpired (the hold row locked for the write) and its row is there (a store
-     * moved to a new team, or taken out after its wait, is never made again under the old id): false when not.
+     * Writes the store only while {@code server} holds it (the hold row locked for the write; past its time counts while no other server
+     * has taken it) and its row is there (a store moved to a new team, or taken out after its wait, is never made again under the old
+     * id): false when not. A write renews the hold for {@code leaseSeconds}.
      */
-    boolean riftWrite(UUID team, String server, String data) throws SQLException {
+    boolean riftWrite(UUID team, String server, String data, int leaseSeconds) throws SQLException {
+        return riftWrite(team, server, data, leaseSeconds, null, List.of());
+    }
+
+    /** As above, and in the same transaction {@code owed} becomes {@code owedTo}'s items owed (a staff take): both land or neither. */
+    boolean riftWrite(UUID team, String server, String data, int leaseSeconds, @Nullable UUID owedTo, List<String> owed) throws SQLException {
         return inTransaction(c -> {
-            try (PreparedStatement ps = c.prepareStatement("SELECT server_id, until_s >= UNIX_TIMESTAMP() FROM " + t("rift_leases") + " WHERE team = ? FOR UPDATE")) {
+            try (PreparedStatement ps = c.prepareStatement("SELECT server_id FROM " + t("rift_leases") + " WHERE team = ? FOR UPDATE")) {
                 ps.setString(1, team.toString());
                 try (ResultSet rs = ps.executeQuery()) {
-                    if (!rs.next() || !rs.getString(1).equals(server) || !rs.getBoolean(2)) {
+                    if (!rs.next() || !rs.getString(1).equals(server)) {
                         return false;
                     }
                 }
@@ -1933,8 +1947,44 @@ final class MySqlStore implements AutoCloseable {
                 ps.setString(2, team.toString());
                 ps.executeUpdate();
             }
+            try (PreparedStatement ps = c.prepareStatement("UPDATE " + t("rift_leases") + " SET until_s = UNIX_TIMESTAMP() + ? WHERE team = ?")) {
+                ps.setInt(1, leaseSeconds);
+                ps.setString(2, team.toString());
+                ps.executeUpdate();
+            }
+            if (owedTo != null && !owed.isEmpty()) {
+                try (PreparedStatement ps = c.prepareStatement("INSERT INTO " + t("pending_items") + " (uuid, item) VALUES (?, ?)")) {
+                    for (String item : owed) {
+                        ps.setString(1, owedTo.toString());
+                        ps.setString(2, item);
+                        ps.addBatch();
+                    }
+                    ps.executeBatch();
+                }
+            }
             return true;
         });
+    }
+
+    /**
+     * Every store (or only {@code team}'s), read without taking a hold, for staff tools: {team, data, frozen_leader or null, frozen_until
+     * (epoch s), holding server or null, holder's player name}. A hold up to 5 minutes past its time is shown (its server may be cut off from the database).
+     */
+    List<String[]> riftList(@Nullable UUID team) throws SQLException {
+        List<String[]> out = new ArrayList<>();
+        String sql = "SELECT s.team, s.data, s.frozen_leader, s.frozen_until, IF(l.until_s >= UNIX_TIMESTAMP() - 300, l.server_id, NULL), l.name FROM "
+                + t("rift_stores") + " s LEFT JOIN " + t("rift_leases") + " l ON l.team = s.team" + (team == null ? "" : " WHERE s.team = ?");
+        try (PreparedStatement ps = conn().prepareStatement(sql)) {
+            if (team != null) {
+                ps.setString(1, team.toString());
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(new String[]{rs.getString(1), rs.getString(2), rs.getString(3), Long.toString(rs.getLong(4)), rs.getString(5), rs.getString(6)});
+                }
+            }
+        }
+        return out;
     }
 
     void riftRelease(UUID team, String server) throws SQLException {
@@ -1957,9 +2007,12 @@ final class MySqlStore implements AutoCloseable {
         }
     }
 
-    /** The leader's newest waiting store becomes {@code newTeam}'s; any hold on it under its old team is dropped. */
-    void riftReclaim(UUID leader, UUID newTeam) throws SQLException {
-        inTransaction(c -> {
+    /**
+     * The leader's newest waiting store becomes {@code newTeam}'s; a hold on it under its old team past its time is dropped. False (nothing
+     * moved) while a server still holds it in time: its last write must land first, so the caller tries again shortly.
+     */
+    boolean riftReclaim(UUID leader, UUID newTeam) throws SQLException {
+        return inTransaction(c -> {
             String old = null;
             try (PreparedStatement ps = c.prepareStatement("SELECT team FROM " + t("rift_stores") + " WHERE frozen_leader = ? ORDER BY frozen_until DESC LIMIT 1 FOR UPDATE")) {
                 ps.setString(1, leader.toString());
@@ -1970,6 +2023,14 @@ final class MySqlStore implements AutoCloseable {
                 }
             }
             if (old != null) {
+                try (PreparedStatement ps = c.prepareStatement("SELECT 1 FROM " + t("rift_leases") + " WHERE team = ? AND until_s >= UNIX_TIMESTAMP() FOR UPDATE")) {
+                    ps.setString(1, old);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            return false;
+                        }
+                    }
+                }
                 try (PreparedStatement ps = c.prepareStatement("UPDATE " + t("rift_stores") + " SET team = ?, frozen_leader = NULL, frozen_until = 0 WHERE team = ?")) {
                     ps.setString(1, newTeam.toString());
                     ps.setString(2, old);
@@ -1980,7 +2041,7 @@ final class MySqlStore implements AutoCloseable {
                     ps.executeUpdate();
                 }
             }
-            return null;
+            return true;
         });
     }
 

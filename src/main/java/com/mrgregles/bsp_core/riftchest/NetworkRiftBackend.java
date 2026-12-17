@@ -60,6 +60,38 @@ public final class NetworkRiftBackend implements RiftBackend {
     }
 
     @Override
+    public void takeForStaff(UUID team, String server, int leaseSeconds, boolean create, int graceSeconds, Consumer<Take> then) {
+        UUID player = null;
+        String playerName = "";
+        NetworkStorage.riftTake(team, player == null ? "" : player.toString(), playerName, leaseSeconds, create ? new RiftStore().save().toString() : null, graceSeconds, row -> {
+            if (row == null || row[3] != null && ((String) row[3]).isEmpty() && !create) {
+                if (row != null && row[0] != null) {
+                    NetworkStorage.riftRelease(team); // a delivery for a team with no store: nothing to hold
+                }
+                then.accept(Take.UNREACHABLE);
+                return;
+            }
+            if (row[3] == null) {
+                UUID who = null;
+                try {
+                    who = ((String) row[1]).isEmpty() ? null : UUID.fromString((String) row[1]);
+                } catch (IllegalArgumentException ignored) {
+                    // not a player
+                }
+                then.accept(new Take(null, new Holder((String) row[0], who, (String) row[2])));
+                return;
+            }
+            RiftStore s = parse((String) row[3]);
+            if (s == null) { // unreadable: never written over, never handed out
+                NetworkStorage.riftRelease(team);
+                then.accept(Take.UNREACHABLE);
+                return;
+            }
+            then.accept(new Take(s, null));
+        });
+    }
+
+    @Override
     public void renew(UUID team, String server, int leaseSeconds, Consumer<Boolean> then) {
         NetworkStorage.riftRenew(team, leaseSeconds, then);
     }
@@ -67,6 +99,37 @@ public final class NetworkRiftBackend implements RiftBackend {
     @Override
     public void write(UUID team, String server, RiftStore copy, Consumer<Written> then) {
         NetworkStorage.riftWrite(team, copy.save().toString(), then);
+    }
+
+    @Override
+    public void list(@Nullable UUID team, Consumer<List<Listed>> then) {
+        NetworkStorage.riftList(team, rows -> {
+            if (rows == null) {
+                then.accept(null);
+                return;
+            }
+            List<Listed> out = new ArrayList<>();
+            for (String[] r : rows) {
+                RiftStore s = parse(r[1]);
+                if (s == null) {
+                    continue; // unreadable: left as it is, never shown as empty
+                }
+                UUID leader = null;
+                try {
+                    leader = r[2] == null ? null : UUID.fromString(r[2]);
+                } catch (IllegalArgumentException ignored) {
+                    // not a leader
+                }
+                out.add(new Listed(UUID.fromString(r[0]), s, r[4] == null ? null : new Holder(r[4], null, r[5] == null ? "" : r[5]), leader,
+                        leader == null ? 0 : Long.parseLong(r[3]) * 1000L));
+            }
+            then.accept(out);
+        });
+    }
+
+    @Override
+    public void writeOwing(UUID team, String server, RiftStore copy, UUID player, List<String> owed, Consumer<Written> then) {
+        NetworkStorage.riftWrite(team, copy.save().toString(), player, owed, then);
     }
 
     @Override
@@ -80,8 +143,8 @@ public final class NetworkRiftBackend implements RiftBackend {
     }
 
     @Override
-    public void reclaim(UUID leader, UUID newTeam) {
-        NetworkStorage.riftReclaim(leader, newTeam);
+    public void reclaim(UUID leader, UUID newTeam, Consumer<Boolean> then) {
+        NetworkStorage.riftReclaim(leader, newTeam, then);
     }
 
     @Override

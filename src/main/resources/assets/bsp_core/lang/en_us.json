@@ -305,7 +305,7 @@
   "gui.bsp_core.rift.tank_in": "IN: a full container in this tank's slot is emptied into the tank",
   "gui.bsp_core.rift.tank_out": "OUT: an empty container in this tank's slot is filled from the tank",
   "gui.bsp_core.rift.tank_lock_on": "LOCK on: this tank keeps its fluid and takes no other",
-  "gui.bsp_core.rift.tank_lock_off": "LOCK off: once empty, this tank takes any fluid (put fluid in to lock it to that fluid)",
+  "gui.bsp_core.rift.tank_lock_off": "LOCK off: once empty, this tank takes any fluid. Lock it while it holds a fluid to keep that fluid",
   "gui.bsp_core.rift.title": "%s · %s",
   "gui.bsp_core.rift.items": "ITEMS",
   "gui.bsp_core.rift.log": "LOG",
@@ -3823,5 +3823,10 @@
   "block.bsp_core.raw_magnatite_block": "Block of Raw Magnatite",
   "block.bsp_core.dirty_illyrium_block": "Block of Dirty Illyrium",
   "block.bsp_core.tetrium_slag_block": "Block of Tetrium Slag",
-  "block.bsp_core.carbon_block": "Block of Carbon"
+  "block.bsp_core.carbon_block": "Block of Carbon",
+  "jei.bsp_core.info.rift_chest": "Every Rift Chest opens your team's store: the same store from any Rift Chest on any server of the network. A team of one has one; a player with no team cannot open it. Every member may put items in and take them out, and one server holds the store open at a time. Shatter Totems, Decoy Totems, Shatter Coins and raid kit gear never go in. Nothing takes items or fluids out by pipe, hopper or storage network; only Rift Item and Fluid Adapters let a teammate's pipes put things in. Breaking the chest drops it and any fitted adapters, never the store's items; broken during a steal on its team's totem, it spills one stack of the store, three at most a steal. The LOG key lists the last hundred puts, takes and spills.",
+  "jei.bsp_core.info.rift_adapters": "Right-click a Rift Chest's left, right, back or bottom to fit it as a port; sneak-right-click the port with an empty hand to take it back. A pipe a teammate placed on the port puts items (Item Adapter) or fluids (Fluid Adapter) into the team's store and never takes any out: pipes and storage networks see one empty slot or one empty tank. The strip under the port is green while it takes and red while it refuses. Right-click a Fluid Adapter to set its six fluid filters. A teammate's Plasma Cable on a Fluid Adapter brings Wave Plasma into a tank; only a Power Cell in a plasma tank's slot, set to OUT, takes it out.",
+  "jei.bsp_core.info.rift_upgrades": "Use on any of your team's Rift Chests. Upgrades stay with the team's store, are used up, and go in order: I, then II, then III. Slot Upgrades add a row of nine slots each, from 27 up to 54. Tank Upgrades give the store a tank each, up to three, each holding one fluid at a time. Capacity Upgrades take every tank from 32 buckets to 64, 128 and 256, once there is a tank.",
+  "jei.bsp_core.info.cores": "Crafted parts for the costliest machines. A Dimensional Core goes into the Rift Chest and Rift Capacity Upgrade III; a Teleport Core is built round a Dimensional Core.",
+  "gui.bsp_core.rift.log_staff": "%s (staff)"
 }

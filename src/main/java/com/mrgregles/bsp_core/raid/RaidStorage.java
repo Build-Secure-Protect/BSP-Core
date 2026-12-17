@@ -272,6 +272,33 @@ public final class RaidStorage {
     }
 
     /** True when any storage kind could be present (a mod is loaded, or a stand-in was added): else the checks are skipped. */
+    /**
+     * The stacks a storage item keeps outside its own tag (a Sophisticated Backpack's, a dank's), copies read without changing anything;
+     * empty for any other item and when the storage cannot be opened. Server thread only. Used by the Rift Chest's rules.
+     */
+    public static List<ItemStack> storedIn(ItemStack stack, ServerLevel level) {
+        Kind kind = kindOf(stack);
+        Stored s = kind == null ? null : open(kind, stack, level);
+        if (s == null) {
+            return List.of();
+        }
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < s.size(); i++) {
+            ItemStack x = s.get(i);
+            if (!x.isEmpty()) {
+                out.add(x.copy());
+            }
+        }
+        return out;
+    }
+
+    /** The item stacks saved anywhere in a stack's tag (a shulker box's, a bundle's, a backpack upgrade's), outermost first. */
+    public static List<ItemStack> itemsInTag(CompoundTag tag) {
+        List<ItemStack> out = new ArrayList<>();
+        itemsIn(tag, out, 0);
+        return out;
+    }
+
     static boolean anyKind() {
         return OPENERS.size() > 2 || SophisticatedBackpacksCompat.present() || DankStorageCompat.present();
     }

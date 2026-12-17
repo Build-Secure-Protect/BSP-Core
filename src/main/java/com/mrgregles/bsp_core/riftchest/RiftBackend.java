@@ -34,11 +34,20 @@ public interface RiftBackend {
      */
     void take(UUID team, String server, @Nullable UUID player, String playerName, int leaseSeconds, boolean create, Consumer<Take> then);
 
-    /** Keeps this server's hold for {@code leaseSeconds} more; {@code then} gets false when it no longer holds the store (null: no answer). */
+    /** Keeps this server's hold for {@code leaseSeconds} more, even past its time while no other server took it; {@code then} gets false when it no longer holds the store (null: no answer). */
     void renew(UUID team, String server, int leaseSeconds, Consumer<Boolean> then);
 
-    /** Writes the store, only while this server still holds it and its row is there. */
+    /** Writes the store, only while this server still holds it (no other server took it) and its row is there; renews the hold. */
     void write(UUID team, String server, RiftStore copy, Consumer<Written> then);
+
+    /**
+     * A take for a staff change: as {@link #take}, but another server's hold still counts until {@code graceSeconds} past its time (its
+     * server may only be cut off from the database, with players in the store).
+     */
+    void takeForStaff(UUID team, String server, int leaseSeconds, boolean create, int graceSeconds, Consumer<Take> then);
+
+    /** As {@link #write}, and {@code owed} (SNBT stacks) becomes {@code player}'s items owed together with it: both or neither. */
+    void writeOwing(UUID team, String server, RiftStore copy, UUID player, List<String> owed, Consumer<Written> then);
 
     /** Lets go of this server's hold. */
     void release(UUID team, String server);
@@ -46,11 +55,20 @@ public interface RiftBackend {
     /** The team was disbanded: its store (made if it had none) waits {@code keepDays} under its old leader. */
     void freeze(UUID team, UUID leader, int keepDays, long nowMs);
 
-    /** The leader made a new team: their newest waiting store becomes that team's. */
-    void reclaim(UUID leader, UUID newTeam);
+    /** The leader made a new team: their newest waiting store becomes that team's. {@code then}: true when done or none waits, false while a server still holds it in time (try again). */
+    void reclaim(UUID leader, UUID newTeam, Consumer<Boolean> then);
 
     /** Takes out the waiting stores whose wait is over (none held open anywhere), at most a few at a time. */
     void takeDue(long nowMs, Consumer<List<Frozen>> then);
+
+    /**
+     * A store as staff tools see it, read without a hold: who holds it now (null: nobody), and for a disbanded team's waiting store its
+     * old leader and when the wait ends (epoch ms; 0 when not waiting).
+     */
+    record Listed(UUID team, RiftStore store, @Nullable Holder heldBy, @Nullable UUID waitingFor, long waitEndsMs) {}
+
+    /** Every store, or only {@code team}'s; {@code then} gets null when the records cannot be reached. */
+    void list(@Nullable UUID team, Consumer<List<Listed>> then);
 
     /** A season reset: this world's own records go (the database's are cleared in the reset's own transaction). */
     void seasonReset();

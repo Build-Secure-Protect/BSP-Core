@@ -14,14 +14,16 @@ import java.util.List;
 /**
  * The Rift Chest's screen, look A (Tank Column) of the mock-ups (tools/preview/rift_chest_concepts.html): a dark panel with the team's
  * store (27 to 54 slots) and the inventory below, as a vanilla chest's, and a key column on the right: ITEMS and LOG, then the log's
- * page keys. The LOG view takes the store's place: one line per put, take or spill, newest first, with who and how long ago. The tank
- * column joins with the tanks (task EC-6). Drawn in code, no texture; text fitted with the Cash Machine helpers.
+ * page keys. The LOG view takes the store's place: one line per put, take or spill, newest first, with who and how long ago. With
+ * tanks, a column per tank stands between the store and the keys. Drawn in code, no texture; text fitted with the Cash Machine helpers.
  */
 public class RiftChestScreen extends AbstractContainerScreen<RiftChestMenu> {
     static final int EDGE = 0xFF2E353D, PANEL = 0xFF1B1F24, HI = 0xFF3A434D, SLOT = 0xFF0F1215, SLOT_HI = 0xFF2A3139, INK = 0xFFE7EAEE,
             DIM = 0xFF8D97A3, TQ = 0xFF19D3B0, TQ_INK = 0xFF06231E, AMBER = 0xFFF2B544, RED = 0xFFE0473A;
     /** The key column: left edge, key size, gap between keys of one group. */
     static final int KEY_W = 38, KEY_H = 14, KEY_GAP = 3, LINE_H = 10, ICON = 9;
+    /** A log line's age column ("now", "23h", "365d") and the most its name may take, in pixels. */
+    static final int AGE_W = 24, NAME_W = 44;
     private static final Component ITEMS = Component.translatable("gui.bsp_core.rift.items"), LOG = Component.translatable("gui.bsp_core.rift.log"),
             EMPTY_LOG = Component.translatable("gui.bsp_core.rift.log_empty");
 
@@ -201,7 +203,7 @@ public class RiftChestScreen extends AbstractContainerScreen<RiftChestMenu> {
     private void drawLog(GuiGraphics g, int x, int y, int w, int h) {
         g.fill(x, y, x + w, y + h, SLOT);
         if (log.isEmpty()) {
-            g.drawWordWrap(font, EMPTY_LOG, x + 4, y + 4, w - 8, DIM);
+            CashMachine.wrap(g, font, EMPTY_LOG, x + 4, y + 4, w - 8, DIM);
             return;
         }
         int per = linesPerPage();
@@ -212,8 +214,9 @@ public class RiftChestScreen extends AbstractContainerScreen<RiftChestMenu> {
             }
             RiftLogPacket.Line l = log.get(idx);
             int ly = y + 1 + i * LINE_H;
-            String sign = l.kind() == 1 ? "-" : l.kind() == 2 ? "!" : "+";
-            g.drawString(font, sign, x + 2, ly + 1, l.kind() == 1 ? AMBER : l.kind() == 2 ? RED : TQ, false);
+            boolean staff = l.kind() == 4 || l.kind() == 5; // a staff tool's change: amber, named as staff
+            String sign = l.kind() == 1 || l.kind() == 5 ? "-" : l.kind() == 2 ? "!" : "+";
+            g.drawString(font, sign, x + 2, ly + 1, staff || l.kind() == 1 ? AMBER : l.kind() == 2 ? RED : TQ, false);
             g.pose().pushPose();
             g.pose().translate(x + 9, ly, 0);
             g.pose().scale(0.5f, 0.5f, 1f);
@@ -222,11 +225,15 @@ public class RiftChestScreen extends AbstractContainerScreen<RiftChestMenu> {
             String what = l.count() + " " + l.item().getHoverName().getString();
             String by = l.kind() == 2 ? Component.translatable("gui.bsp_core.rift.log_raid").getString()
                     : l.kind() == 3 ? (l.who().isEmpty() ? Component.translatable("gui.bsp_core.rift.log_pipe_any").getString()
-                    : Component.translatable("gui.bsp_core.rift.log_pipe", l.who()).getString()) : l.who();
-            String who = by + " · " + age(l.ageSeconds());
-            int whoW = Math.min(font.width(who), 64);
-            CashMachine.fit(g, font, what, x + 19, ly + 1, w - 19 - whoW - 6, INK);
-            CashMachine.fit(g, font, who, x + w - 2 - whoW, ly + 1, whoW, DIM);
+                    : Component.translatable("gui.bsp_core.rift.log_pipe", l.who()).getString())
+                    : staff ? Component.translatable("gui.bsp_core.rift.log_staff", l.who()).getString() : l.who();
+            // the age in a column of its own at the right; the name and the item cut with "..." rather than shrunk, so they stay readable
+            int ageRight = x + w - 2, nameRight = ageRight - AGE_W - 4;
+            CashMachine.fitRight(g, font, age(l.ageSeconds()), ageRight, ly + 1, AGE_W, DIM);
+            String name = CashMachine.cut(font, by, NAME_W);
+            int nameLeft = nameRight - font.width(name);
+            g.drawString(font, name, nameLeft, ly + 1, staff ? AMBER : DIM, false);
+            g.drawString(font, CashMachine.cut(font, what, nameLeft - 4 - (x + 19)), x + 19, ly + 1, INK, false);
         }
     }
 

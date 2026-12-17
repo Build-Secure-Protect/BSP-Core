@@ -98,7 +98,7 @@ public class RaidStorageGameTests {
     }
 
     /** A stand-in storage item holding these stacks; its contents are {@link #contents} of its id. */
-    private static ItemStack standIn(String id, ItemStack... held) {
+    static ItemStack standIn(String id, ItemStack... held) {
         RaidStorage.addOpenerForTests(STAND_IN_OPENER);
         SimpleContainer c = new SimpleContainer(9);
         for (int i = 0; i < held.length; i++) {
@@ -110,7 +110,7 @@ public class RaidStorageGameTests {
         return s;
     }
 
-    private static void forget(String... ids) {
+    static void forget(String... ids) {
         for (String id : ids) {
             STAND_IN_CONTENTS.remove(id);
             STAND_IN_UPGRADES.remove(id);

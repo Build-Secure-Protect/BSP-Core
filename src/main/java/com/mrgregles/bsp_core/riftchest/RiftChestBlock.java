@@ -45,13 +45,15 @@ import javax.annotation.Nullable;
 /**
  * The Rift Chest (vault note "Team Ender Chest - Brief"): like an ender chest, every one opens its user's team store, the same store on
  * every server of the network. A player with no team gets nothing. The block itself holds no items and offers nothing to pipes, hoppers
- * or comparators: what reaches it by pipe comes through its adapters (task EC-5). Breaking it drops only the chest. The chest keeps the
+ * or comparators: what reaches it by pipe comes through its adapters (task EC-5). Breaking it drops the chest and its adapters, never the store. The chest keeps the
  * team of whoever placed it, which its team lights and its adapters follow.
  */
 public class RiftChestBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+    /** What stops entities: the body and the lid. The outline (looking, clicking, Jade) adds the glass dome above the lid. */
     private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 15, 15);
+    private static final VoxelShape OUTLINE = net.minecraft.world.phys.shapes.Shapes.or(SHAPE, Block.box(4.4, 15, 4.4, 11.6, 20.3, 11.6));
 
     public RiftChestBlock() {
         // an ender chest's hardness and blast resistance, mined with a pickaxe; the Illyrium parts give a little light
@@ -155,6 +157,11 @@ public class RiftChestBlock extends BaseEntityBlock implements SimpleWaterlogged
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return OUTLINE;
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPE;
     }
 

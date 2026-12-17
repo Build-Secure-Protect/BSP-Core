@@ -45,6 +45,24 @@ public final class LocalRiftBackend implements RiftBackend {
         leases.put(team, new Lease(new Holder(server, player, name), System.currentTimeMillis() + 60_000L));
     }
 
+    /** Test seam: {@code team}'s hold, whoever has it, is past its time (as after a database outage or a stall). */
+    public void expireForTest(UUID team) {
+        expireForTest(team, 1_000L);
+    }
+
+    /** Test seam: {@code team}'s hold ran out {@code msAgo} milliseconds ago. */
+    public void expireForTest(UUID team, long msAgo) {
+        Lease l = leases.get(team);
+        if (l != null) {
+            leases.put(team, new Lease(l.holder, System.currentTimeMillis() - msAgo));
+        }
+    }
+
+    /** Test seam: {@code team}'s store waits for its old leader's next team (disbanded, not yet reclaimed or taken out). */
+    public boolean waitingForTest(UUID team) {
+        return data().frozen.containsKey(team);
+    }
+
     private Data data() {
         if (memory != null) {
             return memory;
@@ -83,13 +101,33 @@ public final class LocalRiftBackend implements RiftBackend {
         then.accept(new Take(s.copy(), null));
     }
 
+    @Override
+    public void takeForStaff(UUID team, String server, int leaseSeconds, boolean create, int graceSeconds, Consumer<Take> then) {
+        Lease l = leases.get(team);
+        if (l != null && !l.holder.server().equals(server) && l.untilMs >= System.currentTimeMillis() - graceSeconds * 1000L) {
+            then.accept(new Take(null, l.holder)); // another server's hold, in time or only a little past it
+            return;
+        }
+        take(team, server, null, "", leaseSeconds, create, then);
+    }
+
+    @Override
+    public void writeOwing(UUID team, String server, RiftStore copy, UUID player, List<String> owed, Consumer<Written> then) {
+        write(team, server, copy, w -> {
+            if (w == Written.OK) {
+                com.mrgregles.bsp_core.storage.NetworkStorage.addPending(player, owed); // this world's records: kept with the store's write
+            }
+            then.accept(w);
+        });
+    }
+
     /** Test seam: the next {@code n} writes fail as a database error would. */
     public int failWrites;
 
     @Override
     public void renew(UUID team, String server, int leaseSeconds, Consumer<Boolean> then) {
         Lease l = leases.get(team);
-        if (l != null && l.holder.server().equals(server) && l.untilMs >= System.currentTimeMillis()) {
+        if (l != null && l.holder.server().equals(server)) { // past its time is still ours while no other server took it
             leases.put(team, new Lease(l.holder, System.currentTimeMillis() + leaseSeconds * 1000L));
             then.accept(true);
         } else {
@@ -106,10 +144,11 @@ public final class LocalRiftBackend implements RiftBackend {
         }
         Lease l = leases.get(team);
         Data d = data();
-        if (l == null || !l.holder.server().equals(server) || l.untilMs < System.currentTimeMillis() || !d.stores.containsKey(team)) {
+        if (l == null || !l.holder.server().equals(server) || !d.stores.containsKey(team)) {
             then.accept(Written.LOST);
             return;
         }
+        leases.put(team, new Lease(l.holder, System.currentTimeMillis() + RiftStores.leaseSeconds() * 1000L)); // a write renews the hold, as in MySQL
         d.stores.put(team, copy.copy());
         d.setDirty();
         then.accept(Written.OK);
@@ -132,7 +171,7 @@ public final class LocalRiftBackend implements RiftBackend {
     }
 
     @Override
-    public void reclaim(UUID leader, UUID newTeam) {
+    public void reclaim(UUID leader, UUID newTeam, Consumer<Boolean> then) {
         Data d = data();
         UUID newest = null;
         long until = Long.MIN_VALUE;
@@ -142,6 +181,11 @@ public final class LocalRiftBackend implements RiftBackend {
                 until = e.getValue().untilMs();
             }
         }
+        Lease held = newest == null ? null : leases.get(newest);
+        if (held != null && held.untilMs >= System.currentTimeMillis()) {
+            then.accept(false); // its holder's last write lands first
+            return;
+        }
         if (newest != null) {
             d.frozen.remove(newest);
             RiftStore s = d.stores.remove(newest);
@@ -149,6 +193,7 @@ public final class LocalRiftBackend implements RiftBackend {
             leases.remove(newest);
             d.setDirty();
         }
+        then.accept(true);
     }
 
     @Override
@@ -168,6 +213,22 @@ public final class LocalRiftBackend implements RiftBackend {
             d.setDirty();
         }
         then.accept(due);
+    }
+
+    @Override
+    public void list(@Nullable UUID team, Consumer<List<Listed>> then) {
+        Data d = data();
+        List<Listed> out = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (var e : d.stores.entrySet()) {
+            if (team != null && !team.equals(e.getKey())) {
+                continue;
+            }
+            Lease l = leases.get(e.getKey());
+            Data.Wait w = d.frozen.get(e.getKey());
+            out.add(new Listed(e.getKey(), e.getValue().copy(), l == null || l.untilMs < now - 300_000L ? null : l.holder, w == null ? null : w.leader(), w == null ? 0 : w.untilMs()));
+        }
+        then.accept(out);
     }
 
     @Override

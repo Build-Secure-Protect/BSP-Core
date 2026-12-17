@@ -20,7 +20,7 @@ import java.util.UUID;
  * The Rift Chest's screen, look A (Tank Column): the store's rows (3 to 6), a bucket slot under each tank, then the player's inventory and hotbar, as
  * a vanilla chest's. On the server its slots are the live store {@link RiftStores} holds for the team on this server, shared by every
  * teammate looking at it here: a change marks the store to be written, and a click keeps the screen from closing as idle. Forbidden
- * items ({@link RiftRules}) never go in. The screen closes when the store is no longer held here (lost, a season reset, a Slot Upgrade),
+ * items ({@link RiftRules}) never go in. The screen closes when the store is no longer held here (lost, a season reset, an upgrade),
  * when the player walks off, or when they are no longer on the team.
  */
 public class RiftChestMenu extends AbstractContainerMenu {

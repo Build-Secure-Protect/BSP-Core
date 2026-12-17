@@ -58,6 +58,8 @@ public final class RiftStores {
         boolean writing;
         /** Pipes or cables changed a tank: the viewers' tank column is sent again at the next second. */
         boolean tanksChanged;
+        /** A pipe line went into the log: viewers with LOG open get it again at the next second (pipes put items in every tick). */
+        boolean logChanged;
 
         Live(UUID team, RiftStore store, long now) {
             this.team = team;
@@ -245,6 +247,170 @@ public final class RiftStores {
         });
     }
 
+    // ------------------------------------------------------------------ staff tools (EC-11, api/BspRiftChest)
+
+    /**
+     * A staff change's answer: {@code key} (what was done, or why not), the store's stamp after it (or as it is now, after a refusal),
+     * how many items would have fitted ({@code no_room}), the row a refusal is about (an item, a slot, a tank; -1 for none) and who holds
+     * the store when it is in use.
+     */
+    public record StaffAnswer(boolean ok, String key, long stamp, int fit, int row, @Nullable RiftBackend.Holder heldBy) {
+        public static StaffAnswer done(String key) {
+            return new StaffAnswer(true, key, 0, 0, -1, null);
+        }
+
+        public static StaffAnswer no(String key) {
+            return new StaffAnswer(false, key, 0, 0, -1, null);
+        }
+
+        public StaffAnswer row(int row) {
+            return new StaffAnswer(ok, key, stamp, fit, row, heldBy);
+        }
+
+        public StaffAnswer fit(int fit) {
+            return new StaffAnswer(ok, key, stamp, fit, row, heldBy);
+        }
+
+        StaffAnswer stamp(long stamp) {
+            return new StaffAnswer(ok, key, stamp, fit, row, heldBy);
+        }
+    }
+
+    /**
+     * A store's stamp: a hash of everything it holds (slots, tanks, upgrades, log). Any change moves it; a staff edit naming an older
+     * stamp is refused, so a panel never writes over a change it has not seen.
+     */
+    public static long stampOf(RiftStore store) {
+        try {
+            // hashed as saved and read back, so a store fresh from the database and one just changed here give the same stamp
+            byte[] h = java.security.MessageDigest.getInstance("SHA-1").digest(store.copy().save().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            long v = 0;
+            for (int i = 0; i < 8; i++) {
+                v = v << 8 | (h[i] & 0xFF);
+            }
+            return v & Long.MAX_VALUE;
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Who has a store open on this server, as a holder: this server and the first viewer. */
+    private static RiftBackend.Holder heldHere(MinecraftServer server, Live l) {
+        UUID who = l.viewers.isEmpty() ? null : l.viewers.get(0);
+        return new RiftBackend.Holder(serverId(), who, who == null ? "" : Teams.nameOf(server, who));
+    }
+
+    /** Every store, or {@code team}'s, for staff tools: a store held on this server is shown as it is here (newer than its last write). Null when unreachable. */
+    public static void staffList(MinecraftServer server, @Nullable UUID team, Consumer<List<RiftBackend.Listed>> then) {
+        backend().list(team, rows -> {
+            if (rows == null) {
+                then.accept(null);
+                return;
+            }
+            List<RiftBackend.Listed> out = new ArrayList<>();
+            for (RiftBackend.Listed r : rows) {
+                Live l = LIVE.get(r.team());
+                out.add(l == null ? r : new RiftBackend.Listed(r.team(), l.store.copy(), heldHere(server, l), r.waitingFor(), r.waitEndsMs()));
+            }
+            then.accept(out);
+        });
+    }
+
+    /** Items a staff change takes out for a player: owed to them in the same write as the store's (both land or neither). */
+    public record StaffOwed(UUID player, List<ItemStack> items) {}
+
+    /** How long past its time another server's hold still refuses a staff change: that server may only be cut off from the database. */
+    static final int STAFF_GRACE_SECONDS = 300;
+
+    /** Staff changes waiting behind another take of the same team: answered {@code unreachable} if a season reset or a stop drops them. */
+    private record StaffWait(long stamp, Consumer<StaffAnswer> done) {}
+    private static final Map<UUID, List<StaffWait>> STAFF_WAITING = new HashMap<>();
+
+    /** Answers every waiting staff change {@code unreachable} (the takes they waited behind are being dropped). */
+    private static void dropStaffWaiting() {
+        List<StaffWait> all = new ArrayList<>();
+        STAFF_WAITING.values().forEach(all::addAll);
+        STAFF_WAITING.clear();
+        for (StaffWait w : all) {
+            w.done().accept(StaffAnswer.no("unreachable").stamp(w.stamp()));
+        }
+    }
+
+    public static void staffEdit(MinecraftServer server, UUID team, long stamp, java.util.function.Function<RiftStore, StaffAnswer> change, Consumer<StaffAnswer> done) {
+        staffEdit(server, team, stamp, change, null, done);
+    }
+
+    /**
+     * A staff change to {@code team}'s store (79, 84): refused while anyone has it open (here, or on another server whose hold is in time
+     * or less than {@link #STAFF_GRACE_SECONDS} past it: {@code in_use} with who), while this server is letting it go ({@code busy}: try
+     * again in a second), or when its stamp is not {@code stamp} ({@code stale}). Otherwise {@code change} runs on the store under a short
+     * hold; a refusal it answers changes nothing, a change is written (with {@code owing}'s items owed in the same write) and only then
+     * answered. A refusal made without reading the store answers {@code stamp} as it was given. {@code done} runs on the server thread.
+     */
+    public static void staffEdit(MinecraftServer server, UUID team, long stamp, java.util.function.Function<RiftStore, StaffAnswer> change,
+                                 @Nullable java.util.function.Supplier<StaffOwed> owing, Consumer<StaffAnswer> done) {
+        Live l = LIVE.get(team);
+        if (l != null) {
+            StaffAnswer a = l.viewers.isEmpty() ? StaffAnswer.no("busy") : new StaffAnswer(false, "in_use", 0, 0, -1, heldHere(server, l));
+            done.accept(a.stamp(stampOf(l.store)));
+            return;
+        }
+        if (BUSY.containsKey(team)) {
+            StaffWait w = new StaffWait(stamp, done);
+            STAFF_WAITING.computeIfAbsent(team, k -> new ArrayList<>()).add(w);
+            BUSY.get(team).add(() -> {
+                List<StaffWait> waiting = STAFF_WAITING.get(team);
+                if (waiting != null && waiting.remove(w)) {
+                    if (waiting.isEmpty()) {
+                        STAFF_WAITING.remove(team);
+                    }
+                    staffEdit(server, team, stamp, change, owing, done);
+                }
+            });
+            return;
+        }
+        BUSY.put(team, new ArrayList<>());
+        RiftBackend b = backend();
+        boolean exists = com.mrgregles.bsp_core.team.TeamLedger.get(server).team(team) != null;
+        b.takeForStaff(team, serverId(), leaseSeconds(), exists, STAFF_GRACE_SECONDS, take -> {
+            RiftStore store = take.store();
+            if (store == null) {
+                notBusy(team);
+                done.accept((take.heldBy() != null ? new StaffAnswer(false, "in_use", 0, 0, -1, take.heldBy()) : StaffAnswer.no("unreachable")).stamp(stamp));
+                return;
+            }
+            long now = stampOf(store);
+            StaffAnswer a = now != stamp ? StaffAnswer.no("stale") : change.apply(store);
+            if (!a.ok()) {
+                remember(team, store);
+                b.release(team, serverId());
+                notBusy(team);
+                done.accept(a.stamp(now));
+                return;
+            }
+            StaffOwed owed = owing == null ? null : owing.get();
+            Consumer<RiftBackend.Written> written = w -> {
+                b.release(team, serverId());
+                notBusy(team);
+                if (w == RiftBackend.Written.OK) {
+                    remember(team, store);
+                    done.accept(a.stamp(stampOf(store)));
+                } else {
+                    done.accept(StaffAnswer.no(w == RiftBackend.Written.LOST ? "lost" : "unreachable").stamp(now));
+                }
+            };
+            if (owed != null && !owed.items().isEmpty()) {
+                List<String> snbt = new ArrayList<>();
+                for (ItemStack s : owed.items()) {
+                    snbt.add(s.save(new CompoundTag()).toString());
+                }
+                b.writeOwing(team, serverId(), store, owed.player(), snbt, written);
+            } else {
+                b.write(team, serverId(), store, written);
+            }
+        });
+    }
+
     /** The store of {@code team} if this server holds it now. */
     @Nullable
     public static RiftStore live(UUID team) {
@@ -313,7 +479,7 @@ public final class RiftStores {
             if (!simulate && left.getCount() < stack.getCount()) {
                 if (by != null) {
                     RiftLog.pipe(l.store, stack, stack.getCount() - left.getCount(), by, System.currentTimeMillis());
-                    RiftLog.sendToWatchers(server, team, l.store);
+                    l.logChanged = true;
                 }
                 changed(team);
             }
@@ -415,18 +581,27 @@ public final class RiftStores {
         }
         List<ItemStack> waiting = inbox.lockForDelivery(l.team);
         int[] taken = new int[waiting.size()];
+        boolean any = false;
         long now = System.currentTimeMillis();
         for (int i = 0; i < waiting.size(); i++) {
             taken[i] = waiting.get(i).getCount() - l.store.insert(waiting.get(i), false).getCount();
             RiftLog.pipe(l.store, waiting.get(i), taken[i], "", now);
+            any |= taken[i] > 0;
         }
-        inbox.delivered(l.team, taken);
+        if (!any) {
+            inbox.unlock(l.team); // a full store: nothing written for it every 5 s
+        } else {
+            inbox.delivered(l.team, taken);
+            l.logChanged = true;
+        }
         FluidsMoved fm = moveFluids(inbox, l.team, l.store);
-        fluidsDelivered(inbox, l.team, fm);
         if (fm.any()) {
+            fluidsDelivered(inbox, l.team, fm);
             l.tanksChanged = true;
         }
-        changed(l.team);
+        if (any || fm.any()) {
+            changed(l.team);
+        }
     }
 
     /** Delivers every team's waiting items whose store is free: public for the tests. */
@@ -454,6 +629,8 @@ public final class RiftStores {
             if (store == null) {
                 if (take.heldBy() != null) {
                     HELD_ELSEWHERE.put(team, System.currentTimeMillis());
+                } else if (!exists) {
+                    QUIET_UNTIL.put(team, System.currentTimeMillis() + QUIET_MS); // a gone team with no store waiting: asked again a minute later, not every 5 s
                 }
                 notBusy(team); // held elsewhere or unreachable: the items keep waiting
                 return;
@@ -559,10 +736,29 @@ public final class RiftStores {
 
     /** Once a second: idle screens close, changes are written, holds in use are renewed. Public for the tests. */
     public static void secondTick(MinecraftServer server, long now) {
+        for (var e : new ArrayList<>(RECLAIMS.entrySet())) {
+            if (now >= e.getValue().nextMs()) {
+                RECLAIMS.remove(e.getKey());
+                reclaim(e.getKey(), e.getValue().leader(), e.getValue().tries());
+            }
+        }
         for (Live l : new ArrayList<>(LIVE.values())) {
             if (l.tanksChanged) {
                 l.tanksChanged = false;
                 RiftLog.sendTanks(server, l.team, l.store);
+            }
+            if (l.logChanged) {
+                l.logChanged = false;
+                RiftLog.sendToWatchers(server, l.team, l.store);
+            }
+            // renewed first and even while a write runs: a store changed every second (a pipe feeding it) starts a write every second
+            if (LIVE.get(l.team) == l && now >= l.renewAtMs) {
+                l.renewAtMs = now + renewMs();
+                backend().renew(l.team, serverId(), leaseSeconds(), held -> {
+                    if (Boolean.FALSE.equals(held) && LIVE.get(l.team) == l) {
+                        lost(server, l); // another server holds it now: this copy must not be served or written
+                    }
+                });
             }
             if (l.writing) {
                 continue;
@@ -573,14 +769,6 @@ public final class RiftStores {
             }
             if (l.viewers.isEmpty() || (l.dirtySinceMs >= 0 && now - l.dirtySinceMs >= 1000)) {
                 settle(server, l);
-            }
-            if (LIVE.get(l.team) == l && !l.writing && now >= l.renewAtMs) {
-                l.renewAtMs = now + renewMs();
-                backend().renew(l.team, serverId(), leaseSeconds(), held -> {
-                    if (Boolean.FALSE.equals(held) && LIVE.get(l.team) == l) {
-                        lost(server, l); // another server holds it now: this copy must not be served or written
-                    }
-                });
             }
         }
     }
@@ -608,19 +796,48 @@ public final class RiftStores {
             b.release(l.team, serverId());
         }
         LIVE.clear();
+        dropStaffWaiting(); // staff changes waiting on the takes dropped here are answered, never left hanging
         BUSY.clear();
     }
 
     // ------------------------------------------------------------------ teams, waits and seasons
 
-    /** Called by {@link Teams} as a team is disbanded: its store waits for the leader's next team (Q62). */
+    /**
+     * Called by {@link Teams} as a team is disbanded: its store waits for the leader's next team (Q62). A store open here is closed and
+     * written first; the storage thread keeps that order, so the waiting store is the last one seen here.
+     */
     public static void teamDisbanded(MinecraftServer server, UUID team, UUID leader) {
+        Live l = LIVE.get(team);
+        if (l != null) {
+            closeScreens.accept(server, team);
+            l.viewers.clear();
+            settle(server, l);
+        }
         backend().freeze(team, leader, keepDays(), System.currentTimeMillis());
     }
 
-    /** Called by {@link Teams} as a team is made: the leader's waiting store, if any, becomes its store. */
+    /** Called by {@link Teams} as a team is made: the leader's waiting store, if any, becomes its store (tried again while a server still holds it). */
     public static void teamCreated(MinecraftServer server, UUID team, UUID leader) {
-        backend().reclaim(leader, team);
+        reclaim(team, leader, 0);
+    }
+
+    /** Waiting reclaims: the new team, its leader, the tries so far and when to try next. */
+    private record Reclaim(UUID leader, int tries, long nextMs) {}
+    private static final Map<UUID, Reclaim> RECLAIMS = new HashMap<>();
+    /** Every 5 s for three minutes, well past a hold's time; after that the store keeps waiting and goes to the leader at the end of its wait. */
+    private static final int RECLAIM_TRIES = 36;
+
+    private static void reclaim(UUID team, UUID leader, int tries) {
+        backend().reclaim(leader, team, done -> {
+            if (Boolean.TRUE.equals(done)) {
+                RECLAIMS.remove(team);
+            } else if (tries + 1 >= RECLAIM_TRIES) {
+                RECLAIMS.remove(team);
+                BSPCore.LOGGER.warn("Rift Chest: leader {}'s waiting store could not be given to their new team {}; it waits for them as before", leader, team);
+            } else {
+                RECLAIMS.put(team, new Reclaim(leader, tries + 1, System.currentTimeMillis() + 5_000L));
+            }
+        });
     }
 
     /** Disbanded teams' stores past their wait: items to the old leader as items owed, fluids lost. Public for the tests (any clock). */
@@ -646,17 +863,21 @@ public final class RiftStores {
             closeScreens.accept(server, team);
         }
         LIVE.clear();
+        dropStaffWaiting(); // staff changes waiting on the takes dropped here are answered, never left hanging
         BUSY.clear();
         HELD_ELSEWHERE.clear();
         KNOWN.clear();
         QUIET_UNTIL.clear();
+        RECLAIMS.clear();
         RiftInbox.get(server).clear();
         backend().seasonReset();
     }
 
     /** Test seam: forgets every store held here without writing (after a test swapped the backend). */
     public static void forgetAllForTest() {
+        RECLAIMS.clear();
         LIVE.clear();
+        STAFF_WAITING.clear();
         BUSY.clear();
         KNOWN.clear();
         QUIET_UNTIL.clear();
