@@ -48,6 +48,9 @@ public final class ModMenus {
     public static final RegistryObject<MenuType<com.mrgregles.bsp_core.riftchest.RiftChestMenu>> RIFT_CHEST = MENUS.register("rift_chest",
             () -> IForgeMenuType.create(com.mrgregles.bsp_core.riftchest.RiftChestMenu::new));
 
+    public static final RegistryObject<MenuType<com.mrgregles.bsp_core.riftchest.RiftFilterMenu>> RIFT_FILTER = MENUS.register("rift_filter",
+            () -> IForgeMenuType.create(com.mrgregles.bsp_core.riftchest.RiftFilterMenu::new));
+
     public static final RegistryObject<MenuType<com.mrgregles.bsp_core.admin.SeasonRewardsMenu>> SEASON_REWARDS = MENUS.register("season_rewards",
             () -> IForgeMenuType.create((id, inv, buf) -> {
                 boolean edit = buf.readBoolean();

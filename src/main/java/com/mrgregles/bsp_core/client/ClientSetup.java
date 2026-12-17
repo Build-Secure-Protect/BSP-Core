@@ -47,6 +47,7 @@ public final class ClientSetup {
             MenuScreens.register(ModMenus.COIN_VAULT.get(), CoinVaultScreen::new);
             MenuScreens.register(ModMenus.LEAD_LINED_CHEST.get(), LeadLinedChestScreen::new);
             MenuScreens.register(ModMenus.RIFT_CHEST.get(), RiftChestScreen::new);
+            MenuScreens.register(ModMenus.RIFT_FILTER.get(), RiftFilterScreen::new);
             MenuScreens.register(ModMenus.DECOY.get(), DecoyScreen::new);
             MenuScreens.register(ModMenus.COMPASS_TUNER.get(), CompassTunerScreen::new);
             MenuScreens.register(ModMenus.REMOTE_TRANSMITTER.get(), com.mrgregles.bsp_core.client.tracking.TransmitterScreen::new);

@@ -255,6 +255,8 @@ public final class ModItems {
     }
     public static final RegistryObject<Item> RIFT_ITEM_ADAPTER = ITEMS.register("rift_item_adapter",
             () -> new com.mrgregles.bsp_core.riftchest.RiftPorts.Adapter(com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.ITEM));
+    public static final RegistryObject<Item> RIFT_FLUID_ADAPTER = ITEMS.register("rift_fluid_adapter",
+            () -> new com.mrgregles.bsp_core.riftchest.RiftPorts.Adapter(com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.FLUID));
     public static final RegistryObject<Item> RADIATION_SHIELDING_PANEL = ITEMS.register("radiation_shielding_panel",
             () -> com.mrgregles.bsp_core.shield.ShieldItems.block(ModBlocks.RADIATION_SHIELDING_PANEL.get()));
     public static final RegistryObject<Item> RADIATION_SHIELDING_WINDOW = ITEMS.register("radiation_shielding_window",

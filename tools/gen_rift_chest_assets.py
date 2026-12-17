@@ -288,6 +288,10 @@ def main():
     write(ROOT_DATA / "bsp_core/recipes/rift_item_adapter.json", {"type": "minecraft:crafting_shaped", "pattern": ["THT", "IPI", "THT"],
         "key": {"T": {"item": "bsp_core:tetrium_plate"}, "H": {"item": "minecraft:hopper"}, "I": {"item": "minecraft:iron_ingot"},
                 "P": {"item": "bsp_core:illyrium_processor"}}, "result": {"item": "bsp_core:rift_item_adapter"}})
+    # Q24: the Fluid Adapter is the same with 2 Buckets for the Hoppers
+    write(ROOT_DATA / "bsp_core/recipes/rift_fluid_adapter.json", {"type": "minecraft:crafting_shaped", "pattern": ["TBT", "IPI", "TBT"],
+        "key": {"T": {"item": "bsp_core:tetrium_plate"}, "B": {"item": "minecraft:bucket"}, "I": {"item": "minecraft:iron_ingot"},
+                "P": {"item": "bsp_core:illyrium_processor"}}, "result": {"item": "bsp_core:rift_fluid_adapter"}})
     model("rift_chest_lid", lid())  # not in the block state: RiftChestRenderer draws it, swung open
     write(ASSETS / "models/item/rift_chest.json", {"parent": "minecraft:block/block", "textures": TEXTURES, "render_type": "minecraft:cutout",
                                                    "elements": body() + lid()})

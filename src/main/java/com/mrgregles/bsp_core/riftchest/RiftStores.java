@@ -56,6 +56,8 @@ public final class RiftStores {
         final List<UUID> viewers = new ArrayList<>();
         long lastTouchMs, dirtySinceMs = -1, renewAtMs;
         boolean writing;
+        /** Pipes or cables changed a tank: the viewers' tank column is sent again at the next second. */
+        boolean tanksChanged;
 
         Live(UUID team, RiftStore store, long now) {
             this.team = team;
@@ -81,6 +83,18 @@ public final class RiftStores {
 
     /** When each team's store was last found held open on another server: the chest's middle light shows it for a while after. */
     private static final Map<UUID, Long> HELD_ELSEWHERE = new HashMap<>();
+    /**
+     * The tanks of each team's store as this server last saw them (held, delivered to or changed here): piped fluids and plasma queue
+     * only while the store, as last seen, has room for them. A store never seen here queues up to the cap.
+     */
+    private static final Map<UUID, RiftStore> KNOWN = new HashMap<>();
+    /** Teams whose last delivery moved nothing (the store full, or no tank for what waits): tried again after {@link #QUIET_MS}. */
+    private static final Map<UUID, Long> QUIET_UNTIL = new HashMap<>();
+    private static final long QUIET_MS = 60_000L;
+
+    private static void remember(UUID team, RiftStore store) {
+        KNOWN.put(team, store.tanksOnly());
+    }
     private static final long ELSEWHERE_SHOWN_MS = 30_000L;
 
     /** Test seam: the backend to use (null: the database on a network server, else this world). Restore it in a {@code finally}. */
@@ -111,6 +125,11 @@ public final class RiftStores {
 
     static int inboxStacks() {
         return BSPConfig.getOr(BSPConfig.RIFT_INBOX_STACKS, 27);
+    }
+
+    /** mB of each fluid (and of plasma) this server keeps waiting for a team (Q64: 32 buckets). */
+    static int inboxMb() {
+        return BSPConfig.getOr(BSPConfig.RIFT_INBOX_BUCKETS, 32) * 1000;
     }
 
     static int keepDays() {
@@ -147,6 +166,7 @@ public final class RiftStores {
                 Live l = new Live(id, take.store(), System.currentTimeMillis());
                 l.viewers.add(player);
                 LIVE.put(id, l);
+                QUIET_UNTIL.remove(id);
                 takeInbox(server, l);
                 then.accept(new Opened(Answer.OPENED, id, l.store, null));
             } else {
@@ -208,12 +228,16 @@ public final class RiftStores {
                 return;
             }
             if (!change.test(store)) {
+                remember(team, store);
                 b.release(team, serverId());
                 notBusy(team);
                 done.accept(false);
                 return;
             }
             b.write(team, serverId(), store, written -> {
+                if (written == RiftBackend.Written.OK) {
+                    remember(team, store);
+                }
                 b.release(team, serverId());
                 notBusy(team);
                 done.accept(written == RiftBackend.Written.OK);
@@ -288,10 +312,95 @@ public final class RiftStores {
         return RiftInbox.get(server).add(team, stack, inboxStacks(), simulate);
     }
 
+    /**
+     * Piped fluid for a team's store (the Fluid Adapter, task EC-7): straight into its tanks while this server holds it, else queued (up
+     * to {@link #inboxMb()} of each fluid). Plasma never comes in this way. Returns the mB taken.
+     */
+    public static int offerFluid(MinecraftServer server, UUID team, net.minecraftforge.fluids.FluidStack fluid, boolean simulate) {
+        if (fluid.isEmpty() || RiftTank.isPlasma(fluid)) {
+            return 0;
+        }
+        if (fluid.getFluid() instanceof net.minecraft.world.level.material.FlowingFluid flowing && flowing.getSource() != fluid.getFluid()) {
+            fluid = new net.minecraftforge.fluids.FluidStack(flowing.getSource(), fluid.getAmount(), fluid.getTag()); // flowing water is kept as water
+        }
+        Live l = LIVE.get(team);
+        if (l != null) {
+            int took = l.store.fill(fluid, simulate);
+            if (!simulate && took > 0) {
+                l.tanksChanged = true;
+                changed(team);
+            }
+            return took;
+        }
+        int cap = inboxMb();
+        RiftStore known = KNOWN.get(team);
+        if (known != null) { // no more waits than the store, as last seen, has room for
+            cap = Math.min(cap, known.fill(new net.minecraftforge.fluids.FluidStack(fluid, Integer.MAX_VALUE), true));
+        }
+        return RiftInbox.get(server).addFluid(team, fluid, cap, simulate);
+    }
+
+    /** mB of plasma a Plasma Cable may bring the team's store this second: room in its plasma tank while held here, else room in the queue. */
+    public static int plasmaRoom(MinecraftServer server, UUID team) {
+        Live l = LIVE.get(team);
+        if (l != null) {
+            return l.store.plasmaRoom();
+        }
+        RiftInbox inbox = RiftInbox.get(server);
+        int room = inbox.plasmaRoom(team, inboxMb());
+        RiftStore known = KNOWN.get(team);
+        return known == null ? room : Math.min(room, Math.max(0, known.plasmaRoom() - inbox.plasmaWaiting(team)));
+    }
+
+    /** Plasma from a Plasma Cable on a Fluid Adapter (Q17), with its powers: into the store held here, else queued. Returns the mB taken. */
+    public static int offerPlasma(MinecraftServer server, UUID team, int mB, @Nullable int[] offered, @Nullable long[][] mob) {
+        if (mB <= 0) {
+            return 0;
+        }
+        Live l = LIVE.get(team);
+        if (l != null) {
+            int took = l.store.addPlasma(mB, offered, mob);
+            if (took > 0) {
+                l.tanksChanged = true;
+                changed(team);
+            }
+            return took;
+        }
+        int room = plasmaRoom(server, team);
+        if (room < mB) {
+            mob = mob == null || room <= 0 ? null : com.mrgregles.bsp_core.plasma.MobPlasma.scaled(mob, room / (double) mB);
+            mB = room;
+        }
+        return mB <= 0 ? 0 : RiftInbox.get(server).addPlasma(team, mB, offered, mob, inboxMb());
+    }
+
+    /** Fluids and plasma waiting for {@code team} moved into {@code store}: what each took, to come off the queue once kept. */
+    private record FluidsMoved(List<net.minecraftforge.fluids.FluidStack> sent, int[] taken, int plasma) {
+        boolean any() {
+            return plasma > 0 || java.util.Arrays.stream(taken).anyMatch(n -> n > 0);
+        }
+    }
+
+    private static FluidsMoved moveFluids(RiftInbox inbox, UUID team, RiftStore store) {
+        List<net.minecraftforge.fluids.FluidStack> sent = inbox.fluids(team);
+        int[] taken = new int[sent.size()];
+        for (int i = 0; i < sent.size(); i++) {
+            taken[i] = store.fill(sent.get(i), false);
+        }
+        RiftInbox.Taken p = inbox.peekPlasma(team, Math.min(inbox.plasmaWaiting(team), store.plasmaRoom()));
+        int plasma = p.mB() > 0 ? store.addPlasma(p.mB(), p.offered(), p.mob()) : 0;
+        return new FluidsMoved(sent, taken, plasma);
+    }
+
+    private static void fluidsDelivered(RiftInbox inbox, UUID team, FluidsMoved m) {
+        inbox.deliveredFluids(team, m.sent(), m.taken());
+        inbox.deliveredPlasma(team, m.plasma());
+    }
+
     /** Moves what waits in the inbox straight into a store this server holds. */
     private static void takeInbox(MinecraftServer server, Live l) {
         RiftInbox inbox = RiftInbox.get(server);
-        if (inbox.stackCount(l.team) == 0) {
+        if (!inbox.waiting(l.team)) {
             return;
         }
         List<ItemStack> waiting = inbox.lockForDelivery(l.team);
@@ -302,17 +411,23 @@ public final class RiftStores {
             RiftLog.pipe(l.store, waiting.get(i), taken[i], "", now);
         }
         inbox.delivered(l.team, taken);
+        FluidsMoved fm = moveFluids(inbox, l.team, l.store);
+        fluidsDelivered(inbox, l.team, fm);
+        if (fm.any()) {
+            l.tanksChanged = true;
+        }
         changed(l.team);
     }
 
     /** Delivers every team's waiting items whose store is free: public for the tests. */
     public static void deliverAll(MinecraftServer server) {
         RiftInbox inbox = RiftInbox.get(server);
+        long now = System.currentTimeMillis();
         for (UUID team : inbox.teams()) {
             Live l = LIVE.get(team);
             if (l != null) {
                 takeInbox(server, l);
-            } else if (!BUSY.containsKey(team)) {
+            } else if (!BUSY.containsKey(team) && now >= QUIET_UNTIL.getOrDefault(team, 0L)) {
                 deliver(server, team);
             }
         }
@@ -343,7 +458,11 @@ public final class RiftStores {
                 RiftLog.pipe(store, waiting.get(i), taken[i], "", now);
                 any |= taken[i] > 0;
             }
+            FluidsMoved fm = moveFluids(inbox, team, store);
+            any |= fm.any();
             if (!any) {
+                remember(team, store);
+                QUIET_UNTIL.put(team, System.currentTimeMillis() + QUIET_MS); // nothing fits: no hold taken for it every 5 s
                 inbox.unlock(team);
                 b.release(team, serverId());
                 notBusy(team);
@@ -352,6 +471,9 @@ public final class RiftStores {
             b.write(team, serverId(), store, written -> {
                 if (written == RiftBackend.Written.OK) {
                     inbox.delivered(team, taken);
+                    fluidsDelivered(inbox, team, fm);
+                    remember(team, store);
+                    QUIET_UNTIL.remove(team);
                 } else {
                     inbox.unlock(team);
                 }
@@ -373,6 +495,7 @@ public final class RiftStores {
         }
         if (l.dirtySinceMs < 0) {
             if (l.viewers.isEmpty()) {
+                remember(l.team, l.store);
                 backend().release(l.team, serverId());
                 LIVE.remove(l.team);
             }
@@ -401,6 +524,7 @@ public final class RiftStores {
         BSPCore.LOGGER.error("BSP-Core: this server lost its hold on Rift Chest store {}; its screens here are closed and changes since the last save are not kept", l.team);
         if (LIVE.get(l.team) == l) {
             LIVE.remove(l.team);
+            KNOWN.remove(l.team); // out of date: the next delivery reads it again
         }
         closeScreens.accept(server, l.team);
     }
@@ -426,6 +550,10 @@ public final class RiftStores {
     /** Once a second: idle screens close, changes are written, holds in use are renewed. Public for the tests. */
     public static void secondTick(MinecraftServer server, long now) {
         for (Live l : new ArrayList<>(LIVE.values())) {
+            if (l.tanksChanged) {
+                l.tanksChanged = false;
+                RiftLog.sendTanks(server, l.team, l.store);
+            }
             if (l.writing) {
                 continue;
             }
@@ -510,6 +638,8 @@ public final class RiftStores {
         LIVE.clear();
         BUSY.clear();
         HELD_ELSEWHERE.clear();
+        KNOWN.clear();
+        QUIET_UNTIL.clear();
         RiftInbox.get(server).clear();
         backend().seasonReset();
     }
@@ -518,5 +648,7 @@ public final class RiftStores {
     public static void forgetAllForTest() {
         LIVE.clear();
         BUSY.clear();
+        KNOWN.clear();
+        QUIET_UNTIL.clear();
     }
 }

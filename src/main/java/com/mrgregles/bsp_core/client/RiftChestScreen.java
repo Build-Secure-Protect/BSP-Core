@@ -117,7 +117,9 @@ public class RiftChestScreen extends AbstractContainerScreen<RiftChestMenu> {
                     return;
                 }
                 if (t != null && over(mx, my, x, iy, ICON, ICON)) {
-                    g.renderTooltip(font, font.split(Component.translatable(t.out() ? "gui.bsp_core.rift.tank_out" : "gui.bsp_core.rift.tank_in"), 180), mx, my);
+                    boolean plasma = com.mrgregles.bsp_core.riftchest.RiftTank.isPlasma(t.fluid()) || "bsp_core:wave_plasma".equals(t.lockedFluid()); // a locked plasma tank run dry too
+                    g.renderTooltip(font, font.split(Component.translatable(t.out() ? plasma ? "gui.bsp_core.rift.tank_out_plasma" : "gui.bsp_core.rift.tank_out"
+                            : plasma ? "gui.bsp_core.rift.tank_in_plasma" : "gui.bsp_core.rift.tank_in"), 180), mx, my);
                     return;
                 }
                 if (t != null && over(mx, my, x + ICON, iy, ICON, ICON)) {

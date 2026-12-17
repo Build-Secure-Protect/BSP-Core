@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.GameType;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -646,6 +647,313 @@ public class RiftChestGameTests {
             h.assertTrue(lead.getInventory().countItem(Items.LAVA_BUCKET) == 1, "the bucket slot's container goes back to the player");
         }, lead);
         h.succeed();
+    }
+
+    // ------------------------------------------------------------------ EC-7: the Fluid Adapter and plasma
+
+    private static net.minecraftforge.fluids.capability.IFluidHandler fluidPort(com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity chest, net.minecraft.core.Direction face) {
+        return chest.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, face).orElse(null);
+    }
+
+    private static void fit(ServerPlayer p, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction face, Item adapter) {
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        p.setItemInHand(hand, new ItemStack(adapter));
+        com.mrgregles.bsp_core.riftchest.RiftPorts.tryUse(p, hand, pos, face);
+        p.setItemInHand(hand, ItemStack.EMPTY);
+    }
+
+    private static net.minecraftforge.fluids.FluidStack fluid(net.minecraft.world.level.material.Fluid f, int mB) {
+        return new net.minecraftforge.fluids.FluidStack(f, mB);
+    }
+
+    private static net.minecraftforge.fluids.FluidStack plasma(int mB) {
+        return fluid(com.mrgregles.bsp_core.plasma.ModFluids.WAVE_PLASMA.get(), mB);
+    }
+
+    /** Levels by power: {@code level} on the first power a Power Cell may hold. */
+    private static int[] cellPower(int level) {
+        int[] out = new int[com.mrgregles.bsp_core.totem.TotemUpgrades.Buff.values().length];
+        out[com.mrgregles.bsp_core.plasma.PlasmaItems.CELL_POWERS[0].ordinal()] = level;
+        return out;
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_v", timeoutTicks = 100)
+    public void rift_fluid_port_takes_a_teammates_pipe_through_its_filters_and_gives_nothing(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL), outsider = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        var W = net.minecraft.core.Direction.WEST;
+        var water = net.minecraft.world.level.material.Fluids.WATER;
+        var lava = net.minecraft.world.level.material.Fluids.LAVA;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Fluids"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            var chest = (com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity) h.getLevel().getBlockEntity(pos);
+            use(lead, pos, com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES, 1);
+            use(lead, pos, com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES, 2);
+            fit(lead, pos, W, com.mrgregles.bsp_core.registry.ModItems.RIFT_FLUID_ADAPTER.get());
+            fit(lead, pos, net.minecraft.core.Direction.EAST, com.mrgregles.bsp_core.registry.ModItems.RIFT_FLUID_ADAPTER.get());
+            fit(lead, pos, net.minecraft.core.Direction.SOUTH, com.mrgregles.bsp_core.registry.ModItems.RIFT_ITEM_ADAPTER.get());
+            h.assertTrue(chest.port(W) == com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.FLUID, "a Fluid Adapter fits on the side");
+            h.assertTrue(fluidPort(chest, net.minecraft.core.Direction.SOUTH) == null && fluidPort(chest, net.minecraft.core.Direction.UP) == null
+                    && fluidPort(chest, net.minecraft.core.Direction.NORTH) == null, "faces without a Fluid Adapter offer no fluid handler");
+            h.assertTrue(port(chest, W) == null, "a Fluid Adapter offers no item handler");
+            place(h, pos.west(), net.minecraft.world.level.block.Blocks.GLASS, lead);
+            place(h, pos.east(), net.minecraft.world.level.block.Blocks.GLASS, outsider);
+            open(server, lead);
+            RiftStore live = RiftStores.live(team);
+            var west = fluidPort(chest, W);
+            h.assertTrue(west.getTanks() == 1 && west.getFluidInTank(0).isEmpty(), "the port shows one empty tank");
+            h.assertTrue(west.fill(fluid(water, 1000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE) == 1000
+                    && live.tanks.get(0).isEmpty(), "a simulated fill takes 1000 and moves nothing");
+            west.fill(fluid(water, 3000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            h.assertTrue(live.tanks.get(0).getFluidAmount() == 3000 && live.tanks.get(0).getFluid().getFluid().isSame(water), "a teammate's pipe fills tank 1 with water");
+            h.assertTrue(west.getFluidInTank(0).isEmpty(), "the port still shows nothing of the store");
+            h.assertTrue(west.drain(1000, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE).isEmpty()
+                    && west.drain(fluid(water, 1000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE).isEmpty()
+                    && live.tanks.get(0).getFluidAmount() == 3000, "nothing drains out of the port");
+            h.assertTrue(west.fill(plasma(1000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0
+                    && !west.isFluidValid(0, plasma(1000)), "a pipe never brings Wave Plasma");
+            var east = fluidPort(chest, net.minecraft.core.Direction.EAST);
+            h.assertTrue(east.fill(fluid(water, 1000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0
+                    && !east.isFluidValid(0, fluid(water, 1)), "the pipe of a player off the team is refused");
+            // the filters, set through the adapter's screen: a lava bucket carried onto cell 1, then cell 0 to water
+            var menu = new com.mrgregles.bsp_core.riftchest.RiftFilterMenu(0, lead.getInventory(), pos, W);
+            menu.setCarried(new ItemStack(Items.WATER_BUCKET));
+            h.assertTrue(menu.clickMenuButton(lead, 0) && chest.filter(W, 0) == water, "a water bucket sets cell 0 to water");
+            h.assertTrue(west.fill(fluid(lava, 1000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 0
+                    && !west.isFluidValid(0, fluid(lava, 1)), "set to water, the adapter refuses lava");
+            h.assertTrue(west.fill(fluid(net.minecraft.world.level.material.Fluids.FLOWING_WATER, 500), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 500,
+                    "flowing water counts as water");
+            menu.setCarried(new ItemStack(Items.LAVA_BUCKET));
+            menu.clickMenuButton(lead, 1);
+            h.assertTrue(west.fill(fluid(lava, 1000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 1000
+                    && live.tanks.get(1).getFluid().getFluid().isSame(lava), "lava set in cell 1 goes to tank 2");
+            menu.setCarried(new ItemStack(Items.BUCKET));
+            h.assertTrue(!menu.clickMenuButton(lead, 1) && chest.filter(W, 1) == lava, "an empty bucket changes nothing");
+            menu.setCarried(ItemStack.EMPTY);
+            menu.clickMenuButton(lead, 0);
+            menu.clickMenuButton(lead, 1);
+            h.assertTrue(chest.filter(W, 0) == null && chest.filter(W, 1) == null, "an empty hand clears a cell");
+            var outsiderMenu = new com.mrgregles.bsp_core.riftchest.RiftFilterMenu(0, outsider.getInventory(), pos, W);
+            outsiderMenu.setCarried(new ItemStack(Items.LAVA_BUCKET));
+            h.assertTrue(!outsiderMenu.clickMenuButton(outsider, 2) && chest.filter(W, 2) == null, "a player off the team cannot set a filter");
+            menu.setCarried(new ItemStack(Items.WATER_BUCKET));
+            menu.clickMenuButton(lead, 5);
+            var saved = chest.saveWithoutMetadata();
+            var back = new com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity(pos, chest.getBlockState());
+            back.load(saved);
+            h.assertTrue(back.filter(W, 5) == water, "filters survive saving");
+            lead.setShiftKeyDown(true);
+            com.mrgregles.bsp_core.riftchest.RiftPorts.tryUse(lead, net.minecraft.world.InteractionHand.MAIN_HAND, pos, W);
+            lead.setShiftKeyDown(false);
+            h.assertTrue(chest.port(W) == com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.NONE
+                    && lead.getInventory().countItem(com.mrgregles.bsp_core.registry.ModItems.RIFT_FLUID_ADAPTER.get()) == 1 && chest.filter(W, 5) == null,
+                    "sneak-clicking gives the Fluid Adapter back and forgets its filters");
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_w", timeoutTicks = 100)
+    public void rift_fluids_and_plasma_wait_while_the_store_is_held_elsewhere(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        var W = net.minecraft.core.Direction.WEST;
+        var water = net.minecraft.world.level.material.Fluids.WATER;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Queue"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            var chest = (com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity) h.getLevel().getBlockEntity(pos);
+            for (int t = 1; t <= 3; t++) {
+                use(lead, pos, com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES, t);
+            }
+            fit(lead, pos, W, com.mrgregles.bsp_core.registry.ModItems.RIFT_FLUID_ADAPTER.get());
+            place(h, pos.west(), com.mrgregles.bsp_core.registry.ModBlocks.TOTEM_CABLES.get(com.mrgregles.bsp_core.projector.TotemCableBlock.Kind.TETRIUM).get(), lead);
+            b.holdElsewhere(team, "moongrove", null, "Alex");
+            RiftInbox inbox = RiftInbox.get(server);
+            var west = fluidPort(chest, W);
+            h.assertTrue(west.fill(fluid(water, 40_000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 32_000,
+                    "32 buckets of water wait on this server, no more");
+            h.assertTrue(west.fill(fluid(net.minecraft.world.level.material.Fluids.LAVA, 1000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) == 1000,
+                    "another fluid waits beside it");
+            h.assertTrue(chest.accepts(pos.west(), chest.getBlockState(), net.minecraft.core.Direction.EAST), "the teammate's cable on the Fluid Adapter is accepted");
+            h.assertTrue(chest.wanted() == 32_000, "plasma room is the queue's 32 buckets, got " + chest.wanted());
+            chest.feed(pos.west(), cellPower(2), 0, 0, 5000, new com.mrgregles.bsp_core.plasma.PlasmaAccess(), null);
+            h.assertTrue(inbox.plasmaWaiting(team) == 5000 && inbox.waiting(team), "5000 mB of plasma wait in the queue");
+            h.assertTrue(chest.wanted() == 27_000, "the queue wants only the rest of its 32 buckets, got " + chest.wanted());
+            RiftStores.deliverAll(server);
+            h.assertTrue(inbox.fluids(team).size() == 2 && inbox.plasmaWaiting(team) == 5000, "held elsewhere: everything keeps waiting");
+            b.release(team, "moongrove");
+            RiftStores.deliverAll(server);
+            h.assertTrue(!inbox.waiting(team), "free again: the queue is delivered and empty");
+            RiftStores.Opened o = open(server, lead);
+            RiftStore s = o.store();
+            h.assertTrue(s.tanks.get(0).getFluidAmount() == 32_000 && s.tanks.get(1).getFluidAmount() == 1000, "water in tank 1, lava in tank 2");
+            h.assertTrue(s.tanks.get(2).holdsPlasma() && s.tanks.get(2).getFluidAmount() == 5000, "plasma in tank 3, got " + s.tanks.get(2).getFluid().getAmount());
+            h.assertTrue(s.tanks.get(2).plasmaPowers()[com.mrgregles.bsp_core.plasma.PlasmaItems.CELL_POWERS[0].ordinal()] == 2, "the plasma keeps its power through the queue");
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_x", timeoutTicks = 100)
+    public void rift_plasma_goes_out_only_into_a_power_cell(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        var W = net.minecraft.core.Direction.WEST;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Cells"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            var chest = (com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity) h.getLevel().getBlockEntity(pos);
+            h.assertTrue(!(chest instanceof com.mrgregles.bsp_core.plasma.PlasmaNetwork.Reservoir), "the chest is no plasma source for any run");
+            use(lead, pos, com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES, 1);
+            use(lead, pos, com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES, 2);
+            fit(lead, pos, W, com.mrgregles.bsp_core.registry.ModItems.RIFT_FLUID_ADAPTER.get());
+            fit(lead, pos, net.minecraft.core.Direction.EAST, com.mrgregles.bsp_core.registry.ModItems.RIFT_ITEM_ADAPTER.get());
+            Block cable = com.mrgregles.bsp_core.registry.ModBlocks.TOTEM_CABLES.get(com.mrgregles.bsp_core.projector.TotemCableBlock.Kind.TETRIUM).get();
+            place(h, pos.west(), cable, lead);
+            place(h, pos.east(), cable, lead);
+            h.assertTrue(com.mrgregles.bsp_core.projector.TotemCableBlock.joins(h.getLevel(), pos.west(), net.minecraft.core.Direction.EAST)
+                    && !com.mrgregles.bsp_core.projector.TotemCableBlock.joins(h.getLevel(), pos.east(), W), "a cable joins the Fluid Adapter, not the Item Adapter");
+            h.assertTrue(!chest.accepts(pos.east(), chest.getBlockState(), W), "plasma never comes in through an Item Adapter");
+            com.mrgregles.bsp_core.riftchest.RiftChestBlock.openFor(lead, pos);
+            var menu = (com.mrgregles.bsp_core.riftchest.RiftChestMenu) lead.containerMenu;
+            RiftStore live = RiftStores.live(team);
+            chest.feed(pos.west(), cellPower(3), 0, 0, 10_000, new com.mrgregles.bsp_core.plasma.PlasmaAccess(), null);
+            var tank = live.tanks.get(0);
+            h.assertTrue(tank.holdsPlasma() && tank.getFluidAmount() == 10_000, "plasma fed through the Fluid Adapter fills tank 1, got " + tank.getFluidAmount());
+            h.assertTrue(tank.drain(1000, net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE).isEmpty()
+                    && tank.drain(plasma(1000), net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE).isEmpty() && tank.getFluidAmount() == 10_000,
+                    "no drain takes plasma out of the tank");
+            RiftStores.offerFluid(server, team, fluid(net.minecraft.world.level.material.Fluids.WATER, 1000), false);
+            h.assertTrue(live.tanks.get(1).getFluidAmount() == 1000 && tank.getFluidAmount() == 10_000, "water goes past the plasma tank to tank 2");
+            int b0 = menu.rows() * 9;
+            menu.clickMenuButton(lead, com.mrgregles.bsp_core.riftchest.RiftChestMenu.BUTTON_OUT);
+            menu.getSlot(b0).set(new ItemStack(Items.BUCKET));
+            h.assertTrue(menu.getSlot(b0).getItem().is(Items.BUCKET) && tank.getFluidAmount() == 10_000, "OUT: an empty bucket takes no plasma");
+            menu.getSlot(b0).set(ItemStack.EMPTY);
+            ItemStack cell = new ItemStack(item("power_cell_1"));
+            int cap = com.mrgregles.bsp_core.plasma.PlasmaItems.capacity(cell);
+            menu.getSlot(b0).set(cell);
+            ItemStack charged = menu.getSlot(b0).getItem();
+            h.assertTrue(com.mrgregles.bsp_core.plasma.PlasmaItems.stored(charged) == Math.min(cap, 10_000) && tank.getFluidAmount() == 10_000 - Math.min(cap, 10_000),
+                    "OUT: a Power Cell is charged from the plasma tank, got " + com.mrgregles.bsp_core.plasma.PlasmaItems.stored(charged));
+            h.assertTrue(com.mrgregles.bsp_core.plasma.PlasmaItems.powerCount(charged) == 0, "the cell gets the plasma only, no powers stamped");
+            RiftStore back = RiftStore.load(live.save());
+            h.assertTrue(back.tanks.get(0).holdsPlasma() && back.tanks.get(0).getFluidAmount() == tank.getFluidAmount()
+                    && back.tanks.get(0).plasmaPowers()[com.mrgregles.bsp_core.plasma.PlasmaItems.CELL_POWERS[0].ordinal()] == 3, "plasma and its powers survive saving");
+            lead.closeContainer();
+            h.assertTrue(lead.getInventory().countItem(item("power_cell_1")) == 1, "the cell goes back to the player");
+        }, lead);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_y", timeoutTicks = 900)
+    public void rift_plasma_cable_run_fills_a_fluid_adapter(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        LocalRiftBackend b = LocalRiftBackend.inMemory();
+        RiftStores.useBackend(b);
+        UUID team;
+        try {
+            h.assertTrue(Teams.create(lead, name("Run"), ChatFormatting.AQUA).ok(), "the team is made");
+            team = Teams.teamOf(server, lead.getUUID()).id;
+            // an extractor under a totem, an interface, two cables, then the chest with a Fluid Adapter on its west face
+            net.minecraft.core.BlockPos start = new net.minecraft.core.BlockPos(1, 1, 1);
+            h.setBlock(start, com.mrgregles.bsp_core.registry.ModBlocks.PLASMA_EXTRACTOR.get());
+            h.setBlock(start.above(), com.mrgregles.bsp_core.registry.ModBlocks.SHATTER_TOTEM.get());
+            var totem = (com.mrgregles.bsp_core.totem.ShatterTotemBlockEntity) h.getBlockEntity(start.above());
+            totem.setOwner(new com.mrgregles.bsp_core.totem.TotemOwner(lead.getUUID(), lead.getGameProfile().getName()));
+            h.setBlock(start.east(), com.mrgregles.bsp_core.registry.ModBlocks.PLASMA_INTERFACE.get());
+            Block cable = com.mrgregles.bsp_core.registry.ModBlocks.TOTEM_CABLES.get(com.mrgregles.bsp_core.projector.TotemCableBlock.Kind.TETRIUM).get();
+            h.setBlock(start.east(2), cable);
+            h.setBlock(start.east(3), cable);
+            net.minecraft.core.BlockPos rel = start.east(4), pos = h.absolutePos(rel);
+            h.setBlock(rel, com.mrgregles.bsp_core.registry.ModBlocks.RIFT_CHEST.get());
+            lead.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() - 1.5);
+            com.mrgregles.bsp_core.registry.ModBlocks.RIFT_CHEST.get().setPlacedBy(h.getLevel(), pos, h.getLevel().getBlockState(pos), lead, ItemStack.EMPTY);
+            use(lead, pos, com.mrgregles.bsp_core.registry.ModItems.RIFT_TANK_UPGRADES, 1);
+            fit(lead, pos, net.minecraft.core.Direction.WEST, com.mrgregles.bsp_core.registry.ModItems.RIFT_FLUID_ADAPTER.get()); // the cable already there counts as the fitter's
+            open(server, lead);
+        } catch (RuntimeException e) {
+            RiftStores.forgetAllForTest();
+            RiftStores.useBackend(null);
+            throw e;
+        }
+        UUID id = team;
+        Runnable done = () -> {
+            RiftStores.viewerLeft(server, id, lead.getUUID());
+            disbandIfIn(lead);
+            RiftStores.forgetAllForTest();
+            RiftStores.useBackend(null);
+        };
+        poll(h, 700, () -> RiftStores.live(id) != null && RiftStores.live(id).tanks.get(0).getFluidAmount() > 0, () -> {
+            try {
+                var tank = RiftStores.live(id).tanks.get(0);
+                h.assertTrue(tank.holdsPlasma(), "the run's plasma fills tank 1");
+            } finally {
+                done.run();
+            }
+            h.succeed();
+        }, () -> {
+            done.run();
+            h.fail("no plasma reached the chest through its Fluid Adapter");
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "rift_z", timeoutTicks = 100)
+    public void rift_fluid_port_needs_a_cable_and_room_and_its_own_kind(GameTestHelper h) {
+        ServerPlayer lead = MockPlayers.serverPlayer(h, GameType.SURVIVAL), outsider = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        MinecraftServer server = lead.server;
+        var W = net.minecraft.core.Direction.WEST;
+        var E = net.minecraft.core.Direction.EAST;
+        var water = net.minecraft.world.level.material.Fluids.WATER;
+        var exec = net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        withBackend(LocalRiftBackend.inMemory(), b -> {
+            h.assertTrue(Teams.create(lead, name("Rules"), ChatFormatting.AQUA).ok(), "the team is made");
+            UUID team = Teams.teamOf(server, lead.getUUID()).id;
+            net.minecraft.core.BlockPos pos = placeChest(h, lead);
+            var chest = (com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity) h.getLevel().getBlockEntity(pos);
+            fit(lead, pos, W, com.mrgregles.bsp_core.registry.ModItems.RIFT_FLUID_ADAPTER.get());
+            fit(lead, pos, E, com.mrgregles.bsp_core.registry.ModItems.RIFT_FLUID_ADAPTER.get());
+            place(h, pos.west(), com.mrgregles.bsp_core.registry.ModBlocks.TOTEM_CABLES.get(com.mrgregles.bsp_core.projector.TotemCableBlock.Kind.TETRIUM).get(), lead);
+            place(h, pos.east(), com.mrgregles.bsp_core.registry.ModBlocks.PLASMA_INTERFACE.get(), lead);
+            h.assertTrue(chest.accepts(pos.west(), chest.getBlockState(), E), "a teammate's cable on the Fluid Adapter is accepted");
+            h.assertTrue(!chest.accepts(pos.east(), chest.getBlockState(), W), "a Plasma Interface pressed against the Fluid Adapter feeds nothing: only a cable does");
+            // a store seen with no tanks: while held elsewhere, nothing queues for it
+            open(server, lead);
+            RiftStores.viewerLeft(server, team, lead.getUUID());
+            b.holdElsewhere(team, "moongrove", null, "Alex");
+            var west = fluidPort(chest, W);
+            h.assertTrue(west.fill(fluid(water, 1000), exec) == 0 && chest.wanted() == 0, "a store with no tank queues no fluid and wants no plasma");
+            b.release(team, "moongrove");
+            // a fluid handler kept past a refit to an Item Adapter takes nothing
+            lead.setShiftKeyDown(true);
+            com.mrgregles.bsp_core.riftchest.RiftPorts.tryUse(lead, net.minecraft.world.InteractionHand.MAIN_HAND, pos, W);
+            lead.setShiftKeyDown(false);
+            lead.getInventory().clearContent();
+            fit(lead, pos, W, com.mrgregles.bsp_core.registry.ModItems.RIFT_ITEM_ADAPTER.get());
+            h.assertTrue(chest.port(W) == com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.ITEM && !west.isFluidValid(0, fluid(water, 1)) && west.fill(fluid(water, 1000), exec) == 0,
+                    "the old fluid handler refuses once the face holds an Item Adapter");
+            // a player off the team clicking a Fluid Adapter is not stopped there: the click goes on to open their own store
+            outsider.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            h.assertTrue(!com.mrgregles.bsp_core.riftchest.RiftPorts.tryUse(outsider, net.minecraft.world.InteractionHand.MAIN_HAND, pos, E), "an outsider's click on a Fluid Adapter is not the port's");
+            h.getLevel().setBlockAndUpdate(pos.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        }, lead);
+        h.succeed();
+    }
+
+    private static void poll(GameTestHelper h, int ticks, java.util.function.BooleanSupplier ok, Runnable then, Runnable fail) {
+        if (ok.getAsBoolean()) {
+            then.run();
+        } else if (ticks <= 0) {
+            fail.run();
+        } else {
+            h.runAfterDelay(1, () -> poll(h, ticks - 1, ok, then, fail));
+        }
     }
 
     @GameTest(template = EMPTY, batch = "rift_h")

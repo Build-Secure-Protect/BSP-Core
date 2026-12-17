@@ -24,9 +24,13 @@ import java.util.UUID;
 /**
  * A placed Rift Chest: the team of whoever placed it (its lights and adapters follow that team), its lid, and its three team lights (Q77):
  * the left one while the chest can reach the team's store, the middle one amber while a teammate has the store open anywhere on the
- * network, the right one blinking while piped items wait in this server's queue. It holds no items: the store is the team's.
+ * network, the right one blinking while piped items, fluids or plasma wait in this server's queue. It holds no items: the store is the team's.
+ *
+ * <p>Ports (tasks EC-5 and EC-7): an Item Adapter face offers pipes an insert-only item handler, a Fluid Adapter face an insert-only
+ * fluid handler with its six filters (Q23), and takes Wave Plasma from a Plasma Cable (Q17) as a {@link com.mrgregles.bsp_core.plasma.PlasmaReceiver}.
+ * Nothing is ever offered out, on any face.
  */
-public class RiftChestBlockEntity extends BlockEntity {
+public class RiftChestBlockEntity extends BlockEntity implements com.mrgregles.bsp_core.plasma.PlasmaReceiver {
     private static final int OPEN_EVENT = 1;
     public static final int LIGHT_REACH = 1, LIGHT_OPEN = 2, LIGHT_QUEUED = 4;
 
@@ -45,6 +49,11 @@ public class RiftChestBlockEntity extends BlockEntity {
     private final int[] portStatus = new int[6];
     @SuppressWarnings("unchecked")
     private final net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler>[] itemCaps = new net.minecraftforge.common.util.LazyOptional[6];
+    @SuppressWarnings("unchecked")
+    private final net.minecraftforge.common.util.LazyOptional<net.minecraftforge.fluids.capability.IFluidHandler>[] fluidCaps = new net.minecraftforge.common.util.LazyOptional[6];
+    /** Each Fluid Adapter's filters (Q23): up to {@link #FILTERS} fluids; none set takes any fluid. */
+    public static final int FILTERS = 6;
+    private final net.minecraft.world.level.material.Fluid[][] filters = new net.minecraft.world.level.material.Fluid[6][FILTERS];
 
     {
         java.util.Arrays.fill(ports, RiftPorts.Kind.NONE);
@@ -94,6 +103,7 @@ public class RiftChestBlockEntity extends BlockEntity {
         int i = face.get3DDataValue();
         ports[i] = kind;
         placers[i] = null;
+        java.util.Arrays.fill(filters[i], null);
         if (level != null) {
             BlockPos at = worldPosition.relative(face);
             if (!level.getBlockState(at).isAir()) {
@@ -109,12 +119,56 @@ public class RiftChestBlockEntity extends BlockEntity {
         RiftPorts.Kind was = ports[i];
         ports[i] = RiftPorts.Kind.NONE;
         placers[i] = null;
+        java.util.Arrays.fill(filters[i], null);
         changedPorts(face);
         return adapterItem(was);
     }
 
     private static ItemStack adapterItem(RiftPorts.Kind kind) {
-        return kind == RiftPorts.Kind.ITEM ? new ItemStack(com.mrgregles.bsp_core.registry.ModItems.RIFT_ITEM_ADAPTER.get()) : ItemStack.EMPTY;
+        return switch (kind) {
+            case ITEM -> new ItemStack(com.mrgregles.bsp_core.registry.ModItems.RIFT_ITEM_ADAPTER.get());
+            case FLUID -> new ItemStack(com.mrgregles.bsp_core.registry.ModItems.RIFT_FLUID_ADAPTER.get());
+            case NONE -> ItemStack.EMPTY;
+        };
+    }
+
+    // ------------------------------------------------------------------ fluid filters (Q23)
+
+    /** Filter {@code slot} of the Fluid Adapter on {@code face}, or null when unset. */
+    @Nullable
+    public net.minecraft.world.level.material.Fluid filter(net.minecraft.core.Direction face, int slot) {
+        return filters[face.get3DDataValue()][slot];
+    }
+
+    /** Sets (or with null clears) a filter of the Fluid Adapter on {@code face}. Plasma is never a filter: it comes by cable only. */
+    public void setFilter(net.minecraft.core.Direction face, int slot, @Nullable net.minecraft.world.level.material.Fluid fluid) {
+        if (ports[face.get3DDataValue()] != RiftPorts.Kind.FLUID || slot < 0 || slot >= FILTERS) {
+            return;
+        }
+        if (fluid != null && (fluid == net.minecraft.world.level.material.Fluids.EMPTY || fluid.isSame(com.mrgregles.bsp_core.plasma.ModFluids.WAVE_PLASMA.get()))) {
+            fluid = null;
+        }
+        filters[face.get3DDataValue()][slot] = fluid == null ? null : sourceOf(fluid);
+        setChanged();
+    }
+
+    /** Flowing water is water: filters compare still fluids. */
+    private static net.minecraft.world.level.material.Fluid sourceOf(net.minecraft.world.level.material.Fluid f) {
+        return f instanceof net.minecraft.world.level.material.FlowingFluid flowing ? flowing.getSource() : f;
+    }
+
+    /** Whether the Fluid Adapter on {@code face} lets {@code fluid} in: one of its filters, or any fluid when none is set. */
+    public boolean filterAllows(net.minecraft.core.Direction face, net.minecraftforge.fluids.FluidStack fluid) {
+        boolean any = false;
+        for (net.minecraft.world.level.material.Fluid f : filters[face.get3DDataValue()]) {
+            if (f != null) {
+                any = true;
+                if (f.isSame(fluid.getFluid())) {
+                    return true;
+                }
+            }
+        }
+        return !any;
     }
 
     void neighbourPlaced(net.minecraft.core.Direction face, BlockPos at, UUID player) {
@@ -139,14 +193,27 @@ public class RiftChestBlockEntity extends BlockEntity {
 
     private void changedPorts(net.minecraft.core.Direction face) {
         int i = face.get3DDataValue();
-        if (itemCaps[i] != null) {
-            itemCaps[i].invalidate();
-            itemCaps[i] = null;
-        }
+        dropCaps(i);
         setChanged();
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             level.updateNeighborsAt(worldPosition, getBlockState().getBlock()); // pipes look again at what they can connect to
+            BlockPos at = worldPosition.relative(face);
+            if (level.getBlockState(at).getBlock() instanceof com.mrgregles.bsp_core.projector.TotemCableBlock) {
+                level.setBlock(at, com.mrgregles.bsp_core.projector.TotemCableBlock.refresh(level, at), 3); // a cable joins a Fluid Adapter, and lets go of a bare face
+            }
+            com.mrgregles.bsp_core.plasma.RunChanges.bump(level, worldPosition); // plasma runs look again for this chest
+        }
+    }
+
+    private void dropCaps(int i) {
+        if (itemCaps[i] != null) {
+            itemCaps[i].invalidate();
+            itemCaps[i] = null;
+        }
+        if (fluidCaps[i] != null) {
+            fluidCaps[i].invalidate();
+            fluidCaps[i] = null;
         }
     }
 
@@ -160,6 +227,14 @@ public class RiftChestBlockEntity extends BlockEntity {
             }
             return itemCaps[i].cast();
         }
+        if (side != null && cap == net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER && ports[side.get3DDataValue()] == RiftPorts.Kind.FLUID) {
+            int i = side.get3DDataValue();
+            if (fluidCaps[i] == null) {
+                RiftPorts.FluidPort port = new RiftPorts.FluidPort(this, side);
+                fluidCaps[i] = net.minecraftforge.common.util.LazyOptional.of(() -> port);
+            }
+            return fluidCaps[i].cast();
+        }
         return super.getCapability(cap, side);
     }
 
@@ -167,10 +242,53 @@ public class RiftChestBlockEntity extends BlockEntity {
     public void invalidateCaps() {
         super.invalidateCaps();
         for (int i = 0; i < 6; i++) {
-            if (itemCaps[i] != null) {
-                itemCaps[i].invalidate();
-                itemCaps[i] = null;
+            dropCaps(i);
+        }
+    }
+
+    // ------------------------------------------------------------------ plasma from a cable (Q17)
+
+    /**
+     * A Plasma Cable feeds the chest only through a Fluid Adapter whose cable a teammate placed: an interface, a repeater, a valve or a
+     * tank pressed straight against the port feeds nothing.
+     */
+    @Override
+    public boolean accepts(BlockPos from, BlockState state, net.minecraft.core.Direction d) {
+        net.minecraft.core.Direction face = d.getOpposite();
+        return ports[face.get3DDataValue()] == RiftPorts.Kind.FLUID && worldPosition.relative(face).equals(from) && level != null
+                && level.getBlockState(from).getBlock() instanceof com.mrgregles.bsp_core.projector.TotemCableBlock && acceptingFor(face) != null;
+    }
+
+    /** Whether any Fluid Adapter takes for the team now (a run walked earlier may reach a port whose placer has left since). */
+    private boolean plasmaPort() {
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            if (ports[d.get3DDataValue()] == RiftPorts.Kind.FLUID && acceptingFor(d) != null) {
+                return true;
             }
+        }
+        return false;
+    }
+
+    @Override
+    public int wanted() {
+        if (!(level instanceof ServerLevel sl) || team == null || !plasmaPort()) {
+            return 0;
+        }
+        return RiftStores.plasmaRoom(sl.getServer(), team);
+    }
+
+    @Override
+    public void feed(BlockPos master, int[] offeredByOrdinal, int repeaters, int pressurePerTick, int movedMB, com.mrgregles.bsp_core.plasma.PlasmaAccess access,
+                     @Nullable com.mrgregles.bsp_core.plasma.Anchor anchor) {
+        feed(master, offeredByOrdinal, repeaters, pressurePerTick, movedMB, access, anchor, null);
+    }
+
+    /** The plasma that came this second, with its powers and its Mob Chamber share: into the team's store, or its queue here. */
+    @Override
+    public void feed(BlockPos master, int[] offeredByOrdinal, int repeaters, int pressurePerTick, int movedMB, com.mrgregles.bsp_core.plasma.PlasmaAccess access,
+                     @Nullable com.mrgregles.bsp_core.plasma.Anchor anchor, @Nullable long[][] mob) {
+        if (level instanceof ServerLevel sl && team != null && movedMB > 0) {
+            RiftStores.offerPlasma(sl.getServer(), team, movedMB, offeredByOrdinal, mob);
         }
     }
 
@@ -242,7 +360,7 @@ public class RiftChestBlockEntity extends BlockEntity {
             if (team != null) {
                 now |= NetworkStorage.down() ? 0 : LIGHT_REACH;
                 now |= RiftStores.openAnywhere(team) ? LIGHT_OPEN : 0;
-                now |= RiftInbox.get(sl.getServer()).stackCount(team) > 0 ? LIGHT_QUEUED : 0;
+                now |= RiftInbox.get(sl.getServer()).waiting(team) ? LIGHT_QUEUED : 0;
             }
             boolean statusChanged = false;
             for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
@@ -306,6 +424,19 @@ public class RiftChestBlockEntity extends BlockEntity {
             }
         }
         tag.put("Placers", list);
+        net.minecraft.nbt.ListTag fl = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < 6; i++) {
+            for (int k = 0; k < FILTERS; k++) {
+                if (filters[i][k] != null) {
+                    CompoundTag e = new CompoundTag();
+                    e.putByte("Face", (byte) i);
+                    e.putByte("Slot", (byte) k);
+                    e.putString("Fluid", String.valueOf(net.minecraftforge.registries.ForgeRegistries.FLUIDS.getKey(filters[i][k])));
+                    fl.add(e);
+                }
+            }
+        }
+        tag.put("Filters", fl);
     }
 
     private byte[] portBytes() {
@@ -340,6 +471,18 @@ public class RiftChestBlockEntity extends BlockEntity {
             net.minecraft.resources.ResourceLocation block = net.minecraft.resources.ResourceLocation.tryParse(e.getString("Block"));
             if (i >= 0 && i < 6 && e.hasUUID("By") && block != null) {
                 placers[i] = new Placer(BlockPos.of(e.getLong("At")), e.getUUID("By"), block);
+            }
+        }
+        for (net.minecraft.world.level.material.Fluid[] row : filters) {
+            java.util.Arrays.fill(row, null);
+        }
+        for (net.minecraft.nbt.Tag t : tag.getList("Filters", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) t;
+            int i = e.getByte("Face"), k = e.getByte("Slot");
+            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(e.getString("Fluid"));
+            net.minecraft.world.level.material.Fluid f = id == null ? null : net.minecraftforge.registries.ForgeRegistries.FLUIDS.getValue(id);
+            if (i >= 0 && i < 6 && k >= 0 && k < FILTERS && f != null && f != net.minecraft.world.level.material.Fluids.EMPTY) {
+                filters[i][k] = f;
             }
         }
     }

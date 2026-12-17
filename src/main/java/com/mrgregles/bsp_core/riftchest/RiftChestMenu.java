@@ -95,7 +95,8 @@ public class RiftChestMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return net.minecraftforge.fluids.FluidUtil.getFluidHandler(stack.copyWithCount(1)).isPresent();
+                    return com.mrgregles.bsp_core.plasma.PlasmaItems.isCell(stack) && !com.mrgregles.bsp_core.raid.RaidMark.isKitItem(stack)
+                            || net.minecraftforge.fluids.FluidUtil.getFluidHandler(stack.copyWithCount(1)).isPresent();
                 }
 
                 @Override
@@ -146,7 +147,8 @@ public class RiftChestMenu extends AbstractContainerMenu {
 
     /**
      * The container in tank {@code i}'s bucket slot meets the tank: with IN a full container is emptied into it, with OUT an empty one
-     * is filled from it. Whatever comes back stays in the slot. Server only.
+     * is filled from it. Whatever comes back stays in the slot. A Power Cell with OUT is charged from a tank of Wave Plasma (Q17), the
+     * only way plasma leaves the store. Server only.
      */
     private void pour(int i) {
         if (store == null || pouring || i >= store.tanks.size()) {
@@ -157,6 +159,12 @@ public class RiftChestMenu extends AbstractContainerMenu {
             return;
         }
         RiftTank tank = store.tanks.get(i);
+        if (com.mrgregles.bsp_core.plasma.PlasmaItems.isCell(in)) {
+            if (tank.out() && tank.holdsPlasma()) {
+                chargeCell(i, in, tank);
+            }
+            return;
+        }
         var result = tank.out() ? net.minecraftforge.fluids.FluidUtil.tryFillContainer(in, tank, Integer.MAX_VALUE, null, true)
                 : net.minecraftforge.fluids.FluidUtil.tryEmptyContainer(in, tank, Integer.MAX_VALUE, null, true);
         if (result.isSuccess()) {
@@ -167,6 +175,27 @@ public class RiftChestMenu extends AbstractContainerMenu {
                 RiftStores.changed(team);
                 RiftLog.sendTanks(sp.server, team, store);
             }
+        }
+    }
+
+    /**
+     * Fills the Power Cell in tank {@code i}'s slot from the tank's plasma, as far as it has room. The cell gets the plasma only: the
+     * powers stamped on it stay as they were (stamping is the Battery Charger's).
+     */
+    private void chargeCell(int i, ItemStack cell, RiftTank tank) {
+        int stored = com.mrgregles.bsp_core.plasma.PlasmaItems.stored(cell), room = com.mrgregles.bsp_core.plasma.PlasmaItems.capacity(cell) - stored;
+        int took = room > 0 ? tank.takePlasma(room) : 0;
+        if (took <= 0) {
+            return;
+        }
+        ItemStack charged = cell.copy();
+        com.mrgregles.bsp_core.plasma.PlasmaItems.setStored(charged, stored + took);
+        pouring = true;
+        buckets.setStackInSlot(i, charged);
+        pouring = false;
+        if (viewer instanceof ServerPlayer sp) {
+            RiftStores.changed(team);
+            RiftLog.sendTanks(sp.server, team, store);
         }
     }
 

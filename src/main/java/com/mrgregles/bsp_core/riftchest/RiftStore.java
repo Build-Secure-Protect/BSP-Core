@@ -42,7 +42,7 @@ public final class RiftStore {
 
     /**
      * Fills from {@code fluid} as pipes would (task EC-7): the tank already holding it first, then the first empty tank that may take
-     * it (a locked tank takes only its own fluid). Returns the mB taken.
+     * it (a locked tank takes only its own fluid). Plasma never comes in this way ({@link #addPlasma}). Returns the mB taken.
      */
     public int fill(net.minecraftforge.fluids.FluidStack fluid, boolean simulate) {
         var action = simulate ? net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE : net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
@@ -58,6 +58,37 @@ public final class RiftStore {
         }
         return 0;
     }
+
+    /** mB of plasma the store could take now: room in the tank holding plasma, else in the first empty tank that may take it. */
+    public int plasmaRoom() {
+        for (RiftTank t : tanks) {
+            if (t.holdsPlasma()) {
+                return t.plasmaRoom();
+            }
+        }
+        for (RiftTank t : tanks) {
+            if (t.getFluid().isEmpty() && t.plasmaRoom() > 0) {
+                return t.plasmaRoom();
+            }
+        }
+        return 0;
+    }
+
+    /** Plasma from a Plasma Cable on a Fluid Adapter (Q17): into the tank holding plasma, else the first empty tank that may take it. */
+    public int addPlasma(int mB, @javax.annotation.Nullable int[] offered, @javax.annotation.Nullable long[][] mob) {
+        for (RiftTank t : tanks) {
+            if (t.holdsPlasma()) {
+                return t.addPlasma(mB, offered, mob);
+            }
+        }
+        for (RiftTank t : tanks) {
+            if (t.getFluid().isEmpty() && t.plasmaRoom() > 0) {
+                return t.addPlasma(mB, offered, mob);
+            }
+        }
+        return 0;
+    }
+
     /** The last {@link #LOG_MAX} puts and takes, oldest first (Q10). */
     public final List<LogLine> log = new ArrayList<>();
     public static final int LOG_MAX = 100;
@@ -126,6 +157,19 @@ public final class RiftStore {
             }
         }
         return out;
+    }
+
+    /** A copy of the tanks and tiers alone (no items, no log): what a server remembers of a store it does not hold. */
+    public RiftStore tanksOnly() {
+        RiftStore s = new RiftStore();
+        s.slotTier = slotTier;
+        s.tankTier = tankTier;
+        s.capTier = capTier;
+        s.fitTanks();
+        for (int i = 0; i < tanks.size() && i < s.tanks.size(); i++) {
+            s.tanks.get(i).load(tanks.get(i).save());
+        }
+        return s;
     }
 
     public RiftStore copy() {
@@ -197,9 +241,7 @@ public final class RiftStore {
         for (int i = 0; i < s.tanks.size() && i < tl.size(); i++) {
             s.tanks.get(i).load(tl.getCompound(i));
             s.tanks.get(i).setCapacity(s.tankCapacity());
-            if (s.tanks.get(i).getFluidAmount() > s.tankCapacity()) {
-                s.tanks.get(i).getFluid().setAmount(s.tankCapacity()); // never more than the tank holds, whatever the saved data says
-            }
+            s.tanks.get(i).cutTo(s.tankCapacity()); // never more than the tank holds, whatever the saved data says
         }
         Kind[] kinds = Kind.values();
         for (Tag tag : t.getList("Log", Tag.TAG_COMPOUND)) {

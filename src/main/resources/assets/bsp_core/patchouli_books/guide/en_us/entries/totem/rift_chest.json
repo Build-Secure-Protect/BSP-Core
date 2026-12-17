@@ -21,7 +21,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Under the latch, the left light shows the chest can reach your team's store. The middle light turns amber while anyone on your team has the store open. The right light blinks while piped items wait to go in.",
+      "text": "Under the latch, the left light shows the chest can reach your team's store. The middle light turns amber while anyone on your team has the store open. The right light blinks while piped items or fluids wait to go in.",
       "title": "Lights"
     },
     {
@@ -33,6 +33,21 @@
       "type": "patchouli:text",
       "text": "Sneak and right-click a port with an empty hand to take the adapter back.",
       "title": "Taking a port off"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A $(item)Rift Fluid Adapter$() is the port for fluids. A pipe a teammate placed on it fills the store's tanks: the tank holding that fluid first, else the first empty one. Nothing drains out of it.",
+      "title": "Fluid ports"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Right-click a Fluid Adapter to set its six filters: click a cell with a bucket or tank holding a fluid, or with an empty hand to clear it.$(br2)With any filter set, only those fluids come in. With none set, any fluid does.",
+      "title": "Fluid filters"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A $(item)Plasma Cable$() a teammate placed on a Fluid Adapter brings Wave Plasma into a tank, with the powers it carries.$(br2)Only a $(item)Power Cell$() takes it out: put one in a plasma tank's slot, set to OUT. The cell's stamped powers stay as they are.",
+      "title": "Wave Plasma"
     },
     {
       "type": "patchouli:text",
@@ -74,7 +89,8 @@
     },
     {
       "type": "patchouli:crafting",
-      "recipe": "bsp_core:rift_item_adapter"
+      "recipe": "bsp_core:rift_item_adapter",
+      "recipe2": "bsp_core:rift_fluid_adapter"
     },
     {
       "type": "patchouli:crafting",

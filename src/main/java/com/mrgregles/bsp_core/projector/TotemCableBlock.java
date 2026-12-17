@@ -126,6 +126,10 @@ public class TotemCableBlock extends Block implements net.minecraft.world.level.
         if (other instanceof com.mrgregles.bsp_core.plasma.ProjectorBaseBlock || other instanceof com.mrgregles.bsp_core.plasma.PlasmaInterfaceBlock) {
             return true;
         }
+        if (other instanceof com.mrgregles.bsp_core.riftchest.RiftChestBlock) { // a Rift Chest takes a cable only on a Fluid Adapter
+            return level.getBlockEntity(pos.relative(dir)) instanceof com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity chest
+                    && chest.port(dir.getOpposite()) == com.mrgregles.bsp_core.riftchest.RiftPorts.Kind.FLUID;
+        }
         if (other instanceof com.mrgregles.bsp_core.tank.TankBlock tank) {
             return tank.part == com.mrgregles.bsp_core.tank.TankBlock.Part.PORT; // a Tank Port takes a cable on any free face
         }

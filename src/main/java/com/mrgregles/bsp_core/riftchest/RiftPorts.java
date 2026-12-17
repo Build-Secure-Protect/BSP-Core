@@ -26,8 +26,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The Rift Chest's ports (Q19 to Q22, task EC-5): an adapter fitted on a side, the back or the bottom of a chest (the dome keeps the top, the latch the front)
- * lets a pipe put items into the chest's team store, never take any out. The port remembers who placed the block touching it (the
+ * The Rift Chest's ports (Q19 to Q23, tasks EC-5 and EC-7): an adapter fitted on a side, the back or the bottom of a chest (the dome keeps the top, the latch the front)
+ * lets a pipe put items (Item Adapter) or fluids (Fluid Adapter, through its filters) into the chest's team store, never take any out;
+ * a Plasma Cable on a Fluid Adapter brings Wave Plasma. A click on a Fluid Adapter opens its filters. The port remembers who placed the block touching it (the
  * blocks already there when it is fitted count as the fitter's) and takes items only while that player is on the chest's team; a block
  * placed by a machine, a gadget or an outsider, or one swapped for another block since, is refused. What pipes see is one empty slot that
  * only takes, so no network can list or count the store.
@@ -61,12 +62,18 @@ public final class RiftPorts {
         ItemStack held = sp.getItemInHand(hand);
         boolean fitting = held.getItem() instanceof Adapter;
         boolean removing = !fitting && sp.isSecondaryUseActive() && held.isEmpty() && chest.port(face) != Kind.NONE;
-        if (!fitting && !removing) {
+        Team team = Teams.teamOf(sp.server, sp.getUUID());
+        // a click on a Fluid Adapter opens its filters for the chest's team; anyone else opens their own store, as from any side
+        boolean filters = !fitting && !removing && chest.port(face) == Kind.FLUID && chest.team() != null && team != null && team.id.equals(chest.team());
+        if (!fitting && !removing && !filters) {
             return false;
         }
-        Team team = Teams.teamOf(sp.server, sp.getUUID());
         if (chest.team() != null && (team == null || !team.id.equals(chest.team()))) {
             sp.displayClientMessage(Component.translatable("message.bsp_core.rift.port_not_team").withStyle(ChatFormatting.YELLOW), true);
+            return true;
+        }
+        if (filters) { // a click on a Fluid Adapter opens its filters (Q23)
+            RiftFilterMenu.open(sp, pos, face);
             return true;
         }
         if (removing) {
@@ -105,6 +112,65 @@ public final class RiftPorts {
         }
     }
 
+    /**
+     * What a pipe on a Fluid Adapter sees (Q22, Q23): one empty tank that only takes, and only the fluids its filters allow (any fluid
+     * when none is set), for the chest's team store. Plasma never comes in by pipe. Nothing drains out.
+     */
+    static final class FluidPort implements net.minecraftforge.fluids.capability.IFluidHandler {
+        private final RiftChestBlockEntity chest;
+        private final Direction face;
+
+        FluidPort(RiftChestBlockEntity chest, Direction face) {
+            this.chest = chest;
+            this.face = face;
+        }
+
+        @Override
+        public int getTanks() {
+            return 1;
+        }
+
+        @Nonnull
+        @Override
+        public net.minecraftforge.fluids.FluidStack getFluidInTank(int tank) {
+            return net.minecraftforge.fluids.FluidStack.EMPTY;
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return RiftStore.BASE_TANK_MB;
+        }
+
+        /** The same answer {@link #fill} gives for the fluid's kind, so pipes that ask first never plan a move the fill refuses. */
+        @Override
+        public boolean isFluidValid(int tank, @Nonnull net.minecraftforge.fluids.FluidStack stack) {
+            return !stack.isEmpty() && !RiftTank.isPlasma(stack) && chest.port(face) == Kind.FLUID && chest.filterAllows(face, stack) && chest.team() != null
+                    && chest.acceptingFor(face) != null; // the port asked about: a handler kept past a refit to another adapter takes nothing
+        }
+
+        @Override
+        public int fill(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
+            MinecraftServer server = chest.getLevel() == null ? null : chest.getLevel().getServer();
+            UUID team = chest.team();
+            if (server == null || team == null || !isFluidValid(0, resource)) {
+                return 0;
+            }
+            return RiftStores.offerFluid(server, team, resource, action.simulate());
+        }
+
+        @Nonnull
+        @Override
+        public net.minecraftforge.fluids.FluidStack drain(net.minecraftforge.fluids.FluidStack resource, FluidAction action) {
+            return net.minecraftforge.fluids.FluidStack.EMPTY;
+        }
+
+        @Nonnull
+        @Override
+        public net.minecraftforge.fluids.FluidStack drain(int maxDrain, FluidAction action) {
+            return net.minecraftforge.fluids.FluidStack.EMPTY;
+        }
+    }
+
     /** What a pipe on a port sees: one empty slot that takes items for the chest's team store and gives nothing. */
     static final class ItemPort implements IItemHandler {
         private final RiftChestBlockEntity chest;
@@ -131,7 +197,7 @@ public final class RiftPorts {
         public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) {
             MinecraftServer server = chest.getLevel() == null ? null : chest.getLevel().getServer();
             UUID team = chest.team(), by = chest.acceptingFor(face);
-            if (server == null || team == null || by == null || stack.isEmpty()) {
+            if (server == null || team == null || by == null || stack.isEmpty() || chest.port(face) != Kind.ITEM) {
                 return stack;
             }
             return RiftStores.offer(server, team, stack, simulate, Teams.nameOf(server, by));
@@ -151,7 +217,7 @@ public final class RiftPorts {
         /** The same answer {@link #insertItem} gives for the item: pipes that ask first (Mekanism) never plan a move the insert refuses. */
         @Override
         public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
-            return RiftRules.allowed(stack) && chest.team() != null && chest.acceptingFor(face) != null;
+            return RiftRules.allowed(stack) && chest.port(face) == Kind.ITEM && chest.team() != null && chest.acceptingFor(face) != null;
         }
     }
 }
