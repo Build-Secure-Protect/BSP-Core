@@ -39,7 +39,7 @@ import java.util.function.Consumer;
 public class RiftChestGameTests {
     private static final String EMPTY = "empty";
 
-    private static String name(String prefix) {
+    static String name(String prefix) {
         String n = prefix + " " + Long.toString(System.nanoTime() % 1_000_000_000L, 36);
         return n.substring(0, Math.min(16, n.length()));
     }
@@ -49,7 +49,7 @@ public class RiftChestGameTests {
     }
 
     /** Opens synchronously (the in-memory backend answers at once). */
-    private static RiftStores.Opened open(MinecraftServer server, ServerPlayer p) {
+    static RiftStores.Opened open(MinecraftServer server, ServerPlayer p) {
         RiftStores.Opened[] got = {null};
         RiftStores.open(server, p.getUUID(), p.getGameProfile().getName(), o -> got[0] = o);
         if (got[0] == null) {
@@ -58,11 +58,11 @@ public class RiftChestGameTests {
         return got[0];
     }
 
-    private static int count(RiftStore s, Item item) {
+    static int count(RiftStore s, Item item) {
         return s.contents().stream().filter(x -> x.is(item)).mapToInt(ItemStack::getCount).sum();
     }
 
-    private static void disbandIfIn(ServerPlayer p) {
+    static void disbandIfIn(ServerPlayer p) {
         if (Teams.teamOf(p.server, p.getUUID()) != null) {
             Teams.disband(p);
         }
@@ -572,7 +572,7 @@ public class RiftChestGameTests {
 
     // ------------------------------------------------------------------ EC-6: tanks
 
-    private static void use(ServerPlayer p, net.minecraft.core.BlockPos pos, java.util.List<net.minecraftforge.registries.RegistryObject<Item>> line, int tier) {
+    static void use(ServerPlayer p, net.minecraft.core.BlockPos pos, java.util.List<net.minecraftforge.registries.RegistryObject<Item>> line, int tier) {
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
         p.setItemInHand(hand, new ItemStack(line.get(tier - 1).get()));
         com.mrgregles.bsp_core.riftchest.RiftUpgrades.tryApply(p, hand, pos);
@@ -655,7 +655,7 @@ public class RiftChestGameTests {
         return chest.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER, face).orElse(null);
     }
 
-    private static void fit(ServerPlayer p, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction face, Item adapter) {
+    static void fit(ServerPlayer p, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction face, Item adapter) {
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
         p.setItemInHand(hand, new ItemStack(adapter));
         com.mrgregles.bsp_core.riftchest.RiftPorts.tryUse(p, hand, pos, face);
@@ -1023,7 +1023,7 @@ public class RiftChestGameTests {
         h.succeed();
     }
 
-    private static void poll(GameTestHelper h, int ticks, java.util.function.BooleanSupplier ok, Runnable then, Runnable fail) {
+    static void poll(GameTestHelper h, int ticks, java.util.function.BooleanSupplier ok, Runnable then, Runnable fail) {
         if (ok.getAsBoolean()) {
             then.run();
         } else if (ticks <= 0) {

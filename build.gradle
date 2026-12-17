@@ -113,12 +113,13 @@ minecraft {
             // Compact Machines adds a datapack dimension, which is written into the world's level.dat; a world that has it cannot
             // load without the mod, so -PwithCm runs keep a world folder of their own (run/world_cm).
             // the storage mods' items are written into the world's registry snapshot, so -PwithStorage runs keep their own world too
-            if (project.hasProperty('withCm') && project.hasProperty('withStorage')) {
-                args '--world', 'world_cm_storage'
-            } else if (project.hasProperty('withCm')) {
-                args '--world', 'world_cm'
-            } else if (project.hasProperty('withStorage')) {
-                args '--world', 'world_storage'
+            // and so are the pipe mods' (-PwithPipes): world_cm, world_storage, world_pipes, world_cm_storage, world_storage_pipes ...
+            def worldParts = ['world']
+            if (project.hasProperty('withCm')) { worldParts << 'cm' }
+            if (project.hasProperty('withStorage')) { worldParts << 'storage' }
+            if (project.hasProperty('withPipes')) { worldParts << 'pipes' }
+            if (worldParts.size() > 1) {
+                args '--world', worldParts.join('_')
             }
         }
 
@@ -173,6 +174,9 @@ repositories {
     }
     if (project.hasProperty('withStorage')) {
         flatDir { dirs project.property('withStorage') }
+    }
+    if (project.hasProperty('withPipes')) {
+        flatDir { dirs project.property('withPipes') }
     }
 }
 
@@ -229,6 +233,8 @@ dependencies {
         }
         // Tinkers wants a newer JEI than the dev one, so these runs take the pack's JEI instead
         runtimeOnly fg.deobf(packJar('jei-1.20.1-forge'))
+        // the pack's JEI (15.75 and later) needs Mezz Config, a jar of its own
+        runtimeOnly fg.deobf(packJar('mezz_config-1.20.1-forge'))
         runtimeOnly fg.deobf(packJar('Mantle'))
         runtimeOnly fg.deobf(packJar('TConstruct'))
         runtimeOnly fg.deobf(packJar('cofh_core'))
@@ -265,6 +271,29 @@ dependencies {
         runtimeOnly fg.deobf(storageJar('sophisticatedcore'))
         runtimeOnly fg.deobf(storageJar('sophisticatedbackpacks'))
         runtimeOnly fg.deobf(storageJar('dankstorage-forge'))
+    }
+
+    // Opt-in, dev runs only: `./gradlew runGameTestServer -PwithPipes=<the pack instance's mods folder>` loads the pack's pipes and
+    // networks from its own jars (Thermal Dynamics, Ender IO, AE2, Refined Storage, XNet, Integrated Tunnels, Entangled, Create; Mekanism
+    // is loaded in every dev run), so the Rift Chest GameTests check that none of them takes anything out of the chest or lists what
+    // it holds. Without it those tests pass as skipped. BSP-Core never loads their classes.
+    if (project.hasProperty('withPipes')) {
+        def pipeDir = file(project.property('withPipes'))
+        def pipeJar = { String name ->
+            // the mod's own jar: its name, a dash, then the version (never a second jar left beside it)
+            def jars = pipeDir.listFiles()?.findAll { it.name ==~ /${java.util.regex.Pattern.quote(name)}-\d.*\.jar/ } ?: []
+            if (jars.size() != 1) {
+                throw new GradleException("withPipes: ${jars.size()} ${name}-<version>.jar in ${pipeDir}, want exactly one: ${jars*.name}")
+            }
+            def jar = jars[0]
+            "pack:${name}:${jar.name.substring(name.length() + 1, jar.name.length() - 4)}".toString()
+        }
+        // -PpackMods loads CoFH Core and Thermal Foundation already
+        def pipeMods = project.hasProperty('packMods') ? [] : ['cofh_core', 'thermal_foundation']
+        pipeMods += ['thermal_dynamics', 'EnderIO', 'guideme', 'appliedenergistics2-forge', 'refinedstorage', 'mcjtylib', 'rftoolsbase', 'xnet',
+                     'CyclopsCore', 'CommonCapabilities', 'IntegratedDynamics', 'IntegratedTunnels',
+                     'supermartijn642corelib', 'supermartijn642configlib', 'entangled', 'create']
+        pipeMods.each { runtimeOnly fg.deobf(pipeJar(it)) }
     }
 
     // Patchouli: the guide book is data only, so there is no compile dependency; loaded in dev runs to read the book.

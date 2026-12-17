@@ -31,7 +31,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Sneak and right-click a port with an empty hand to take the adapter back.",
+      "text": "Sneak and right-click a port with an empty hand to take the adapter back.$(br2)An $(item)Entangled Block$() does not work on a Rift Chest: bound to one, it passes nothing through.",
       "title": "Taking a port off"
     },
     {

@@ -358,6 +358,9 @@ def main():
         "rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_core:rift_chest"}],
         "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
     tag("mineable/pickaxe", ["rift_chest"])
+    # A Rift Chest is never an Entangled target (EC-9). Entangled reads this tag as a blacklist unless its `useWhitelist` is on;
+    # data only, nothing needs the mod.
+    write(ROOT_DATA / "entangled/tags/blocks/invalid_targets.json", {"replace": False, "values": ["bsp_core:rift_chest"]})
     # Q24: a Dimensional Core over an Ender Chest, a Charged Magnatite Ingot on top, Tetrium Plates in the corners, Illyrium Ingots beside the core
     # Slot Upgrades (Q24 table, "Tank Upgrade" style): Tetrium Plates round a chest, with 1, 2 then 4 Illyrium Ingots
     for tier, ill in ((1, 1), (2, 2), (3, 4)):

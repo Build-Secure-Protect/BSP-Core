@@ -786,6 +786,8 @@ It takes only from a block a teammate placed: its strip is green when it takes, 
 
 Sneak and right-click a port with an empty hand to take the adapter back.
 
+An *Entangled Block* does not work on a Rift Chest: bound to one, it passes nothing through.
+
 **Page 7: Fluid ports**
 
 A *Rift Fluid Adapter* is the port for fluids. A pipe a teammate placed on it fills the store's tanks: the tank holding that fluid first, else the first empty one. Nothing drains out of it.
