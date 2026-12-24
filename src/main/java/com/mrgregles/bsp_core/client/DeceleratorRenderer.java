@@ -24,14 +24,19 @@ public class DeceleratorRenderer implements BlockEntityRenderer<DeceleratorBlock
 
     public DeceleratorRenderer(BlockEntityRendererProvider.Context ctx) {}
 
+    /**
+     * Drawn regardless of its own chunk section when the barrel and port (DeceleratorBlockEntity.getRenderBoundingBox) reaches into the next one (see {@link Culling}), so it never vanishes at
+     * a section edge while part of it is in view; drawn to the default 64 blocks.
+     */
     @Override
     public boolean shouldRenderOffScreen(DeceleratorBlockEntity be) {
-        return true;
+        return Culling.leavesSection(be);
     }
 
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
     @Override
-    public int getViewDistance() {
-        return 96;
+    public boolean shouldRender(DeceleratorBlockEntity be, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
     }
 
     @Override
@@ -41,6 +46,8 @@ public class DeceleratorRenderer implements BlockEntityRenderer<DeceleratorBlock
         }
         int state = be.clientState(); // 0 formed, 1 RF connected, 2 receiving
         boolean rf = state >= 1, on = state >= 2;
+        // near the player everything; further off, and in a shader pack's shadow pass, only the outside (see Detail)
+        boolean full = Detail.full(be);
         // inside the core's own block the light is zero: take the brightest of the block in front of it and the one above
         net.minecraft.core.BlockPos p = be.getBlockPos();
         light = Math.max(net.minecraft.client.renderer.LevelRenderer.getLightColor(be.getLevel(), p.relative(be.facing())), net.minecraft.client.renderer.LevelRenderer.getLightColor(be.getLevel(), p.above()));
@@ -49,6 +56,45 @@ public class DeceleratorRenderer implements BlockEntityRenderer<DeceleratorBlock
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-AcceleratorRenderer.yRot(be.facing())));
+        float out = be.outRate() > 0 ? 1f : on ? 0.4f : 0.12f;
+        if (StoredMeshes.usable()) {
+            int lit = light;
+            MESHES.drawLayers(new State(rf, out, light, full), pose, into -> body(new MeshDraw(into), new PoseStack(), rf, out, lit, full));
+        } else {
+            body(d, pose, rf, out, light, full);
+        }
+        // the small black hole in its cage
+        net.minecraft.world.phys.Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        net.minecraft.world.phys.Vec3 toCam = cam.subtract(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos())).yRot((float) Math.toRadians(AcceleratorRenderer.yRot(be.facing())));
+        d.blackHole(pose, 2.4f * U, toCam, on ? 1f : rf ? 0.4f : 0.15f, t, full);
+        float spin = on ? t * 0.9f : rf ? t * 0.15f : 0f;
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotation(spin));
+        pose.mulPose(Axis.XP.rotation(spin * 0.44f));
+        if (full) { // the cage sits deep in the barrel
+            for (float[][] e : DODECA) {
+                d.glowLine(pose, mul(e[0], 4.6f * U), mul(e[1], 4.6f * U), 0.35f * U, on ? BRASS : MeshDraw.scale(BRASS, 0.7f));
+            }
+        }
+        pose.popPose();
+        if (full && on) {
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotation(-t * 1.2f));
+            for (float[][] e : ICOSA) {
+                d.glowLine(pose, mul(e[0], 3.3f * U), mul(e[1], 3.3f * U), 0.25f * U, PLASMA);
+            }
+            pose.popPose();
+        }
+        pose.popPose();
+    }
+
+    /** Everything the barrel and the port depend on. */
+    private record State(boolean rf, float out, int light, boolean full) {}
+
+    private static final StoredMeshes<State> MESHES = new StoredMeshes<>();
+
+    /** The still parts, round the core's centre. */
+    private static void body(MeshDraw d, PoseStack pose, boolean rf, float out, int light, boolean full) {
         // the barrel runs along +Z (the port is behind the core, at +Z in this frame): staves round the Z axis, hoops across it
         for (int i = 0; i < 8; i++) {
             pose.pushPose();
@@ -62,37 +108,15 @@ public class DeceleratorRenderer implements BlockEntityRenderer<DeceleratorBlock
             d.polygon(pose, 8, 8.2f * U, 1.2f * U, 1.4f * U, (float) (Math.PI / 8), rf ? MeshDraw.Mat.COPPER_HOT : MeshDraw.Mat.COPPER, light);
             pose.popPose();
         }
-        // the small black hole in its cage
-        net.minecraft.world.phys.Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        net.minecraft.world.phys.Vec3 toCam = cam.subtract(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos())).yRot((float) Math.toRadians(AcceleratorRenderer.yRot(be.facing())));
-        d.blackHole(pose, 2.4f * U, toCam, on ? 1f : rf ? 0.4f : 0.15f, t);
-        float spin = on ? t * 0.9f : rf ? t * 0.15f : 0f;
-        pose.pushPose();
-        pose.mulPose(Axis.YP.rotation(spin));
-        pose.mulPose(Axis.XP.rotation(spin * 0.44f));
-        for (float[][] e : DODECA) {
-            d.glowLine(pose, mul(e[0], 4.6f * U), mul(e[1], 4.6f * U), 0.35f * U, on ? BRASS : MeshDraw.scale(BRASS, 0.7f));
-        }
-        pose.popPose();
-        if (on) {
-            pose.pushPose();
-            pose.mulPose(Axis.YP.rotation(-t * 1.2f));
-            for (float[][] e : ICOSA) {
-                d.glowLine(pose, mul(e[0], 3.3f * U), mul(e[1], 3.3f * U), 0.25f * U, PLASMA);
-            }
-            pose.popPose();
-        }
         // the port behind: a hull block with a rim at each end and a cable socket on every free face (back, sides, top, bottom), lit while plasma leaves
         d.box(pose, -7.5f * U, -7.5f * U, 8.5f * U, 7.5f * U, 7.5f * U, 23.5f * U, HULL2, light);
         d.box(pose, -7.9f * U, -7.9f * U, 9.6f * U, 7.9f * U, 7.9f * U, 10.8f * U, TRIM, light);
         d.box(pose, -7.9f * U, -7.9f * U, 21.2f * U, 7.9f * U, 7.9f * U, 22.4f * U, TRIM, light);
-        float out = be.outRate() > 0 ? 1f : on ? 0.4f : 0.12f;
-        d.socket(pose, 0, 0, 23.5f * U, 2, 1, 10 * U, PLASMA, out, light);
-        d.socket(pose, 7.5f * U, 0, 16 * U, 0, 1, 10 * U, PLASMA, out, light);
-        d.socket(pose, -7.5f * U, 0, 16 * U, 0, -1, 10 * U, PLASMA, out, light);
-        d.socket(pose, 0, 7.5f * U, 16 * U, 1, 1, 10 * U, PLASMA, out, light);
-        d.socket(pose, 0, -7.5f * U, 16 * U, 1, -1, 10 * U, PLASMA, out, light);
-        pose.popPose();
+        d.socket(pose, 0, 0, 23.5f * U, 2, 1, 10 * U, PLASMA, out, light, full);
+        d.socket(pose, 7.5f * U, 0, 16 * U, 0, 1, 10 * U, PLASMA, out, light, full);
+        d.socket(pose, -7.5f * U, 0, 16 * U, 0, -1, 10 * U, PLASMA, out, light, full);
+        d.socket(pose, 0, 7.5f * U, 16 * U, 1, 1, 10 * U, PLASMA, out, light, full);
+        d.socket(pose, 0, -7.5f * U, 16 * U, 1, -1, 10 * U, PLASMA, out, light, full);
     }
 
     private static float[] mul(float[] p, float k) {

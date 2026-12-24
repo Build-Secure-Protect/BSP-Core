@@ -421,6 +421,41 @@ public class TotemLedger extends SavedData {
         }
     }
 
+    /** A placed totem a relocation moved: where it stood, where it stands now, and its owner. */
+    public record Moved(GlobalPos from, GlobalPos to, UUID owner) {}
+
+    /**
+     * Placed totems standing where {@code shift} moved blocks follow them: owner, tier, upgrade levels and coating go to the new
+     * place (here and on the network). A totem that already registered itself at the new place as it loaded keeps that entry.
+     */
+    public List<Moved> relocate(com.mrgregles.bsp_core.relocation.Shift shift) {
+        List<Moved> out = new ArrayList<>();
+        placed.forEach((owner, set) -> {
+            for (GlobalPos pos : set) {
+                if (shift.covers(pos)) {
+                    out.add(new Moved(pos, shift.apply(pos), owner));
+                }
+            }
+        });
+        for (Moved m : out) {
+            int tier = tierAt(m.from());
+            Map<String, Integer> l = levels.get(m.from());
+            Integer layers = coated.get(m.from());
+            recordRemoved(m.from());
+            recordPlaced(m.owner(), m.to(), tier);
+            if (l != null && !levels.containsKey(m.to())) {
+                recordLevels(m.to(), l);
+            }
+            if (layers != null && !coated.containsKey(m.to())) {
+                coated.put(m.to(), layers);
+            }
+        }
+        if (!out.isEmpty()) {
+            setDirty();
+        }
+        return out;
+    }
+
     /** Every placed totem on this server, by owner. */
     public Map<UUID, Set<GlobalPos>> allPlaced() {
         return Collections.unmodifiableMap(placed);

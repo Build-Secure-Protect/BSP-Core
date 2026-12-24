@@ -19,11 +19,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * Draws what the static block model cannot: the small upgrade orbs hovering around the plinth
  * (one per bought upgrade, tinted by level), Tripwire's lit lamp studs while its signal is on, and
- * translucent spheres showing the radius of the placed-only auras (Fortify, Healing).
+ * translucent cubes showing the reach of the placed-only auras (Fortify, Healing).
  */
 public class ShatterTotemRenderer implements BlockEntityRenderer<ShatterTotemBlockEntity> {
     private static final ResourceLocation ATLAS_TEX = new ResourceLocation(BSPCore.MODID, "block/shatter_totem_owned");
@@ -192,59 +193,164 @@ public class ShatterTotemRenderer implements BlockEntityRenderer<ShatterTotemBlo
         }
     }
 
+    /** How near the viewer has to be to a spot on an aura cube's side for the one-block grid to show there, in blocks. */
+    private static final float GRID_REACH = 6f;
+    /** Half the width of a grid line, in blocks. */
+    private static final float GRID_LINE = 0.012f;
+    /** How strongly the sides tint what is behind them. */
+    private static final int SIDE_ALPHA = 16;
+
     /**
-     * Draws one aura cube ("Wire Edges") about the current origin: the twelve edges as thin lit bars and the
-     * faces almost clear, so the exact extent can be read while the view stays open. Used by the Projector too.
-     * {@code half} is the distance from the centre to each face; {@code edge} is the edges' brightness, 0 to 1.
+     * Draws one aura cube about the current origin: the twelve edges as thin lit bars and the sides almost clear, so the exact extent
+     * can be read while the view stays open, and a one-block grid on the sides near the viewer, to count and build by. Used by the
+     * Projector too. {@code half} is the distance from the centre to each side; {@code edge} is the edges' brightness, 0 to 1.
+     *
+     * <p>Everything is sent once, facing one way: the layer draws both sides of a face.
      */
     public static void auraCube(MultiBufferSource buffers, PoseStack pose, float half, int rgb, float edge, float time) {
         TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ATLAS_TEX);
         // the emissive translucent layer blends without writing depth, so the cube never hides what stands behind its faces
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS));
-        float u = sprite.getU(ORB_U0 + 0.5f), v = sprite.getV(ORB_V0 + 0.5f);
-        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
-        Matrix4f m = pose.last().pose();
-        Matrix3f nm = pose.last().normal();
-        quadBox(vc, m, nm, -half, -half, -half, half, half, half, u, v, r, g, b, 8);
-        // a one-block grid on every face, breathing gently
-        int ga = Math.round(18 + 16 * Mth.sin(time * 1.3f));
-        float gt = 0.012f;
-        for (float p = -half + 1; p < half - 0.5f; p += 1f) {
-            quadBox(vc, m, nm, p - gt, -half, -half - gt, p + gt, half, -half + gt, u, v, r, g, b, ga); // north face, vertical lines
-            quadBox(vc, m, nm, p - gt, -half, half - gt, p + gt, half, half + gt, u, v, r, g, b, ga);   // south
-            quadBox(vc, m, nm, -half - gt, -half, p - gt, -half + gt, half, p + gt, u, v, r, g, b, ga); // west
-            quadBox(vc, m, nm, half - gt, -half, p - gt, half + gt, half, p + gt, u, v, r, g, b, ga);   // east
-            quadBox(vc, m, nm, -half, p - gt, -half - gt, half, p + gt, -half + gt, u, v, r, g, b, ga); // north, horizontal lines
-            quadBox(vc, m, nm, -half, p - gt, half - gt, half, p + gt, half + gt, u, v, r, g, b, ga);   // south
-            quadBox(vc, m, nm, -half - gt, p - gt, -half, -half + gt, p + gt, half, u, v, r, g, b, ga); // west
-            quadBox(vc, m, nm, half - gt, p - gt, -half, half + gt, p + gt, half, u, v, r, g, b, ga);   // east
-            quadBox(vc, m, nm, p - gt, half - gt, -half, p + gt, half + gt, half, u, v, r, g, b, ga);   // top, both ways
-            quadBox(vc, m, nm, -half, half - gt, p - gt, half, half + gt, p + gt, u, v, r, g, b, ga);
-            quadBox(vc, m, nm, p - gt, -half - gt, -half, p + gt, -half + gt, half, u, v, r, g, b, ga); // bottom, both ways
-            quadBox(vc, m, nm, -half, -half - gt, p - gt, half, -half + gt, p + gt, u, v, r, g, b, ga);
+        StoredMeshes.beforeGlass();
+        AuraPen pen = new AuraPen(buffers.getBuffer(RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS)), pose.last().pose(), pose.last().normal(),
+                sprite.getU(ORB_U0 + 0.5f), sprite.getV(ORB_V0 + 0.5f), rgb, half);
+        // no sides under a shader pack: packs draw this layer as a bright glow (BSL makes the faintest side solid), and nothing could be
+        // seen through the cube
+        if (!BlockShells.shaderPackInUse()) {
+            for (int side = 0; side < 6; side++) {
+                pen.strip(side, -half, -half, half, half, SIDE_ALPHA, SIDE_ALPHA, false);
+            }
+        }
+        // the grid breathes gently
+        float grid = overlaid(0.13f + 0.04f * Mth.sin(time * 1.3f), 4);
+        Vector3f eye = new Matrix4f(pose.last().pose()).invert().transformPosition(new Vector3f());
+        for (int side = 0; side < 6; side++) {
+            float plane = side % 2 == 0 ? half : -half;
+            float off = (side < 2 ? eye.x : side < 4 ? eye.y : eye.z) - plane;
+            float a = side < 2 ? eye.y : eye.x, b = side < 4 ? eye.z : eye.y; // where the viewer is along the side's two directions
+            grid(pen, side, off, a, b, true, grid);
+            grid(pen, side, off, b, a, false, grid);
         }
         float t = 0.02f + half / 900f; // the twelve edges stay hair-thin, growing only a touch with the cube
-        int a = Math.round(Mth.clamp(edge, 0f, 1f) * 255);
-        for (float[] e : new float[][]{
-                {-half, -half, -half, half, -half, -half}, {-half, -half, half, half, -half, half}, {-half, half, -half, half, half, -half}, {-half, half, half, half, half, half}, // along x
-                {-half, -half, -half, -half, half, -half}, {half, -half, -half, half, half, -half}, {-half, -half, half, -half, half, half}, {half, -half, half, half, half, half}, // along y
-                {-half, -half, -half, -half, -half, half}, {half, -half, -half, half, -half, half}, {-half, half, -half, -half, half, half}, {half, half, -half, half, half, half}}) { // along z
-            quadBox(vc, m, nm, Math.min(e[0], e[3]) - t, Math.min(e[1], e[4]) - t, Math.min(e[2], e[5]) - t, Math.max(e[0], e[3]) + t, Math.max(e[1], e[4]) + t, Math.max(e[2], e[5]) + t, u, v, r, g, b, a);
+        int alpha = Math.round(255 * overlaid(edge, 2));
+        for (int i = 0; i < 4; i++) {
+            float p = (i & 1) == 0 ? -half : half, q = (i & 2) == 0 ? -half : half;
+            pen.bar(-half - t, p - t, q - t, half + t, p + t, q + t, alpha);
+            pen.bar(p - t, -half - t, q - t, p + t, half + t, q + t, alpha);
+            pen.bar(p - t, q - t, -half - t, p + t, q + t, half + t, alpha);
         }
     }
 
-    /** An axis-aligned box of six quads, one colour and alpha, drawn on both sides. */
-    private static void quadBox(VertexConsumer vc, Matrix4f m, Matrix3f nm, float x0, float y0, float z0, float x1, float y1, float z1, float u, float v, int r, int g, int b, int a) {
-        float[][] faces = {
-                {x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, 0, 0, 1}, {x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0, 0, 0, -1},
-                {x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1, 1, 0, 0}, {x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, -1, 0, 0},
-                {x0, y1, z1, x1, y1, z1, x1, y1, z0, x0, y1, z0, 0, 1, 0}, {x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, 0, -1, 0}};
-        for (float[] f : faces) {
-            for (int[] order : new int[][]{{0, 1, 2, 3}, {3, 2, 1, 0}}) {
-                for (int i : order) {
-                    vc.vertex(m, f[i * 3], f[i * 3 + 1], f[i * 3 + 2]).color(r, g, b, a).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nm, f[12], f[13], f[14]).endVertex();
-                }
+    /**
+     * The grid lines of one side that run one way, each only as far as {@link #GRID_REACH} from the viewer and fading out towards that.
+     * {@code off} is how far the viewer is from the side, {@code across} and {@code along} where they are across the lines and along
+     * them; {@code second} says the lines run along the side's second direction.
+     */
+    private static void grid(AuraPen pen, int side, float off, float across, float along, boolean second, float strength) {
+        float half = pen.half;
+        int lines = Math.round(2 * half) - 1; // half is a radius and a half block, so the first line is a whole block in from the edge
+        int first = Math.max(0, Mth.ceil(across - GRID_REACH + half - 1)), last = Math.min(lines - 1, Mth.floor(across + GRID_REACH + half - 1));
+        for (int i = first; i <= last; i++) {
+            float p = -half + 1 + i;
+            float away2 = off * off + (p - across) * (p - across);
+            float reach2 = GRID_REACH * GRID_REACH - away2;
+            if (reach2 <= 0) {
+                continue;
             }
+            float reach = Mth.sqrt(reach2), from = Math.max(-half, along - reach), to = Math.min(half, along + reach);
+            if (to <= from) {
+                continue;
+            }
+            float mid = Mth.clamp(along, from, to);
+            int a0 = lineAlpha(away2, from - along, strength), a1 = lineAlpha(away2, mid - along, strength), a2 = lineAlpha(away2, to - along, strength);
+            // two strips that meet where the line is brightest
+            if (mid > from) {
+                pen.line(side, p, from, mid, a0, a1, second);
+            }
+            if (to > mid) {
+                pen.line(side, p, mid, to, a1, a2, second);
+            }
+        }
+    }
+
+    private static int lineAlpha(float away2, float along, float strength) {
+        return Math.round(255 * strength * Math.max(0f, 1f - Mth.sqrt(away2 + along * along) / GRID_REACH));
+    }
+
+    /** The opacity of {@code n} faces of opacity {@code a} on top of each other. */
+    private static float overlaid(float a, int n) {
+        return 1f - (float) Math.pow(1f - Mth.clamp(a, 0f, 1f), n);
+    }
+
+    /**
+     * Sends the flat pieces of one aura cube, all in one colour. Sides 0 and 1 are +x and -x (their directions: y, then z), 2 and 3 are
+     * +y and -y (x, then z), 4 and 5 are +z and -z (x, then y).
+     */
+    private static final class AuraPen {
+        private final VertexConsumer vc;
+        private final Matrix4f m;
+        private final Matrix3f nm;
+        private final float u, v, half;
+        private final int r, g, b;
+
+        AuraPen(VertexConsumer vc, Matrix4f m, Matrix3f nm, float u, float v, int rgb, float half) {
+            this.vc = vc;
+            this.m = m;
+            this.nm = nm;
+            this.u = u;
+            this.v = v;
+            this.half = half;
+            r = (rgb >> 16) & 0xFF;
+            g = (rgb >> 8) & 0xFF;
+            b = rgb & 0xFF;
+        }
+
+        /** A grid line at {@code p}, from {@code from} to {@code to}. */
+        void line(int side, float p, float from, float to, int alphaFrom, int alphaTo, boolean second) {
+            if (second) {
+                strip(side, p - GRID_LINE, from, p + GRID_LINE, to, alphaFrom, alphaTo, true);
+            } else {
+                strip(side, from, p - GRID_LINE, to, p + GRID_LINE, alphaFrom, alphaTo, false);
+            }
+        }
+
+        /** A flat rectangle on a side, its opacity going from {@code alpha0} to {@code alpha1} along the second direction or the first. */
+        void strip(int side, float a0, float b0, float a1, float b1, int alpha0, int alpha1, boolean second) {
+            on(side, a0, b0, alpha0);
+            on(side, a1, b0, second ? alpha0 : alpha1);
+            on(side, a1, b1, alpha1);
+            on(side, a0, b1, second ? alpha1 : alpha0);
+        }
+
+        private void on(int side, float a, float b, int alpha) {
+            float out = side % 2 == 0 ? 1 : -1, plane = out * half;
+            switch (side / 2) {
+                case 0 -> vertex(plane, a, b, out, 0, 0, alpha);
+                case 1 -> vertex(a, plane, b, 0, out, 0, alpha);
+                default -> vertex(a, b, plane, 0, 0, out, alpha);
+            }
+        }
+
+        /** A box with its six faces. */
+        void bar(float x0, float y0, float z0, float x1, float y1, float z1, int alpha) {
+            for (int i = 0; i < 2; i++) {
+                float n = i == 0 ? -1 : 1, x = i == 0 ? x0 : x1, y = i == 0 ? y0 : y1, z = i == 0 ? z0 : z1;
+                vertex(x, y0, z0, n, 0, 0, alpha);
+                vertex(x, y1, z0, n, 0, 0, alpha);
+                vertex(x, y1, z1, n, 0, 0, alpha);
+                vertex(x, y0, z1, n, 0, 0, alpha);
+                vertex(x0, y, z0, 0, n, 0, alpha);
+                vertex(x1, y, z0, 0, n, 0, alpha);
+                vertex(x1, y, z1, 0, n, 0, alpha);
+                vertex(x0, y, z1, 0, n, 0, alpha);
+                vertex(x0, y0, z, 0, 0, n, alpha);
+                vertex(x1, y0, z, 0, 0, n, alpha);
+                vertex(x1, y1, z, 0, 0, n, alpha);
+                vertex(x0, y1, z, 0, 0, n, alpha);
+            }
+        }
+
+        private void vertex(float x, float y, float z, float nx, float ny, float nz, int alpha) {
+            vc.vertex(m, x, y, z).color(r, g, b, alpha).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(nm, nx, ny, nz).endVertex();
         }
     }
 

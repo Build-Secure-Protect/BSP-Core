@@ -2,6 +2,7 @@ package com.mrgregles.bsp_core.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mrgregles.bsp_core.BSPCore;
 import com.mrgregles.bsp_core.admin.Admins;
 import com.mrgregles.bsp_core.client.MachineKit.Mat;
 import com.mrgregles.bsp_core.registry.ModItems;
@@ -16,6 +17,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.List;
 
 /**
  * The moving part of the Anti Totem block ("Warden Cube"): a dark cube with glowing faces in the
@@ -48,8 +55,7 @@ public class AntiTotemRenderer implements BlockEntityRenderer<AntiTotemBlockEnti
         }
         pose.popPose();
 
-        Player player = Minecraft.getInstance().player;
-        if (player != null && player.getMainHandItem().is(ModItems.ANTI_TOTEM.get()) && Admins.isAdmin(player)) {
+        if (AntiTotemBlockEntity.outlineShown) {
             BlockPos p = zone.getBlockPos();
             AABB box = zone.box().move(-p.getX(), -p.getY(), -p.getZ());
             float r = ((colour >> 16) & 0xFF) / 255f, g = ((colour >> 8) & 0xFF) / 255f, b = (colour & 0xFF) / 255f;
@@ -59,13 +65,46 @@ public class AntiTotemRenderer implements BlockEntityRenderer<AntiTotemBlockEnti
         }
     }
 
+    /** Only while the outlines show (the outline reaches the zone's edges, far from the block); otherwise drawn only while in sight. */
     @Override
     public boolean shouldRenderOffScreen(AntiTotemBlockEntity zone) {
-        return true;
+        return AntiTotemBlockEntity.outlineShown;
     }
 
+    /** An admin placing zones sees their outlines from far off; everyone else sees the cube to the default 64 blocks. */
     @Override
     public int getViewDistance() {
-        return 512;
+        return AntiTotemBlockEntity.outlineShown ? 512 : 64;
+    }
+
+    /** Shows the outlines while this player is an admin holding an Anti Totem block in the main hand, and re-sorts the zones when that changes. */
+    @Mod.EventBusSubscriber(modid = BSPCore.MODID, value = Dist.CLIENT)
+    public static final class Outline {
+        private Outline() {}
+
+        @SubscribeEvent
+        public static void onClientTick(TickEvent.ClientTickEvent event) {
+            if (event.phase != TickEvent.Phase.END) {
+                return;
+            }
+            Player player = Minecraft.getInstance().player;
+            boolean shown = player != null && player.getMainHandItem().is(ModItems.ANTI_TOTEM.get()) && Admins.isAdmin(player);
+            if (shown != AntiTotemBlockEntity.outlineShown) {
+                AntiTotemBlockEntity.outlineShown = shown;
+                Minecraft mc = Minecraft.getInstance();
+                for (AntiTotemBlockEntity zone : List.copyOf(AntiTotemBlockEntity.LOADED_ON_CLIENT)) {
+                    if (!zone.isRemoved() && mc.level != null && zone.getLevel() == mc.level) {
+                        RenderLists.recheck(zone.getBlockPos());
+                    }
+                }
+            }
+        }
+
+        /** Leaving a server or world: the zones loaded there are gone with it. */
+        @SubscribeEvent
+        public static void onLoggingOut(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+            AntiTotemBlockEntity.LOADED_ON_CLIENT.clear();
+            AntiTotemBlockEntity.outlineShown = false;
+        }
     }
 }

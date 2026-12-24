@@ -38,6 +38,12 @@ public class FactoryPortBlockEntity extends BlockEntity {
         super(ModBlockEntities.FACTORY_PORT.get(), pos, state);
     }
 
+    /** The Coin Factory this port belongs to, or null. */
+    @Nullable
+    public BlockPos controller() {
+        return controller;
+    }
+
     public void link(BlockPos controllerPos) {
         if (!controllerPos.equals(controller)) {
             controller = controllerPos;

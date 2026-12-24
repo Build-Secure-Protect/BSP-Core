@@ -534,6 +534,21 @@ public class AcceleratorBlockEntity extends BlockEntity implements com.mrgregles
         return true;
     }
 
+    /** The linked core at {@code was} was moved to {@code now} (a relocation): its place in the list follows it. */
+    public boolean relink(GlobalPos was, GlobalPos now) {
+        int i = links.indexOf(was);
+        if (i < 0) {
+            return false;
+        }
+        if (links.contains(now)) {
+            links.remove(i);
+        } else {
+            links.set(i, now);
+        }
+        changed();
+        return true;
+    }
+
     public boolean hasLink(GlobalPos core) {
         return links.contains(core);
     }
@@ -671,7 +686,9 @@ public class AcceleratorBlockEntity extends BlockEntity implements com.mrgregles
 
     @Override
     public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).inflate(2);
+        // the ring, drawn from the intake in the intake's frame: an octagon of corner radius 1.63 round the hole's centre (1.5 up),
+        // half a block thick with its trim rings and the intake's face sockets, the bottom socket just under the intake
+        return com.mrgregles.bsp_core.machine.RenderBoxes.turned(worldPosition, facing(), -1.2, -0.15, -0.2, 2.2, 3.2, 1.2);
     }
 
     private void write(CompoundTag tag) {

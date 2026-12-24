@@ -122,6 +122,24 @@ public class FactoryLedger extends SavedData {
         }
     }
 
+    /** Coin Factories standing where a relocation moved blocks follow them, keeping when each was placed (here and on the network). */
+    public int relocate(com.mrgregles.bsp_core.relocation.Shift shift) {
+        // RL-A4 (gap G19): read first, then move: remove() drops an owner left with no slice, which broke the loop over the owners
+        List<Object[]> moves = new java.util.ArrayList<>();
+        for (var e : owned.entrySet()) {
+            for (var s : e.getValue().entrySet()) {
+                if (shift.covers(s.getKey())) {
+                    moves.add(new Object[]{e.getKey(), s.getKey(), s.getValue()});
+                }
+            }
+        }
+        for (Object[] m : moves) {
+            remove((GlobalPos) m[1]);
+            add((java.util.UUID) m[0], shift.apply((GlobalPos) m[1]), (Long) m[2]);
+        }
+        return moves.size();
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag) {
         ListTag list = new ListTag();

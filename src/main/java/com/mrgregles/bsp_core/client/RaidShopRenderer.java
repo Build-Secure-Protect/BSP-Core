@@ -102,4 +102,16 @@ public class RaidShopRenderer implements BlockEntityRenderer<RaidShopBlockEntity
         font.drawInBatch(c, 0, 0, colour, false, pose.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, LightTexture.FULL_BRIGHT);
         pose.popPose();
     }
+
+    /** Drawn regardless of its own chunk section when the machine's upper half can reach into the next one (see {@link Culling}). */
+    @Override
+    public boolean shouldRenderOffScreen(RaidShopBlockEntity be) {
+        return Culling.leavesSection(be);
+    }
+
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
+    @Override
+    public boolean shouldRender(RaidShopBlockEntity be, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
+    }
 }

@@ -24,14 +24,33 @@ public class TankRenderer implements BlockEntityRenderer<TankPartBlockEntity> {
 
     public TankRenderer(BlockEntityRendererProvider.Context ctx) {}
 
+    /**
+     * The master (the tank's lowest corner) draws the whole tank: drawn regardless of its own chunk section when the tank reaches
+     * into the next one (see {@link Culling}), so the plasma never vanishes while the tank is in view. Other parts draw only their
+     * port ring or grate. The master asks for its section to be rebuilt when it becomes master or the tank changes size.
+     */
     @Override
     public boolean shouldRenderOffScreen(TankPartBlockEntity part) {
-        return part.isMaster();
+        return part.isMaster() && Culling.leavesSection(part);
     }
 
+    /**
+     * Not while the pack's Entity Culling finds it hidden behind blocks. Drawn to the default 64 blocks, the master measured to the
+     * nearest point of the tank.
+     */
     @Override
-    public int getViewDistance() {
-        return 128;
+    public boolean shouldRender(TankPartBlockEntity part, net.minecraft.world.phys.Vec3 camera) {
+        if (Culling.hidden(part)) {
+            return false;
+        }
+        if (!part.isMaster()) {
+            return BlockEntityRenderer.super.shouldRender(part, camera);
+        }
+        net.minecraft.world.phys.AABB box = part.getRenderBoundingBox();
+        double dx = Math.max(0, Math.max(box.minX - camera.x, camera.x - box.maxX)), dy = Math.max(0, Math.max(box.minY - camera.y, camera.y - box.maxY)),
+                dz = Math.max(0, Math.max(box.minZ - camera.z, camera.z - box.maxZ));
+        int d = getViewDistance();
+        return dx * dx + dy * dy + dz * dz < (double) d * d;
     }
 
     @Override
@@ -162,6 +181,19 @@ public class TankRenderer implements BlockEntityRenderer<TankPartBlockEntity> {
         }
     }
 
+    /** Which faces of a port lie against another tank block (bit per {@code Direction} index), once a tick. */
+    private static final PerTick<TankPortBlockEntity, Integer> AGAINST = new PerTick<>();
+
+    private static Integer against(TankPortBlockEntity port) {
+        int mask = 0;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            if (port.getLevel().getBlockState(port.getBlockPos().relative(d)).getBlock() instanceof com.mrgregles.bsp_core.tank.TankBlock) {
+                mask |= 1 << d.get3DDataValue();
+            }
+        }
+        return mask;
+    }
+
     /** The setting ring on a port's outer faces: turquoise for in and out, blue for input, orange for output; grey while not part of a tank. */
     private static void ring(TankPortBlockEntity port, PoseStack pose, MultiBufferSource buffers, int light) {
         int colour = port.master() == null ? 0x5A6270 : switch (port.mode()) {
@@ -173,7 +205,7 @@ public class TankRenderer implements BlockEntityRenderer<TankPartBlockEntity> {
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
         MachineKit k = new MachineKit(pose, buffers, light);
         for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
-            if (port.getLevel() != null && port.getLevel().getBlockState(port.getBlockPos().relative(d)).getBlock() instanceof com.mrgregles.bsp_core.tank.TankBlock) {
+            if (port.getLevel() != null && (AGAINST.get(port, port.getLevel(), TankRenderer::against) & (1 << d.get3DDataValue())) != 0) {
                 continue; // no ring on a face against the tank
             }
             int a = d.getAxis().ordinal();
@@ -237,6 +269,7 @@ public class TankRenderer implements BlockEntityRenderer<TankPartBlockEntity> {
         float since = (part.getLevel().getGameTime() - m.lastSpawnAt()) + partialTick; // the difference in whole ticks first: a float of the game time drops the fraction
         float flash = since >= 0 && since < 20 ? 1f - since / 20f : 0f;
         float t = AnimTime.ticks(partialTick) / 20f;
+        StoredMeshes.beforeGlass();
         VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.RenderType.lightning());
         org.joml.Matrix4f mat = pose.last().pose();
         // the inside face: a soft red glow over the grate, brighter for a moment when a mob appears

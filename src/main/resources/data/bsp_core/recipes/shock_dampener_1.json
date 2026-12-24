@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "bsp_core:illyrium_glass"
+  },
+  {
+   "item": "bsp_core:circuit_substrate"
+  },
+  {
+   "item": "bsp_core:illyrium_processor"
+  },
+  {
+   "item": "minecraft:slime_block"
+  }
+ ],
+ "result": {
+  "item": "bsp_core:shock_dampener_1"
+ }
+}

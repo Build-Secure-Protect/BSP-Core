@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "TGT",
+  "GQG",
+  "TGT"
+ ],
+ "key": {
+  "G": {
+   "item": "bsp_core:illyrium_glass"
+  },
+  "Q": {
+   "item": "bsp_core:basic_control_circuit"
+  },
+  "T": {
+   "item": "bsp_core:tetrium_plate"
+  }
+ },
+ "result": {
+  "item": "bsp_core:display_panel",
+  "count": 4
+ }
+}

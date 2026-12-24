@@ -26,6 +26,11 @@
       "type": "patchouli:crafting",
       "recipe": "bsp_core:refinery_pump",
       "recipe2": "bsp_core:illyrium_refinery"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:refining_yield_module",
+      "text": "Up to three $(item)Refining Yield Modules$() fit an Illyrium Refinery. Each gives every job a one in six chance of a second Pure Illyrium Dust; three make it one in two."
     }
   ]
 }

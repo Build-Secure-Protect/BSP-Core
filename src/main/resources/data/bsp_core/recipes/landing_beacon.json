@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "GYG",
+  "TDT",
+  "TTT"
+ ],
+ "key": {
+  "D": {
+   "item": "bsp_core:dimensional_core"
+  },
+  "G": {
+   "item": "bsp_core:illyrium_glass"
+  },
+  "T": {
+   "item": "bsp_core:tetrium_plate"
+  },
+  "Y": {
+   "item": "minecraft:ender_eye"
+  }
+ },
+ "result": {
+  "item": "bsp_core:landing_beacon"
+ }
+}

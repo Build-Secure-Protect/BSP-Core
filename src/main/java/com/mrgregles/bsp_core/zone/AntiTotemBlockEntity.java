@@ -82,9 +82,20 @@ public class AntiTotemBlockEntity extends BlockEntity {
         }
     }
 
+    /**
+     * Client side: whether this player is an admin holding an Anti Totem block, so every zone's outline is drawn. Set by the
+     * renderer's tick ({@code AntiTotemRenderer.Outline}); while it is false a zone is drawn like any small block entity.
+     */
+    public static volatile boolean outlineShown;
+    /** Client side: the Anti Totems this client has loaded, so their chunk sections can be rebuilt when {@link #outlineShown} changes. */
+    public static final Set<AntiTotemBlockEntity> LOADED_ON_CLIENT = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
     @Override
     public void onLoad() {
         super.onLoad();
+        if (level != null && level.isClientSide) {
+            LOADED_ON_CLIENT.add(this);
+        }
         if (level instanceof ServerLevel) {
             if (fresh) {
                 blocked.addAll(ZoneRules.defaults()); // just placed: totems and machines are kept out until an admin says otherwise
@@ -94,10 +105,21 @@ public class AntiTotemBlockEntity extends BlockEntity {
         }
     }
 
-    /** The zone outline is drawn from this block and reaches out to the zone's edges: culled with the whole zone, not the block. */
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && level.isClientSide) {
+            LOADED_ON_CLIENT.remove(this);
+        }
+    }
+
+    /**
+     * While the outline shows it is drawn from this block out to the zone's edges, so it is culled with the whole zone; otherwise
+     * only the cube turning inside the block is drawn.
+     */
     @Override
     public AABB getRenderBoundingBox() {
-        return box().inflate(1);
+        return outlineShown ? box().inflate(1) : new AABB(worldPosition);
     }
 
     @Override

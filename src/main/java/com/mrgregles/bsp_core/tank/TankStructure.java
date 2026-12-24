@@ -212,7 +212,7 @@ public final class TankStructure {
         }
     }
 
-    static List<BlockPos> shell(BlockPos min, int w, int h, int d) {
+    public static List<BlockPos> shell(BlockPos min, int w, int h, int d) {
         List<BlockPos> out = new ArrayList<>();
         for (int x = 0; x < w; x++) {
             for (int y = 0; y < h; y++) {

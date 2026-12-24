@@ -1,0 +1,60 @@
+{
+  "name": "Building the Machine",
+  "category": "bsp_core:teleporter",
+  "icon": "bsp_core:relocation_core",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:relocation_core",
+      "text": "The $(item)Relocation Core$() stands two blocks high, with the machine built round it. Right-click it to open its screen. Only its owner, teammates with Machines access on the owner's totem, and admins can use it. A core with no owner goes to the first player who right-clicks it. Anyone can read the countdown on its front."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(item)Energy Cells$() hold the energy and $(item)Plasma Reservoirs$() the Wave Plasma a jump burns. $(item)Stability Anchors$() hold the base steady: one for so many blocks. $(item)Warp Coils$() shorten the charge. $(item)Upgrade Bays$() hold upgrade chips. A $(item)Relocation Trigger$() starts a jump from redstone.$(br2)Cells and reservoirs keep what they hold when broken. Cables fill a cell but take nothing out.",
+      "title": "The parts"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Cells, reservoirs, anchors and bays join when they touch the core, a $(item)Relocation Conduit$() line that reaches it, or a joined part of their own kind, so they bank up. Coils and triggers must touch the core. A part joins only cores of the team that placed it. Parts far down a long conduit line count half.$(br2)$(item)Display Panels$() beside the core make its screen bigger. A $(item)Relocation Frame$() is structure and joins nothing.",
+      "title": "Joining up"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Parts placed together share one casing, so the machine reads as one unit.$(br2)$(item)Relocation Armour$() shapes itself against the parts beside it: a slope against one, a corner where two meet or on a diagonal. On the ground it is a low skirt; on top of parts, a full ramp. It joins nothing.",
+      "title": "One machine"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Mirror every part round the core, left to right and front to back, and the charge runs 15% faster. A Stability Anchor on each of the core's four sides cuts the damage from falling pylons by a further quarter. The core's NEEDS view shows which bonuses are on.",
+      "title": "Bonuses"
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Both bonuses",
+      "multiblock": {
+        "pattern": [
+          [
+            "_L_",
+            "IYI",
+            "_L_"
+          ],
+          [
+            "_A_",
+            "A0A",
+            "_A_"
+          ]
+        ],
+        "mapping": {
+          "A": "bsp_core:stability_anchor",
+          "I": "bsp_core:relocation_energy_cell",
+          "L": "bsp_core:warp_coil",
+          "Y": "bsp_core:relocation_core[facing=north,half=upper]",
+          "0": "bsp_core:relocation_core[facing=north]"
+        },
+        "symmetrical": false
+      },
+      "text": "Anchors on all four sides at the core's foot; coils and cells mirrored round its top."
+    }
+  ]
+}

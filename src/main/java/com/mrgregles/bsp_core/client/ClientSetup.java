@@ -120,6 +120,31 @@ public final class ClientSetup {
         }
     }
 
+    /** The Base Teleporter's blocks are drawn in code (RL-13b1): each block state's and item's model is wrapped. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOW)
+    public static void onModifyBakingRelocation(net.minecraftforge.client.event.ModelEvent.ModifyBakingResult event) {
+        java.util.Map<net.minecraft.world.level.block.Block, java.util.function.BiConsumer<com.mrgregles.bsp_core.client.relocation.Geo, com.mrgregles.bsp_core.client.relocation.PartShapes.Joins>> shapes =
+                com.mrgregles.bsp_core.client.relocation.RelocationShapes.byBlock();
+        for (var entry : shapes.entrySet()) {
+            var block = entry.getKey();
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                var location = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
+                var model = event.getModels().get(location);
+                if (model != null) {
+                    event.getModels().put(location, new com.mrgregles.bsp_core.client.relocation.RelocationPartModel(model, entry.getValue(),
+                            com.mrgregles.bsp_core.client.relocation.RelocationPartModel.halfOf(state)));
+                }
+            }
+            var itemLocation = new net.minecraft.client.resources.model.ModelResourceLocation(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(block), "inventory");
+            var itemModel = event.getModels().get(itemLocation);
+            if (itemModel != null) {
+                event.getModels().put(itemLocation, new com.mrgregles.bsp_core.client.relocation.RelocationPartModel(itemModel, entry.getValue(),
+                        block instanceof com.mrgregles.bsp_core.relocation.machine.RelocationCoreBlock ? com.mrgregles.bsp_core.client.relocation.RelocationPartModel.Half.ITEM
+                                : com.mrgregles.bsp_core.client.relocation.RelocationPartModel.Half.WHOLE, true));
+            }
+        }
+    }
+
     /** Models no block state names, drawn by renderers: the Lead-Lined Chest's lids. */
     @SubscribeEvent
     public static void onRegisterModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
@@ -137,6 +162,12 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.SHATTER_TOTEM.get(), ShatterTotemRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.COIN_FACTORY.get(), CoinFactoryRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SCORE_SCREEN.get(), ScoreScreenRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RELOCATION_CORE.get(), RelocationCoreRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RELOCATION_ENERGY_CELL.get(), com.mrgregles.bsp_core.client.relocation.PartRenderers.Cell::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RELOCATION_PLASMA_RESERVOIR.get(), com.mrgregles.bsp_core.client.relocation.PartRenderers.Reservoir::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.UPGRADE_BAY.get(), com.mrgregles.bsp_core.client.relocation.PartRenderers.Bay::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.LANDING_BEACON.get(), com.mrgregles.bsp_core.client.relocation.PartRenderers.Beacon::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RELOCATION_PART.get(), com.mrgregles.bsp_core.client.relocation.PartRenderers.Part::new);
         event.registerBlockEntityRenderer(ModBlockEntities.BOUNTY_BOARD.get(), BountyBoardRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.COIN_VAULT.get(), CoinVaultRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.LEAD_LINED_CHEST.get(), LeadLinedChestRenderer::new);

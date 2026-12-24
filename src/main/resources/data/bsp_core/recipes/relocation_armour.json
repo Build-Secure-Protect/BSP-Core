@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "T  ",
+  "BT ",
+  "BBT"
+ ],
+ "key": {
+  "B": {
+   "item": "bsp_core:slag_brick"
+  },
+  "T": {
+   "item": "bsp_core:tetrium_plate"
+  }
+ },
+ "result": {
+  "item": "bsp_core:relocation_armour",
+  "count": 8
+ }
+}

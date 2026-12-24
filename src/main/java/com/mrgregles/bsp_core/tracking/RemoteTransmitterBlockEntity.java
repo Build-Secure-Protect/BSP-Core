@@ -322,4 +322,10 @@ public class RemoteTransmitterBlockEntity extends BlockEntity {
     public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
         return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
+
+    /** The turning dish stands on top of the block, its feed horn 0.45 above it. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).expandTowards(0, 0.6, 0);
+    }
 }

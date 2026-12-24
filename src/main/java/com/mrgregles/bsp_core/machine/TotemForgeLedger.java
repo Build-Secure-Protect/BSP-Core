@@ -237,6 +237,18 @@ public class TotemForgeLedger extends SavedData {
         }
     }
 
+    /** Pours claimed at a Totem Forge standing where a relocation moved blocks follow the forge (here and on the network). */
+    public int relocate(com.mrgregles.bsp_core.relocation.Shift shift) {
+        int n = 0;
+        for (var e : java.util.List.copyOf(pours.entrySet())) {
+            if (shift.covers(e.getValue())) {
+                claim(e.getKey(), shift.apply(e.getValue())); // the network row is overwritten with the new place
+                n++;
+            }
+        }
+        return n;
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag) {
         CompoundTag all = new CompoundTag();

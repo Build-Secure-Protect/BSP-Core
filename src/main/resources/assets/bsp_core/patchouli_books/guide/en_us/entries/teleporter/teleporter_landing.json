@@ -1,0 +1,28 @@
+{
+  "name": "Where It Lands",
+  "category": "bsp_core:teleporter",
+  "icon": "bsp_core:landing_beacon",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:landing_beacon",
+      "text": "A teammate places a $(item)Landing Beacon$() where the base should go: the core lands exactly where it stood. Right-click it to name it. The core's LANDING view lists your team's beacons, greyed when out of range; pick one and the core checks the landing."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Every spot must be clear: air, grass, snow, water or lava. Land never visited, and a landing overlapping the region, are refused. So is one touching another team's claim, a zone that blocks teleporting in or a totem placed there, land past the world border, a running steal within 150 blocks or another player's totem within 48.",
+      "title": "The landing"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "With an $(item)Overwrite Upgrade$() blocks in the way are replaced, except totems, decoys, what cannot be broken and anything that keeps items or settings.$(br2)Land claims stay where they are: a landing outside your team's claims leaves the base unclaimed there.",
+      "title": "In the way"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A core reaches 500 blocks in a straight line; in the Nether each block counts eight. Each $(item)Range Upgrade$() adds 500, up to 5,000.$(br2)A base may land in another world where totems are allowed, for twice the energy and plasma. The beacon goes into the core on the jump; the LANDING view hands it back.",
+      "title": "Range"
+    }
+  ]
+}

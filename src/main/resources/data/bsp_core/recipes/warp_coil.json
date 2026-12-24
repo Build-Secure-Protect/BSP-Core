@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "WXW",
+  "EHE",
+  "WXW"
+ ],
+ "key": {
+  "E": {
+   "item": "minecraft:ender_pearl"
+  },
+  "H": {
+   "item": "bsp_core:machine_chassis"
+  },
+  "W": {
+   "item": "bsp_core:copper_tetrium_coil"
+  },
+  "X": {
+   "item": "bsp_core:charged_resonance_crystal"
+  }
+ },
+ "result": {
+  "item": "bsp_core:warp_coil"
+ }
+}

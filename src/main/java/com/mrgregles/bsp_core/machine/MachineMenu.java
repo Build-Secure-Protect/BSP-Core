@@ -21,6 +21,11 @@ public class MachineMenu extends AbstractContainerMenu {
     /** In the UPGRADES row the machine's own upgrade slots touch, like an inventory row; the RF slot follows after this gap, since it does a different job. */
     public static final int UP_STEP = 18, RF_GAP = 12;
 
+    /** Left edge of slot {@code index} of the UPGRADES row ({@code index == upgrades} is the RF slot), the machine's gaps included. */
+    public static int upgradeX(MachineBlockEntity machine, int index, int upgrades) {
+        return (index >= upgrades ? rfX(upgrades) : UP_X + UP_STEP * index) + RF_GAP * machine.upgradeGapsBefore(index);
+    }
+
     /** Left edge of the RF slot in the UPGRADES row of a machine with {@code upgrades} UPGRADE slots. */
     public static int rfX(int upgrades) {
         return UP_X + UP_STEP * upgrades + (upgrades > 0 ? RF_GAP : 0);
@@ -60,8 +65,8 @@ public class MachineMenu extends AbstractContainerMenu {
                     case INPUT -> { sx = IN_X + 20 * ins++; sy = PIPE_Y; }
                     case OUTPUT -> { sx = OUT_X + 20 * outs++; sy = PIPE_Y; }
                     case FUEL -> { sx = FUEL_X; sy = FUEL_Y; }
-                    case UPGRADE -> { sx = UP_X + UP_STEP * ups++; sy = UP_Y; }
-                    default -> { sx = rfX(upgrades); sy = UP_Y; } // the RF slot
+                    case UPGRADE -> { sx = UP_X + UP_STEP * ups + RF_GAP * machine.upgradeGapsBefore(ups); ups++; sy = UP_Y; }
+                    default -> { sx = rfX(upgrades) + RF_GAP * machine.upgradeGapsBefore(upgrades); sy = UP_Y; } // the RF slot
                 }
                 addSlot(new SlotItemHandler(machine.getItems(), i, sx, sy) {
                     @Override

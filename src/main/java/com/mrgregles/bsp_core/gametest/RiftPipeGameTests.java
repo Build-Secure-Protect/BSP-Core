@@ -194,11 +194,11 @@ public class RiftPipeGameTests {
 
     // ------------------------------------------------------------------ the world
 
-    private static boolean loaded(String mod) {
+    static boolean loaded(String mod) {
         return ModList.get().isLoaded(mod);
     }
 
-    private static Item item(String id) {
+    static Item item(String id) {
         Item i = ForgeRegistries.ITEMS.getValue(new ResourceLocation(id));
         if (i == null || i == Items.AIR) {
             throw new IllegalStateException("no item " + id);
@@ -206,7 +206,7 @@ public class RiftPipeGameTests {
         return i;
     }
 
-    private static Block block(String id) {
+    static Block block(String id) {
         Block b = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(id));
         if (b == null || b == Blocks.AIR) {
             throw new IllegalStateException("no block " + id);
@@ -215,7 +215,7 @@ public class RiftPipeGameTests {
     }
 
     /** Passes a test whose mods are not loaded, with a line in the log. */
-    private static boolean skipped(GameTestHelper h, String test, String... mods) {
+    static boolean skipped(GameTestHelper h, String test, String... mods) {
         for (String m : mods) {
             if (!loaded(m)) {
                 BSPCore.LOGGER.info("GameTest {} skipped: {} is not loaded (-PwithPipes)", test, m);
@@ -263,7 +263,7 @@ public class RiftPipeGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
-    private static void placeAs(GameTestHelper h, ServerPlayer p, String itemId, BlockPos target, @Nullable BlockPos against) {
+    static void placeAs(GameTestHelper h, ServerPlayer p, String itemId, BlockPos target, @Nullable BlockPos against) {
         placeAs(h, p, new ItemStack(item(itemId)), target, against);
     }
 
@@ -615,12 +615,12 @@ public class RiftPipeGameTests {
     }
 
     @Nullable
-    private static Object rsNetwork(GameTestHelper h, BlockPos controller) {
+    static Object rsNetwork(GameTestHelper h, BlockPos controller) {
         Object manager = R.call(R.callStatic(R.cls("com.refinedmods.refinedstorage.apiimpl.API"), "instance"), "getNetworkManager", h.getLevel());
         return R.call(manager, "getNetwork", controller);
     }
 
-    private static List<Object> rsList(Object network, String cache) {
+    static List<Object> rsList(Object network, String cache) {
         Collection<?> entries = (Collection<?>) R.call(R.call(R.call(network, cache), "getList"), "getStacks");
         List<Object> out = new ArrayList<>();
         for (Object e : entries) {
@@ -742,7 +742,7 @@ public class RiftPipeGameTests {
     // ------------------------------------------------------------------ XNet
 
     /** An item connector on {@code channel} 0 of the controller for the block at {@code block} seen from its connector {@code side} away. */
-    private static void xnetConnector(BlockEntity controller, BlockPos block, Direction towardConnector, boolean extract) {
+    static void xnetConnector(BlockEntity controller, BlockPos block, Direction towardConnector, boolean extract) {
         Object sided;
         try {
             Constructor<?> c = R.cls("mcjty.rftoolsbase.api.xnet.keys.SidedPos").getDeclaredConstructor(BlockPos.class, Direction.class);

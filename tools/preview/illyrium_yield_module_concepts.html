@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Illyrium Yield Module Concepts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Oswald:wght@500;600&display=swap">
+<style>
+:root{ --bg:#eef0ee; --panel:#ffffff; --line:#d3d8d4; --fg:#191c1f; --muted:#5c6470; --acc:#0b8f78;
+  --display:"Oswald",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:light; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0f1214; --panel:#171b1f; --line:#2a3036; --fg:#e7eaee; --muted:#9aa4b0; --acc:#19d3b0; color-scheme:dark; } }
+:root[data-theme="dark"]{ --bg:#0f1214; --panel:#171b1f; --line:#2a3036; --fg:#e7eaee; --muted:#9aa4b0; --acc:#19d3b0; color-scheme:dark; }
+*{ box-sizing:border-box; min-width:0; }
+body{ background:var(--bg); color:var(--fg); font-family:var(--body); margin:0; font-size:16px; line-height:1.55; overflow-x:clip; }
+.wrap{ max-width:1200px; margin:0 auto; padding:28px 16px 56px; display:flex; flex-direction:column; gap:36px; }
+h1{ font-family:var(--display); font-size:clamp(28px,4.4vw,44px); line-height:1.05; margin:0; letter-spacing:.02em; }
+h2{ font-family:var(--display); font-size:22px; line-height:1.2; margin:0; color:var(--acc); letter-spacing:.02em; }
+h3{ font-family:var(--display); font-size:16px; margin:0; letter-spacing:.03em; }
+p{ margin:0; max-width:80ch; }
+.lede{ color:var(--muted); }
+.lede b{ color:var(--fg); }
+section{ display:flex; flex-direction:column; gap:14px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.ctl{ display:flex; flex-wrap:wrap; gap:6px 22px; align-items:center; font-size:15px; }
+.ctl label{ display:flex; gap:10px; align-items:center; min-height:44px; }
+.ctl input[type=range]{ width:180px; }
+input:focus-visible{ outline:2px solid var(--acc); outline-offset:2px; }
+.items{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:14px; }
+.item{ display:flex; gap:14px; align-items:flex-start; }
+.item canvas.big{ width:144px; height:144px; image-rendering:pixelated; background:#8b8b8b; border:3px solid #373737; border-right-color:#fff; border-bottom-color:#fff; flex:none; }
+.tip{ background:#100010f0; border:2px solid #2d0a63; border-radius:3px; padding:6px 8px; font-family:ui-monospace,Menlo,monospace; font-size:13px; line-height:1.45; color:#fff; }
+.tip .g{ color:#aaa; } .tip .b{ color:#55ffff; }
+.small{ display:flex; gap:6px; align-items:center; margin-top:8px; }
+.small canvas{ image-rendering:pixelated; background:#8b8b8b; border:2px solid #373737; border-right-color:#fff; border-bottom-color:#fff; }
+.screens{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:14px; }
+.screen{ background:#10151c; border:1px solid #19d3b0; border-radius:2px; padding:12px 14px 14px; color:#9aa3b5; font-family:ui-monospace,Menlo,monospace; font-size:13px; display:flex; flex-direction:column; gap:8px; }
+.screen .title{ color:#e7eaee; font-weight:600; }
+.screen .vio{ color:#b58cff; }
+.screen .tq{ color:#19d3b0; }
+.row{ display:flex; align-items:flex-end; gap:0; }
+.slot{ width:40px; height:40px; background:#0c0e12; border:2px solid #3a3f4b; display:grid; place-items:center; }
+.slot canvas{ width:32px; height:32px; image-rendering:pixelated; }
+.gap{ width:24px; }
+.caps{ display:flex; font-size:11px; color:#b58cff; }
+.note{ font-size:13px; color:var(--muted); }
+.read{ color:#e7eaee; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section>
+<h1>Illyrium yield modules</h1>
+<p class="lede">Two new items, three looks. The <b>Alloy Yield Module</b> fits the Illyrium Crucible's three new module slots: each adds one Illyrium Nugget to every alloy job, so <b>3 nuggets become 6</b> with all three. The <b>Refining Yield Module</b> fits the Illyrium Refinery's three new module slots: each adds a <b>1 in 6 chance of a second Pure Illyrium Dust</b> per job (all three: a one in two chance). Only the modules fitted when a job starts count.</p>
+<div class="card">
+<div class="ctl">
+<label for="fit">Modules fitted <input type="range" id="fit" min="0" max="3" value="3"> <b id="fitn">3</b></label>
+</div>
+<p class="note">The slot rows below are drawn in the machine screens' own colours, twice the size of the game's. The item icons are 16 by 16 pixels, shown nine times larger and at their real slot size.</p>
+</div>
+</section>
+
+<section id="optA">
+<h2>Option A: circuit-board chips, the same family as the Crucible Yield Upgrade</h2>
+<p>A grey circuit board with pins and red corner marks, like the Tetrium Crucible's Crucible Yield Upgrade, so players read it as "a yield upgrade" at once. The Alloy module shows a small pile of violet Illyrium Nuggets under a teal crown; the Refining module shows a teal drop falling onto a heap of pale dust.</p>
+<div class="items" data-opt="A"></div>
+<div class="screens" data-opt="A"></div>
+</section>
+
+<section id="optB">
+<h2>Option B: Illyrium cartridges, teal casings like the Illyrium Processor and Filter</h2>
+<p>A bright teal Illyrium casing with a dark window and a gold contact strip along the bottom, so they read as Illyrium-tier parts rather than Tetrium ones. The Alloy module's window holds one large nugget with two "more" chevrons beside it; the Refining module's window shows a filter mesh with two dust grains dropping out of it.</p>
+<div class="items" data-opt="B"></div>
+<div class="screens" data-opt="B"></div>
+</section>
+
+<section id="optC">
+<h2>Option C: round modules, shaped like the RF Upgrades</h2>
+<p>A round module shaped like the RF Upgrade discs, but in Illyrium colours: a teal rim round a violet nugget for the Alloy module, and a violet rim round a teal drop over dust for the Refining module.</p>
+<div class="items" data-opt="C"></div>
+<div class="screens" data-opt="C"></div>
+</section>
+
+<section>
+<h2>The same in every option</h2>
+<p>Each machine gets a MODULES caption over three touching slots, set apart from the RF slot (and, on the Refinery, from the filter slot) by a gap, as the Tetrium Crucible's YIELD slots are. Hovering over an empty module slot names the module it takes. The machine's status line says what a job makes with the modules fitted.</p>
+</section>
+
+</div>
+<script>
+{
+const PAL = {
+  g:"#a3abb5", G:"#7a828c", p:"#c9cfd6", k:"#1b2028", K:"#0e1116", r:"#d63b2f",
+  t:"#19d3b0", T:"#0e8f78", l:"#9af2e0", v:"#b58cff", V:"#6a47b8", w:"#e3d4ff",
+  d:"#e9f5f2", D:"#9fb3ae", y:"#ffd23a", Y:"#c99a12", c:"#2a2f3a"
+};
+// 16 x 16 icons, one character per pixel ('.' is clear); rows shorter than 16 are padded
+const ICONS = {
+  A_alloy: [
+    "...p..p..p..p...",
+    ".gggggggggggggg.",
+    ".gKKKKKKKKKKKKg.",
+    ".gKrkkkttkkkrKg.",
+    ".gKkkkttttkkkKg.",
+    ".gKkkkkkkkkkkKg.",
+    ".gKkkkkwwkkkkKg.",
+    ".gKkkkwvvwkkkKg.",
+    ".gKkwwvvvvwwkKg.",
+    ".gKwvvVvvVvvwKg.",
+    ".gKvvvvVvvvvVKg.",
+    ".gKkVVVVVVVVkKg.",
+    ".gKrkkkkkkkkrKg.",
+    ".gKKKKKKKKKKKKg.",
+    ".gggggggggggggg.",
+    "...p..p..p..p..."],
+  A_refine: [
+    "...p..p..p..p...",
+    ".gggggggggggggg.",
+    ".gKKKKKKKKKKKKg.",
+    ".gKrkkkllkkkrKg.",
+    ".gKkkkkttkkkkKg.",
+    ".gKkkkttttkkkKg.",
+    ".gKkkkTttTkkkKg.",
+    ".gKkkkkTTkkkkKg.",
+    ".gKkkkkkkkkkkKg.",
+    ".gKkkkkddkkkkKg.",
+    ".gKkkkdDDdkkkKg.",
+    ".gKkkdDDDDdkkKg.",
+    ".gKrdDDDDDDdrKg.",
+    ".gKKKKKKKKKKKKg.",
+    ".gggggggggggggg.",
+    "...p..p..p..p..."],
+  B_alloy: [
+    "................",
+    "..llllllllllll..",
+    ".llttttttttttttT",
+    ".ltKKKKKKKKKKKtT",
+    ".ltKkkkkkkkkkKtT",
+    ".ltKkkwwkkkttKtT",
+    ".ltKkwvvwkttkKtT",
+    ".ltKwvvvvwkkkKtT",
+    ".ltKvvVvvvkttKtT",
+    ".ltKvvvVvvttkKtT",
+    ".ltKkVVVVkkkkKtT",
+    ".ltKKKKKKKKKKKtT",
+    ".ltttttttttttttT",
+    ".lTTTTTTTTTTTTTT",
+    "..yYyYyYyYyYyY..",
+    "................"],
+  B_refine: [
+    "................",
+    "..llllllllllll..",
+    ".llttttttttttttT",
+    ".ltKKKKKKKKKKKtT",
+    ".ltKDkDkDkDkDKtT",
+    ".ltKkDkDkDkDkKtT",
+    ".ltKDkDkDkDkDKtT",
+    ".ltKkkkkkkkkkKtT",
+    ".ltKkkkdkkkkkKtT",
+    ".ltKkkkkkkdkkKtT",
+    ".ltKkkkdDDdkkKtT",
+    ".ltKKKKKKKKKKKtT",
+    ".ltttttttttttttT",
+    ".lTTTTTTTTTTTTTT",
+    "..yYyYyYyYyYyY..",
+    "................"],
+  C_alloy: [
+    "......tTtt......",
+    "....tttllttt....",
+    "...tlttttttTt...",
+    "..tlTkkkkkkTtt..",
+    ".ttTkkkwwkkkTtt.",
+    ".tlkkkwvvwkkkTt.",
+    "ttTkkwvvvvwkkTtT",
+    "tlkkwvvVvvvwkkTt",
+    "tlkkvvvvVvvVkkTt",
+    "ttTkkVVVVVVkkTtT",
+    ".tlkkkkkkkkkkTt.",
+    ".ttTkkkkkkkkTtt.",
+    "..tlTkkkkkkTtt..",
+    "...tTttttttTt...",
+    "....tttTTttt....",
+    "......tTtt......"],
+  C_refine: [
+    "......vVvv......",
+    "....vvvwwvvv....",
+    "...vwvvvvvvVv...",
+    "..vwVkkllkkVvv..",
+    ".vvVkkkttkkkVvv.",
+    ".vwkkkttttkkkVv.",
+    "vvVkkkTttTkkkVvV",
+    "vwkkkkkTTkkkkkVv",
+    "vwkkkkkkkkkkkkVv",
+    "vvVkkkkddkkkkVvV",
+    ".vwkkkdDDdkkkVv.",
+    ".vvVkdDDDDdkVvv.",
+    "..vwVkkkkkkVvv..",
+    "...vVvvvvvvVv...",
+    "....vvvVVvvv....",
+    "......vVvv......"]
+};
+
+function draw(cv, rows, scale){
+  const g = cv.getContext("2d");
+  cv.width = cv.height = 16 * scale;
+  g.clearRect(0, 0, cv.width, cv.height);
+  rows.forEach((row, y) => {
+    for (let x = 0; x < 16; x++) {
+      const ch = (row + "................")[x];
+      if (ch !== "." && PAL[ch]) { g.fillStyle = PAL[ch]; g.fillRect(x * scale, y * scale, scale, scale); }
+    }
+  });
+}
+
+const NAMES = { alloy: "Alloy Yield Module", refine: "Refining Yield Module" };
+const TIPS = {
+  alloy: ["+1 Illyrium Nugget per alloy job", "Fits an Illyrium Crucible's module slots (up to three)"],
+  refine: ["+1 in 6 chance of a second Pure Illyrium Dust per job", "Fits an Illyrium Refinery's module slots (up to three)"]
+};
+
+for (const box of document.querySelectorAll(".items")) {
+  const o = box.dataset.opt;
+  box.innerHTML = ["alloy", "refine"].map(k => `<div class="item"><canvas class="big" data-icon="${o}_${k}" aria-label="${NAMES[k]}, option ${o}"></canvas>
+    <div><div class="tip"><span class="b">${NAMES[k]}</span><br><span class="g">${TIPS[k][0]}</span><br><span class="g">${TIPS[k][1]}</span></div>
+    <div class="small"><canvas data-icon="${o}_${k}" data-scale="2"></canvas><canvas data-icon="${o}_${k}" data-scale="1"></canvas><span class="note">in a slot, twice and real size</span></div></div></div>`).join("");
+}
+for (const box of document.querySelectorAll(".screens")) {
+  const o = box.dataset.opt;
+  box.innerHTML = `
+  <div class="screen"><div class="title">ILLYRIUM CRUCIBLE</div><div class="vio">UPGRADES</div>
+    <div class="row" data-row="alloy" data-opt="${o}"></div>
+    <div class="caps"><span style="width:120px">MODULES</span><span style="width:24px"></span><span>RF</span></div>
+    <div>STATUS <span class="read" data-read="alloy"></span></div></div>
+  <div class="screen"><div class="title">ILLYRIUM REFINERY</div><div class="vio">UPGRADES</div>
+    <div class="row" data-row="refine" data-opt="${o}"></div>
+    <div class="caps"><span style="width:40px">FILTER</span><span style="width:24px"></span><span style="width:120px">MODULES</span><span style="width:24px"></span><span>RF</span></div>
+    <div>STATUS <span class="read" data-read="refine"></span></div></div>`;
+}
+
+const FILTER = [
+  "................","..llllllllllll..",".lttttttttttttT.",".ltdDdDdDdDdDtT.",".ltDdDdDdDdDdtT.",".ltdDdDdDdDdDtT.",".ltDdDdDdDdDdtT.",
+  ".ltdDdDdDdDdDtT.",".ltDdDdDdDdDdtT.",".ltdDdDdDdDdDtT.",".ltDdDdDdDdDdtT.",".ltdDdDdDdDdDtT.",".lttttttttttttT.",".lTTTTTTTTTTTTT.","................","................"];
+const RF = [
+  "......cccc......","....cccccccc....","...ccrrrrrrcc...","..ccrkkkkkkrcc..",".ccrkkkttkkkrcc.",".crkkkttttkkkrc.","ccrkkttttttkkrcc","crkkttttttttkkrc",
+  "crkkttttttttkkrc","ccrkkttttttkkrcc",".crkkkttttkkkrc.",".ccrkkkttkkkrcc.","..ccrkkkkkkrcc..","...ccrrrrrrcc...","....cccccccc....","......cccc......"];
+
+function slot(rows){ const s = document.createElement("div"); s.className = "slot"; if (rows) { const c = document.createElement("canvas"); draw(c, rows, 2); s.appendChild(c); } return s; }
+function gap(){ const s = document.createElement("div"); s.className = "gap"; return s; }
+
+function render(){
+  const n = +document.getElementById("fit").value;
+  document.getElementById("fitn").textContent = n;
+  for (const row of document.querySelectorAll(".row")) {
+    const kind = row.dataset.row, o = row.dataset.opt, icon = ICONS[`${o}_${kind}`];
+    row.innerHTML = "";
+    if (kind === "refine") { row.appendChild(slot(FILTER)); row.appendChild(gap()); }
+    for (let i = 0; i < 3; i++) row.appendChild(slot(i < n ? icon : null));
+    row.appendChild(gap());
+    row.appendChild(slot(RF));
+  }
+  for (const r of document.querySelectorAll("[data-read=alloy]")) r.innerHTML = `alloy makes <span class="tq">${3 + n} Illyrium Nuggets</span> a job`;
+  for (const r of document.querySelectorAll("[data-read=refine]")) r.innerHTML = n ? `<span class="tq">${n} in 6</span> chance of a second Pure Dust` : `one Pure Dust a job`;
+}
+
+for (const c of document.querySelectorAll("canvas[data-icon]")) draw(c, ICONS[c.dataset.icon], +(c.dataset.scale || 9));
+document.getElementById("fit").addEventListener("input", render);
+render();
+}
+</script>
+</body>
+</html>

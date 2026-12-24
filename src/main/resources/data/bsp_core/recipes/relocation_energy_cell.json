@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "TRT",
+  "WHW",
+  "TRT"
+ ],
+ "key": {
+  "H": {
+   "item": "bsp_core:machine_chassis"
+  },
+  "R": {
+   "item": "minecraft:redstone_block"
+  },
+  "T": {
+   "item": "bsp_core:tetrium_plate"
+  },
+  "W": {
+   "item": "bsp_core:copper_tetrium_coil"
+  }
+ },
+ "result": {
+  "item": "bsp_core:relocation_energy_cell"
+ }
+}

@@ -22,12 +22,31 @@ public class PlasmaInterfaceRenderer implements BlockEntityRenderer<PlasmaInterf
 
     public PlasmaInterfaceRenderer(BlockEntityRendererProvider.Context ctx) {}
 
-    private static boolean joined(Level level, BlockPos pos, int dx, int dy, int dz) {
-        return level.getBlockState(pos.offset(dx, dy, dz)).getBlock() instanceof PlasmaInterfaceBlock;
+    /** Which of the 26 blocks round an interface are interfaces too, indexed {@code (dx+1)*9 + (dy+1)*3 + (dz+1)}; once a tick. */
+    private static final PerTick<PlasmaInterfaceBlockEntity, boolean[]> AROUND = new PerTick<>();
+
+    private static boolean[] around(PlasmaInterfaceBlockEntity be) {
+        boolean[] j = new boolean[27];
+        BlockPos pos = be.getBlockPos();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    int axes = (dx != 0 ? 1 : 0) + (dy != 0 ? 1 : 0) + (dz != 0 ? 1 : 0);
+                    if (axes == 1 || axes == 2) { // faces and edges only: the frame and the crosses never look at corners
+                        j[(dx + 1) * 9 + (dy + 1) * 3 + dz + 1] = be.getLevel().getBlockState(pos.offset(dx, dy, dz)).getBlock() instanceof PlasmaInterfaceBlock;
+                    }
+                }
+            }
+        }
+        return j;
     }
 
-    private static boolean joined(Level level, BlockPos pos, Direction d) {
-        return joined(level, pos, d.getStepX(), d.getStepY(), d.getStepZ());
+    private static boolean joined(boolean[] around, int dx, int dy, int dz) {
+        return around[(dx + 1) * 9 + (dy + 1) * 3 + dz + 1];
+    }
+
+    private static boolean joined(boolean[] around, Direction d) {
+        return joined(around, d.getStepX(), d.getStepY(), d.getStepZ());
     }
 
     @Override
@@ -36,7 +55,7 @@ public class PlasmaInterfaceRenderer implements BlockEntityRenderer<PlasmaInterf
         if (level == null) {
             return;
         }
-        BlockPos pos = be.getBlockPos();
+        boolean[] around = AROUND.get(be, level, PlasmaInterfaceRenderer::around);
         boolean refused = be.getBlockState().hasProperty(PlasmaInterfaceBlock.REFUSED) && be.getBlockState().getValue(PlasmaInterfaceBlock.REFUSED);
         int colour = refused ? RED : be.lit() ? BLUE : GREY;
         float k = refused ? 0.85f + 0.15f * (float) Math.sin(AnimTime.ticks(partialTick) * 0.4) : be.lit() ? 1f : 0.55f;
@@ -49,8 +68,8 @@ public class PlasmaInterfaceRenderer implements BlockEntityRenderer<PlasmaInterf
                 if (d1.ordinal() >= d2.ordinal() || d1.getAxis() == d2.getAxis()) {
                     continue;
                 }
-                boolean n1 = joined(level, pos, d1), n2 = joined(level, pos, d2);
-                boolean diag = joined(level, pos, d1.getStepX() + d2.getStepX(), d1.getStepY() + d2.getStepY(), d1.getStepZ() + d2.getStepZ());
+                boolean n1 = joined(around, d1), n2 = joined(around, d2);
+                boolean diag = joined(around, d1.getStepX() + d2.getStepX(), d1.getStepY() + d2.getStepY(), d1.getStepZ() + d2.getStepZ());
                 if ((!n1 && !n2) || (n1 && n2 && !diag)) {
                     float[] lo = {-0.3f, -0.3f, -0.3f}, hi = {16.3f, 16.3f, 16.3f};
                     for (Direction d : new Direction[]{d1, d2}) {
@@ -67,7 +86,7 @@ public class PlasmaInterfaceRenderer implements BlockEntityRenderer<PlasmaInterf
         }
         // the lit cross on every outer face; a face with a nozzle or an extractor tube keeps only the outer halves of its bars
         for (Direction d : Direction.values()) {
-            if (joined(level, pos, d)) {
+            if (joined(around, d)) {
                 continue;
             }
             PlasmaInterfaceBlock.Link link = be.getBlockState().getValue(PlasmaInterfaceBlock.SIDES[d.get3DDataValue()]);

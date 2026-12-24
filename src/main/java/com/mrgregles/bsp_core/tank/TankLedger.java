@@ -40,6 +40,11 @@ public class TankLedger extends SavedData {
             return x == 0 || y == 0 || z == 0 || x == w - 1 || y == h - 1 || z == d - 1;
         }
 
+        /** Its shell's positions, a missing block's too. */
+        List<BlockPos> shell() {
+            return TankStructure.shell(min, w, h, d);
+        }
+
         boolean overlaps(BlockPos omin, int ow, int oh, int od) {
             return min.getX() < omin.getX() + ow && omin.getX() < min.getX() + w && min.getY() < omin.getY() + oh && omin.getY() < min.getY() + h
                     && min.getZ() < omin.getZ() + od && omin.getZ() < min.getZ() + d;
@@ -148,6 +153,53 @@ public class TankLedger extends SavedData {
             ledger.entries.add(e);
         }
         return ledger;
+    }
+
+    /**
+     * RL-A9i (review A3.1): the corner of a dormant tank some of whose standing blocks {@code goes} takes and some it leaves, or null: a
+     * relocation moves all of one or none, so its plasma is never left behind or parted from its blocks.
+     */
+    @javax.annotation.Nullable
+    public BlockPos cutBy(ServerLevel level, java.util.function.Predicate<BlockPos> goes) {
+        for (Entry e : entries) {
+            boolean in = false, out = false;
+            List<BlockPos> shell = e.shell();
+            if (shell.stream().noneMatch(goes)) {
+                continue;
+            }
+            for (BlockPos p : shell) {
+                if (level.getBlockState(p).getBlock() instanceof TankBlock) {
+                    in |= goes.test(p);
+                    out |= !goes.test(p);
+                }
+            }
+            if (in && out) {
+                return e.min;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Dormant tanks whose standing shell blocks went with a relocation (now at their new place in {@code there}) follow it, and the
+     * Anchor totem their plasma carried follows a moved totem. Returns how many tanks moved.
+     */
+    public int relocate(com.mrgregles.bsp_core.relocation.Shift shift, ServerLevel there) {
+        int n = 0;
+        for (Entry e : entries) {
+            if (e.shell().stream().anyMatch(p -> shift.covers(p) && there.getBlockState(shift.apply(p)).getBlock() instanceof TankBlock)) {
+                e.min = shift.apply(e.min);
+                n++;
+            }
+            if (e.anchor != null && shift.covers(e.anchor.totem())) {
+                e.anchor = new com.mrgregles.bsp_core.plasma.Anchor(shift.apply(e.anchor.totem()), e.anchor.owner(), e.anchor.editors());
+                setDirty();
+            }
+        }
+        if (n > 0) {
+            setDirty();
+        }
+        return n;
     }
 
     @Override

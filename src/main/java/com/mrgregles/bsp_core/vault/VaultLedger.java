@@ -327,6 +327,23 @@ public class VaultLedger extends SavedData {
         }
     }
 
+    /**
+     * Vault blocks standing where a relocation moved blocks follow them with their coins. One that recorded itself at its new place as
+     * it loaded keeps that entry. Interest is not brought up to date here, so the moment both places were counted earns nothing.
+     */
+    public int relocate(com.mrgregles.bsp_core.relocation.Shift shift) {
+        int n = 0;
+        for (var e : accounts.entrySet()) {
+            int moved = shift.rekey(e.getValue().vaults);
+            if (moved > 0) {
+                n += moved;
+                setDirty();
+                publish(e.getKey());
+            }
+        }
+        return n;
+    }
+
     /** Keeps the coins of a vault that someone other than its owner broke, for the owner to collect. */
     public void addRecovered(UUID owner, int[] coins) {
         addRecovered(owner, coins, java.util.List.of());

@@ -473,9 +473,9 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
                 it.remove(); // the ore is back already
                 changed = true;
             } else if (there.isAir() || there.canBeReplaced()) {
-                if (spaced && now - e.minedAt() >= every && level.isUnobstructed(e.ore(), pos, net.minecraft.world.phys.shapes.CollisionContext.empty())) {
+                if (spaced && now - e.minedAt() >= every && level.isUnobstructed(e.ore(), pos, net.minecraft.world.phys.shapes.CollisionContext.empty())
+                        && level.setBlock(pos, e.ore(), 3)) { // refused (a Base Teleporter move holds the spot): it keeps waiting
                     it.remove();
-                    level.setBlock(pos, e.ore(), 3);
                     level.levelEvent(2001, pos, Block.getId(e.ore())); // the break particles, as the ore knits back
                     harvestLast = now;
                     spaced = false;
@@ -1541,6 +1541,7 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
 
     @Override
     public void load(CompoundTag tag) {
+        boolean auraBefore = largestAuraRadius() > 0;
         super.load(tag);
         identity = new CompoundTag();
         TotemIdentity.copy(tag, identity);
@@ -1606,6 +1607,11 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         upgrades = TotemUpgrades.current(tag.getCompound(TotemUpgrades.TAG_UPGRADES).copy());
         tripRange = tag.contains("TripRange") ? tag.getInt("TripRange") : -1;
         tripSignal = tag.getBoolean("TripSignal");
+        if (level != null && level.isClientSide && auraBefore != largestAuraRadius() > 0) {
+            // the renderer draws an aura even with this block out of sight: the section must sort it into the other list
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.mrgregles.bsp_core.client.RenderLists.recheck(worldPosition));
+        }
     }
 
     @Override

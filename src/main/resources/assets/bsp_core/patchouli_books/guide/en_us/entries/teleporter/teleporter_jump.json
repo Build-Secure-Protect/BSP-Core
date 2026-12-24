@@ -1,0 +1,28 @@
+{
+  "name": "Charging and Jumping",
+  "category": "bsp_core:teleporter",
+  "icon": "bsp_core:warp_coil",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Press START on the core's screen, or send redstone into a Trigger. The core takes the energy and plasma at once, then charges: longer for bigger bases, shorter with Warp Coils.$(br2)Everyone sees the countdown on the core's screen and the motes rising off the region; your team also gets a boss bar near the base or the landing.",
+      "title": "Starting"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "CANCEL stops the charge with half the energy and plasma back. A broken beacon, a steal starting nearby, or a trigger losing its signal cancels it too, with no damage. Only falling pylons do damage.$(br2)After a jump the team's cores rest 30 minutes before the next, and so does any core at the landing. Blocks placed in the region during the charge are paid for as it jumps.",
+      "title": "Cancelling"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Players, animals and mobs in the region go with the base, riders with their mounts and leashed animals with their posts. Item frames, paintings, armour stands, minecarts, boats, parked aircraft, seats and glue always go. Dropped items, experience and arrows stay.$(br2)With an $(item)Allegiance Filter$(), only your team and its pets go; everyone else floats down where the base was.",
+      "title": "Who goes"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A $(item)Relocation Trigger$() touching the core reads the redstone run into it, its channels lighting with the signal. On the STATUS view pick PULSE (a signal turning on) or LEVEL (at or above a strength), and ANY (one trigger is enough) or ALL (every trigger together). With LEVEL it can also cancel the charge when the signal goes. A trigger starts a charge only while someone who may use the core is online.",
+      "title": "Triggers"
+    }
+  ]
+}

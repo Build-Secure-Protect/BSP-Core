@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "bsp_core:block/upgrade_bay"
+  },
+  "facing=east": {
+   "model": "bsp_core:block/upgrade_bay",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "bsp_core:block/upgrade_bay",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "bsp_core:block/upgrade_bay",
+   "y": 270
+  }
+ }
+}

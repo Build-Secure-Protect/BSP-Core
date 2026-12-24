@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IPI",
+    "PXP",
+    "IPI"
+  ],
+  "key": {
+    "I": {
+      "item": "bsp_core:illyrium_ingot"
+    },
+    "P": {
+      "item": "bsp_core:tetrium_plate"
+    },
+    "X": {
+      "item": "bsp_core:illyrium_processor"
+    }
+  },
+  "result": {
+    "item": "bsp_core:alloy_yield_module"
+  }
+}

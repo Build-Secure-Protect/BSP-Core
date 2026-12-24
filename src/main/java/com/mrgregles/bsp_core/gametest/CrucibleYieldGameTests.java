@@ -146,7 +146,7 @@ public class CrucibleYieldGameTests {
     }
 
     /** A saved nuggetsPerOre of 2 (the old default) moves to 4 once; a 2 set after that stays; any other value is left alone. */
-    @GameTest(template = EMPTY, batch = "yield_config") // its own batch: it saves the config file, which other tests read
+    @GameTest(template = EMPTY, batch = "yield_config") // the batch for tests that change config values (they save the file); each puts them back
     public void old_default_of_two_nuggets_moves_to_four_once(GameTestHelper h) {
         int was = BSPConfig.TCRUC_NUGGETS.get();
         boolean moved = BSPConfig.TCRUC_NUGGETS_MOVED.get();
@@ -163,6 +163,30 @@ public class CrucibleYieldGameTests {
         } finally {
             BSPConfig.TCRUC_NUGGETS.set(was);
             BSPConfig.TCRUC_NUGGETS_MOVED.set(moved);
+            BSPConfig.SPEC.save();
+        }
+        h.succeed();
+    }
+
+    /** The Illyrium Crucible's alloy makes 3 nuggets by default; a saved 1 (the old default) moves to 3 once; a 1 set after that stays. */
+    @GameTest(template = EMPTY, batch = "yield_config") // the batch for tests that change config values (they save the file); each puts them back
+    public void old_alloy_default_of_one_nugget_moves_to_three_once(GameTestHelper h) {
+        int was = BSPConfig.ICRUC_NUGGETS_OUT.get();
+        boolean moved = BSPConfig.ICRUC_NUGGETS_MOVED.get();
+        try {
+            h.assertTrue(BSPConfig.ICRUC_NUGGETS_OUT.getDefault() == 3, "the default is 3 nuggets per alloy job");
+            h.assertTrue(moved, "the step already ran when the server loaded its config");
+            BSPConfig.ICRUC_NUGGETS_OUT.set(1);
+            BSPConfig.ICRUC_NUGGETS_MOVED.set(false);
+            h.assertTrue(BSPConfig.moveOldAlloyNuggets() && BSPConfig.ICRUC_NUGGETS_OUT.get() == 3 && BSPConfig.ICRUC_NUGGETS_MOVED.get(), "1 moves to 3 and is marked");
+            BSPConfig.ICRUC_NUGGETS_OUT.set(1);
+            h.assertTrue(!BSPConfig.moveOldAlloyNuggets() && BSPConfig.ICRUC_NUGGETS_OUT.get() == 1, "an admin's 1 after the step is kept");
+            BSPConfig.ICRUC_NUGGETS_OUT.set(5);
+            BSPConfig.ICRUC_NUGGETS_MOVED.set(false);
+            h.assertTrue(!BSPConfig.moveOldAlloyNuggets() && BSPConfig.ICRUC_NUGGETS_OUT.get() == 5 && BSPConfig.ICRUC_NUGGETS_MOVED.get(), "a 5 is left alone and marked");
+        } finally {
+            BSPConfig.ICRUC_NUGGETS_OUT.set(was);
+            BSPConfig.ICRUC_NUGGETS_MOVED.set(moved);
             BSPConfig.SPEC.save();
         }
         h.succeed();
@@ -185,11 +209,16 @@ public class CrucibleYieldGameTests {
         h.assertTrue(forgeMenu.slots.get(2).x == 196 && forgeMenu.slots.get(4).x == 226, "the forge's upgrade at 196 and RF at 226, got "
                 + forgeMenu.slots.get(2).x + " and " + forgeMenu.slots.get(4).x);
         h.setBlock(new BlockPos(6, 1, 2), ModBlocks.ILLYRIUM_CRUCIBLE.get());
-        var multi = (com.mrgregles.bsp_core.machine.MachineBlockEntity) h.getBlockEntity(new BlockPos(6, 1, 2));
+        var illy = (com.mrgregles.bsp_core.machine.MachineBlockEntity) h.getBlockEntity(new BlockPos(6, 1, 2));
+        var illyMenu = new com.mrgregles.bsp_core.machine.MachineMenu(0, player.getInventory(), illy, illy.data);
+        h.assertTrue(illyMenu.slots.get(5).x == 196 && illyMenu.slots.get(6).x == 214 && illyMenu.slots.get(7).x == 232 && illyMenu.slots.get(4).x == 262,
+                "the Illyrium Crucible's three module slots touch from 196 and its RF slot follows the gap at 262, got " + illyMenu.slots.get(4).x);
+        h.setBlock(new BlockPos(6, 1, 5), ModBlocks.TOTEM_FORGE.get());
+        var multi = (com.mrgregles.bsp_core.machine.MachineBlockEntity) h.getBlockEntity(new BlockPos(6, 1, 5));
         var multiMenu = new com.mrgregles.bsp_core.machine.MachineMenu(0, player.getInventory(), multi, multi.data);
         for (int i = 0; i < multi.layout().size(); i++) {
             if (multi.layout().get(i).role() == com.mrgregles.bsp_core.machine.MachineBlockEntity.Role.RF) {
-                h.assertTrue(multiMenu.slots.get(i).x == 196, "a machine with only an RF slot keeps it at 196, got " + multiMenu.slots.get(i).x);
+                h.assertTrue(multiMenu.slots.get(i).x == 196, "a machine with only an RF slot (the Totem Forge) keeps it at 196, got " + multiMenu.slots.get(i).x);
             }
         }
         h.succeed();

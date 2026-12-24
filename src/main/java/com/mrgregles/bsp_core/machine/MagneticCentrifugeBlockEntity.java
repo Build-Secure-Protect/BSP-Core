@@ -143,7 +143,8 @@ public class MagneticCentrifugeBlockEntity extends MultiblockControllerBlockEnti
 
     @Override
     public net.minecraft.world.phys.AABB getRenderBoundingBox() {
-        return new net.minecraft.world.phys.AABB(worldPosition).inflate(3, 0, 3).expandTowards(0, MAX_LAYERS, 0);
+        // the red outline round a wrong block on the bottom layer dips a little below the controller's block
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(3, 0.1, 3).expandTowards(0, MAX_LAYERS, 0);
     }
 
     @Override

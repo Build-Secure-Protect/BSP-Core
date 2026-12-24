@@ -172,6 +172,16 @@ public class DeceleratorBlockEntity extends BlockEntity {
         return LinkCardItem.target(card);
     }
 
+    /** The accelerator its card names was moved from {@code was} to {@code now} (a relocation): the card follows it. */
+    public boolean retarget(GlobalPos was, GlobalPos now) {
+        if (!was.equals(accelerator())) {
+            return false;
+        }
+        LinkCardItem.write(card, now);
+        setChanged();
+        return true;
+    }
+
     public ItemStack card() {
         return card;
     }
@@ -334,7 +344,9 @@ public class DeceleratorBlockEntity extends BlockEntity {
 
     @Override
     public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).inflate(1);
+        // the barrel round the core and the port drawn in the block behind it, in the core's frame: the port's back socket ends 1.55
+        // blocks behind the core's centre (the old inflate(1) cut it off), the side, top and bottom sockets just outside the block
+        return com.mrgregles.bsp_core.machine.RenderBoxes.turned(worldPosition, facing(), -0.15, -0.15, -0.05, 1.15, 1.15, 2.1);
     }
 
     private void write(CompoundTag tag) {

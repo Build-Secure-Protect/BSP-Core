@@ -58,6 +58,7 @@ public class BSPCore {
         event.enqueueWork(BSPNetwork::register);
         event.enqueueWork(com.mrgregles.bsp_core.chunk.ChunkLoading::init);
         event.enqueueWork(com.mrgregles.bsp_core.material.MoltenMetals::setup);
+        event.enqueueWork(com.mrgregles.bsp_core.compat.regionguard.RegionGuardRelocation::init);
         LOGGER.info("BSP Core loaded");
     }
 }

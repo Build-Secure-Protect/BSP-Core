@@ -30,6 +30,7 @@ public final class PlasmaRender {
 
     /** The buffer plasma is drawn into: translucent, lit by the caller, writing depth, flushed before the world's glass is drawn over it. */
     public static VertexConsumer buffer(MultiBufferSource buffers) {
+        StoredMeshes.beforeGlass();
         return buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
     }
 

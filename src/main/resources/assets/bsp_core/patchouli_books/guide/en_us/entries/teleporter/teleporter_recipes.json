@@ -1,0 +1,57 @@
+{
+  "name": "Teleporter Recipes",
+  "category": "bsp_core:teleporter",
+  "icon": "bsp_core:relocation_energy_cell",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_core"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_energy_cell",
+      "recipe2": "bsp_core:relocation_plasma_reservoir"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:stability_anchor",
+      "recipe2": "bsp_core:warp_coil"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_trigger",
+      "recipe2": "bsp_core:upgrade_bay"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:display_panel",
+      "recipe2": "bsp_core:relocation_conduit"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_frame",
+      "recipe2": "bsp_core:relocation_armour"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:teleport_pylon",
+      "recipe2": "bsp_core:landing_beacon"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:range_upgrade",
+      "recipe2": "bsp_core:overwrite_upgrade"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:allegiance_filter",
+      "recipe2": "bsp_core:shock_dampener_1"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:shock_dampener_2",
+      "recipe2": "bsp_core:shock_dampener_3"
+    }
+  ]
+}

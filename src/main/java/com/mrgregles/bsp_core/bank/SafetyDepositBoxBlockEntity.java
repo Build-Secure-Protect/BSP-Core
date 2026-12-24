@@ -10,4 +10,10 @@ public class SafetyDepositBoxBlockEntity extends BlockEntity {
     public SafetyDepositBoxBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SAFETY_DEPOSIT_BOX.get(), pos, state);
     }
+
+    /** The lamp strip, label and tag stand up to a pixel out of the front. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(0.1);
+    }
 }

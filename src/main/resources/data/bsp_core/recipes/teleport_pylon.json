@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " E ",
+  "TXT",
+  "TMT"
+ ],
+ "key": {
+  "E": {
+   "item": "minecraft:end_rod"
+  },
+  "M": {
+   "item": "bsp_core:magnatite_ingot"
+  },
+  "T": {
+   "item": "bsp_core:tetrium_plate"
+  },
+  "X": {
+   "item": "bsp_core:resonance_crystal"
+  }
+ },
+ "result": {
+  "item": "bsp_core:teleport_pylon",
+  "count": 2
+ }
+}

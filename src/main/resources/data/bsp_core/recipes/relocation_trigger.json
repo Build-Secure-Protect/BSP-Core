@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "TRT",
+  "RQR",
+  "TCT"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:comparator"
+  },
+  "Q": {
+   "item": "bsp_core:basic_control_circuit"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "T": {
+   "item": "bsp_core:tetrium_plate"
+  }
+ },
+ "result": {
+  "item": "bsp_core:relocation_trigger"
+ }
+}

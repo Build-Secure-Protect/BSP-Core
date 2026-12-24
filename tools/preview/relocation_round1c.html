@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base Teleporter Round 1c</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Dark board like the other BSP concept pages. RL-0 round 1c: the owner's round 1b answers applied. One WebGL context draws every view. */
+:root{ --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --fg:#e8eaf0; --muted:#9aa3b5; --tq:#19d3b0; --vio:#b58cff;
+  --display:"Silkscreen","Courier New",monospace; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:dark; }
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){ --bg:#f3f1ea; --panel:#fff; --line:#d9d4c7; --fg:#1a1b20; --muted:#5f6472; --tq:#0c8f78; --vio:#6b3fc4; color-scheme:light; } }
+:root[data-theme="light"]{ --bg:#f3f1ea; --panel:#fff; --line:#d9d4c7; --fg:#1a1b20; --muted:#5f6472; --tq:#0c8f78; --vio:#6b3fc4; color-scheme:light; }
+*{ box-sizing:border-box; min-width:0; }
+body{ background:var(--bg); color:var(--fg); font-family:var(--body); margin:0; font-size:15px; line-height:1.5; overflow-x:clip; }
+.wrap{ max-width:1100px; margin:0 auto; padding-block:28px 56px; padding-inline:16px; display:flex; flex-direction:column; gap:30px; }
+h1{ font-family:var(--display); font-size:clamp(22px,3.6vw,34px); margin:0; line-height:1.1; }
+h2{ font-family:var(--display); font-size:18px; margin:0; color:var(--tq); }
+h3{ font-family:var(--display); font-size:13px; margin:0; }
+.lede{ color:var(--muted); margin:0; max-width:78ch; }
+section{ display:flex; flex-direction:column; gap:14px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.card p{ margin:0; font-size:13px; color:var(--muted); }
+.grid3{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:14px; }
+.grid2{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:14px; }
+.view{ width:100%; aspect-ratio:1/1; background:radial-gradient(ellipse at 50% 70%,#262b36 0%,#0c0e12 70%); cursor:grab; touch-action:none; border-radius:4px; }
+.view.tall{ aspect-ratio:4/5; } .view.wide{ aspect-ratio:16/9; }
+.nav{ display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; } .nav a{ color:var(--tq); }
+.tg{ align-self:flex-start; font:600 12px var(--body); color:var(--tq); background:transparent; border:1px solid var(--tq); border-radius:4px; padding:6px 12px; min-height:36px; cursor:pointer; }
+.tg:focus-visible{ outline:2px solid var(--tq); outline-offset:2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<section><h1>Base Teleporter, round 1c</h1>
+<p class="lede">Your round 1b answers applied. Three new cores where a machine holds the magic. Your picked cell, reservoir and trigger, and the bay made from B and C, all with shaded textures. Every part shares one casing <b>skin</b>: a plinth with a turquoise line at the foot, a cornice at the top and posts on the outer corners, drawn only where a side faces out. Any parts placed together therefore share one shell, and what is inside them links up through the open sides. Press <b>Show joined</b> on any card. Then <b>armour blocks</b> slope the outside, like Framed Blocks, and the last view puts the whole machine together.</p>
+<nav class="nav" id="nav"></nav></section>
+<div id="blocks" style="display:flex;flex-direction:column;gap:30px"></div>
+<section id="armour"><h2>Relocation Armour</h2>
+<p class="lede">One armour block that shapes itself, like a Framed Block: beside one side of the machine it is a slope, at an outside corner a sloped corner, and in a corner between two sides an inner corner. Stacked on a lower part of the machine it slopes the step above. Turquoise edge line and bolts to match the skin.</p>
+<div class="grid3" id="arm"></div></section>
+<section id="machine"><h2>The assembled machine</h2>
+<p class="lede">Core in the middle with a Warp Coil each side and the Trigger behind, a 2 x 2 bank of Energy Cells on the left, a 2 x 2 x 2 Plasma Reservoir tank on the right, Stability Anchors on the coils, three Upgrade Bays as one console in front of the cells, and a conduit line along the back. Armour makes a low sloped skirt round the foot and full ramps up the steps, so the outside is angled, with the core's front left open for its screen. Switch the armour off to see the parts.</p>
+<div class="card"><button type="button" class="tg" id="armBtn" aria-pressed="true">Hide armour</button><div class="view wide" id="whole"></div></div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, el = id => document.getElementById(id);
+  const HULL=0x2a2f3a, HULL2=0x353b48, PLATE=0x444c5c, TRIM=0x9aa0ac, MID=0x5d6474, DARK=0x0c0e12, TQ=0x19d3b0, VIO=0xb58cff, COPPER=0xc87a3c, GOLD=0xffd23a,
+        GLASS=0x9fc5d8, ION=0x4fb8ff, RED=0xff3b2f, RS=0xff2a1a, RSOFF=0x5a1410, IRON=0xc4c9d2, STEEL=0x7a8394, ORANGE=0xf9801d;
+  // ---------- textures: shaded metal panels (a gradient, a bevel, seams, rivets, grain), brushed metal for small parts, glowing glass circuits, and three moving fluids
+  function canvasTex(N,draw,wrap){ const c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d'); draw(x,N); const t=new THREE.CanvasTexture(c); t.magFilter=THREE.NearestFilter; t.minFilter=THREE.NearestFilter; if(wrap) t.wrapS=t.wrapT=THREE.RepeatWrapping; return t; }
+  const rnd=(i)=>{ const s=Math.sin(i*91.7)*43758.5; return s-Math.floor(s); };
+  const PANEL=canvasTex(32,(x,N)=>{ const g=x.createLinearGradient(0,0,0,N); g.addColorStop(0,'#ffffff'); g.addColorStop(.5,'#d6d9de'); g.addColorStop(1,'#a8adb6'); x.fillStyle=g; x.fillRect(0,0,N,N);
+    for(let i=0;i<220;i++){ x.fillStyle='rgba(0,0,0,'+(rnd(i)*.12)+')'; x.fillRect(Math.floor(rnd(i+1)*N),Math.floor(rnd(i+2)*N),1,1); }
+    x.fillStyle='rgba(255,255,255,.55)'; x.fillRect(0,0,N,1); x.fillRect(0,0,1,N); x.fillStyle='rgba(0,0,0,.45)'; x.fillRect(0,N-1,N,1); x.fillRect(N-1,0,1,N);
+    x.fillStyle='rgba(0,0,0,.35)'; x.fillRect(0,N/2,N,1); x.fillStyle='rgba(255,255,255,.25)'; x.fillRect(0,N/2+1,N,1);
+    for(const [a,b] of [[2,2],[N-3,2],[2,N-3],[N-3,N-3],[2,N/2-3],[N-3,N/2-3]]){ x.fillStyle='rgba(0,0,0,.5)'; x.fillRect(a,b,2,2); x.fillStyle='rgba(255,255,255,.7)'; x.fillRect(a,b,1,1); } });
+  const BRUSH=canvasTex(16,(x,N)=>{ const g=x.createLinearGradient(0,0,N,N); g.addColorStop(0,'#ffffff'); g.addColorStop(1,'#b4b9c2'); x.fillStyle=g; x.fillRect(0,0,N,N); for(let i=0;i<N;i++){ x.fillStyle='rgba(0,0,0,'+(rnd(i+40)*.12)+')'; x.fillRect(0,i,N,1); }
+    x.fillStyle='rgba(255,255,255,.4)'; x.fillRect(0,0,N,1); x.fillStyle='rgba(0,0,0,.35)'; x.fillRect(0,N-1,N,1); });
+  const HEX=canvasTex(32,(x,N)=>{ x.fillStyle='#c8ccd4'; x.fillRect(0,0,N,N); x.strokeStyle='rgba(0,0,0,.55)'; x.lineWidth=1; for(let r=-1;r<5;r++) for(let c=-1;c<5;c++){ const cx=c*8+(r%2?4:0), cy=r*7; x.beginPath(); for(let k=0;k<6;k++){ const a=k/6*Math.PI*2+Math.PI/6; x.lineTo(cx+4.4*Math.cos(a),cy+4.4*Math.sin(a)); } x.closePath(); x.stroke(); x.fillStyle='rgba(255,255,255,'+(.08+rnd(r*9+c)*.18)+')'; x.fill(); } },true);
+  const CHIP=canvasTex(32,(x,N)=>{ x.fillStyle='rgba(20,60,70,.55)'; x.fillRect(0,0,N,N); x.strokeStyle='#5ff5d6'; x.lineWidth=1; x.globalAlpha=.9;
+    for(let i=0;i<9;i++){ const y=3+i*3+.5; x.beginPath(); x.moveTo(2,y); const k=6+rnd(i)*14; x.lineTo(k,y); x.lineTo(k+3,y+(i%2?3:-3)); x.lineTo(N-3,y+(i%2?3:-3)); x.stroke(); x.fillStyle='#b8fff0'; x.fillRect(k+2,y+(i%2?2:-4),2,2); }
+    x.globalAlpha=1; x.fillStyle='#e8fff9'; x.fillRect(12,12,8,8); x.fillStyle='#19d3b0'; x.fillRect(13,13,6,6); x.fillStyle='#ffd23a'; for(let i=0;i<6;i++) x.fillRect(4+i*4,N-3,2,3); });
+  const hash=(a,b,c)=>{ const n=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453; return n-Math.floor(n); };
+  function noise(a,b,c){ const i=Math.floor(a),j=Math.floor(b),k=Math.floor(c),u=a-i,v=b-j,w=c-k,f=t=>t*t*(3-2*t),fu=f(u),fv=f(v),fw=f(w),l=(p,q,t)=>p+(q-p)*t;
+    return l(l(l(hash(i,j,k),hash(i+1,j,k),fu),l(hash(i,j+1,k),hash(i+1,j+1,k),fu),fv),l(l(hash(i,j,k+1),hash(i+1,j,k+1),fu),l(hash(i,j+1,k+1),hash(i+1,j+1,k+1),fu),fv),fw); }
+  function flow(ramp,speed){ const N=32, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d'), img=x.createImageData(N,N), tex=new THREE.CanvasTexture(c);
+    tex.magFilter=THREE.NearestFilter; tex.minFilter=THREE.NearestFilter; tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+    tex.draw=t=>{ const d=img.data; for(let y=0;y<N;y++) for(let q=0;q<N;q++){ const nx=q/N*4, ny=y/N*4, n=noise(nx,ny,t*.5*speed)*.6+noise(nx*2.3+9,ny*2.3,t*.9*speed)*.3+noise(nx*5,ny*5+3,t*1.6*speed)*.1;
+        const v=Math.max(0,Math.min(.999,(n-.25)*1.9)), s=v<.6?v/.6:(v-.6)/.4, a=v<.6?ramp[0]:ramp[1], b=v<.6?ramp[1]:ramp[2], i=(y*N+q)*4; d[i]=a[0]+(b[0]-a[0])*s; d[i+1]=a[1]+(b[1]-a[1])*s; d[i+2]=a[2]+(b[2]-a[2])*s; d[i+3]=255; }
+      x.putImageData(img,0,0); tex.needsUpdate=true; }; return tex; }
+  const PLASMA=flow([[0x12,0x4f,0x9c],[0x4f,0xb8,0xff],[0xd8,0xf1,0xff]],1), VOID=flow([[0x0a,0x04,0x14],[0x6a,0x2a,0xba],[0xe8,0xc8,0xff]],.8), ENERGY=flow([[0x3a,0x04,0x04],[0xd8,0x24,0x1a],[0xff,0xd0,0x9a]],1.4);
+  // ---------- shapes, in 1/16-block units; casing boxes get the panel texture, small ones brushed metal
+  const lit=(c,map)=>new THREE.MeshLambertMaterial({color:c,map:map||null});
+  const mat=(c,glow,op,map)=>{ const m=glow?new THREE.MeshBasicMaterial({color:c,map:map||null}):lit(c,map); if(op!==undefined){ m.transparent=true; m.opacity=op; m.depthWrite=false; } return m; };
+  const texMat=(tex,op,blend)=>new THREE.MeshBasicMaterial({map:tex,transparent:op!==undefined,opacity:op===undefined?1:op,side:THREE.DoubleSide,blending:blend?THREE.AdditiveBlending:THREE.NormalBlending,depthWrite:op===undefined});
+  function bx(g,f,t,c,glow,op,map){ const s=[t[0]-f[0],t[1]-f[1],t[2]-f[2]], big=Math.max(...s)>=5; const m=new THREE.Mesh(new THREE.BoxGeometry(s[0],s[1],s[2]),mat(c,glow,op,glow||op!==undefined?map:(map||(big?PANEL:BRUSH)))); m.position.set((f[0]+t[0])/2,(f[1]+t[1])/2,(f[2]+t[2])/2); g.add(m); return m; }
+  function tb(g,f,t,tex,op,blend){ const m=new THREE.Mesh(new THREE.BoxGeometry(t[0]-f[0],t[1]-f[1],t[2]-f[2]),texMat(tex,op,blend)); m.position.set((f[0]+t[0])/2,(f[1]+t[1])/2,(f[2]+t[2])/2); g.add(m); return m; }
+  function cyl(g,p,r,h,c,glow,op,seg){ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||20),mat(c,glow,op,glow?null:BRUSH)); m.position.set(p[0],p[1]+h/2,p[2]); g.add(m); return m; }
+  function cone(g,p,r1,r2,h,c,glow,seg){ const m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,h,seg||20),mat(c,glow,undefined,glow?null:BRUSH)); m.position.set(p[0],p[1]+h/2,p[2]); g.add(m); return m; }
+  function ring(g,p,R,r,c,axis,glow){ const m=new THREE.Mesh(new THREE.TorusGeometry(R,r,8,36),mat(c,glow,undefined,glow?null:BRUSH)); m.position.set(...p); if(axis==='y') m.rotation.x=Math.PI/2; if(axis==='x') m.rotation.y=Math.PI/2; g.add(m); return m; }
+  function gear(g,p,R,w,teeth,c,axis){ const o=new THREE.Group(); o.position.set(...p); g.add(o); const m=new THREE.Mesh(new THREE.CylinderGeometry(R,R,w,24),mat(c||STEEL,false,undefined,BRUSH)); o.add(m);
+    for(let i=0;i<teeth;i++){ const a=i/teeth*Math.PI*2, k=new THREE.Mesh(new THREE.BoxGeometry(1,w,1.1),mat(c||STEEL,false,undefined,BRUSH)); k.position.set(Math.cos(a)*(R+.4),0,Math.sin(a)*(R+.4)); k.rotation.y=-a; o.add(k); }
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(R*.35,R*.35,w+.4,12),mat(DARK)); o.add(hub); if(axis==='z') o.rotation.x=Math.PI/2; if(axis==='x') o.rotation.z=Math.PI/2; return o; }
+  function ball(g,p,r,c,glow,op){ const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),mat(c,glow,op)); m.position.set(...p); g.add(m); return m; }
+  function pipe(g,a,b,r,c,glow){ const A=new THREE.Vector3(...a), B=new THREE.Vector3(...b), d=B.clone().sub(A), m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),12),mat(c||TRIM,glow,undefined,glow?null:BRUSH)); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); g.add(m); return m; }
+  const bolt=(g,x,y,z,axis)=>{ const b=cyl(g,[0,0,0],.32,.3,IRON,false,undefined,6); b.position.set(x,y,z); if(axis==='z') b.rotation.x=Math.PI/2; if(axis==='x') b.rotation.z=Math.PI/2; return b; };
+  function poly(g,v,tri,c,map){ const geo=new THREE.BufferGeometry(), pos=[], uv=[]; for(const [a,b,d] of tri) for(const i of [a,b,d]){ pos.push(...v[i]); uv.push((v[i][0]+v[i][2])/16,v[i][1]/16); }
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.computeVertexNormals(); const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c,map:map||PANEL,side:THREE.DoubleSide})); g.add(m); return m; }
+  const glowPulse=(m,c,t,sp,lo)=>m.material.color.setHex(c).multiplyScalar((lo===undefined?.45:lo)+(1-(lo===undefined?.45:lo))*(.5+.5*Math.sin(t*(sp||3))));
+  const DIR={e:[1,0,0],w:[-1,0,0],u:[0,1,0],d:[0,-1,0],s:[0,0,1],nn:[0,0,-1]};
+  // ---------- the shared casing skin: posts on outer vertical edges, a plinth with a turquoise line at the foot and a cornice at the top, both only on outer sides
+  function skin(g,n,h){ const H=h||16, side=[['nn',[0,0,-.2],[16,0,1.6]],['s',[0,0,14.4],[16,0,16.2]],['w',[-.2,0,0],[1.6,0,16]],['e',[14.4,0,0],[16.2,0,16]]];
+    for(const [k,f,t] of side){ if(n[k]) continue; const ax=k==='w'||k==='e'?2:0, lo=n[ax?'nn':'w']?0:0, hi=16;
+      const a=[...f], b=[...t]; if(!n.d){ a[1]=0; b[1]=2.2; bx(g,a,b,HULL); const l=[...a], m=[...b]; l[1]=2.2; m[1]=2.6; if(k==='nn') { l[2]-=.15; m[2]=l[2]+.5; } if(k==='s'){ m[2]+=.15; l[2]=m[2]-.5; } if(k==='w'){ l[0]-=.15; m[0]=l[0]+.5; } if(k==='e'){ m[0]+=.15; l[0]=m[0]-.5; } bx(g,l,m,TQ,true); }
+      if(!n.u){ a[1]=H-2.2; b[1]=H; bx(g,a,b,HULL); } }
+    for(const [x,z,p,q] of [[0,0,'w','nn'],[14.2,0,'e','nn'],[0,14.2,'w','s'],[14.2,14.2,'e','s']]) if(!n[p]&&!n[q]){ bx(g,[x-.1,0,z-.1],[x+1.9,H,z+1.9],HULL2); for(let y=4;y<H-2;y+=4) bolt(g,x+.9,y,z<8?-.25:16.25,'z'); }
+    if(!n.u){ for(const [k,f,t] of [['nn',[1.6,H-.6,1.6],[14.4,H,2.6]],['s',[1.6,H-.6,13.4],[14.4,H,14.4]],['w',[1.6,H-.6,1.6],[2.6,H,14.4]],['e',[13.4,H-.6,1.6],[14.4,H,14.4]]]) if(!n[k]) bx(g,f,t,PLATE); } }
+  // place one builder on a list of cells; each gets n (any machine part next to it) and same (the same kind next to it)
+  const isCore=k=>k==='core'||k==='coreX';
+  function machine(list){ return g=>{ const ticks=[], at=(x,y,z)=>list.find(p=>p[1]===x&&p[2]===y&&p[3]===z)||list.find(p=>isCore(p[0])&&p[1]===x&&p[2]===y-1&&p[3]===z);
+      for(const [kind,x,y,z,opt] of list){ const n={kinds:{}}, same={}; for(const k in DIR){ const d=DIR[k], o=at(x+d[0],y+d[1],z+d[2]); n[k]=!!o&&o[0]!=='arm'; same[k]=!!o&&o[0]===kind; n.kinds[k]=o&&o[0]; }
+        if(isCore(kind)){ const up=at(x,y+2,z); n.u=!!up; } const s=new THREE.Group(); s.position.set(x*16,y*16,z*16); g.add(s); ticks.push(PART[kind](s,n,same,opt||{})); }
+      return t=>ticks.forEach(f=>f&&f(t)); }; }
+  const NONE={e:false,w:false,u:false,d:false,s:false,nn:false};
+
+  // ================= CORES: a machine that holds the magic (1 wide, 2 high, mechanical rings at the foot) =================
+  function coreA(g,n){ // Containment Engine
+    skin(g,n,32); bx(g,[1.6,2.2,1.6],[14.4,3.4,14.4],PLATE);
+    const ringG=new THREE.Group(); ringG.position.set(8,7,8); g.add(ringG); const rs=[];
+    for(let i=0;i<3;i++){ const r=new THREE.Group(); ringG.add(r); rs.push(r); const R=5.6-i*1.2; r.add(new THREE.Mesh(new THREE.TorusGeometry(R,.55,8,40),mat(i===1?IRON:STEEL,false,undefined,BRUSH))); for(let k=0;k<20;k++){ const a=k/20*Math.PI*2, tooth=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,1.3),mat(STEEL)); tooth.position.set(Math.cos(a)*(R+.6),Math.sin(a)*(R+.6),0); tooth.rotation.z=a; r.add(tooth); }
+      for(const s of [-1,1]){ const b=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,1.4,8),mat(COPPER)); b.position.set(s*R,0,0); b.rotation.z=Math.PI/2; r.add(b); } }
+    const gears=[]; for(const [x,z] of [[2.8,2.8],[13.2,2.8],[2.8,13.2],[13.2,13.2]]){ cyl(g,[x,3.4,z],.5,7,STEEL); cyl(g,[x,3.4,z],1,.8,HULL2); bx(g,[x-1.2,9.8,z-1.2],[x+1.2,11.4,z+1.2],HULL2); }
+    // the containment chamber: four pillars with pistons, a banded glass cylinder, the void orb inside
+    bx(g,[1.6,12.6,1.6],[14.4,15,14.4],HULL2); for(let i=0;i<12;i++) bx(g,[2.5+i*.95,13,-.3+1.6],[3+i*.95,14.6,1.4],DARK);
+    for(const [x,z] of [[2.4,2.4],[13.6,2.4],[2.4,13.6],[13.6,13.6]]){ cyl(g,[x,15,z],1,14,HULL2,false,undefined,8); cyl(g,[x,18,z],1.2,1.6,STEEL); cyl(g,[x,25,z],1.2,1.6,STEEL); }
+    const glass=cyl(g,[8,15,8],4.6,13,GLASS,false,.18,28); for(const y of [16,21.5,27]) ring(g,[8,y,8],4.75,.45,STEEL,'y');
+    const orb=new THREE.Mesh(new THREE.SphereGeometry(2.8,24,18),texMat(VOID)); orb.position.set(8,21.5,8); g.add(orb); const halo=new THREE.Mesh(new THREE.SphereGeometry(3.4,20,14),mat(VIO,true,.18)); halo.position.copy(orb.position); g.add(halo);
+    const arcs=[]; for(let i=0;i<3;i++){ const a=pipe(g,[8,21.5,8],[8+4.4*Math.cos(i*2.1),17+i*3,8+4.4*Math.sin(i*2.1)],.12,VIO,true); arcs.push(a); }
+    bx(g,[1.6,28,1.6],[14.4,29.4,14.4],HULL2); cone(g,[8,29.4,8],3,1.4,2,STEEL,false,8); for(let i=0;i<6;i++) bx(g,[4+i*1.6,29.4,4],[4.8+i*1.6,30.8,12],PLATE);
+    const emit=cyl(g,[8,31.2,8],1,.6,VIO,true); for(const s of [2.4,13.6]) pipe(g,[s,14,-.1+1.4],[s,28,1.4],.35,COPPER);
+    const mon=new THREE.Group(); mon.position.set(8,9.5,-.4); mon.rotation.x=.25; g.add(mon); bx(mon,[-5,-2.6,-.6],[5,2.6,.4],HULL2); const scr=tb(mon,[-4.4,-2.1,-.75],[4.4,2.1,-.55],VOID,.85); pipe(g,[8,6.2,1.2],[8,8.2,-.1],.4,STEEL);
+    return t=>{ rs[0].rotation.y=t*.7; rs[1].rotation.x=t*1.1; rs[2].rotation.y=-t*1.6; rs[2].rotation.x=t*.4; orb.rotation.y=t*.6; halo.scale.setScalar(1+.06*Math.sin(t*4)); arcs.forEach((a,i)=>a.visible=Math.sin(t*7+i*2)>.3); glowPulse(emit,VIO,t,3); }; }
+  function coreB(g,n){ // Reactor Heart
+    skin(g,n,32); const house=cyl(g,[8,2.2,8],6.4,9.6,HULL2,false,undefined,24); for(let i=0;i<4;i++){ const a=i/4*Math.PI*2+Math.PI/4; const w=bx(g,[-1.8,0,-.3],[1.8,6,.3],DARK); w.position.set(8+Math.cos(a)*6.45,7,8+Math.sin(a)*6.45); w.rotation.y=-a+Math.PI/2; }
+    const turb=[]; for(let i=0;i<3;i++){ const r=new THREE.Group(); r.position.set(8,4.5+i*2.2,8); g.add(r); turb.push(r); for(let k=0;k<12;k++){ const b=new THREE.Mesh(new THREE.BoxGeometry(5.6,.4,1),mat(i===1?COPPER:IRON,false,undefined,BRUSH)); b.position.set(Math.cos(k/12*Math.PI*2)*2.9,0,Math.sin(k/12*Math.PI*2)*2.9); b.rotation.y=-k/12*Math.PI*2; b.rotation.x=.4; r.add(b); } }
+    for(const [x,z] of [[2,2],[14,2],[2,14],[14,14]]){ cyl(g,[x,2.2,z],.8,6,STEEL); cyl(g,[x,8.2,z],.55,3,IRON); }
+    // octagonal armoured chamber with portholes on the magic heart, clamped by four braces, cooling fins and coolant lines
+    const oct=new THREE.Mesh(new THREE.CylinderGeometry(6.6,6.6,13,8),mat(PLATE,false,undefined,PANEL)); oct.position.set(8,19,8); oct.rotation.y=Math.PI/8; g.add(oct);
+    const ports=[]; for(let i=0;i<4;i++){ const a=i/4*Math.PI*2-Math.PI/2; const p=new THREE.Group(); p.position.set(8+Math.cos(a)*6.15,19,8+Math.sin(a)*6.15); p.rotation.y=-a-Math.PI/2; g.add(p); const rim=new THREE.Mesh(new THREE.TorusGeometry(2.4,.45,8,24),mat(STEEL,false,undefined,BRUSH)); rim.position.z=-.3; p.add(rim);
+      const win=new THREE.Mesh(new THREE.CircleGeometry(2.2,24),texMat(VOID)); win.position.z=-.25; win.rotation.y=Math.PI; p.add(win); ports.push(win); for(let k=0;k<6;k++){ const b=bolt(p,Math.cos(k)*2.9,Math.sin(k)*2.9,-.4,'z'); } }
+    for(let i=0;i<4;i++){ const a=i/4*Math.PI*2; pipe(g,[8+Math.cos(a)*6.4,12,8+Math.sin(a)*6.4],[8+Math.cos(a)*7.6,19,8+Math.sin(a)*7.6],.6,HULL2); pipe(g,[8+Math.cos(a)*7.6,19,8+Math.sin(a)*7.6],[8+Math.cos(a)*6.4,26,8+Math.sin(a)*6.4],.6,HULL2); }
+    bx(g,[1.6,25.5,1.6],[14.4,27,14.4],HULL2); for(let i=0;i<7;i++) bx(g,[2.5+i*1.7,27,3],[3.3+i*1.7,29.5,13],PLATE); const vent=bx(g,[6,29.5,6],[10,30,10],VIO,true);
+    for(const z of [-.1+1.6,14.4]) pipe(g,[3,11.8,z],[13,11.8,z],.5,COPPER);
+    const scr=tb(g,[3.4,12.2,1.2],[12.6,15,1.5],VOID,.85);
+    return t=>{ turb.forEach((r,i)=>r.rotation.y=(i%2?-1:1)*t*(2+i)); glowPulse(vent,VIO,t,2.5); }; }
+  function coreC(g,n){ // Rift Press
+    skin(g,n,32); bx(g,[1.6,2.2,1.6],[14.4,3.2,14.4],PLATE);
+    const big=gear(g,[8,4,8],5.4,1.2,24,STEEL), small=gear(g,[8,6.2,8],4,1,18,COPPER); for(const [x,z] of [[2.6,8],[13.4,8],[8,2.6],[8,13.4]]){ cyl(g,[x,3.2,z],.9,4,HULL2); const r=cyl(g,[x,7.2,z],1.1,.8,IRON); }
+    // two armoured jaws on hydraulic rams hold a rift shard in a field
+    bx(g,[1.6,8.4,1.6],[14.4,11.6,14.4],HULL2); bx(g,[3,11.6,3],[13,13,13],PLATE); bx(g,[1.6,26,1.6],[14.4,29.4,14.4],HULL2); bx(g,[3,24.6,3],[13,26,13],PLATE);
+    const rams=[]; for(const [x,z] of [[2.6,2.6],[13.4,2.6],[2.6,13.4],[13.4,13.4]]){ cyl(g,[x,11.6,z],1.1,6,STEEL); rams.push(cyl(g,[x,17.6,z],.7,8.4,IRON)); }
+    const field=[ring(g,[8,14,8],3.8,.3,VIO,'y',true),ring(g,[8,24.4,8],3.8,.3,VIO,'y',true)];
+    const shard=new THREE.Mesh(new THREE.OctahedronGeometry(2.8),texMat(VOID)); shard.scale.y=1.9; shard.position.set(8,19.2,8); g.add(shard); const glow=new THREE.Mesh(new THREE.OctahedronGeometry(3.4),mat(VIO,true,.2)); glow.scale.y=1.9; glow.position.copy(shard.position); g.add(glow);
+    const bolts=[]; for(let i=0;i<4;i++) bolts.push(pipe(g,[8,14.2,8],[8,24.2,8],.1,VIO,true));
+    for(const x of [-.1+1.6,14.4]) { bx(g,[x-.2,12,5],[x+.2,26,11],DARK); for(let y=13;y<26;y+=2) bx(g,[x-.3,y,5.5],[x+.3,y+.6,10.5],STEEL); }
+    const scr=tb(g,[3.4,8.9,1.2],[12.6,11.2,1.4],VOID,.85); cone(g,[8,29.4,8],2.6,1,2.2,STEEL,false,8); const cap=ball(g,[8,32,8],.9,VIO,true);
+    return t=>{ big.rotation.y=t*.8; small.rotation.y=-t*1.4; shard.rotation.y=t*.9; glow.rotation.y=-t*.5; const s=.5+.5*Math.sin(t*1.6); field.forEach(f=>f.scale.setScalar(1+.08*s)); bolts.forEach((b,i)=>{ b.visible=Math.sin(t*9+i*1.7)>.4; b.position.x=8+Math.sin(t*5+i)*1.5; }); }; }
+
+  // ================= the picked parts, on the shared skin =================
+  function cell(g,n,same){ // Core Cube (A) with shaded textures; joined cores link through the open sides
+    skin(g,n); for(const [k,f,t] of [['nn',[2,2.6,1.4],[14,13.8,1.8]],['s',[2,2.6,14.2],[14,13.8,14.6]],['w',[1.4,2.6,2],[1.8,13.8,14]],['e',[14.2,2.6,2],[14.6,13.8,14]]]) if(!n[k]){ bx(g,f,t,GLASS,false,.16); }
+    for(const [k,p,ax] of [['w',[1.2,8,8],'x'],['e',[14.8,8,8],'x']]) if(!n[k]){ const c=k==='w'?ION:ORANGE; ring(g,p,2,.45,c,ax,true); cyl(g,[0,0,0],1.5,.4,DARK).position.set(p[0],p[1],p[2]); }
+    for(const [x,z] of [[3,3],[13,3],[3,13],[13,13]]){ cyl(g,[x,2.6,z],.7,11.2,STEEL,false,undefined,8); }
+    const core=new THREE.Group(); core.position.set(8,8,8); g.add(core); const oct=new THREE.Mesh(new THREE.OctahedronGeometry(3.2),texMat(ENERGY)); core.add(oct); const r1=ring(core,[0,0,0],4.4,.3,RED,'y',true), r2=ring(core,[0,0,0],4.4,.3,ORANGE,'x',true);
+    for(const k of ['e','w','u','d','s','nn']) if(same[k]){ const d=DIR[k]; pipe(g,[8,8,8],[8+d[0]*8,8+d[1]*8,8+d[2]*8],.9,RED,true); }
+    if(!n.u){ for(let i=0;i<4;i++) bx(g,[3.5+i*2.4,15.4,4],[4.7+i*2.4,16.2,12],STEEL); }
+    return t=>{ oct.rotation.y=t; oct.rotation.x=t*.6; r1.rotation.z=t*2; r2.rotation.x=t*1.6; }; }
+  function res(g,n,same){ // Hex Plated (C): honeycomb plates with a tall window; joined, one body of plasma and the windows line up
+    skin(g,n); const f=[same.w?0:1.8,n.d?(same.d?0:2.2):2.2,same.nn?0:1.8], t=[same.e?16:14.2,same.u?16:(n.u?16:13.8),same.s?16:14.2]; tb(g,f,t,PLASMA,.92);
+    // a true honeycomb of raised regular hexagons, all the same: 8 across a block (pitch 2), rows 16/9 apart (within 3% of a perfect honeycomb), so joined faces carry the pattern on.
+    // The middle column is glass hex portholes onto the plasma; the plasma also glows faintly through the seams.
+    const W=2, R=W/Math.sqrt(3), V=16/9;
+    for(const [k,ax,at] of [['nn','z',1.5],['s','z',14.5],['w','x',1.5],['e','x',14.5]]){ if(n[k]) continue; const out=at<8?-1:1, lo=n[ax==='z'?'w':'nn']?0:2.2, hi=n[ax==='z'?'e':'s']?16:13.8;
+      bx(g,ax==='z'?[lo,2.6,at-.15]:[at-.15,2.6,lo],ax==='z'?[hi,13.4,at+.15]:[at+.15,13.4,hi],GLASS,false,.22);
+      for(let r=0;r<9;r++){ const v=(r+.5)*V; if(v<4||v>12) continue; for(let c=0;c<9;c++){ const u=(r%2?0:W/2)+c*W; if(u<lo+.6||u>hi-.6) continue; const win=Math.abs(u-8)<=1.01;
+          const place=(m,d)=>{ m.rotation[ax==='z'?'x':'z']=Math.PI/2; m.position.set(ax==='z'?u:at+out*d,v,ax==='z'?at+out*d:u); g.add(m); };
+          if(win){ const rim=new THREE.Mesh(new THREE.TorusGeometry(R*.82,.16,4,6),mat(STEEL,false,undefined,BRUSH)); rim.rotation.set(0,ax==='z'?0:Math.PI/2,Math.PI/6); rim.position.set(ax==='z'?u:at+out*.35,v,ax==='z'?at+out*.35:u); g.add(rim); continue; }
+          place(new THREE.Mesh(new THREE.CylinderGeometry(R*.9,R*.9,.9,6),mat((r*3+c)%4?PLATE:HULL2,false,undefined,BRUSH)),.55);
+          place(new THREE.Mesh(new THREE.CylinderGeometry(R*.55,R*.55,.25,6),mat(TRIM,false,undefined,BRUSH)),1.05); } } }
+    if(!n.u&&!same.e&&!same.s){ ring(g,[8,16.2,8],2.4,.5,TQ,'y',true); }
+    return ()=>{}; }
+  function trig(g,n,same,opt){ // Carved Conductor (C) in the machine casing: wire notches at the foot of each outer side; channels light up the faces to a lamp
+    skin(g,n); bx(g,[1.6,2.2,1.6],[14.4,13.8,14.4],HULL2); const ch=[];
+    for(const [k,ax,at] of [['nn','z',1.4],['s','z',14.6],['w','x',1.4],['e','x',14.6]]){ if(n[k]) continue; bx(g,ax==='z'?[6.5,0,at-.4]:[at-.4,0,6.5],ax==='z'?[9.5,2.2,at+.4]:[at+.4,2.2,9.5],DARK);
+      for(let i=0;i<5;i++){ const y=3+i*2.1, F=ax==='z'?[7.3,y,at-.3]:[at-.3,y,7.3], T=ax==='z'?[8.7,y+1.7,at+.3]:[at+.3,y+1.7,8.7]; ch.push(bx(g,F,T,RS,true)); if(i%2){ ch.push(bx(g,ax==='z'?[4,y+.6,at-.3]:[at-.3,y+.6,4],ax==='z'?[12,y+1.1,at+.3]:[at+.3,y+1.1,12],RS,true)); } } }
+    const lamp=n.u?null:bx(g,[5,14.6,5],[11,16.4,11],RS,true); if(lamp) for(const [x,z] of [[4.4,4.4],[11.6,4.4],[4.4,11.6],[11.6,11.6]]) cyl(g,[x,14,z],.4,2.6,IRON);
+    const wires=[]; if(opt.wire){ for(let z=-opt.wire;z<0;z+=16) bx(g,[0,-.2,z],[16,0,z+16],0x5a8a3a); wires.push(bx(g,[7.2,0,-opt.wire],[8.8,.25,0],RS,true)); }
+    return t=>{ const lvl=((t*.4)%1)*6; ch.forEach((c,i)=>c.material.color.setHex(Math.floor(i/2.2)%6<lvl?RS:RSOFF)); wires.forEach(w=>w.material.color.setHex(lvl>.5?RS:RSOFF)); if(lamp) lamp.material.color.setHex(lvl>5?RS:RSOFF); }; }
+  // Upgrade Bay: B's height and cut-off (8 at the front to 15 at the back), C's lit back wall; vertical slots cut through the slant, glass circuit chips stand in them
+  function bay(g,n,same){ const lo=8, hi=15, slope=z=>lo+(hi-lo)*z/16;
+    const prof=new THREE.Shape(); prof.moveTo(0,0); prof.lineTo(16,0); prof.lineTo(16,hi); prof.lineTo(0,lo); prof.lineTo(0,0); const body=new THREE.Mesh(new THREE.ExtrudeGeometry(prof,{depth:16,bevelEnabled:false}),lit(HULL,PANEL)); body.rotation.y=-Math.PI/2; body.position.set(16,0,0); g.add(body);
+    skin(g,Object.assign({},n,{u:true})); bx(g,[n.w?0:.8,0,13],[n.e?16:15.2,16,16],HULL2); for(let y=3;y<15;y+=2.4) bx(g,[n.w?0:1.4,y,16],[n.e?16:14.6,y+.8,16.3],TQ,true);
+    const plate=new THREE.Group(); plate.position.set(0,lo,0); plate.rotation.x=-Math.atan2(hi-lo,16); g.add(plate); const L=Math.hypot(16,hi-lo); bx(plate,[n.w?0:1,0,.4],[n.e?16:15,.4,L-.6],PLATE);
+    const chips=[], leds=[]; for(const [x,z] of [[5,5],[11,5],[5,11],[11,11]]){ const y=slope(z); bx(g,[x-2,y-3.4,z-.55],[x+2,y+.25,z+.55],DARK); bx(g,[x-2.3,y+.15,z-.9],[x+2.3,y+.45,z-.55],STEEL); bx(g,[x-2.3,y+.15,z+.55],[x+2.3,y+.45,z+.9],STEEL);
+      const chip=new THREE.Group(); chip.position.set(x,y-1.4,z); g.add(chip); const glass=new THREE.Mesh(new THREE.BoxGeometry(3.6,5,.4),texMat(CHIP,.9,true)); glass.position.y=2.5; chip.add(glass); const edge=new THREE.Mesh(new THREE.BoxGeometry(3.8,.5,.55),mat(GOLD)); chip.add(edge); chips.push(chip);
+      leds.push(bx(g,[x-.6,slope(z+2)+.2,z+1.6],[x+.6,slope(z+2)+.5,z+2.4],TQ,true)); }
+    if(!n.nn) for(const x of [3,8,13]) bolt(g,x,lo-1.2,-.25,'z');
+    return t=>{ const shown=Math.floor((t*.5)%6); chips.forEach((c,i)=>{ c.visible=i<shown; c.position.y=c.userData.y=(c.userData.base||(c.userData.base=c.position.y)); if(i===shown-1){ const k=((t*.5)%1); c.position.y=c.userData.base+Math.max(0,1-k*3)*4; } leds[i].material.color.setHex(i<shown?TQ:0x123a33); }); }; }
+  function anchor(g,n,same){ // Gyro (B): the skin replaces the cage; joined anchors share one drive shaft along the row
+    skin(g,n); for(const [k,a,b] of [['nn',[1.6,3,1],[14.4,13,1]],['s',[1.6,3,15],[14.4,13,15]],['w',[1,3,1.6],[1,13,14.4]],['e',[15,3,1.6],[15,13,14.4]]]) if(!n[k]){ pipe(g,a,b,.3,MID); pipe(g,[a[0],b[1],a[2]],[b[0],a[1],b[2]],.3,MID); }
+    cyl(g,[8,2.2,8],1.2,11,TRIM); for(const y of [2.6,11.8]) cyl(g,[8,y,8],2.2,1,COPPER); const d=new THREE.Group(); d.position.set(8,7.6,8); g.add(d); d.add(new THREE.Mesh(new THREE.CylinderGeometry(5.4,5.4,1.6,32),mat(IRON,false,undefined,BRUSH))); d.add(new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,1.8,32),mat(MID,false,undefined,BRUSH)));
+    for(let i=0;i<8;i++){ const a=i/8*Math.PI*2, w=bx(d,[-.7,-1.2,-.7],[.7,1.2,.7],i%2?TQ:HULL,i%2===1); w.position.set(Math.cos(a)*4.9,0,Math.sin(a)*4.9); }
+    const belts=[]; for(const k of ['e','w']) if(same[k]){ const x=k==='e'?16:0; belts.push(pipe(g,[8,12.6,8],[x,12.6,8],.7,DARK)); cyl(g,[8,12.2,8],1.6,.8,STEEL); }
+    if(!n.u) cyl(g,[8,13.8,8],2.6,2.2,HULL2);
+    return t=>{ d.rotation.y=t*4; }; }
+  function coil(g,n,same){ // Stacked Rings (B): joined coils share a copper bus bar and their light waves run along the row
+    skin(g,n); cyl(g,[8,2.2,8],2.4,11.6,HULL2); for(let i=0;i<5;i++) cyl(g,[8,3+i*2.3,8],3,.5,0xe8e2d0);
+    const rs=[]; for(let i=0;i<5;i++){ const y=4+i*2.2, r=ring(g,[8,y,8],5.2,.7,VIO,'y',true); rs.push(r); for(let k=0;k<14;k++){ const a=k/14*Math.PI*2, w=bx(g,[-.2,-.85,-.85],[.2,.85,.85],COPPER); w.position.set(8+Math.cos(a)*5.2,y,8+Math.sin(a)*5.2); w.rotation.y=-a; } }
+    for(const k of ['e','w','s','nn']) if(same[k]||n[k]){ const d=DIR[k]; pipe(g,[8+d[0]*2.4,3,8+d[2]*2.4],[8+d[0]*8,3,8+d[2]*8],.6,COPPER); }
+    if(!n.u) { bx(g,[1.6,14.2,1.6],[14.4,15.2,14.4],PLATE); cyl(g,[8,15.2,8],1.4,.8,VIO,true); }
+    return t=>rs.forEach((r,i)=>glowPulse(r,VIO,t*3-i*.8,1,.2)); }
+  function pylon(g,n){ // Needle: stacked pylons make one taller needle with one cap
+    if(!n.d){ bx(g,[1,0,1],[15,2,15],0x6e6e6e); bx(g,[2,2,2],[14,3.4,14],0x7d7d7d); for(const [x,z] of [[2,2],[12,2],[2,12],[12,12]]){ bx(g,[x,3.4,z],[x+2,5,z+2],HULL2); bolt(g,x+1,5.1,z+1); } bx(g,[4,3.4,4],[12,6,12],HULL);
+      for(let i=0;i<4;i++){ const a=i*Math.PI/2, f=bx(g,[-.4,0,-3],[.4,9,0],PLATE); f.position.set(8+Math.cos(a)*3.3,10.5,8+Math.sin(a)*3.3); f.rotation.y=-a; } }
+    const y0=n.d?0:6; cone(g,[8,y0,8],n.d?1.8:2.8,n.u?1.8:1.3,16-y0,HULL,false,6); for(let y=y0+3;y<16;y+=4) ring(g,[8,y,8],2.2,.3,GOLD,'y'); const lines=[]; for(let i=0;i<3;i++){ const a=i/3*Math.PI*2; lines.push(pipe(g,[8+Math.cos(a)*2.2,y0,8+Math.sin(a)*2.2],[8+Math.cos(a)*1.9,16,8+Math.sin(a)*1.9],.25,TQ,true)); }
+    let cap=null, beam=null; if(!n.u){ cap=new THREE.Group(); cap.position.set(8,19,8); g.add(cap); const c1=new THREE.Mesh(new THREE.OctahedronGeometry(2),mat(TQ,true)); c1.scale.y=1.6; cap.add(c1); ring(cap,[0,0,0],2.8,.35,GOLD,'y'); beam=cyl(g,[8,22,8],.5,12,TQ,true,.3); }
+    return t=>{ if(cap){ cap.position.y=19+.7*Math.sin(t*2); cap.rotation.y=t; beam.material.opacity=.15+.2*Math.sin(t*4); } lines.forEach((l,i)=>glowPulse(l,TQ,t+i,3)); }; }
+  function beacon(g,n,same,opt){ // Landing Pad: placed together, pads join into one bigger pad, rim lights on the outside only, one hologram at the middle
+    const f=[n.w?0:.4,0,n.nn?0:.4], t=[n.e?16:15.6,1,n.s?16:15.6]; bx(g,f,t,HULL2); bx(g,[f[0]+(n.w?0:.6),1,f[2]+(n.nn?0:.6)],[t[0]-(n.e?0:.6),1.5,t[2]-(n.s?0:.6)],HULL); const lights=[];
+    for(const [k,a,b] of [['nn',[1,1.5,.8],[15,1.5,.8]],['s',[1,1.5,15.2],[15,1.5,15.2]],['w',[.8,1.5,1],[.8,1.5,15]],['e',[15.2,1.5,1],[15.2,1.5,15]]]) if(!n[k]) for(let i=0;i<4;i++){ const p=[a[0]+(b[0]-a[0])*(i+.5)/4,1.6,a[2]+(b[2]-a[2])*(i+.5)/4]; lights.push(ball(g,p,.4,TQ,true)); }
+    for(let i=0;i<4;i++){ const a=i/4*Math.PI*2; const c=new THREE.Mesh(new THREE.ConeGeometry(.9,1.8,3),mat(TQ,true)); c.position.set(8+Math.cos(a)*4,1.7,8+Math.sin(a)*4); c.rotation.x=Math.PI/2; c.rotation.z=-a-Math.PI/2; g.add(c); }
+    let holo=null; const c=opt.centre; if(!c||c[0]===0&&c[1]===0){ const hx=c?16:8; cyl(g,[hx,1.5,hx],1.4,1,MID); holo=new THREE.Group(); holo.position.set(hx,c?11:8,hx); g.add(holo); const s=c?7:4; holo.add(new THREE.Mesh(new THREE.BoxGeometry(s,s,s),mat(TQ,true,.16))); holo.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(s,s,s)),new THREE.LineBasicMaterial({color:TQ}))); const ar=new THREE.Mesh(new THREE.ConeGeometry(s/4,s/2.2,4),mat(TQ,true)); ar.rotation.x=Math.PI; holo.add(ar); }
+    return t=>{ if(holo){ holo.rotation.y=t; } lights.forEach((l,i)=>l.visible=(Math.floor(t*8)+i)%4!==0); }; }
+  function conduit(g,n){ // Square Duct: a duct with flanged ends; it runs to every neighbour, turns into a junction box where three or more lines meet, and bolts a port plate onto any part it meets
+    let k=Object.keys(DIR).filter(d=>n[d]); const alone=k.length===0; if(alone) k=['w','e']; const hub=k.length>2;
+    if(hub){ bx(g,[3.5,3.5,3.5],[12.5,12.5,12.5],HULL); bx(g,[4,12.5,4],[12,13.1,12],PLATE); for(const [x,z] of [[4.6,4.6],[11.4,4.6],[4.6,11.4],[11.4,11.4]]) bolt(g,x,13.2,z); bx(g,[6.5,13.1,7],[9.5,13.4,9],TQ,true); }
+    else bx(g,[5,5,5],[11,11,11],HULL2);
+    for(const d of k){ const v=DIR[d], a=[5,5,5], b=[11,11,11]; for(let i=0;i<3;i++){ if(v[i]>0){ a[i]=11; b[i]=16; } if(v[i]<0){ a[i]=0; b[i]=5; } } bx(g,a,b,HULL2);
+      // the turquoise data stripe along the top of each run
+      if(v[1]===0){ const s0=[...a], e0=[...b]; s0[1]=10.9; e0[1]=11.3; if(v[0]){ s0[2]=7; e0[2]=9; } else { s0[0]=7; e0[0]=9; } bx(g,s0,e0,TQ,true); }
+      // a bolted collar half way along, and a flange at the end: a port plate where it meets a part or open end, a slim joint ring where it meets more duct
+      const ax=v[0]?0:v[1]?1:2, mid=v[ax]>0?13.5:2.5, end=v[ax]>0?16:0, inwards=v[ax]>0?-1:1;
+      const cf=[4.4,4.4,4.4], ct=[11.6,11.6,11.6]; cf[ax]=mid-.6; ct[ax]=mid+.6; bx(g,cf,ct,PLATE);
+      const meetsDuct=!alone&&n.kinds&&n.kinds[d]==='conduit';
+      const ff=meetsDuct?[4.7,4.7,4.7]:[3.4,3.4,3.4], ft=meetsDuct?[11.3,11.3,11.3]:[12.6,12.6,12.6]; ff[ax]=end+(inwards>0?0:-1); ft[ax]=end+(inwards>0?1:0); bx(g,ff,ft,meetsDuct?STEEL:HULL);
+      if(!meetsDuct){ for(const [p,q] of [[4,4],[12,4],[4,12],[12,12]]){ const c=[0,0,0]; c[ax]=end+inwards*.5-(inwards>0?0:0); const o=[0,1,2].filter(i=>i!==ax); c[o[0]]=p; c[o[1]]=q; c[ax]=end+(inwards>0?1.1:-1.1); bolt(g,c[0],c[1],c[2],ax===0?'x':ax===2?'z':undefined); }
+        if(alone){ const of=[5.5,5.5,5.5], ot=[10.5,10.5,10.5]; of[ax]=end+(inwards>0?-.1:-.9); ot[ax]=end+(inwards>0?.9:.1); bx(g,of,ot,DARK); const lf=[7,7,7], lt=[9,9,9]; lf[ax]=end+(inwards>0?-.2:-1); lt[ax]=end+(inwards>0?1:.2); bx(g,lf,lt,TQ,true); } } }
+    return ()=>{}; }
+  function armour(g,n,same,opt){ // Relocation Armour: shapes itself from what it touches
+    const shape=opt.shape, h=opt.h||16, rot=opt.rot||0, o=new THREE.Group(); o.position.set(8,0,8); o.rotation.y=rot; g.add(o); const q=new THREE.Group(); q.position.set(-8,0,-8); o.add(q);
+    if(shape==='slope'){ poly(q,[[0,0,0],[16,0,0],[16,0,16],[0,0,16],[0,h,0],[0,h,16]],[[0,1,2],[0,2,3],[0,3,5],[0,5,4],[4,5,2],[4,2,1],[0,4,1],[3,2,5]],PLATE);
+      bx(q,[15.2,0,0],[16.1,.6,16],TQ,true); for(let z=3;z<16;z+=5){ const b=bolt(q,8,h/2+.2,z); b.rotation.z=Math.atan2(h,16); } if(h<16) bx(q,[-.01,0,0],[.6,h,16],HULL); }
+    if(shape==='corner'){ poly(q,[[0,0,0],[16,0,0],[16,0,16],[0,0,16],[0,h,0]],[[0,1,2],[0,2,3],[0,1,4],[0,3,4],[4,2,1],[4,3,2]],PLATE); bx(q,[15.2,0,0],[16.1,.6,16.1],TQ,true); bx(q,[0,0,15.2],[16.1,.6,16.1],TQ,true); }
+    if(shape==='block'){ bx(q,[0,0,0],[16,16,16],PLATE); bx(q,[0,15.4,0],[16,16.1,16],TQ,true); }
+    if(shape==='inner'){ poly(q,[[0,0,0],[16,0,0],[16,0,16],[0,0,16],[0,h,0],[16,h,0],[0,h,16]],[[0,1,2],[0,2,3],[0,1,5],[0,5,4],[0,4,6],[0,6,3],[4,5,6],[5,2,6],[1,2,5],[3,6,2]],PLATE); bx(q,[15.6,0,15],[16.1,.6,16.1],TQ,true); }
+    return ()=>{}; }
+  const PART={core:coreA,cell,res,trig,bay,anchor,coil,pylon,beacon,conduit,arm:armour};
+
+  // ===================== sections =====================
+  const S=[
+    ['core','Relocation Core','A machine that holds the magic. One wide and two high. Mechanical rings and gears turn at the foot, and armoured housing above contains a void heart you see through glass or portholes. The screen is a real monitor on the casing. Shown joined: with a Warp Coil each side and an Energy Cell behind, sharing one skin.',[
+      ['A. Containment Engine','Three toothed steel rings on copper bearings spin at the foot between four corner struts. Above, piston pillars and steel bands hold a glass cylinder with the void orb inside, crackling. A vented cap and emitter sit on top, and a tilted monitor and coolant lines are on the front.',coreA,{tall:1,joined:[['coil',-1,0,0],['coreX',0,0,0],['coil',1,0,0],['cell',0,0,1],['cell',0,1,1]]}],
+      ['B. Reactor Heart','A turbine of angled blades spins inside a windowed housing at the foot. Above is an octagonal armoured chamber with four bolted portholes onto the void heart. Braces, coolant lines and cooling fins finish the top, and the screen is set in the band between.',coreB,{tall:1,joined:[['coil',-1,0,0],['coreX',0,0,0],['coil',1,0,0],['cell',0,0,1],['cell',0,1,1]]}],
+      ['C. Rift Press','Two meshed gears turn at the foot on rollers. Above, two armoured jaws on four hydraulic rams squeeze a void shard held in a violet field, with lightning between the jaws. There are side vents, and the screen sits on the lower jaw.',coreC,{tall:1,joined:[['coil',-1,0,0],['coreX',0,0,0],['coil',1,0,0],['cell',0,0,1],['cell',0,1,1]]}]]],
+    ['parts','Your picks, on the shared skin','Each part alone, then joined. Joined parts lose the casing between them; what is inside links up: cell cores with energy bridges, plasma as one body, anchors on one drive shaft, coils on one bus bar, bays as one console, pads as one pad, pylons as one taller needle.',[
+      ['Energy Cell (Core Cube)','Shaded casing panels, a glass window on every outer side, an energy core in two rings, blue input and orange output ports, and corner rods. Joined: a 2 x 2 x 1 bank.',cell,{joined:[['cell',0,0,0],['cell',1,0,0],['cell',0,1,0],['cell',1,1,0]]}],
+      ['Plasma Reservoir (Hex Plated)','Raised hexagons in an even honeycomb, every one the same regular shape, with a column of steel-rimmed glass hex portholes down the middle onto moving plasma, which also glows faintly through the seams. Joined: a 2 x 2 x 2 tank, one body of plasma and windows lined up.',res,{joined:[['res',0,0,0],['res',1,0,0],['res',0,0,1],['res',1,0,1],['res',0,1,0],['res',1,1,0],['res',0,1,1],['res',1,1,1]]}],
+      ['Trigger (Carved Conductor)','Now in the machine casing: a notch at the foot of every outer side where the wire runs in, channels lighting up the faces with the signal, a caged lamp on top. Joined: beside an Energy Cell, with the wire running in.',trig,{opt:{wire:32},joined:[['trig',0,0,0,{wire:32}],['cell',1,0,0],['cell',1,1,0]]}],
+      ['Upgrade Bay (B height, C back)','The top slopes from half height at the front to nearly full at the back, against C\'s lit back wall. Four vertical slots cut through the slant, one per upgrade family; each glass circuit chip drops in upright and its light comes on. Joined: three bays as one console.',bay,{joined:[['bay',0,0,0],['bay',1,0,0],['bay',2,0,0]]}],
+      ['Stability Anchor (Gyro)','The skin is its cage: braced sides, a weighted disc spinning on copper bearings. Joined: anchors in a row share one drive shaft.',anchor,{joined:[['anchor',0,0,0],['anchor',1,0,0],['anchor',2,0,0]]}],
+      ['Warp Coil (Stacked Rings)','Copper-wound violet rings on an insulator column inside the skin. Joined: one copper bus bar along the foot, light running along the row.',coil,{joined:[['coil',0,0,0],['coil',1,0,0],['coil',2,0,0]]}],
+      ['Conduit, Junction, Frame (Square Duct)','A duct with a bolted collar on each run and a flanged port at each end, open and lit when nothing is connected. Next to more duct the ends become slim joint rings; next to a part they bolt on as port plates; where three or more lines meet it becomes a junction box. Joined: a line from a cell to a reservoir with a branch.',conduit,{joined:[['cell',0,0,0],['conduit',1,0,0],['conduit',2,0,0],['conduit',2,0,1],['res',3,0,0],['coil',2,0,2]]}],
+      ['Teleport Pylon (Needle)','Joined: stacked pylons become one taller needle with a single cap.',pylon,{tall:1,joined:[['pylon',0,0,0],['pylon',0,1,0]]}],
+      ['Landing Beacon (Landing Pad)','Joined: four pads make one big pad, lights only round the outside and one large hologram in the middle.',beacon,{joined:[['beacon',0,0,0,{centre:[0,0]}],['beacon',1,0,0,{centre:[1,0]}],['beacon',0,0,1,{centre:[0,1]}],['beacon',1,0,1,{centre:[1,1]}]]}]]]];
+
+  // ===================== one WebGL context for every view =====================
+  const canvas=document.createElement('canvas'); canvas.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1'; document.body.appendChild(canvas);
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setScissorTest(true); renderer.setClearColor(0,0);
+  const views=[];
+  function fit(g){ const b=new THREE.Box3().setFromObject(g), c=b.getCenter(new THREE.Vector3()), s=b.getSize(new THREE.Vector3()); return {target:[c.x,c.y,c.z],dist:Math.max(s.x,s.y,s.z)*2.3+20}; }
+  function makeView(view,build,opts){ const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(30,1,.1,4000); scene.add(new THREE.AmbientLight(0xffffff,.62)); const d=new THREE.DirectionalLight(0xffffff,.8); d.position.set(10,30,-20); scene.add(d); const d2=new THREE.DirectionalLight(0xffffff,.3); d2.position.set(-20,10,30); scene.add(d2);
+    const v={view,scene,cam,opts:opts||{},ry:Math.PI+.6,rx:(opts&&opts.rx)||.42,drag:false,g:null,tick:()=>{}};
+    v.set=b=>{ if(v.g) scene.remove(v.g); v.g=new THREE.Group(); scene.add(v.g); v.tick=b(v.g)||(()=>{}); const f=fit(v.g); v.target=f.target; v.dist=(v.opts.zoom||1)*f.dist; }; v.set(build); let px=0,py=0;
+    view.addEventListener('pointerdown',e=>{ v.drag=true; px=e.clientX; py=e.clientY; view.setPointerCapture(e.pointerId); });
+    view.addEventListener('pointermove',e=>{ if(!v.drag) return; v.ry+=(e.clientX-px)*.01; v.rx=Math.max(-.2,Math.min(1.3,v.rx+(e.clientY-py)*.01)); px=e.clientX; py=e.clientY; });
+    view.addEventListener('pointerup',()=>v.drag=false); view.addEventListener('pointercancel',()=>v.drag=false); views.push(v); return v; }
+  const t0=performance.now(); let frame=0;
+  function loop(now){ const t=reduce?1:(now-t0)/1000; if(!reduce||frame===0){ PLASMA.draw(t); VOID.draw(t); ENERGY.draw(t); } frame++;
+    const W=innerWidth, H=innerHeight; if(canvas.width!==Math.round(W*renderer.getPixelRatio())||canvas.height!==Math.round(H*renderer.getPixelRatio())) renderer.setSize(W,H,false);
+    renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
+    for(const v of views){ const r=v.view.getBoundingClientRect(); if(r.bottom<0||r.top>H||r.right<0||r.left>W||r.width<2) continue; v.tick(t); if(!reduce&&!v.drag) v.ry+=.003; const D=v.dist, T=v.target;
+      v.cam.position.set(T[0]+Math.sin(v.ry)*D*Math.cos(v.rx),T[1]+Math.sin(v.rx)*D,T[2]+Math.cos(v.ry)*D*Math.cos(v.rx)); v.cam.lookAt(T[0],T[1],T[2]); v.cam.aspect=r.width/r.height; v.cam.updateProjectionMatrix();
+      const bottom=H-r.bottom; renderer.setViewport(r.left,bottom,r.width,r.height); renderer.setScissor(r.left,bottom,r.width,r.height); renderer.render(v.scene,v.cam); }
+    requestAnimationFrame(loop); }
+
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  el('nav').innerHTML=S.map(([id,name])=>'<a href="#'+id+'">'+esc(name)+'</a>').join('')+'<a href="#armour">Relocation Armour</a><a href="#machine">The assembled machine</a>';
+  for(const [id,name,about,concepts] of S){ const s=document.createElement('section'); s.id=id; s.innerHTML='<h2>'+esc(name)+'</h2><p class="lede">'+esc(about)+'</p><div class="grid3"></div>'; el('blocks').appendChild(s);
+    const grid=s.querySelector('.grid3'); for(const [title,text,build,opts] of concepts){ const c=document.createElement('div'); c.className='card'; c.innerHTML='<h3>'+esc(title)+'</h3><div class="view'+(opts.tall?' tall':'')+'"></div><p>'+esc(text)+'</p>'; grid.appendChild(c);
+      const alone=g=>build(g,NONE,NONE,opts.opt||{}), v=makeView(c.querySelector('.view'),alone,{});
+      const b=document.createElement('button'); b.type='button'; b.className='tg'; b.textContent='Show joined'; b.setAttribute('aria-pressed','false'); c.insertBefore(b,c.querySelector('p')); let on=false;
+      const list=opts.joined.map(p=>p[0]==='coreX'?['coreX',p[1],p[2],p[3]]:p);
+      b.addEventListener('click',()=>{ on=!on; b.textContent=on?'Show alone':'Show joined'; b.setAttribute('aria-pressed',String(on)); PART.coreX=build; v.set(on?machine(list):alone); }); } }
+
+  // ---- armour shapes alone
+  for(const [name,text,o] of [['Slope','Beside one side of the machine: a full ramp from the machine\'s top edge to the ground.',{shape:'slope'}],['Outer corner','At an outside corner: a sloped pyramid corner joining two ramps.',{shape:'corner'}],['Inner corner','In a corner between two sides of the machine: two ramps meeting.',{shape:'inner'}]]){
+    const c=document.createElement('div'); c.className='card'; c.innerHTML='<h3>'+esc(name)+'</h3><div class="view"></div><p>'+esc(text)+'</p>'; el('arm').appendChild(c); makeView(c.querySelector('.view'),g=>armour(g,NONE,NONE,o),{}); }
+
+  // ---- the assembled machine and its armour, placed by the shaping rule
+  const M=[['core',0,0,0],['coil',-1,0,0],['coil',1,0,0],['anchor',-1,1,0],['anchor',1,1,0],['trig',0,0,1],['cell',-3,0,0],['cell',-2,0,0],['cell',-3,1,0],['cell',-2,1,0],
+    ['res',2,0,0],['res',3,0,0],['res',2,0,1],['res',3,0,1],['res',2,1,0],['res',3,1,0],['res',2,1,1],['res',3,1,1],['bay',-3,0,-1],['bay',-2,0,-1],['bay',-1,0,-1],['conduit',-3,0,1],['conduit',-2,0,1],['conduit',-1,0,1],['conduit',1,0,1]];
+  const cells=M=>M.flatMap(p=>isCore(p[0])?[p,[p[0],p[1],p[2]+1,p[3]]]:[p]);
+  function armourFor(M){ const occ=new Set(cells(M).map(p=>p[1]+','+p[2]+','+p[3])), has=(x,y,z)=>occ.has(x+','+y+','+z), A=[]; const xs=cells(M).map(p=>p[1]), zs=cells(M).map(p=>p[3]), ys=cells(M).map(p=>p[2]);
+    for(let y=0;y<=Math.max(...ys);y++) for(let x=Math.min(...xs)-1;x<=Math.max(...xs)+1;x++) for(let z=Math.min(...zs)-1;z<=Math.max(...zs)+1;z++){ if(has(x,y,z)) continue; if(y>0&&!has(x,y-1,z)) continue; const below=cells(M).find(p=>p[1]===x&&p[2]===y-1&&p[3]===z); if(below&&(below[0]==='bay'||below[0]==='trig')) continue;
+      if(cells(M).some(p=>isCore(p[0])&&p[1]===x&&p[3]===z+1)) continue; const H=y===0?8:16; // a low skirt at the ground, full ramps on the steps; the core's front stays open
+      const W=has(x-1,y,z), E=has(x+1,y,z), N=has(x,y,z-1), Sx=has(x,y,z+1), c=[W,E,N,Sx].filter(Boolean).length;
+      // armour only shapes against the side the machine is on: one side a slope, two meeting sides an inner corner, only a diagonal an outer corner
+      if(c===1){ const d=W?[-1,0]:E?[1,0]:N?[0,-1]:[0,1]; A.push(['arm',x,y,z,{shape:'slope',rot:Math.atan2(d[1],-d[0]),h:H}]); }
+      else if(c===2&&(W||E)&&(N||Sx)){ const d=[W?-1:1,N?-1:1]; A.push(['arm',x,y,z,{shape:'inner',h:H}]); }
+      else if(c===0){ for(const [dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]]) if(has(x+dx,y,z+dz)&&!has(x+dx,y,z)&&!has(x,y,z+dz)){ A.push(['arm',x,y,z,{shape:'corner',h:H}]); break; } }
+      else if(c>=2) A.push(['arm',x,y,z,{shape:'block'}]); }
+    return A; }
+  // inner and outer corners are drawn for the machine at local (-1,-1); fix the turn for each diagonal
+  const turnDiag=(dx,dz)=>({'-1,-1':0,'1,-1':-Math.PI/2,'1,1':Math.PI,'-1,1':Math.PI/2})[dx+','+dz];
+  function armourFixed(M){ const C=cells(M); return armourFor(M).map(a=>{ const o=a[4]; if(o.shape==='slope'||o.shape==='block') return a; const occ=(x,y,z)=>C.some(p=>p[1]===x&&p[2]===y&&p[3]===z);
+      const [_,x,y,z]=a; let d; if(o.shape==='inner') d=[occ(x-1,y,z)?-1:1,occ(x,y,z-1)?-1:1]; else for(const [dx,dz] of [[-1,-1],[1,-1],[1,1],[-1,1]]) if(occ(x+dx,y,z+dz)){ d=[dx,dz]; break; }
+      return ['arm',x,y,z,{shape:o.shape,rot:turnDiag(d[0],d[1]),h:o.h}]; }); }
+  const ARM=armourFixed(M);
+  const wv=makeView(el('whole'),machine(M.concat(ARM)),{rx:.55,zoom:.85});
+  let showArm=true; el('armBtn').addEventListener('click',()=>{ showArm=!showArm; el('armBtn').textContent=showArm?'Hide armour':'Show armour'; el('armBtn').setAttribute('aria-pressed',String(showArm)); wv.set(machine(showArm?M.concat(ARM):M)); });
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

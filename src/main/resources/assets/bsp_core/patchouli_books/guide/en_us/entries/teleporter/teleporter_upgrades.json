@@ -1,0 +1,18 @@
+{
+  "name": "Upgrade Chips",
+  "category": "bsp_core:teleporter",
+  "icon": "bsp_core:upgrade_bay",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:upgrade_bay",
+      "text": "An $(item)Upgrade Bay$() has four slots, one for each kind of chip. Right-click with a chip to stand it in its slot; right-click with an empty hand to take the last one out. Only those who may use the core can. A bay holds one chip of each kind, so more chips need more bays."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(item)Range Upgrade$(): 500 blocks more range.$(br2)$(item)Overwrite Upgrade$(): the base lands on blocks in the way.$(br2)$(item)Allegiance Filter$(): only your team and its pets go.$(br2)$(item)Shock Dampener$() I, II and III: falling pylons break a quarter, a half or three quarters fewer blocks. The best one fitted counts.",
+      "title": "The chips"
+    }
+  ]
+}

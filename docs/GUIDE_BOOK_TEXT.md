@@ -1163,6 +1163,10 @@ Controller at the bottom front centre. 12 Casing, 8 Lava Pylons, 2 Item Hatches,
 
 **Page 6**  `[recipe] illyrium_crucible`
 
+**Page 7**  `[recipe] alloy_yield_module`
+
+Up to three *Alloy Yield Modules* fit an Illyrium Crucible. Each adds one Illyrium Nugget to every alloy job: three nuggets become six with all three.
+
 ## Illyrium Refinery
 
 **Page 1**
@@ -1180,6 +1184,10 @@ Controller at the bottom front centre. 8 Casing, 1 Core, 2 Tank Glass, 1 Item Ha
 **Page 3**  `[recipe] refinery_control_circuit, illyrium_glass`
 
 **Page 4**  `[recipe] refinery_pump, illyrium_refinery`
+
+**Page 5**  `[recipe] refining_yield_module`
+
+Up to three *Refining Yield Modules* fit an Illyrium Refinery. Each gives every job a one in six chance of a second Pure Illyrium Dust; three make it one in two.
 
 ## RF Upgrades
 
@@ -1861,4 +1869,148 @@ The ticket pays what it holds and your bank pays the rest. With several tickets,
 Some tickets last a set time from their first purchase. The clock starts with that purchase.
 
 A warning comes a day before the end and an hour before it. When the time is up, whatever is left is gone, and the ticket with it.
+
+---
+
+# The Base Teleporter
+
+Move your whole base, blocks, machines and all, to a Landing Beacon in one jump.
+
+## Building the Machine
+
+**Page 1**  `[item shown] relocation_core`
+
+The *Relocation Core* stands two blocks high, with the machine built round it. Right-click it to open its screen. Only its owner, teammates with Machines access on the owner's totem, and admins can use it. A core with no owner goes to the first player who right-clicks it. Anyone can read the countdown on its front.
+
+**Page 2: The parts**
+
+*Energy Cells* hold the energy and *Plasma Reservoirs* the Wave Plasma a jump burns. *Stability Anchors* hold the base steady: one for so many blocks. *Warp Coils* shorten the charge. *Upgrade Bays* hold upgrade chips. A *Relocation Trigger* starts a jump from redstone.
+
+Cells and reservoirs keep what they hold when broken. Cables fill a cell but take nothing out.
+
+**Page 3: Joining up**
+
+Cells, reservoirs, anchors and bays join when they touch the core, a *Relocation Conduit* line that reaches it, or a joined part of their own kind, so they bank up. Coils and triggers must touch the core. A part joins only cores of the team that placed it. Parts far down a long conduit line count half.
+
+*Display Panels* beside the core make its screen bigger. A *Relocation Frame* is structure and joins nothing.
+
+**Page 4: One machine**
+
+Parts placed together share one casing, so the machine reads as one unit.
+
+*Relocation Armour* shapes itself against the parts beside it: a slope against one, a corner where two meet or on a diagonal. On the ground it is a low skirt; on top of parts, a full ramp. It joins nothing.
+
+**Page 5: Bonuses**
+
+Mirror every part round the core, left to right and front to back, and the charge runs 15% faster. A Stability Anchor on each of the core's four sides cuts the damage from falling pylons by a further quarter. The core's NEEDS view shows which bonuses are on.
+
+**Page 6**  `[3D structure] Both bonuses`
+
+Anchors on all four sides at the core's foot; coils and cells mirrored round its top.
+
+## Region and Pylons
+
+**Page 1: The region**
+
+The core moves a region round itself: a box, a cylinder standing or lying, a sphere, or a hexagonal prism standing or lying. Set its shape, size and offset on the core's REGION view; Show outline draws it in the world.
+
+The core and every joined part must be inside, and it may not reach into another team's claim, hold another player's totem or leave a zone that blocks teleporting out. Every block but air counts, fluids too.
+
+**Page 2**  `[item shown] teleport_pylon`
+
+*Teleport Pylons* hold the region together. Stand them within a block of its outer surface: one per 256 blocks of surface, at least four, and one or more in each quarter round the core, seen from above. Stacked pylons count once.
+
+**Page 3: Losing pylons**
+
+The core shows pylons standing, pylons needed and how many can fall. If more fall during a charge, the jump cancels and part of the base breaks, as if mined.
+
+Containers are a quarter as likely to break, and spill. Shock Dampeners and anchors on all four sides make it less.
+
+**Page 4: Whole machines**
+
+A machine or network goes whole or stays whole. Pipes and cables of one storage or logic network, a storage controller with its storages, a Plasma Tank, a multiblock, or a line of turning shafts and belts may not cross the region's edge: START is refused and the core names the place.
+
+## Where It Lands
+
+**Page 1**  `[item shown] landing_beacon`
+
+A teammate places a *Landing Beacon* where the base should go: the core lands exactly where it stood. Right-click it to name it. The core's LANDING view lists your team's beacons, greyed when out of range; pick one and the core checks the landing.
+
+**Page 2: The landing**
+
+Every spot must be clear: air, grass, snow, water or lava. Land never visited, and a landing overlapping the region, are refused. So is one touching another team's claim, a zone that blocks teleporting in or a totem placed there, land past the world border, a running steal within 150 blocks or another player's totem within 48.
+
+**Page 3: In the way**
+
+With an *Overwrite Upgrade* blocks in the way are replaced, except totems, decoys, what cannot be broken and anything that keeps items or settings.
+
+Land claims stay where they are: a landing outside your team's claims leaves the base unclaimed there.
+
+**Page 4: Range**
+
+A core reaches 500 blocks in a straight line; in the Nether each block counts eight. Each *Range Upgrade* adds 500, up to 5,000.
+
+A base may land in another world where totems are allowed, for twice the energy and plasma. The beacon goes into the core on the jump; the LANDING view hands it back.
+
+## Charging and Jumping
+
+**Page 1: Starting**
+
+Press START on the core's screen, or send redstone into a Trigger. The core takes the energy and plasma at once, then charges: longer for bigger bases, shorter with Warp Coils.
+
+Everyone sees the countdown on the core's screen and the motes rising off the region; your team also gets a boss bar near the base or the landing.
+
+**Page 2: Cancelling**
+
+CANCEL stops the charge with half the energy and plasma back. A broken beacon, a steal starting nearby, or a trigger losing its signal cancels it too, with no damage. Only falling pylons do damage.
+
+After a jump the team's cores rest 30 minutes before the next, and so does any core at the landing. Blocks placed in the region during the charge are paid for as it jumps.
+
+**Page 3: Who goes**
+
+Players, animals and mobs in the region go with the base, riders with their mounts and leashed animals with their posts. Item frames, paintings, armour stands, minecarts, boats, parked aircraft, seats and glue always go. Dropped items, experience and arrows stay.
+
+With an *Allegiance Filter*, only your team and its pets go; everyone else floats down where the base was.
+
+**Page 4: Triggers**
+
+A *Relocation Trigger* touching the core reads the redstone run into it, its channels lighting with the signal. On the STATUS view pick PULSE (a signal turning on) or LEVEL (at or above a strength), and ANY (one trigger is enough) or ALL (every trigger together). With LEVEL it can also cancel the charge when the signal goes. A trigger starts a charge only while someone who may use the core is online.
+
+## Upgrade Chips
+
+**Page 1**  `[item shown] upgrade_bay`
+
+An *Upgrade Bay* has four slots, one for each kind of chip. Right-click with a chip to stand it in its slot; right-click with an empty hand to take the last one out. Only those who may use the core can. A bay holds one chip of each kind, so more chips need more bays.
+
+**Page 2: The chips**
+
+*Range Upgrade*: 500 blocks more range.
+
+*Overwrite Upgrade*: the base lands on blocks in the way.
+
+*Allegiance Filter*: only your team and its pets go.
+
+*Shock Dampener* I, II and III: falling pylons break a quarter, a half or three quarters fewer blocks. The best one fitted counts.
+
+## Teleporter Recipes
+
+**Page 1**  `[recipe] relocation_core`
+
+**Page 2**  `[recipe] relocation_energy_cell, relocation_plasma_reservoir`
+
+**Page 3**  `[recipe] stability_anchor, warp_coil`
+
+**Page 4**  `[recipe] relocation_trigger, upgrade_bay`
+
+**Page 5**  `[recipe] display_panel, relocation_conduit`
+
+**Page 6**  `[recipe] relocation_frame, relocation_armour`
+
+**Page 7**  `[recipe] teleport_pylon, landing_beacon`
+
+**Page 8**  `[recipe] range_upgrade, overwrite_upgrade`
+
+**Page 9**  `[recipe] allegiance_filter, shock_dampener_1`
+
+**Page 10**  `[recipe] shock_dampener_2, shock_dampener_3`
 

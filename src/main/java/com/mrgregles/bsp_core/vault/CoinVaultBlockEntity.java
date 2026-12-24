@@ -665,6 +665,7 @@ public class CoinVaultBlockEntity extends BlockEntity {
 
     @Override
     public void load(CompoundTag tag) {
+        net.minecraft.world.phys.AABB boxBefore = getRenderBoundingBox();
         super.load(tag);
         if (tag.contains("Items")) {
             items.deserializeNBT(tag.getCompound("Items"));
@@ -688,6 +689,11 @@ public class CoinVaultBlockEntity extends BlockEntity {
             boxY = b[1];
             boxZ = b[2];
             door = Direction.from2DDataValue(b[3]);
+        }
+        if (level != null && level.isClientSide && !getRenderBoundingBox().equals(boxBefore)) {
+            // the lowest corner draws the joined vault, which may reach into the next chunk section
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.mrgregles.bsp_core.client.RenderLists.recheck(worldPosition));
         }
     }
 

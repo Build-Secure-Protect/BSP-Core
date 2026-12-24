@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "bsp_core:block/relocation_frame"
+ },
+ "render_type": "minecraft:cutout"
+}

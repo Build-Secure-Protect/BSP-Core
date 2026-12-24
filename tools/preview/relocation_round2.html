@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base Teleporter Round 2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Dark board like the other BSP concept pages. RL-0 round 2: the core's screen, the public countdown screen, the shimmer and boss bar, upgrade chip icons. */
+:root{ --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --fg:#e8eaf0; --muted:#9aa3b5; --tq:#19d3b0; --vio:#b58cff;
+  --h-bg:#10151c; --h-fg:#e8eaf0; --h-muted:#9aa3b5; --h-slot:#0c0e12; --h-dim:#2a2f3a; --h-tq:#19d3b0; --h-vio:#b58cff; --h-gold:#ffd23a; --h-bad:#ff6b5c; --h-ok:#8fe04a; --h-red:#ff3b2f; --h-ion:#4fb8ff;
+  --display:"Silkscreen","Courier New",monospace; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:dark; }
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){ --bg:#f3f1ea; --panel:#fff; --line:#d9d4c7; --fg:#1a1b20; --muted:#5f6472; --tq:#0c8f78; color-scheme:light; } }
+:root[data-theme="light"]{ --bg:#f3f1ea; --panel:#fff; --line:#d9d4c7; --fg:#1a1b20; --muted:#5f6472; --tq:#0c8f78; color-scheme:light; }
+*{ box-sizing:border-box; min-width:0; }
+body{ background:var(--bg); color:var(--fg); font-family:var(--body); margin:0; font-size:15px; line-height:1.5; overflow-x:clip; }
+.wrap{ max-width:1100px; margin:0 auto; padding-block:28px 56px; padding-inline:16px; display:flex; flex-direction:column; gap:30px; }
+h1{ font-family:var(--display); font-size:clamp(22px,3.6vw,34px); margin:0; line-height:1.1; }
+h2{ font-family:var(--display); font-size:18px; margin:0; color:var(--tq); }
+h3{ font-family:var(--display); font-size:13px; margin:0; }
+.lede{ color:var(--muted); margin:0; max-width:78ch; }
+section{ display:flex; flex-direction:column; gap:14px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.card > p{ margin:0; font-size:13px; color:var(--muted); }
+.grid3{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
+.scroll{ overflow-x:auto; }
+.nav{ display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; } .nav a{ color:var(--tq); }
+.run{ display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; position:sticky; top:0; z-index:5; background:var(--bg); padding:8px 0; border-bottom:1px solid var(--line); }
+.run button{ font:600 13px var(--body); color:var(--on,#0b0d11); background:var(--tq); border:0; border-radius:4px; padding:8px 14px; min-height:40px; cursor:pointer; }
+.run button.sec{ color:var(--tq); background:transparent; border:1px solid var(--tq); }
+.run span{ font:600 13px var(--body); color:var(--muted); font-variant-numeric:tabular-nums; }
+button:focus-visible{ outline:2px solid #19d3b0; outline-offset:2px; }
+/* ---- in-game screens ---- */
+.hud{ background:var(--h-bg); color:var(--h-fg); border:2px solid var(--h-tq); padding:10px; font-family:var(--display); font-size:11px; line-height:1.45; display:flex; flex-direction:column; gap:8px; margin:0 auto; width:600px; }
+.hud small,.mut{ color:var(--h-muted); } .tq{ color:var(--h-tq); } .gold{ color:var(--h-gold); } .bad{ color:var(--h-bad); } .ok{ color:var(--h-ok); } .vio{ color:var(--h-vio); }
+.top{ display:flex; justify-content:space-between; align-items:center; gap:10px; color:var(--h-tq); font-size:12px; }
+.tabs{ display:flex; gap:3px; flex-wrap:wrap; } .tab{ font:inherit; font-size:10px; color:var(--h-muted); background:var(--h-slot); border:2px solid var(--h-dim); padding:2px 7px; cursor:pointer; } .tab.on{ color:var(--h-tq); border-color:var(--h-tq); }
+.rail{ display:flex; flex-direction:column; gap:3px; } .rail .tab{ text-align:left; padding:5px 8px; }
+.hb{ font:inherit; font-size:10px; color:var(--h-fg); background:var(--h-slot); border:2px solid var(--h-dim); padding:3px 7px; cursor:pointer; white-space:nowrap; } .hb.go{ border-color:var(--h-tq); color:var(--h-tq); } .hb.red{ border-color:var(--h-bad); color:var(--h-bad); } .hb.on{ background:#123a33; border-color:var(--h-tq); color:var(--h-tq); } .hb[disabled]{ color:#566070; border-color:var(--h-dim); cursor:default; }
+.keys{ display:flex; flex-direction:column; gap:3px; } .gap{ height:10px; }
+.row{ display:flex; gap:10px; align-items:flex-start; } .col{ display:flex; flex-direction:column; gap:6px; min-width:0; } .grow{ flex:1; }
+.kv{ display:grid; grid-template-columns:auto 1fr; gap:2px 12px; } .kv b{ font-weight:400; color:var(--h-muted); } .kv span{ text-align:right; font-variant-numeric:tabular-nums; }
+.bar{ height:8px; background:var(--h-slot); border:1px solid var(--h-dim); position:relative; } .bar i{ display:block; height:100%; background:var(--c,var(--h-tq)); } .bar.need::after{ content:""; position:absolute; top:-3px; bottom:-3px; width:2px; left:var(--n); background:var(--h-gold); }
+.box{ border:2px solid var(--h-dim); background:var(--h-slot); padding:6px; display:flex; flex-direction:column; gap:4px; }
+.shapes{ display:grid; grid-template-columns:repeat(3,1fr); gap:3px; }
+.step{ display:flex; gap:4px; align-items:center; } .step .hb{ padding:1px 6px; } .step span{ width:34px; text-align:center; font-variant-numeric:tabular-nums; }
+.list .it{ display:flex; justify-content:space-between; gap:8px; padding:3px 5px; border:2px solid transparent; cursor:pointer; } .list .it.on{ border-color:var(--h-tq); } .list .it.out{ color:#566070; cursor:default; }
+.chipgrid{ display:grid; grid-template-columns:repeat(4,1fr); gap:4px; } .slot{ height:34px; background:var(--h-slot); border:2px solid #3a3f4b; display:grid; place-items:center; font-size:9px; color:#566070; } .slot.has{ border-color:var(--h-tq); color:var(--h-tq); }
+.map{ width:100%; aspect-ratio:1/1; background:var(--h-slot); border:2px solid var(--h-dim); display:block; }
+.gauges{ display:grid; grid-template-columns:repeat(6,1fr); gap:4px; } .gauge{ border:2px solid var(--h-dim); background:var(--h-slot); padding:4px; display:flex; flex-direction:column; gap:3px; font-size:9px; } .gauge b{ font-weight:400; color:var(--h-muted); } .gauge span{ font-size:12px; }
+.state{ padding:2px 8px; border:2px solid currentColor; }
+/* public screens */
+.pub{ background:#06080b; border:6px solid #2a2f3a; border-radius:2px; font-family:var(--display); color:var(--h-tq); position:relative; overflow:hidden; margin:0 auto; }
+.boss{ width:min(100%,420px); margin:0 auto; font-family:var(--display); font-size:11px; color:#fff; text-align:center; text-shadow:1px 1px 0 #3f3f3f; }
+.boss .bb{ height:7px; background:#2b1a3a; border:1px solid #000; margin-top:2px; position:relative; } .boss .bb i{ display:block; height:100%; }
+.view{ width:100%; aspect-ratio:16/10; background:radial-gradient(ellipse at 50% 70%,#262b36 0%,#0c0e12 70%); cursor:grab; touch-action:none; border-radius:4px; }
+.icons{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; } .icons figure{ margin:0; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; color:var(--muted); text-align:center; } .icons canvas{ width:64px; height:64px; image-rendering:pixelated; background:#8b8b8b; border:2px solid #373737; }
+.chat{ font-family:var(--display); font-size:11px; background:rgba(0,0,0,.5); color:#fff; padding:4px 6px; width:fit-content; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<section><h1>Base Teleporter, round 2</h1>
+<p class="lede">The core's own screen (team only), the big screen everyone can read, the countdown over the base, and the upgrade chips. Three looks for each. Every mock-up works and shares one machine: press START (or use a screen's own START key) and the countdown runs through all of them at once. The numbers are a sample base: an 18,420-block box, 2 Energy Cells, 8 Plasma Reservoirs, 2 Warp Coils, 4 Stability Anchors (take some away on NEEDS to see START refuse).</p>
+<nav class="nav"><a href="#gui">Core screen</a><a href="#pub">Public screen</a><a href="#count">Countdown</a><a href="#chips">Upgrade chips</a></nav></section>
+<div class="run"><button type="button" id="go">START</button><button type="button" class="sec" id="cancel">CANCEL</button><button type="button" class="sec" id="reset">RESET</button><span id="clock">IDLE</span></div>
+
+<section id="gui"><h2>Core screen (team only)</h2>
+<p class="lede">Five views. <b>REGION</b>: the shape, its size and offsets, the blocks counted and the pylons. <b>NEEDS</b>: energy, plasma, anchors, the charge time and the layout bonuses. <b>LANDING</b>: the team's beacons, range and the landing check. <b>UPGRADES</b>: what the bays hold. <b>STATUS</b>: the trigger and the start. Keys are grouped by job with gaps between the groups.</p>
+<div class="card"><h3>A. Tabbed console</h3><p>The usual BSP layout: tabs along the top, readouts on the left, the keys for that view in a column on the right.</p><div class="scroll"><div class="hud" id="guiA"></div></div></div>
+<div class="card"><h3>B. Rail and map (picked)</h3><p>Tabs down the left; a map of the region from above stays on the right in every view, with the core, the outline and every pylon (lit or missing). Under everything, a large charge bar: time left, percent and the phase (Charging, Anchoring, Jumping, the same as the boss bar); when idle it says READY or NOT READY and the time a charge would take.</p><div class="scroll"><div class="hud" id="guiB" style="width:640px"></div></div></div>
+<div class="card"><h3>C. Gauge strip</h3><p>Six gauges always across the top (energy, plasma, anchors, pylons, range, charge time) so nothing is hidden behind a tab; the views below hold the settings. START sits alone at the right.</p><div class="scroll"><div class="hud" id="guiC" style="width:660px"></div></div></div>
+</section>
+
+<section id="pub"><h2>Public screen (everyone)</h2>
+<p class="lede">Drawn on the core's monitor, and across Display Panels joined up to 5 x 3 for a big wall. Enemies can read it: it is the only way they see the time left. Each look is shown on the core's own monitor and on a 3 x 2 wall.</p>
+<div class="grid3" id="pubs"></div></section>
+
+<section id="count"><h2>Countdown</h2>
+<p class="lede">The region shimmers, thicker as the charge builds; a rising hum; a chat warning at 10 s. The boss bar shows to the team only, within 64 blocks of the region or the beacon. Three shimmers, each with its own boss bar look. The views follow the shared countdown (START at the top), or drag the slider when it is idle.</p>
+<div class="card"><label class="ctl" style="display:flex;gap:10px;align-items:center;font-size:13px">Charge when idle <input type="range" id="charge" min="0" max="100" value="45" style="flex:1"></label></div>
+<div class="grid3" id="shims"></div></section>
+
+<section id="chips"><h2>Upgrade chips</h2>
+<p class="lede">The items that go in the Upgrade Bays (one family per slot): Range, Overwrite, Allegiance Filter and Shock Dampener I to III, drawn as the glass chips you see standing in the bay. Shown at 4 times Minecraft size on an inventory slot.</p>
+<div class="grid3" id="icons"></div></section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+  const el=id=>document.getElementById(id), reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fmt=n=>Math.round(n).toLocaleString('en-GB');
+  // ================= the one machine every mock-up shows =================
+  const SHAPES=['BOX','CYL V','CYL H','SPHERE','HEX V','HEX H'];
+  const M={ shape:0, size:[48,24,40], off:[0,0,0], counted:18420, pylons:{standing:34,needed:32}, cells:2, cellFE:10e6, res:8, resMB:100000, coils:2, anchors:2, mirrored:true, anchorsAll4:false,
+    range:1500, beacons:[{name:'Hill Fort',dist:1240,world:'Overworld',blocked:37,claim:false},{name:'Nether Outpost',dist:1060,world:'Nether',blocked:0,claim:true,cross:true},{name:'Lake Base',dist:2900,world:'Overworld',blocked:4,claim:true}], beacon:0,
+    bays:[['Range','Overwrite',null,null],['Range',null,null,'Shock II'],[null,null,null,null]], trig:{mode:'PULSE',level:8,loss:true,anyAll:'ANY',count:2},
+    state:'IDLE', t:0, total:0, cooldown:0, tab:{A:'STATUS',B:'REGION',C:'NEEDS'} };
+  const need=()=>{ const b=M.beacons[M.beacon], k=b.cross?2:1, fe=M.counted*1000*k, mb=M.counted*10*k, anch=Math.ceil(M.counted/5000); let sec=Math.min(300,30+M.counted/1000); sec*=Math.pow(.9,M.coils); if(M.mirrored) sec*=.85; sec=Math.max(15,sec);
+    return {fe,mb,anch,sec,haveFE:M.cells*M.cellFE,haveMB:M.res*M.resMB,k}; };
+  const ready=()=>{ const n=need(), b=M.beacons[M.beacon]; const why=[]; if(n.haveFE<n.fe) why.push('ENERGY'); if(n.haveMB<n.mb) why.push('PLASMA'); if(M.anchors<n.anch) why.push('ANCHORS '+M.anchors+'/'+n.anch); if(M.pylons.standing<M.pylons.needed) why.push('PYLONS'); if(b.dist>M.range) why.push('OUT OF RANGE'); if(b.blocked&&!hasUp('Overwrite')) why.push(b.blocked+' BLOCKED'); return why; };
+  const hasUp=n=>M.bays.some(b=>b.includes(n)); const rangeNow=()=>500+500*M.bays.filter(b=>b.includes('Range')).length;
+  M.anchors=4; // the sample base has all its anchors, so START works; change on NEEDS to see a refusal
+  const pct=()=>M.state==='CHARGING'?M.t/M.total:M.state==='DONE'?1:+el('charge').value/100;
+  const left=()=>Math.max(0,M.total-M.t);
+  const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+
+  // ================= view bodies shared by the three screens =================
+  const bar=(v,max,c,needAt)=>'<div class="bar'+(needAt!==undefined?' need':'')+'" style="--c:'+(c||'var(--h-tq)')+(needAt!==undefined?';--n:'+Math.min(100,needAt/max*100)+'%':'')+'"><i style="width:'+Math.min(100,v/max*100)+'%"></i></div>';
+  const kv=rows=>'<div class="kv">'+rows.map(([a,b])=>'<b>'+a+'</b><span>'+b+'</span>').join('')+'</div>';
+  const step=(i,label)=>'<div class="step"><span class="mut" style="width:auto;min-width:46px;text-align:left">'+label+'</span><button class="hb" data-a="size" data-i="'+i+'" data-d="-1">-</button><span>'+M.size[i]+'</span><button class="hb" data-a="size" data-i="'+i+'" data-d="1">+</button></div>';
+  const offs=(i,label)=>'<div class="step"><span class="mut" style="width:auto;min-width:46px;text-align:left">'+label+'</span><button class="hb" data-a="off" data-i="'+i+'" data-d="-1">-</button><span>'+(M.off[i]>0?'+':'')+M.off[i]+'</span><button class="hb" data-a="off" data-i="'+i+'" data-d="1">+</button></div>';
+  const V={
+    REGION:()=>{ const p=M.pylons, spare=p.standing-p.needed; return [
+      '<div class="box"><small>SHAPE</small><div class="shapes">'+SHAPES.map((s,i)=>'<button class="hb'+(M.shape===i?' on':'')+'" data-a="shape" data-i="'+i+'">'+s+'</button>').join('')+'</div></div>'+
+      '<div class="row"><div class="box grow"><small>SIZE</small>'+step(0,'WIDTH')+step(1,'HEIGHT')+step(2,'DEPTH')+'</div><div class="box grow"><small>OFFSET</small>'+offs(0,'LEFT')+offs(1,'UP')+offs(2,'BACK')+'</div></div>'+
+      kv([['BLOCKS COUNTED','<span class="tq">'+fmt(M.counted)+'</span> / 200,000'],['PYLONS',(spare>=0?'<span class="ok">':'<span class="bad">')+p.standing+'</span> standing, '+p.needed+' needed'],['CAN LOSE',spare>=0?spare+' before it cancels':'<span class="bad">short by '+(-spare)+'</span>']]),
+      ['OUTLINE','RECOUNT']]; },
+    NEEDS:()=>{ const n=need(); return [
+      kv([['ENERGY',fmt(n.haveFE/1e6)+'M / '+fmt(n.fe/1e6)+'M FE']])+bar(n.haveFE,Math.max(n.haveFE,n.fe),'var(--h-red)',n.fe)+
+      kv([['PLASMA',fmt(n.haveMB)+' / '+fmt(n.mb)+' mB']])+bar(n.haveMB,Math.max(n.haveMB,n.mb),'var(--h-ion)',n.mb)+
+      kv([['ANCHORS',(M.anchors>=n.anch?'<span class="ok">':'<span class="bad">')+M.anchors+'</span> / '+n.anch+' (1 per 5,000)'],['CHARGE TIME','<span class="tq">'+mmss(n.sec)+'</span> ('+M.coils+' coils)'],['COST','x'+n.k+(n.k>1?' <span class="gold">other world</span>':'')]])+
+      '<div class="box"><small>BONUSES</small><div>'+(M.mirrored?'<span class="ok">ON</span>':'<span class="mut">OFF</span>')+' MIRRORED LAYOUT, 15% FASTER</div><div>'+(M.anchorsAll4?'<span class="ok">ON</span>':'<span class="mut">OFF</span>')+' ANCHORS ON ALL 4 SIDES, -25% DAMAGE <small>(missing: left, back)</small></div><div class="mut">0 PARTS COUNT HALF (OVER 32 CONDUITS)</div></div>',
+      ['ANCHOR +','ANCHOR -']]; },
+    LANDING:()=>{ M.range=rangeNow(); const b=M.beacons[M.beacon]; return [
+      '<div class="box list"><small>TEAM BEACONS, RANGE '+fmt(M.range)+'</small>'+M.beacons.map((x,i)=>'<div class="it'+(i===M.beacon?' on':'')+(x.dist>M.range?' out':'')+'" data-a="beacon" data-i="'+i+'"><span>'+x.name+'</span><span>'+fmt(x.dist)+' m '+(x.cross?'<span class="gold">NETHER</span>':'')+'</span></div>').join('')+'</div>'+
+      kv([['LANDING CHECK',b.blocked?(hasUp('Overwrite')?'<span class="gold">'+b.blocked+' blocked, Overwrite clears</span>':'<span class="bad">'+b.blocked+' blocked</span>'):'<span class="ok">clear</span>'],['TEAM CLAIM',b.claim?'<span class="ok">inside</span>':'<span class="gold">outside: not protected there</span>'],['DISTANCE',b.dist>M.range?'<span class="bad">'+fmt(b.dist)+' m, out of range</span>':fmt(b.dist)+' m']]),
+      ['SHOW LANDING','RENAME']]; },
+    UPGRADES:()=>{ const fam=['RANGE','OVERWRITE','ALLEGIANCE','SHOCK']; return [
+      M.bays.map((b,i)=>'<div class="box"><small>BAY '+(i+1)+'</small><div class="chipgrid">'+b.map((c,j)=>'<div class="slot'+(c?' has':'')+'">'+(c?c.toUpperCase():fam[j])+'</div>').join('')+'</div></div>').join('')+
+      kv([['RANGE',fmt(rangeNow())+' blocks (500 + 500 per Range)'],['OVERWRITE',hasUp('Overwrite')?'<span class="ok">fitted</span>':'<span class="mut">none</span>'],['ALLEGIANCE FILTER','<span class="mut">none: everyone inside goes</span>'],['SHOCK DAMPENER','II: pylon damage -50%']]),
+      []]; },
+    STATUS:()=>{ const why=ready(), st=M.state, n=need(); return [
+      kv([['STATE','<span class="state '+(st==='CHARGING'?'vio':st==='DONE'?'ok':why.length?'bad':'tq')+'">'+(st==='IDLE'&&!why.length?'READY':st)+'</span>'],['TIME',st==='CHARGING'?'<span class="vio">'+mmss(left())+'</span>':mmss(n.sec)],['TO',M.beacons[M.beacon].name],['NOT READY',why.length?'<span class="bad">'+why.join(', ')+'</span>':'<span class="ok">-</span>']])+
+      (st==='CHARGING'?bar(M.t,M.total,'var(--h-vio)'):'')+
+      '<div class="box"><small>TRIGGER ('+M.trig.count+' joined)</small><div class="row"><button class="hb'+(M.trig.mode==='PULSE'?' on':'')+'" data-a="mode" data-v="PULSE">PULSE</button><button class="hb'+(M.trig.mode==='LEVEL'?' on':'')+'" data-a="mode" data-v="LEVEL">LEVEL</button>'+(M.trig.mode==='LEVEL'?'<div class="step"><button class="hb" data-a="lvl" data-d="-1">-</button><span>'+M.trig.level+'</span><button class="hb" data-a="lvl" data-d="1">+</button></div>':'')+'</div>'+
+      '<div class="row"><button class="hb'+(M.trig.anyAll==='ANY'?' on':'')+'" data-a="any" data-v="ANY">ANY</button><button class="hb'+(M.trig.anyAll==='ALL'?' on':'')+'" data-a="any" data-v="ALL">ALL</button><button class="hb'+(M.trig.loss?' on':'')+'" data-a="loss">CANCEL ON SIGNAL LOSS</button></div></div>',
+      ['__START','__CANCEL']]; } };
+  const TABS=['REGION','NEEDS','LANDING','UPGRADES','STATUS'];
+  const keys=(list)=>{ const k=list.filter(x=>!x.startsWith('__')).map(x=>'<button class="hb" data-a="noop">'+x+'</button>').join('');
+    const st=M.state, why=ready(); const go='<button class="hb go" data-a="start"'+(st==='CHARGING'||why.length?' disabled':'')+'>START</button>', cn='<button class="hb red" data-a="cancel"'+(st!=='CHARGING'?' disabled':'')+'>CANCEL</button>';
+    return '<div class="keys">'+k+(k?'<div class="gap"></div>':'')+go+cn+'<div class="gap"></div><button class="hb" data-a="noop">CLOSE</button></div>'; };
+  function drawMap(cv){ const x=cv.getContext('2d'), N=cv.width=cv.height=160; x.fillStyle='#0c0e12'; x.fillRect(0,0,N,N); const s=N/64, w=M.size[0]*s, d=M.size[2]*s, cx=N/2+M.off[0]*s, cz=N/2+M.off[2]*s;
+    x.strokeStyle='#1b2a2a'; for(let i=0;i<N;i+=s*8){ x.beginPath(); x.moveTo(i,0); x.lineTo(i,N); x.moveTo(0,i); x.lineTo(N,i); x.stroke(); }
+    const sh=SHAPES[M.shape]; x.strokeStyle='#19d3b0'; x.lineWidth=2; x.beginPath(); if(sh==='BOX'||sh==='CYL H'||sh==='HEX H') x.rect(cx-w/2,cz-d/2,w,d); else if(sh==='HEX V'){ for(let k=0;k<6;k++){ const a=k/6*Math.PI*2; x.lineTo(cx+w/2*Math.cos(a),cz+d/2*Math.sin(a)); } x.closePath(); } else x.ellipse(cx,cz,w/2,d/2,0,0,Math.PI*2); x.stroke();
+    if(M.state==='CHARGING'){ x.fillStyle='rgba(181,140,255,'+(.08+.25*pct())+')'; x.fill(); }
+    // pylons evenly round the outline: along the rectangle's edges for box-like shapes, by angle for round ones
+    const P=M.pylons.needed, rect=sh==='BOX'||sh==='CYL H'||sh==='HEX H'; for(let i=0;i<P;i++){ let px,pz; const f=i/P;
+      if(rect){ const per=2*(w+d); let q=f*per; if(q<w){ px=cx-w/2+q; pz=cz-d/2; } else if((q-=w)<d){ px=cx+w/2; pz=cz-d/2+q; } else if((q-=d)<w){ px=cx+w/2-q; pz=cz+d/2; } else { q-=w; px=cx-w/2; pz=cz+d/2-q; } }
+      else { const a=f*Math.PI*2; px=cx+w/2*Math.cos(a); pz=cz+d/2*Math.sin(a); }
+      x.fillStyle=i<M.pylons.standing?'#19d3b0':'#ff6b5c'; x.fillRect(px-2.5,pz-2.5,5,5); }
+    x.fillStyle='#b58cff'; x.fillRect(cx-4,cz-4,8,8); x.fillStyle='#9aa3b5'; x.font='9px monospace'; x.fillText('N',N/2-3,10); }
+  // the large charge bar (screen B, after round 2): time left, percent, and the phase, always on show; empty and READY (or what is missing) when idle
+  function chargeBar(){ const st=M.state, p=st==='CHARGING'?M.t/M.total:st==='DONE'?1:0, why=ready(), n=need(); const ph=st==='DONE'?'JUMPED':st!=='CHARGING'?(why.length?'NOT READY':'READY'):p<.5?'CHARGING':p<.85?'ANCHORING':'JUMPING';
+    return '<div class="box" style="gap:5px"><div style="display:flex;justify-content:space-between"><small>CHARGE</small><span class="'+(st==='CHARGING'?'vio':why.length&&st==='IDLE'?'bad':'tq')+'">'+ph+'</span><span style="font-variant-numeric:tabular-nums">'+(st==='CHARGING'?mmss(left())+' LEFT':mmss(n.sec)+' TO CHARGE')+'</span><span class="mut">'+Math.round(p*100)+'%</span></div>'+
+      '<div style="height:18px;background:var(--h-slot);border:2px solid var(--h-dim);position:relative"><i style="display:block;height:100%;width:'+p*100+'%;background:linear-gradient(90deg,#4fb8ff,#b58cff)"></i>'+[50,85].map(x=>'<b style="position:absolute;top:-2px;bottom:-2px;left:'+x+'%;width:2px;background:var(--h-gold)"></b>').join('')+'</div>'+
+      '<div style="display:flex;font-size:9px" class="mut"><span style="width:50%">CHARGING</span><span style="width:35%">ANCHORING</span><span>JUMPING</span></div></div>'; }
+  function shell(id,layout){ const root=el(id);
+    function render(){ const t=M.tab[id.slice(-1)], [body,k]=V[t](), st=M.state;
+      const title='<div class="top"><span>RELOCATION CORE</span><span class="'+(st==='CHARGING'?'vio':'mut')+'">'+(st==='CHARGING'?'CHARGING '+mmss(left()):'TEAM ONLY')+'</span></div>';
+      const tabs=(cls)=>'<div class="'+cls+'">'+TABS.map(x=>'<button class="tab'+(x===t?' on':'')+'" data-tab="'+x+'">'+x+'</button>').join('')+'</div>';
+      if(layout==='A') root.innerHTML=title+tabs('tabs')+'<div class="row"><div class="col grow">'+body+'</div>'+keys(k)+'</div>';
+      if(layout==='B') root.innerHTML=title+'<div class="row">'+tabs('rail')+'<div class="col grow">'+body+'</div><div class="col" style="width:170px"><canvas class="map"></canvas><small>CORE <span class="vio">&#9632;</span> PYLON <span class="tq">&#9632;</span> MISSING <span class="bad">&#9632;</span></small>'+keys(k)+'</div></div>'+chargeBar();
+      if(layout==='C'){ const n=need(); const g=(a,b,v,max,c)=>'<div class="gauge"><b>'+a+'</b><span>'+b+'</span>'+bar(v,max,c)+'</div>';
+        root.innerHTML=title+'<div class="gauges">'+g('ENERGY',fmt(n.haveFE/1e6)+'M',n.haveFE,Math.max(n.fe,n.haveFE),'var(--h-red)')+g('PLASMA',fmt(n.haveMB/1000)+'K',n.haveMB,Math.max(n.mb,n.haveMB),'var(--h-ion)')+g('ANCHORS',M.anchors+'/'+n.anch,M.anchors,Math.max(n.anch,M.anchors))+g('PYLONS',M.pylons.standing+'/'+M.pylons.needed,M.pylons.standing,Math.max(M.pylons.needed,M.pylons.standing))+g('RANGE',fmt(rangeNow()),M.beacons[M.beacon].dist,5000,'var(--h-gold)')+g('CHARGE',st==='CHARGING'?mmss(left()):mmss(n.sec),st==='CHARGING'?M.t:0,M.total||1,'var(--h-vio)')+'</div>'+
+          '<div class="row">'+tabs('tabs')+'</div><div class="row"><div class="col grow">'+body+'</div>'+keys(k)+'</div>'; }
+      const cv=root.querySelector('canvas.map'); if(cv) drawMap(cv); }
+    root.addEventListener('click',e=>{ const b=e.target.closest('button,[data-a]'); if(!b) return; if(b.dataset.tab){ M.tab[id.slice(-1)]=b.dataset.tab; render(); return; } act(b.dataset); });
+    return render; }
+  function act(d){ const a=d.a; if(a==='size'){ M.size[+d.i]=Math.max(4,Math.min(256,M.size[+d.i]+4*d.d)); M.counted=Math.round(M.size[0]*M.size[1]*M.size[2]*.4); M.pylons.needed=Math.max(4,Math.ceil(2*(M.size[0]*M.size[1]+M.size[1]*M.size[2]+M.size[0]*M.size[2])/256)); }
+    if(a==='off') M.off[+d.i]=Math.max(-16,Math.min(16,M.off[+d.i]+2*d.d)); if(a==='shape') M.shape=+d.i; if(a==='beacon'&&M.beacons[+d.i].dist<=rangeNow()) M.beacon=+d.i;
+    if(a==='mode') M.trig.mode=d.v; if(a==='lvl') M.trig.level=Math.max(1,Math.min(15,M.trig.level+ +d.d)); if(a==='any') M.trig.anyAll=d.v; if(a==='loss') M.trig.loss=!M.trig.loss;
+    if(a==='start') start(); if(a==='cancel') cancel(); renderAll(); }
+  const renders=[shell('guiA','A'),shell('guiB','B'),shell('guiC','C')];
+  // the anchor keys on NEEDS change the sample, to show a refusal
+  document.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||b.dataset.a!=='noop') return; if(b.textContent==='ANCHOR +'){ M.anchors=Math.min(8,M.anchors+1); renderAll(); } if(b.textContent==='ANCHOR -'){ M.anchors=Math.max(0,M.anchors-1); renderAll(); } });
+
+  // ================= countdown state =================
+  let last=0;
+  function start(){ if(M.state==='CHARGING'||ready().length) return; M.state='CHARGING'; M.t=0; M.total=Math.min(need().sec,40); renderAll(); }
+  function cancel(){ if(M.state!=='CHARGING') return; M.state='IDLE'; M.t=0; renderAll(); }
+  el('go').onclick=start; el('cancel').onclick=cancel; el('reset').onclick=()=>{ M.state='IDLE'; M.t=0; renderAll(); };
+  function renderAll(){ renders.forEach(r=>r()); pubs.forEach(p=>p()); const c=el('clock'); c.textContent=M.state==='CHARGING'?'CHARGING '+mmss(left())+' (sped up to at most 40 s here)':M.state==='DONE'?'JUMPED to '+M.beacons[M.beacon].name:'IDLE'; }
+
+  // ================= public screens =================
+  const pubs=[];
+  const PUB=[
+    ['A. Big Digits','Huge time-left digits inside a ring that empties as it counts; under it the destination is hidden (enemies see only "RELOCATING"). Idle: READY or the cooldown time, and the region size.',(box,big)=>{ const st=M.state, p=pct(); const r=big?70:26, sz=big?54:18;
+      return '<div style="display:grid;place-items:center;height:100%;gap:4px;position:relative"><svg viewBox="0 0 200 200" style="position:absolute;width:'+(big?'70%':'86%')+';height:auto;opacity:.9"><circle cx="100" cy="100" r="90" fill="none" stroke="#1b2a2a" stroke-width="10"/><circle cx="100" cy="100" r="90" fill="none" stroke="'+(st==='CHARGING'?'#b58cff':'#19d3b0')+'" stroke-width="10" stroke-dasharray="'+(565*(st==='CHARGING'?1-p:1))+' 565" transform="rotate(-90 100 100)"/></svg>'+
+        '<div style="position:relative;font-size:'+sz+'px;line-height:1;color:'+(st==='CHARGING'?'#d8b8ff':'#19d3b0')+'">'+(st==='CHARGING'?mmss(left()):st==='DONE'?'GONE':'READY')+'</div><div style="position:relative;font-size:'+(big?13:7)+'px;color:#9aa3b5">'+(st==='CHARGING'?'RELOCATING':fmt(M.counted)+' BLOCKS')+'</div></div>'; }],
+    ['B. Readout Board','A status board: the state on top, the time left on a bar, and lines everyone may read: blocks, pylons standing and needed (enemies learn how many to break), state of the anchors.',(box,big)=>{ const st=M.state, p=pct(), f=big?14:7;
+      return '<div style="padding:'+(big?16:5)+'px;display:flex;flex-direction:column;gap:'+(big?8:3)+'px;font-size:'+f+'px;height:100%"><div style="display:flex;justify-content:space-between;color:'+(st==='CHARGING'?'#b58cff':'#19d3b0')+'"><span>'+(st==='CHARGING'?'CHARGING':st==='DONE'?'JUMPED':'IDLE')+'</span><span>'+(st==='CHARGING'?mmss(left()):'--:--')+'</span></div>'+
+        '<div style="height:'+(big?12:4)+'px;background:#1b2a2a"><div style="height:100%;width:'+(st==='CHARGING'?p*100:0)+'%;background:#b58cff"></div></div><div style="color:#9aa3b5">BLOCKS <span style="color:#e8eaf0;float:right">'+fmt(M.counted)+'</span></div><div style="color:#9aa3b5">PYLONS <span style="color:#e8eaf0;float:right">'+M.pylons.standing+' / '+M.pylons.needed+'</span></div>'+(big?'<div style="color:#9aa3b5">CAN LOSE <span style="color:#ffd23a;float:right">'+(M.pylons.standing-M.pylons.needed)+'</span></div>':'')+'</div>'; }],
+    ['C. Void Glyphs (picked)','The core\'s void shows through: the background is the moving void, the time is written in glowing glyph-numbers, and rings of runes close in as the charge builds.',(box,big)=>{ const st=M.state, p=pct();
+      return '<div style="height:100%;display:grid;place-items:center;background:radial-gradient(circle at 50% 50%,#3a1a6a 0%,#0a0414 '+(70-p*40)+'%);position:relative"><div style="position:absolute;inset:'+(big?10+p*30:3+p*10)+'%;border:'+(big?3:1)+'px dashed rgba(216,184,255,.6);border-radius:50%"></div><div style="font-size:'+(big?48:16)+'px;color:#e8c8ff;text-shadow:0 0 8px #b58cff;letter-spacing:2px">'+(st==='CHARGING'?mmss(left()):st==='DONE'?'&#x2205;':'&#x25C7;')+'</div></div>'; }]];
+  for(const [name,text,draw] of PUB){ const c=document.createElement('div'); c.className='card'; c.innerHTML='<h3>'+name+'</h3><div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap"><div><div class="pub" style="width:110px;height:56px"></div><small style="color:var(--muted);font-size:11px">core monitor</small></div><div class="grow" style="flex:1;min-width:180px"><div class="pub" style="width:100%;aspect-ratio:3/2"></div><small style="color:var(--muted);font-size:11px">Display Panels, 3 x 2</small></div></div><p>'+text+'</p>'; el('pubs').appendChild(c);
+    const [mon,wall]=c.querySelectorAll('.pub'); pubs.push(()=>{ mon.innerHTML=draw(mon,false); wall.innerHTML=draw(wall,true); }); }
+
+  // ================= countdown views: a base with three shimmers and three boss bars =================
+  const canvas=document.createElement('canvas'); canvas.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1'; document.body.appendChild(canvas);
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setScissorTest(true); renderer.setClearColor(0,0);
+  const views=[];
+  const box=(g,f,t,c,o)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(t[0]-f[0],t[1]-f[1],t[2]-f[2]),o?new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false}):new THREE.MeshLambertMaterial({color:c})); m.position.set((f[0]+t[0])/2,(f[1]+t[1])/2,(f[2]+t[2])/2); g.add(m); return m; };
+  function base(g){ for(let x=-10;x<10;x++) for(let z=-10;z<10;z++) box(g,[x,-1,z],[x+1,0,z+1],(x+z)&1?0x4a7a33:0x57953a);
+    for(let x=-5;x<5;x++) for(let z=-4;z<4;z++) box(g,[x,0,z],[x+1,1,z+1],0x7a7a7a); for(let y=1;y<4;y++) for(let x=-5;x<5;x++) for(const z of [-4,3]) if(!(z===-4&&x>=-1&&x<=0&&y<3)) box(g,[x,y,z],[x+1,y+1,z+1],0x9c8664);
+    for(let y=1;y<4;y++) for(let z=-3;z<3;z++) for(const x of [-5,4]) box(g,[x,y,z],[x+1,y+1,z+1],0x9c8664); for(let x=-5;x<5;x++) for(let z=-4;z<4;z++) box(g,[x,4,z],[x+1,4.5,z+1],0x6b4a2b);
+    box(g,[-.5,1,-.5],[.5,3,.5],0x2a2f3a); box(g,[-.35,1.7,-.35],[.35,2.5,.35],0xb58cff); for(const [x,z] of [[-6,-5],[6,-5],[-6,5],[6,5],[0,-5],[0,5]]) { box(g,[x-.15,0,z-.15],[x+.15,2,z+.15],0x2a2f3a); box(g,[x-.2,2,z-.2],[x+.2,2.4,z+.2],0x19d3b0); } }
+  const R={f:[-6.5,-.02,-5.5],t:[6.5,6,5.5]}; // the region box
+  const SH=[
+    ['A. Heat Haze','A wavering violet film on the region\'s surface that thickens and ripples faster as the charge builds; at 10 s it starts to flicker.',g=>{
+      const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), tex=new THREE.CanvasTexture(c); tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+      const m=box(g,R.f,R.t,0xffffff,.2); m.material=new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
+      return (t,p)=>{ x.clearRect(0,0,64,64); for(let i=0;i<64;i+=2){ const a=.15+.6*p*(.5+.5*Math.sin(i*.4+t*(2+6*p))); x.fillStyle='rgba(181,140,255,'+a+')'; x.fillRect(0,i,64,1); } tex.needsUpdate=true; tex.offset.y=t*.1*(1+3*p); m.material.opacity=.08+.5*p*(left()<10&&M.state==='CHARGING'?(Math.sin(t*30)>0?1:.5):1); }; },
+      (p)=>'<div class="boss">Relocation: '+(M.state==='CHARGING'?mmss(left()):'ready')+'<div class="bb"><i style="width:'+p*100+'%;background:#b066ff"></i></div></div>'],
+    ['B. Scan Lines','Bright bands sweep up the region\'s faces like a scanner; the bands multiply and speed up as the charge builds, then lock together at the end.',g=>{
+      const bands=[]; for(let i=0;i<8;i++){ const grp=new THREE.Group(); g.add(grp); for(const [f,t] of [[[R.f[0],0,R.f[2]-.01],[R.t[0],.12,R.f[2]+.01]],[[R.f[0],0,R.t[2]-.01],[R.t[0],.12,R.t[2]+.01]],[[R.f[0]-.01,0,R.f[2]],[R.f[0]+.01,.12,R.t[2]]],[[R.t[0]-.01,0,R.f[2]],[R.t[0]+.01,.12,R.t[2]]]]) box(grp,f,t,0x19d3b0,.85); bands.push(grp); }
+      const edges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(R.t[0]-R.f[0],R.t[1]-R.f[1],R.t[2]-R.f[2])),new THREE.LineBasicMaterial({color:0x19d3b0,transparent:true,opacity:.5})); edges.position.set(0,3,0); g.add(edges);
+      return (t,p)=>{ const n=1+Math.floor(p*7); bands.forEach((b,i)=>{ b.visible=i<n; b.position.y=((t*(.6+2*p)+i/n)%1)*6; }); edges.material.opacity=.2+.6*p; }; },
+      (p)=>'<div class="boss">RELOCATING TO '+M.beacons[M.beacon].name.toUpperCase()+' &#183; '+(M.state==='CHARGING'?mmss(left()):'--:--')+'<div class="bb" style="display:flex;gap:1px;background:transparent;border:0">'+Array.from({length:20},(_,i)=>'<i style="flex:1;background:'+(i/20<p?'#19d3b0':'#1b2a2a')+'"></i>').join('')+'</div></div>'],
+    ['C. Rising Motes (picked)','Violet motes rise off every block surface in the region, more and faster as the charge builds, gathering into a haze in the last seconds.',g=>{
+      const N=260, pos=new Float32Array(N*3), seed=[]; for(let i=0;i<N;i++){ seed.push([R.f[0]+Math.random()*(R.t[0]-R.f[0]),Math.random()*5,R.f[2]+Math.random()*(R.t[2]-R.f[2]),Math.random()]); }
+      const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); const pts=new THREE.Points(geo,new THREE.PointsMaterial({color:0xd8b8ff,size:.18,transparent:true,opacity:.9})); g.add(pts);
+      const haze=box(g,R.f,R.t,0xb58cff,.01);
+      return (t,p)=>{ const live=Math.floor(N*(.1+.9*p)); for(let i=0;i<N;i++){ const s=seed[i], y=(s[1]+t*(.4+1.6*p)*(.5+s[3]))%6; pos[i*3]=i<live?s[0]:9999; pos[i*3+1]=y; pos[i*3+2]=s[2]; } geo.attributes.position.needsUpdate=true; haze.material.opacity=Math.max(0,(p-.75))*.9; }; },
+      (p)=>'<div class="boss">'+(M.state==='CHARGING'?(p<.5?'Charging':p<.85?'Anchoring':'Jumping')+' &#183; '+mmss(left()):'Relocation idle')+'<div class="bb"><i style="width:'+p*100+'%;background:linear-gradient(90deg,#4fb8ff,#b58cff)"></i></div></div>']];
+  for(const [name,text,build,boss] of SH){ const c=document.createElement('div'); c.className='card'; c.innerHTML='<h3>'+name+'</h3><div class="bossbox"></div><div class="view"></div><div class="chat" hidden>[Relocation] 10 seconds until the jump. Stand inside the region to go with it.</div><p>'+text+'</p>'; el('shims').appendChild(c);
+    const view=c.querySelector('.view'), bb=c.querySelector('.bossbox'), chat=c.querySelector('.chat'); const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(32,1,.1,500); scene.add(new THREE.AmbientLight(0xffffff,.7)); const d=new THREE.DirectionalLight(0xffffff,.7); d.position.set(10,20,-10); scene.add(d);
+    const g=new THREE.Group(); scene.add(g); base(g); const tick=build(g); const v={view,scene,cam,ry:Math.PI+.7,rx:.55,dist:30,drag:false,tick:(t)=>{ const p=pct(); tick(t,p); bb.innerHTML=boss(p); chat.hidden=!(M.state==='CHARGING'&&left()<=10); }}; let px=0,py=0;
+    view.addEventListener('pointerdown',e=>{ v.drag=true; px=e.clientX; py=e.clientY; view.setPointerCapture(e.pointerId); }); view.addEventListener('pointermove',e=>{ if(!v.drag) return; v.ry+=(e.clientX-px)*.01; v.rx=Math.max(-.1,Math.min(1.3,v.rx+(e.clientY-py)*.01)); px=e.clientX; py=e.clientY; });
+    view.addEventListener('pointerup',()=>v.drag=false); view.addEventListener('pointercancel',()=>v.drag=false); views.push(v); }
+
+  // ================= upgrade chip icons, 16 x 16 =================
+  const UP=[['Range',0x19d3b0,'range'],['Overwrite',0xff6b5c,'over'],['Allegiance Filter',0xffd23a,'ally'],['Shock Dampener I',0x4fb8ff,'s1'],['Shock Dampener II',0x4fb8ff,'s2'],['Shock Dampener III',0x4fb8ff,'s3']];
+  const hex=c=>'#'+c.toString(16).padStart(6,'0');
+  function glyph(x,kind,c,ox,oy){ x.fillStyle=c; const p=(a,b)=>x.fillRect(ox+a,oy+b,1,1);
+    if(kind==='range'){ for(let i=0;i<5;i++) p(i,2); p(3,1); p(3,3); p(4,2); p(0,1); p(0,3); }
+    if(kind==='over'){ for(let i=0;i<5;i++){ p(i,i); p(4-i,i); } }
+    if(kind==='ally'){ x.fillRect(ox+1,oy,3,1); x.fillRect(ox,oy+1,5,2); x.fillRect(ox+1,oy+3,3,1); p(2,4); }
+    if(kind[0]==='s'){ const n=+kind[1]; for(let i=0;i<n;i++) x.fillRect(ox+i*2,oy+1,1,3); x.fillRect(ox,oy+4,5,1); } }
+  // the glass chip from the Upgrade Bay as an item: an upright glass plate tinted sea-green, glowing teal circuit traces with bright nodes, a centre die, a gold contact edge; the die shows the family's symbol in its colour
+  function bayChip(x,c,k){ x.fillStyle='rgba(20,60,70,.78)'; x.fillRect(4,1,8,12); x.fillStyle='rgba(180,255,240,.45)'; x.fillRect(4,1,8,1); x.fillRect(4,1,1,12); x.fillStyle='rgba(0,0,0,.35)'; x.fillRect(11,2,1,11); x.fillRect(5,12,7,1);
+    x.fillStyle='#5ff5d6'; x.globalAlpha=.85; for(const [px,py,w] of [[5,3,3],[8,4,3],[5,9,2],[9,10,2]]) x.fillRect(px,py,w,1); for(const [px,py,h] of [[7,3,2],[8,9,2]]) x.fillRect(px,py,1,h); x.globalAlpha=1; x.fillStyle='#b8fff0'; for(const [px,py] of [[5,3],[10,4],[5,9],[10,10]]) x.fillRect(px,py,1,1);
+    x.fillStyle='#0c1418'; x.fillRect(6,5,5,4); glyph(x,k,hex(c),6,5); x.fillStyle='#ffd23a'; x.fillRect(4,13,8,2); x.fillStyle='#b8860b'; for(let i=0;i<4;i++) x.fillRect(5+i*2,14,1,1); x.fillStyle='rgba(95,245,214,.25)'; x.fillRect(3,1,1,12); x.fillRect(12,1,1,12); }
+  const STY=[['Bay Glass Chip (as picked)','The same chip that stands in the Upgrade Bay\'s slots: an upright glass plate with glowing circuit traces and a gold contact edge. Each family\'s symbol shows on the centre die in its colour: Range teal, Overwrite red, Allegiance gold, Shock Dampener blue with one to three bars.',bayChip]];
+  const glyphFit=glyph; // the 5 x 5 symbols, drawn on the 5 x 4 die
+  for(const [name,text,draw] of STY){ const c=document.createElement('div'); c.className='card'; c.innerHTML='<h3>'+name+'</h3><div class="icons"></div><p>'+text+'</p>'; el('icons').appendChild(c);
+    for(const [n,col,k] of UP){ const f=document.createElement('figure'), cv=document.createElement('canvas'); cv.width=cv.height=16; draw(cv.getContext('2d'),col,k); f.appendChild(cv); const cap=document.createElement('figcaption'); cap.textContent=n; f.appendChild(cap); c.querySelector('.icons').appendChild(f); } }
+
+  // ================= one loop: countdown time, public screens, 3D views =================
+  el('charge').addEventListener('input',()=>pubs.forEach(p=>p()));
+  const t0=performance.now(); let lastSec=-1;
+  function loop(now){ const t=(now-t0)/1000, dt=Math.min(.1,t-last); last=t;
+    if(M.state==='CHARGING'){ M.t+=dt; if(M.t>=M.total){ M.state='DONE'; M.t=M.total; renderAll(); } else if(Math.floor(M.t*4)!==lastSec){ lastSec=Math.floor(M.t*4); renderAll(); } }
+    const W=innerWidth, H=innerHeight; if(canvas.width!==Math.round(W*renderer.getPixelRatio())||canvas.height!==Math.round(H*renderer.getPixelRatio())) renderer.setSize(W,H,false);
+    renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
+    for(const v of views){ const r=v.view.getBoundingClientRect(); if(r.bottom<0||r.top>H||r.right<0||r.left>W||r.width<2) continue; v.tick(reduce?1:t); if(!reduce&&!v.drag) v.ry+=.002;
+      v.cam.position.set(Math.sin(v.ry)*v.dist*Math.cos(v.rx),2+Math.sin(v.rx)*v.dist,Math.cos(v.ry)*v.dist*Math.cos(v.rx)); v.cam.lookAt(0,2,0); v.cam.aspect=r.width/r.height; v.cam.updateProjectionMatrix();
+      const bottom=H-r.bottom; renderer.setViewport(r.left,bottom,r.width,r.height); renderer.setScissor(r.left,bottom,r.width,r.height); renderer.render(v.scene,v.cam); }
+    requestAnimationFrame(loop); }
+  renderAll(); requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

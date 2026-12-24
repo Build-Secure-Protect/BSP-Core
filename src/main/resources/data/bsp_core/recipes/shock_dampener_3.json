@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "bsp_core:shock_dampener_2"
+  },
+  {
+   "item": "bsp_core:dimensional_core"
+  },
+  {
+   "item": "bsp_core:reinforced_casing"
+  },
+  {
+   "item": "bsp_core:reinforced_casing"
+  }
+ ],
+ "result": {
+  "item": "bsp_core:shock_dampener_3"
+ }
+}

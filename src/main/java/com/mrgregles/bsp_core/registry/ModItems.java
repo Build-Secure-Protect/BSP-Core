@@ -64,6 +64,10 @@ public final class ModItems {
     public static final RegistryObject<Item> ILLYRIUM_FORGE_UPGRADE = ITEMS.register("illyrium_forge_upgrade", () -> new Item(new Item.Properties().stacksTo(1)));
     /** Fits the upgrade slots of a Tetrium Crucible (up to three): more nuggets per ore. */
     public static final RegistryObject<Item> CRUCIBLE_YIELD_UPGRADE = ITEMS.register("crucible_yield_upgrade", com.mrgregles.bsp_core.machine.CrucibleYieldUpgradeItem::new);
+    public static final RegistryObject<Item> ALLOY_YIELD_MODULE = ITEMS.register("alloy_yield_module",
+            () -> new com.mrgregles.bsp_core.machine.IllyriumYieldModuleItem(com.mrgregles.bsp_core.machine.IllyriumYieldModuleItem.Kind.ALLOY));
+    public static final RegistryObject<Item> REFINING_YIELD_MODULE = ITEMS.register("refining_yield_module",
+            () -> new com.mrgregles.bsp_core.machine.IllyriumYieldModuleItem(com.mrgregles.bsp_core.machine.IllyriumYieldModuleItem.Kind.REFINING));
     /** Results of crushing by pickaxe; they resolve into dust or nuggets on reaching an inventory. */
     public static final RegistryObject<Item> CRUSHED_TETRIUM = ITEMS.register("crushed_tetrium",
             () -> new com.mrgregles.bsp_core.material.CrushedIngotItem(true, TETRIUM_DUST, TETRIUM_NUGGET));
@@ -302,6 +306,24 @@ public final class ModItems {
 
     public static final RegistryObject<CoinFactoryBlockItem> COIN_FACTORY =
             ITEMS.register("shatter_coin_factory", () -> new CoinFactoryBlockItem(ModBlocks.COIN_FACTORY.get()));
+
+    /** The Base Teleporter's parts (RL-6), in creative-tab order. */
+    public static final List<RegistryObject<Item>> RELOCATION_ITEMS = new ArrayList<>();
+
+    static {
+        for (var block : ModBlocks.RELOCATION_BLOCKS) {
+            RELOCATION_ITEMS.add(ITEMS.register(block.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(block.get(), new Item.Properties())));
+        }
+    }
+
+    /** The Upgrade Bay's glass chips (RL-6; what they do is RL-9). */
+    public static final List<RegistryObject<Item>> UPGRADE_CHIPS = List.of(
+            ITEMS.register("range_upgrade", () -> new com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem(com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem.Family.RANGE, 1)),
+            ITEMS.register("overwrite_upgrade", () -> new com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem(com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem.Family.OVERWRITE, 1)),
+            ITEMS.register("allegiance_filter", () -> new com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem(com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem.Family.ALLEGIANCE, 1)),
+            ITEMS.register("shock_dampener_1", () -> new com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem(com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem.Family.SHOCK, 1)),
+            ITEMS.register("shock_dampener_2", () -> new com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem(com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem.Family.SHOCK, 2)),
+            ITEMS.register("shock_dampener_3", () -> new com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem(com.mrgregles.bsp_core.relocation.machine.UpgradeChipItem.Family.SHOCK, 3)));
 
     private ModItems() {}
 }

@@ -19,7 +19,7 @@ build
 
 # other
 eclipse
-run
+/run
 
 # Files from Forge MDK
 forge*changelog.txt
@@ -35,3 +35,6 @@ CLAUDE.md
 **/CLAUDE.md
 .claude/
 .claude*
+
+# Python
+__pycache__/

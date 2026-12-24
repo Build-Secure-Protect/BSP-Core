@@ -118,6 +118,7 @@ minecraft {
             if (project.hasProperty('withCm')) { worldParts << 'cm' }
             if (project.hasProperty('withStorage')) { worldParts << 'storage' }
             if (project.hasProperty('withPipes')) { worldParts << 'pipes' }
+            if (project.hasProperty('withMore')) { worldParts << 'more' }
             if (worldParts.size() > 1) {
                 args '--world', worldParts.join('_')
             }
@@ -178,6 +179,9 @@ repositories {
     if (project.hasProperty('withPipes')) {
         flatDir { dirs project.property('withPipes') }
     }
+    if (project.hasProperty('withMore')) {
+        flatDir { dirs project.property('withMore'), layout.buildDirectory.dir('pack-libs').get().asFile }
+    }
 }
 
 dependencies {
@@ -196,7 +200,7 @@ dependencies {
 
     // JEI: the API is compile-only, so BSP-Core runs without JEI; the full mod is loaded in dev runs only.
     // BSP Region Guard (optional at run time): BSP-Core asks its regions about totem-place and totem-drop when it is installed.
-    compileOnly fg.deobf("blank:bsp-region-guard:0.6.0")
+    compileOnly fg.deobf("blank:bsp-region-guard:0.11.0")
     // LuckPerms API (optional at run time): kits may be limited to LuckPerms groups; compat/LuckPermsBridge reaches the Forge or the Bukkit edition.
     compileOnly "net.luckperms:api:5.4"
     compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:15.20.0.112")
@@ -212,6 +216,55 @@ dependencies {
     // Jade: compile-only like JEI, so BSP-Core runs without it; the full mod is loaded in dev runs only.
     compileOnly fg.deobf("maven.modrinth:jade:11.13.3+forge")
     runtimeOnly fg.deobf("maven.modrinth:jade:11.13.3+forge")
+
+    // JourneyMap api (compile only, Team Map): the api jar JourneyMap carries inside its own jar, taken from the pack instance's
+    // JourneyMap (or -PjourneyMapJar=<a journeymap-forge jar>), so builds stay offline. Pinned to api 2.0.0, the one Team Map was
+    // checked against; another fails the build with a clear message. JourneyMap makes BSP-Core's plugin itself.
+    compileOnly files({
+        def jm = project.findProperty('journeyMapJar')
+        if (jm == null) {
+            def modsDir = file("${System.getProperty('user.home')}/Games/Instances/Build Secure Protect (Adding Mods)/mods")
+            def found = modsDir.listFiles()?.findAll { it.name ==~ /journeymap-forge-.*\.jar/ } ?: []
+            if (found.size() != 1) {
+                throw new GradleException("Team Map needs JourneyMap's api to compile: found ${found.size()} journeymap-forge-*.jar in ${modsDir}; " +
+                        "pass -PjourneyMapJar=<path to a journeymap-forge-1.20.1-6.0.x jar>")
+            }
+            jm = found[0]
+        }
+        def api = zipTree(file(jm)).matching { include 'META-INF/jarjar/journeymap-api-forge-*.jar' }.files
+        if (api.size() != 1 || !api[0].name.endsWith('-2.0.0.jar')) {
+            throw new GradleException("Team Map was checked against JourneyMap api 2.0.0, but ${jm} holds ${api*.name}; check the api and update this pin")
+        }
+        api
+    })
+    // Opt-in, dev runs only: `./gradlew runGameTestServer -PwithJourneyMap=<the pack instance's mods folder>` loads the pack's
+    // JourneyMap and the common-networking mod it carries inside its jar (copied out, fresh each time, to build/journeymap-jarjar),
+    // so GameTest team_map_against_the_real_journeymap checks BSP-Core's plugin and JourneyMap's options against the real mod.
+    if (project.hasProperty('withJourneyMap')) {
+        def jmDir = file(project.property('withJourneyMap'))
+        def jmJars = jmDir.listFiles()?.findAll { it.name ==~ /journeymap-forge-.*\.jar/ } ?: []
+        if (jmJars.size() != 1) {
+            throw new GradleException("withJourneyMap: want exactly one journeymap-forge-*.jar in ${jmDir}, found ${jmJars*.name}")
+        }
+        def jmJar = jmJars[0]
+        def inner = file("${buildDir}/journeymap-jarjar")
+        project.delete(inner)
+        copy {
+            from(zipTree(jmJar)) { include 'META-INF/jarjar/common-networking-forge-*.jar'; eachFile { it.path = it.name } }
+            includeEmptyDirs = false
+            into inner
+        }
+        def cnJars = inner.listFiles()?.findAll { it.name.startsWith('common-networking-forge-') } ?: []
+        if (cnJars.size() != 1) {
+            throw new GradleException("withJourneyMap: ${jmJar.name} carries ${cnJars.size()} common-networking-forge jars; this option expects one")
+        }
+        def cnJar = cnJars[0]
+        project.repositories.flatDir { dirs jmDir, inner }
+        runtimeOnly fg.deobf("pack:journeymap-forge:${jmJar.name.substring('journeymap-forge-'.length(), jmJar.name.length() - 4)}".toString())
+        runtimeOnly fg.deobf("pack:common-networking-forge:${cnJar.name.substring('common-networking-forge-'.length(), cnJar.name.length() - 4)}".toString())
+        // tells the real-JourneyMap GameTest that it must find JourneyMap (so a failed load is not a silent pass)
+        minecraft.runs.configureEach { property 'bsp_core.withJourneyMap', 'true' }
+    }
 
     // MySQL driver for the optional network storage: on the classpath in dev runs, and bundled into the released jar.
     minecraftLibrary('com.mysql:mysql-connector-j:8.4.0') { transitive = false }
@@ -271,10 +324,14 @@ dependencies {
         runtimeOnly fg.deobf(storageJar('sophisticatedcore'))
         runtimeOnly fg.deobf(storageJar('sophisticatedbackpacks'))
         runtimeOnly fg.deobf(storageJar('dankstorage-forge'))
+        // and the storage controllers base moves link to their storages (Sophisticated Storage, Functional Storage with Titanium)
+        runtimeOnly fg.deobf(storageJar('sophisticatedstorage'))
+        runtimeOnly fg.deobf(storageJar('titanium'))
+        runtimeOnly fg.deobf(storageJar('functionalstorage'))
     }
 
     // Opt-in, dev runs only: `./gradlew runGameTestServer -PwithPipes=<the pack instance's mods folder>` loads the pack's pipes and
-    // networks from its own jars (Thermal Dynamics, Ender IO, AE2, Refined Storage, XNet, Integrated Tunnels, Entangled, Create; Mekanism
+    // networks from its own jars (Thermal Dynamics, Ender IO, AE2 with Extended AE, Refined Storage, XNet, Integrated Tunnels, Entangled, Create, Waystones, Thermal Expansion, Powah, Industrial Foregoing and Flux Networks; Mekanism
     // is loaded in every dev run), so the Rift Chest GameTests check that none of them takes anything out of the chest or lists what
     // it holds. Without it those tests pass as skipped. BSP-Core never loads their classes.
     if (project.hasProperty('withPipes')) {
@@ -292,8 +349,54 @@ dependencies {
         def pipeMods = project.hasProperty('packMods') ? [] : ['cofh_core', 'thermal_foundation']
         pipeMods += ['thermal_dynamics', 'EnderIO', 'guideme', 'appliedenergistics2-forge', 'refinedstorage', 'mcjtylib', 'rftoolsbase', 'xnet',
                      'CyclopsCore', 'CommonCapabilities', 'IntegratedDynamics', 'IntegratedTunnels',
-                     'supermartijn642corelib', 'supermartijn642configlib', 'entangled', 'create']
+                     'supermartijn642corelib', 'supermartijn642configlib', 'entangled', 'create', 'Glodium', 'ExtendedAE',
+                     'balm-forge', 'waystones-forge',
+                     // base relocation checks (RL-5j): machines and their networks
+                     'thermal_expansion', 'architectury', 'cloth-config', 'Powah', 'titanium', 'industrial-foregoing', 'FluxNetworks',
+                     // (RL-5l1): blocks whose data the mod keeps by position
+                     'LibX', 'TravelAnchors', 'rftoolsutility', 'curios-forge', 'Botania', 'railcraft-reborn',
+                     // (RL-5l2): blocks that save a link as an absolute position
+                     'pneumaticcraft-repressurized', 'Voltaic', 'Electrodynamics',
+                     // (RL-5l3): the remaining mods checked by a real move
+                     'CommonCapabilities', 'CyclopsCore', 'IntegratedDynamics', 'ZeroCore2', 'ExtremeReactors2',
+                     'create_connected', 'createaddition', 'ritchiesprojectilelib', 'createbigcannons', 'deepresonance']
+                     // (not loaded: XyCraft, whose jar names have spaces this loader cannot map; Tinkers' Construct, which needs a newer JEI)
         pipeMods.each { runtimeOnly fg.deobf(pipeJar(it)) }
+    }
+
+    // Opt-in, dev runs only, together with -PwithPipes: `-PwithMore=<the pack instance's mods folder>` loads more of the pack's mods from
+    // their own jars (Mekanism's and the storage networks' addons, RFTools' modules, chests, furnaces, tanks, furniture), so the base
+    // relocation sweep places and moves every block of theirs too. The libraries a jar carries inside it are unpacked to build/pack-libs.
+    // BSP-Core never loads their classes.
+    if (project.hasProperty('withMore')) {
+        def moreDir = file(project.property('withMore'))
+        def libs = layout.buildDirectory.dir('pack-libs').get().asFile
+        def split = { File jar -> // name-version, the version from the first dash before a digit
+            def m = jar.name =~ /^(.+?)-(v?\d.*)\.jar$/
+            if (!m.matches()) { throw new GradleException("withMore: ${jar.name} has no version") }
+            "pack:${m.group(1)}:${m.group(2)}".toString()
+        }
+        (project.property('moreMods') as String).split(',').each { name ->
+            def jars = moreDir.listFiles().findAll { it.name ==~ /${java.util.regex.Pattern.quote(name)}-v?\d.*\.jar/ }
+            if (jars.size() != 1) {
+                throw new GradleException("withMore: ${jars.size()} ${name}-<version>.jar in ${moreDir}, want exactly one: ${jars*.name}")
+            }
+            def jar = jars[0]
+            if (!(jar.name ==~ /[\w.+-]+/)) { // a name the mapper can't take (a space, an apostrophe): a copy under a plain one
+                libs.mkdirs()
+                def plain = new File(libs, jar.name.replaceAll(/[^\w.+-]/, ''))
+                if (!plain.exists()) { plain.bytes = jar.bytes }
+                jar = plain
+            }
+            runtimeOnly fg.deobf(split(jar))
+            def inside = zipTree(jars[0]).matching { include 'META-INF/jarjar/*.jar'; exclude '**/mixinextras*' }
+            inside.each { lib ->
+                libs.mkdirs()
+                def to = new File(libs, lib.name)
+                if (!to.exists()) { to.bytes = lib.bytes }
+                runtimeOnly fg.deobf(split(to))
+            }
+        }
     }
 
     // Patchouli: the guide book is data only, so there is no compile dependency; loaded in dev runs to read the book.

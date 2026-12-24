@@ -1,0 +1,32 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "MKM",
+  "PHP",
+  "CZC"
+ ],
+ "key": {
+  "C": {
+   "item": "bsp_core:reinforced_casing"
+  },
+  "H": {
+   "item": "bsp_core:machine_chassis"
+  },
+  "K": {
+   "item": "bsp_core:teleport_core"
+  },
+  "M": {
+   "item": "bsp_core:charged_magnatite_ingot"
+  },
+  "P": {
+   "item": "bsp_core:illyrium_processor"
+  },
+  "Z": {
+   "item": "bsp_core:magnet_core"
+  }
+ },
+ "result": {
+  "item": "bsp_core:relocation_core"
+ }
+}

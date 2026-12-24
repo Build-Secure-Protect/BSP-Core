@@ -102,6 +102,15 @@ public class ScoreScreenRenderer implements BlockEntityRenderer<ScoreScreenBlock
 
     // ------------------------------------------------------------------ render
 
+    /** The joined screen's panels across and up when this panel is its bottom-left one, else null; once a tick (up to ~70 block look-ups). */
+    private static final PerTick<ScoreScreenBlockEntity, int[]> SHAPE = new PerTick<>();
+
+    private static int[] shape(ScoreScreenBlockEntity screen) {
+        Level level = screen.getLevel();
+        Direction facing = screen.getBlockState().getValue(ScoreScreenBlock.FACING);
+        return ScoreScreenBlock.origin(level, screen.getBlockPos(), facing).equals(screen.getBlockPos()) ? ScoreScreenBlock.size(level, screen.getBlockPos(), facing) : null;
+    }
+
     @Override
     public void render(ScoreScreenBlockEntity screen, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Level level = screen.getLevel();
@@ -109,10 +118,10 @@ public class ScoreScreenRenderer implements BlockEntityRenderer<ScoreScreenBlock
             return;
         }
         Direction facing = screen.getBlockState().getValue(ScoreScreenBlock.FACING);
-        if (!ScoreScreenBlock.origin(level, screen.getBlockPos(), facing).equals(screen.getBlockPos())) {
+        int[] wh = SHAPE.get(screen, level, ScoreScreenRenderer::shape);
+        if (wh == null) {
             return; // another panel of this screen draws it
         }
-        int[] wh = ScoreScreenBlock.size(level, screen.getBlockPos(), facing);
         float w = wh[0] * PX, h = wh[1] * PX, t = clock(level, partialTick);
         this.pose = pose;
         this.buffers = buffers;
@@ -806,9 +815,19 @@ public class ScoreScreenRenderer implements BlockEntityRenderer<ScoreScreenBlock
         }
     }
 
+    /**
+     * The bottom-left panel draws the whole joined screen: drawn regardless of its own chunk section when the screen can reach into
+     * the next one (see {@link Culling}), so a big screen never vanishes while part of it is in view.
+     */
     @Override
     public boolean shouldRenderOffScreen(ScoreScreenBlockEntity screen) {
-        return false; // the render box covers the whole joined screen, so it is drawn only when that is in view
+        return Culling.leavesSection(screen);
+    }
+
+    /** Not while the pack's Entity Culling finds the screen hidden behind blocks. */
+    @Override
+    public boolean shouldRender(ScoreScreenBlockEntity screen, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(screen) && BlockEntityRenderer.super.shouldRender(screen, camera);
     }
 
     @Override

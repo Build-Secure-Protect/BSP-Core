@@ -220,4 +220,16 @@ public class RiftChestRenderer implements BlockEntityRenderer<RiftChestBlockEnti
         pose.popPose();
         pose.popPose();
     }
+
+    /** Drawn regardless of its own chunk section when a port or the open dome can reach into the next one (see {@link Culling}). */
+    @Override
+    public boolean shouldRenderOffScreen(RiftChestBlockEntity be) {
+        return Culling.leavesSection(be);
+    }
+
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
+    @Override
+    public boolean shouldRender(RiftChestBlockEntity be, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
+    }
 }

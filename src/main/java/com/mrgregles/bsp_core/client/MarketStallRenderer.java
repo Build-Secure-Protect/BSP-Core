@@ -81,4 +81,16 @@ public class MarketStallRenderer implements BlockEntityRenderer<MarketStallBlock
         }
         pose.popPose();
     }
+
+    /** Drawn regardless of its own chunk section when the item on the counter can reach into the next one (see {@link Culling}). */
+    @Override
+    public boolean shouldRenderOffScreen(MarketStallBlockEntity be) {
+        return Culling.leavesSection(be);
+    }
+
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
+    @Override
+    public boolean shouldRender(MarketStallBlockEntity be, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
+    }
 }

@@ -177,6 +177,11 @@ public class AdminScreen extends Screen implements ScreenFit.Fitted {
         vaultPrizes.init(left(), top());
         vaultPrizes.setVisible(tab == 5);
         radiation.setVisible(tab == 6);
+        relocation.init(left(), top());
+        relocation.setVisible(tab == 2 && settingsPage == 1);
+        if (tab == 2 && settingsPage == 1) {
+            relocation.refreshIfEmpty();
+        }
         bounties.init(left(), top());
         bounties.setVisible(tab == 7);
     }
@@ -236,6 +241,10 @@ public class AdminScreen extends Screen implements ScreenFit.Fitted {
         if (to == 6) {
             radiation.refresh();
         }
+        relocation.setVisible(to == 2 && settingsPage == 1);
+        if (to == 2 && settingsPage == 1) {
+            relocation.refresh();
+        }
         bounties.setVisible(to == 7);
         if (to == 7) {
             bounties.refresh();
@@ -285,6 +294,38 @@ public class AdminScreen extends Screen implements ScreenFit.Fitted {
     public static void receiveVaultPrizes(com.mrgregles.bsp_core.network.VaultPrizeAdminPacket packet) {
         if (Minecraft.getInstance().screen instanceof AdminScreen screen) {
             screen.vaultPrizes.take(packet);
+        }
+    }
+
+    /** The BASE TELEPORTER page of SETTINGS (RL-14b, layout B). */
+    private final RelocationAdminTab relocation = new RelocationAdminTab(new RelocationAdminTab.Host() {
+        @Override
+        public net.minecraft.client.gui.Font font() {
+            return font;
+        }
+
+        @Override
+        public void addWidget(net.minecraft.client.gui.components.EditBox box) {
+            addRenderableWidget(box);
+        }
+
+        @Override
+        public void send(com.mrgregles.bsp_core.network.RelocationSettingsEditPacket packet) {
+            BSPNetwork.CHANNEL.sendToServer(packet);
+        }
+
+        @Override
+        public void focus(net.minecraft.client.gui.components.EditBox box) {
+            setFocused(box);
+        }
+    });
+    /** SETTINGS shows GENERAL (0) or BASE TELEPORTER (1). */
+    private static int settingsPage;
+
+    /** Called when the BASE TELEPORTER page's settings arrive. */
+    public static void receiveRelocation(com.mrgregles.bsp_core.network.RelocationSettingsPacket packet) {
+        if (Minecraft.getInstance().screen instanceof AdminScreen screen) {
+            screen.relocation.take(packet);
         }
     }
 
@@ -404,6 +445,8 @@ public class AdminScreen extends Screen implements ScreenFit.Fitted {
                 radiation.refresh();
             } else if (tab == 7) {
                 bounties.refresh();
+            } else if (tab == 2 && settingsPage == 1) {
+                relocation.refresh();
             } else {
                 send(new AdminActionPacket(AdminActionPacket.REFRESH));
             }
@@ -438,6 +481,22 @@ public class AdminScreen extends Screen implements ScreenFit.Fitted {
         }
         boolean edit = data.canEdit();
         if (tab == 2) {
+            for (int p = 0; p < 2; p++) { // the GENERAL / BASE TELEPORTER switch
+                if (over(mx, my, x + settingsSwitchX(p), y + 25, settingsSwitchW(p), 13)) {
+                    settingsPage = p;
+                    relocation.setVisible(p == 1);
+                    if (p == 1) {
+                        relocation.refresh();
+                    }
+                    return true;
+                }
+            }
+            if (settingsPage == 1) {
+                if (super.mouseClicked(mx, my, button)) { // the add box first, so a click into it focuses it
+                    return true;
+                }
+                return relocation.mouseClicked(mx, my, button);
+            }
             if (edit && over(mx, my, x + LIST_X, y + 162, 150, BTN_H)) {
                 send(new AdminActionPacket(AdminActionPacket.SET_CHUNKS_ONLINE, new UUID(0, 0), "", new net.minecraft.core.BlockPos(data.chunksOnlineOnly() ? 0 : 1, 0, 0)));
                 return true;
@@ -526,6 +585,9 @@ public class AdminScreen extends Screen implements ScreenFit.Fitted {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (tab == 2 && settingsPage == 1 && relocation.keyPressed(key, scan, mods)) {
+            return true;
+        }
         if (tab == 3 && kits.keyPressed(key, scan, mods)) {
             return true;
         }
@@ -621,7 +683,19 @@ public class AdminScreen extends Screen implements ScreenFit.Fitted {
         if (tab == 1) {
             season(g, x, y, edit, mouseX, mouseY);
         } else if (tab == 2) {
-            settings(g, x, y, edit, mouseX, mouseY);
+            for (int p = 0; p < 2; p++) {
+                int sx = x + settingsSwitchX(p), w = settingsSwitchW(p);
+                boolean on = settingsPage == p;
+                g.fill(sx, y + 25, sx + w, y + 38, on ? VIO : DIM);
+                g.fill(sx + 1, y + 26, sx + w - 1, y + 37, on ? HOVER : SLOT_BG);
+                Component label = tr(p == 0 ? "settings.general" : "settings.teleporter");
+                small(g, label, sx + w / 2 - Math.round(font.width(label) * 0.75f) / 2, y + 29, (on ? VIO : MUTED) & 0xFFFFFF);
+            }
+            if (settingsPage == 1) {
+                relocation.render(g, x, y, mouseX, mouseY);
+            } else {
+                settings(g, x, y, edit, mouseX, mouseY);
+            }
         } else if (tab == 3) {
             kits.render(g, x, y, mouseX, mouseY);
         } else if (tab == 4) {
@@ -651,6 +725,15 @@ public class AdminScreen extends Screen implements ScreenFit.Fitted {
     }
 
     /** Server settings an admin can change without editing the config file. */
+    /** The SETTINGS switch's two keys, at the panel's top right under the tabs. */
+    private static int settingsSwitchW(int p) {
+        return p == 0 ? 50 : 84;
+    }
+
+    private static int settingsSwitchX(int p) {
+        return W - 10 - 84 - (p == 0 ? 50 : 0);
+    }
+
     private void settings(GuiGraphics g, int x, int y, boolean edit, int mouseX, int mouseY) {
         g.drawString(font, tr("settings.decoy"), x + LIST_X, y + 30, VIO & 0xFFFFFF, false);
         small(g, tr("settings.decoy_help"), x + LIST_X, y + 44, MUTED);

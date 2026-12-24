@@ -444,10 +444,12 @@ public class TankPartBlockEntity extends BlockEntity {
 
     @Override
     public AABB getRenderBoundingBox() {
+        // the master draws the whole tank (its gauge pillars, forming sweep and port ripples reach a little past the walls);
+        // any other part draws only its port ring or grate, which stands a little out of the block
         if (isMaster()) {
-            return new AABB(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), worldPosition.getX() + w, worldPosition.getY() + h, worldPosition.getZ() + d);
+            return new AABB(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), worldPosition.getX() + w, worldPosition.getY() + h, worldPosition.getZ() + d).inflate(0.3);
         }
-        return super.getRenderBoundingBox();
+        return new AABB(worldPosition).inflate(0.15);
     }
 
     protected void write(CompoundTag tag) {
@@ -524,8 +526,16 @@ public class TankPartBlockEntity extends BlockEntity {
 
     @Override
     public void load(CompoundTag tag) {
+        boolean masterBefore = isMaster();
+        AABB boxBefore = masterBefore ? getRenderBoundingBox() : null;
         super.load(tag);
         read(tag);
+        if (level != null && level.isClientSide && (masterBefore != isMaster() || isMaster() && !getRenderBoundingBox().equals(boxBefore))) {
+            // the master draws the whole tank, and whether it is drawn with its own chunk section out of sight follows the tank's size
+            // (TankRenderer.shouldRenderOffScreen); the forming tank's blocks may have rebuilt the section before this data arrived
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.mrgregles.bsp_core.client.RenderLists.recheck(worldPosition));
+        }
     }
 
     @Override

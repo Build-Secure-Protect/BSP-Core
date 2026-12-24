@@ -96,12 +96,17 @@ public final class BSPConfig {
     public static final ForgeConfigSpec.IntValue TCRUC_PER_UPGRADE;
     /** Set once the old default of 2 nuggets per ore has been moved to 4 (see {@link #moveOldCrucibleYield()}). */
     public static final ForgeConfigSpec.BooleanValue TCRUC_NUGGETS_MOVED;
+    /** Set once the old default of 1 Illyrium Nugget per alloy job has been moved to 3 (see {@link #moveOldAlloyNuggets()}). */
+    public static final ForgeConfigSpec.BooleanValue ICRUC_NUGGETS_MOVED;
     /** Speed gain and lava saving of RF Upgrade Mk I, II, III while powered. */
     public static final ForgeConfigSpec.ConfigValue<List<? extends Number>> RF_BONUS;
     public static final ForgeConfigSpec.IntValue RF_PER_TICK, RF_CAPACITY;
     public static final ForgeConfigSpec.DoubleValue FORGE_RF_MULTIPLIER;
     public static final ForgeConfigSpec.IntValue ICRUC_ORE_IN, ICRUC_SLAG_IN, ICRUC_SMELT_TICKS, ICRUC_PURE_IN, ICRUC_TDUST_IN, ICRUC_NUGGETS_OUT, ICRUC_ALLOY_TICKS,
             ICRUC_LAVA_PER_JOB, ICRUC_LAVA_PER_MAGMA, ICRUC_TANK, REFINERY_WATER, REFINERY_TICKS, REFINERY_TANK;
+    /** Illyrium yield modules: extra nuggets per alloy job for each Alloy Yield Module; second-dust chance per Refining Yield Module. */
+    public static final ForgeConfigSpec.IntValue ICRUC_PER_MODULE;
+    public static final ForgeConfigSpec.DoubleValue REFINERY_MODULE_CHANCE;
 
     /** Refinements a filter lasts: Iron, Diamond, Netherite, Illyrium. */
     public static final ForgeConfigSpec.ConfigValue<List<? extends Integer>> FILTER_USES;
@@ -154,8 +159,25 @@ public final class BSPConfig {
     public static final ForgeConfigSpec.DoubleValue DECOY_BLAST_POWER;
     public static final ForgeConfigSpec.BooleanValue CHUNKS_ENABLED, CHUNKS_OWNER_ONLINE;
     public static final ForgeConfigSpec.BooleanValue TEAM_ENABLED, TEAM_MEMBERS_INVITE, TEAM_CHAT_TAG, TEAM_TEAMMATES_STEAL, TEAM_COMPASS_IGNORES;
+    public static final ForgeConfigSpec.BooleanValue TEAM_MAP_ENABLED, TEAM_MAP_STAFF_SEE_ALL, TEAM_MAP_HIDE_OPS, TEAM_MAP_SET_JOURNEYMAP;
     public static final ForgeConfigSpec.BooleanValue PROXY_RELAY_CHAT;
     public static final ForgeConfigSpec.IntValue TEAM_UPGRADE_SURCHARGE;
+    /** Relocation (vault note "Base Relocation - Brief"): positions a move handles per tick. */
+    public static final ForgeConfigSpec.IntValue RELOCATION_BLOCKS_PER_TICK;
+    public static final ForgeConfigSpec.IntValue RELOCATION_KEEP_DAYS;
+    public static final ForgeConfigSpec.IntValue RELOCATION_CELL_FE;
+    public static final ForgeConfigSpec.IntValue RELOCATION_RESERVOIR_MB;
+    public static final ForgeConfigSpec.IntValue RELOCATION_WALK_PER_TICK;
+    public static final ForgeConfigSpec.IntValue RELOCATION_FAR_CONDUIT;
+    public static final ForgeConfigSpec.IntValue RELOCATION_MAX_BLOCKS;
+    public static final ForgeConfigSpec.IntValue RELOCATION_MAX_SIDE;
+    public static final ForgeConfigSpec.IntValue RELOCATION_COUNT_PER_TICK;
+    public static final ForgeConfigSpec.IntValue RELOCATION_BASE_RANGE;
+    public static final ForgeConfigSpec.IntValue RELOCATION_RANGE_PER_UPGRADE;
+    public static final ForgeConfigSpec.IntValue RELOCATION_RANGE_CAP;
+    public static final ForgeConfigSpec.IntValue RELOCATION_FE_PER_BLOCK, RELOCATION_MB_PER_BLOCK, RELOCATION_BLOCKS_PER_ANCHOR, RELOCATION_COOLDOWN_MINUTES;
+    public static final ForgeConfigSpec.DoubleValue RELOCATION_CHARGE_BASE, RELOCATION_CHARGE_PER_THOUSAND, RELOCATION_CHARGE_MAX, RELOCATION_CHARGE_FLOOR;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> RELOCATION_DISABLED_SERVERS, RELOCATION_NOT_SAFE;
     public static final ForgeConfigSpec.IntValue RIFT_INBOX_STACKS, RIFT_INBOX_BUCKETS, RIFT_LEASE_SECONDS, RIFT_IDLE_MINUTES, RIFT_KEEP_DAYS;
     public static final ForgeConfigSpec.IntValue TEAM_MAX_MEMBERS, TEAM_INVITE_SECONDS, TEAM_HISTORY_SIZE, TEAM_NAME_MIN, TEAM_NAME_MAX;
     public static final ForgeConfigSpec.BooleanValue ALLIANCE_ENABLED, ALLIANCE_ALLOW_CLOAK, ALLIANCE_ALLOW_WARD, ALLIANCE_ALLOW_ALARM, ALLIANCE_ALLOW_MACHINES;
@@ -459,7 +481,11 @@ public final class BSPConfig {
         ICRUC_SMELT_TICKS = BUILDER.comment("Smelting: ticks per Dirty Illyrium Ingot.").defineInRange("smeltTicks", 800, 1, 1_000_000);
         ICRUC_PURE_IN = BUILDER.comment("Alloying: Pure Illyrium Dust per job.").defineInRange("alloyPureDust", 1, 1, 64);
         ICRUC_TDUST_IN = BUILDER.comment("Alloying: Tetrium Dust per job.").defineInRange("alloyTetriumDust", 1, 0, 64);
-        ICRUC_NUGGETS_OUT = BUILDER.comment("Alloying: Illyrium Nuggets per job.").defineInRange("alloyNuggets", 1, 1, 64);
+        ICRUC_NUGGETS_OUT = BUILDER.comment("Alloying: Illyrium Nuggets per job.").defineInRange("alloyNuggets", 3, 1, 64);
+        ICRUC_NUGGETS_MOVED = BUILDER.comment("Set by the mod the first time it loads this file: an alloyNuggets of 1 (the old default) is moved to 3 once. Leave it as it is; a 1 set after that is kept.")
+                .define("alloyNuggetsMoved", false);
+        ICRUC_PER_MODULE = BUILDER.comment("Alloying: extra Illyrium Nuggets per job for each Alloy Yield Module fitted (up to three; 1 makes 3 nuggets into 6).")
+                .defineInRange("alloyNuggetsPerModule", 1, 0, 16);
         ICRUC_ALLOY_TICKS = BUILDER.comment("Alloying: ticks per job.").defineInRange("alloyTicks", 1200, 1, 1_000_000);
         ICRUC_LAVA_PER_JOB = BUILDER.comment("Lava used per job, in millibuckets.").defineInRange("lavaPerJob", 250, 0, 100_000);
         ICRUC_LAVA_PER_MAGMA = BUILDER.comment("Lava a Magma Block is worth, in millibuckets.").defineInRange("lavaPerMagmaBlock", 250, 1, 100_000);
@@ -470,6 +496,8 @@ public final class BSPConfig {
         REFINERY_WATER = BUILDER.comment("Water per Pure Illyrium Dust, in millibuckets.").defineInRange("waterPerDust", 500, 0, 100_000);
         REFINERY_TICKS = BUILDER.comment("Ticks per Pure Illyrium Dust.").defineInRange("ticksPerDust", 1800, 1, 1_000_000);
         REFINERY_TANK = BUILDER.comment("Water tank size in millibuckets.").defineInRange("waterTank", 8000, 1000, 1_000_000);
+        REFINERY_MODULE_CHANCE = BUILDER.comment("Chance of a second Pure Illyrium Dust per job for each Refining Yield Module fitted (up to three; 1 in 6 each makes 1 in 2 with three).")
+                .defineInRange("secondDustChancePerModule", 1.0 / 6.0, 0.0, 1.0 / 3.0);
         FILTER_USES = BUILDER.comment("Pure Illyrium Dust a filter can refine before it is used up: Iron, Diamond, Netherite, Illyrium.")
                 .defineList("filterUses", List.of(5, 20, 100, 1000), BSPConfig::isPositiveInt);
         BUILDER.pop();
@@ -854,6 +882,25 @@ public final class BSPConfig {
         TEAM_COMPASS_IGNORES = BUILDER.comment("When true the Totem Compass does not count teammates' totems as rivals.").define("compassIgnoresTeam", true);
         TEAM_NAME_MIN = BUILDER.comment("Shortest team name.").defineInRange("nameMin", 3, 1, 32);
         TEAM_NAME_MAX = BUILDER.comment("Longest team name.").defineInRange("nameMax", 16, 3, 32);
+        BUILDER.comment("Team Map: on JourneyMap, players see their teammates (and allies whose team shares its coordinates) and nobody else.",
+                "Needs JourneyMap on the server; without it these do nothing.").push("map");
+        TEAM_MAP_ENABLED = BUILDER.comment("When false Team Map hides no one and BSP-Core puts back the JourneyMap server options it changed (as they were",
+                        "before its first change, unless an admin has changed them since); JourneyMap then shows players by those settings.",
+                        "With teams switched off ([team] enabled = false) nobody has a teammate, so while this is on only operators see anyone.")
+                .define("enabled", true);
+        TEAM_MAP_STAFF_SEE_ALL = BUILDER.comment("When true operators see every player on the map; when false they see only their own team and the allies whose",
+                        "team shares its coordinates, like everyone else.")
+                .define("staffSeeEveryone", true);
+        TEAM_MAP_HIDE_OPS = BUILDER.comment("When true operators are left off the map of every player who is not an operator, their own teammates included.",
+                        "It stands in for JourneyMap's Hide Ops, which BSP-Core switches off because it hides every player from non-operators.")
+                .define("hideOperators", true);
+        TEAM_MAP_SET_JOURNEYMAP = BUILDER.comment("When true BSP-Core sets JourneyMap's server options at every start of a dedicated server, once JourneyMap has",
+                        "started BSP-Core's hook: Expanded Radar and See Underground Players to ALL, Hide Ops off, and player radar on in the global options,",
+                        "for new worlds and in every world (an admin's choice to turn the player radar off in one world is overridden). Each change is saved",
+                        "to JourneyMap's files and logged, and the old values are kept in config/bsp_core-team_map-journeymap.json. When false (or Team Map is",
+                        "off) BSP-Core puts those old values back at the next start, unless an admin has changed them since.")
+                .define("setJourneyMapOptions", true);
+        BUILDER.pop();
         BUILDER.pop();
 
         BUILDER.comment("Rift Chest: one store per team for the whole network, opened on one server at a time.").push("rift_chest");
@@ -867,6 +914,40 @@ public final class BSPConfig {
                 .defineInRange("idleMinutes", 5, 1, 120);
         RIFT_KEEP_DAYS = BUILDER.comment("Days a disbanded team's store waits for its old leader's next team; after that its items go to the old leader",
                 "(delivered at their next login) and its fluids are lost.").defineInRange("disbandedKeepDays", 30, 1, 365);
+        BUILDER.pop();
+
+        BUILDER.comment("Relocation: moving a whole base to another place.").push("relocation");
+        RELOCATION_BLOCKS_PER_TICK = BUILDER.comment("Positions of a box a move builds or clears in one server tick (air counts). Lower it if a move makes the server lag;",
+                "a box of 64 by 64 by 64 takes about 2 x 262,144 / this many ticks.").defineInRange("blocksPerTick", 8192, 64, 262144);
+        RELOCATION_KEEP_DAYS = BUILDER.comment("Days the backup of a finished or restored move is kept (world/bsp_core/relocations/<id>/). Backups of a move that",
+                "did not finish are kept until an admin restores or forgets them.").defineInRange("keepDays", 14, 1, 3650);
+        RELOCATION_CELL_FE = BUILDER.comment("FE one Relocation Energy Cell holds.").defineInRange("cellFE", 10_000_000, 1000, Integer.MAX_VALUE);
+        RELOCATION_RESERVOIR_MB = BUILDER.comment("mB of Wave Plasma one Relocation Plasma Reservoir holds.").defineInRange("reservoirMB", 100_000, 1000, Integer.MAX_VALUE);
+        RELOCATION_WALK_PER_TICK = BUILDER.comment("Blocks a Relocation Core's walk over its machine looks at in one server tick, when a part is placed or broken.",
+                "Lower it if building a large machine makes the server lag.").defineInRange("walkPerTick", 4096, 64, 1_000_000);
+        RELOCATION_FAR_CONDUIT = BUILDER.comment("A part joined through more than this many conduit blocks counts for half: half its stored energy or plasma,",
+                "half an anchor.").defineInRange("farConduit", 32, 1, 4096);
+        RELOCATION_MAX_BLOCKS = BUILDER.comment("Most counted blocks (anything but air) a Base Teleporter's region may hold.").defineInRange("maxBlocks", 200_000, 1, 100_000_000);
+        RELOCATION_MAX_SIDE = BUILDER.comment("Longest side, in blocks, of a Base Teleporter's region.").defineInRange("maxSide", 256, 4, 1024);
+        RELOCATION_COUNT_PER_TICK = BUILDER.comment("Blocks of the regions the Relocation Cores count in one server tick, when a region is set or a core loads.",
+                "Lower it if setting a large region makes the server lag.").defineInRange("countPerTick", 32768, 256, 4_000_000);
+        RELOCATION_BASE_RANGE = BUILDER.comment("How far, in blocks, a Base Teleporter can jump with no Range Upgrade (straight line, core to beacon;",
+                "between worlds measured in overworld blocks, Nether ones times 8).").defineInRange("baseRange", 500, 1, 1_000_000);
+        RELOCATION_RANGE_PER_UPGRADE = BUILDER.comment("Blocks each Range Upgrade adds (one per Upgrade Bay).").defineInRange("rangePerUpgrade", 500, 0, 1_000_000);
+        RELOCATION_RANGE_CAP = BUILDER.comment("The most range any number of Range Upgrades gives.").defineInRange("rangeCap", 5000, 1, 10_000_000);
+        RELOCATION_FE_PER_BLOCK = BUILDER.comment("FE a jump costs per counted block (twice that between worlds).").defineInRange("fePerBlock", 1000, 0, 1_000_000);
+        RELOCATION_MB_PER_BLOCK = BUILDER.comment("mB of Wave Plasma a jump costs per counted block (twice that between worlds).").defineInRange("mbPerBlock", 10, 0, 1_000_000);
+        RELOCATION_BLOCKS_PER_ANCHOR = BUILDER.comment("Counted blocks one Stability Anchor holds steady; a jump needs one anchor per this many.").defineInRange("blocksPerAnchor", 5000, 1, 100_000_000);
+        RELOCATION_CHARGE_BASE = BUILDER.comment("Seconds every charge takes, before the per-block time.").defineInRange("chargeBaseSeconds", 30.0, 0.0, 3600.0);
+        RELOCATION_CHARGE_PER_THOUSAND = BUILDER.comment("Seconds a charge adds per 1,000 counted blocks.").defineInRange("chargePerThousandBlocks", 1.0, 0.0, 3600.0);
+        RELOCATION_CHARGE_MAX = BUILDER.comment("Longest a charge takes before Warp Coils and bonuses, in seconds.").defineInRange("chargeMaxSeconds", 300.0, 1.0, 36000.0);
+        RELOCATION_CHARGE_FLOOR = BUILDER.comment("Shortest a charge can be made by Warp Coils and bonuses, in seconds.").defineInRange("chargeFloorSeconds", 15.0, 0.0, 3600.0);
+        RELOCATION_COOLDOWN_MINUTES = BUILDER.comment("Minutes a core must wait after a jump before the next.").defineInRange("cooldownMinutes", 30, 0, 60 * 24 * 30);
+        RELOCATION_DISABLED_SERVERS = BUILDER.comment("Servers of the network (their storage.serverId) where Base Teleporters do not work.")
+                .defineListAllowEmpty("disabledServers", List.of("spawn"), o -> o instanceof String);
+        RELOCATION_NOT_SAFE = BUILDER.comment("Mods (an id such as \"railcraft\") or blocks (\"modid:block\") that are not safe to move yet: a base holding one is refused,",
+                        "on top of the refusals built into BSP-Core. Edited on the admin panel (SETTINGS, BASE TELEPORTER); the network's list replaces this one.")
+                .defineListAllowEmpty("notSafeYet", List.of(), o -> o instanceof String);
         BUILDER.pop();
 
         BUILDER.comment("Alliances: teams that ally share a chat, see where each other's players are and may give each other some totem perks.",
@@ -1116,6 +1197,25 @@ public final class BSPConfig {
     }
 
     /**
+     * Moves a saved {@code illyrium_crucible.alloyNuggets} of 1 (the default before 2026-12-19) to the new default of 3, once per
+     * config file: the marker is set either way, so an admin who sets 1 again later keeps it. Returns whether the value was moved.
+     * Saves the file when anything changed.
+     */
+    public static boolean moveOldAlloyNuggets() {
+        if (ICRUC_NUGGETS_MOVED.get()) {
+            return false;
+        }
+        boolean moved = ICRUC_NUGGETS_OUT.get() == 1;
+        if (moved) {
+            ICRUC_NUGGETS_OUT.set(3);
+            BSPCore.LOGGER.info("BSP-Core: illyrium_crucible.alloyNuggets was the old default of 1 and is now 3 (the new default)");
+        }
+        ICRUC_NUGGETS_MOVED.set(true);
+        SPEC.save();
+        return moved;
+    }
+
+    /**
      * Moves a saved {@code vault.interest.coinValuePerUnit} of 50 and {@code tetriumPerDayPerUnit} of 0.5 (the defaults before the
      * stepped interest) to the new defaults of 10 and 3, once per config file; each is moved only if it still has its old default.
      * The marker is set either way, so values an admin sets later are kept. Returns whether anything was moved; saves the file then.
@@ -1176,6 +1276,7 @@ public final class BSPConfig {
         public static void onLoad(net.minecraftforge.fml.event.config.ModConfigEvent.Loading event) {
             if (event.getConfig().getSpec() == SPEC) {
                 moveOldCrucibleYield();
+                moveOldAlloyNuggets();
                 moveOldVaultRates();
                 moveOldLavaRates();
             }

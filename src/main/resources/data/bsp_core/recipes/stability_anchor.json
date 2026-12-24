@@ -1,0 +1,29 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "TZT",
+  "MHM",
+  "OOO"
+ ],
+ "key": {
+  "H": {
+   "item": "bsp_core:machine_chassis"
+  },
+  "M": {
+   "item": "bsp_core:charged_magnatite_ingot"
+  },
+  "O": {
+   "item": "minecraft:obsidian"
+  },
+  "T": {
+   "item": "bsp_core:tetrium_plate"
+  },
+  "Z": {
+   "item": "bsp_core:magnet_core"
+  }
+ },
+ "result": {
+  "item": "bsp_core:stability_anchor"
+ }
+}

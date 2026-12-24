@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IDI",
+    "DFD",
+    "IDI"
+  ],
+  "key": {
+    "I": {
+      "item": "bsp_core:illyrium_ingot"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "F": {
+      "item": "bsp_core:illyrium_filter"
+    }
+  },
+  "result": {
+    "item": "bsp_core:refining_yield_module"
+  }
+}

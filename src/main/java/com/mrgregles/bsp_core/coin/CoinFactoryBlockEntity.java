@@ -676,10 +676,22 @@ public class CoinFactoryBlockEntity extends BlockEntity {
 
     // ------------------------------------------------------------------ persistence + sync
 
-    /** The model reaches past the controller's own block, so it must not be culled with it. */
+    private AABB renderBox;
+    private Direction renderBoxFacing;
+
+    /**
+     * What the slice's renderer draws, in the slice's own frame: the deck, workings and back sockets run 3 blocks back, the
+     * Motivators reach 2.5 up, the tray and a joined machine's podium a block forward, the podium half a block to one side and the
+     * links to the next slice's Motivators almost half a block to the other. Kept per facing: it is asked for every frame.
+     */
     @Override
     public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).inflate(4);
+        Direction facing = facing();
+        if (renderBox == null || renderBoxFacing != facing) {
+            renderBox = com.mrgregles.bsp_core.machine.RenderBoxes.turned(worldPosition, facing, -0.55, -0.05, -1.05, 1.45, 2.55, 3.1);
+            renderBoxFacing = facing;
+        }
+        return renderBox;
     }
 
     @Override

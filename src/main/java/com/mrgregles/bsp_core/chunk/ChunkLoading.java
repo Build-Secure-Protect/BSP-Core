@@ -465,6 +465,75 @@ public final class ChunkLoading {
         return owners.size();
     }
 
+    /**
+     * Totems and projectors standing where {@code shift} moved blocks follow them with the chunks picked around them, laid out as
+     * before around their new chunks; a projector anywhere fed by a moved totem follows the totem. An entry a moved totem made for
+     * itself at its new place as it loaded is replaced by the one it brought ({@link com.mrgregles.bsp_core.relocation.Shift#carries}).
+     * Returns how many totems and projectors moved.
+     */
+    public static int relocate(MinecraftServer server, com.mrgregles.bsp_core.relocation.Shift shift) {
+        ChunkLedger ledger = ChunkLedger.get(server);
+        Set<UUID> owners = new HashSet<>();
+        int n = 0;
+        for (GlobalPos pos : List.copyOf(ledger.totems.keySet())) {
+            if (shift.covers(pos)) {
+                ChunkLedger.Totem t = ledger.totems.remove(pos);
+                GlobalPos to = shift.apply(pos);
+                shiftChunks(t.chunks, pos.pos(), to.pos());
+                if (shift.carries()) {
+                    ledger.totems.put(to, t); // the entry the totem made for itself as it loaded at the new place has no picks yet
+                } else {
+                    ledger.totems.putIfAbsent(to, t);
+                }
+                owners.add(t.owner);
+                n++;
+            }
+        }
+        for (GlobalPos pos : List.copyOf(ledger.projectors.keySet())) {
+            ChunkLedger.Projector p = ledger.projectors.get(pos);
+            GlobalPos fedBy = shift.follow(p.totem);
+            if (shift.covers(pos)) {
+                ledger.projectors.remove(pos);
+                GlobalPos to = shift.apply(pos);
+                shiftChunks(p.chunks, pos.pos(), to.pos());
+                if (shift.carries() || !ledger.projectors.containsKey(to)) {
+                    ledger.projectors.put(to, p);
+                }
+                Long fed = FED.remove(pos);
+                if (fed != null) {
+                    FED.put(to, fed);
+                }
+                n++;
+            } else if (fedBy.equals(p.totem)) {
+                continue;
+            }
+            p.totem = fedBy;
+            ChunkLedger.Totem source = ledger.totems.get(fedBy);
+            if (source != null) {
+                owners.add(source.owner);
+            }
+        }
+        if (n > 0 || !owners.isEmpty()) {
+            owners.forEach(o -> tidy(ledger, o));
+            ledger.setDirty();
+            apply(server, null);
+        }
+        return n;
+    }
+
+    /** Moves picked chunks the way the chunk at {@code from} moved to the chunk at {@code to}. */
+    private static void shiftChunks(Set<Long> chunks, BlockPos from, BlockPos to) {
+        int dx = (to.getX() >> 4) - (from.getX() >> 4), dz = (to.getZ() >> 4) - (from.getZ() >> 4);
+        if (dx == 0 && dz == 0) {
+            return;
+        }
+        List<Long> was = new ArrayList<>(chunks);
+        chunks.clear();
+        for (long c : was) {
+            chunks.add(ChunkPos.asLong(ChunkPos.getX(c) + dx, ChunkPos.getZ(c) + dz));
+        }
+    }
+
     /** The chunks picked at a totem, as x and z offsets from its own chunk, so the item can carry them to where it is placed next. */
     public static int[] pattern(ServerLevel level, BlockPos blockPos) {
         ChunkLedger.Totem totem = ChunkLedger.get(level.getServer()).totems.get(GlobalPos.of(level.dimension(), blockPos));

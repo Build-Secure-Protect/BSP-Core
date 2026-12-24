@@ -108,4 +108,16 @@ public class DecoyTotemRenderer implements BlockEntityRenderer<DecoyTotemBlockEn
             blocks.renderSingleBlock(totem, pose, faint, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, Sheets.translucentCullBlockSheet());
         }
     }
+
+    /** Drawn regardless of its own chunk section when the totem's upper half can reach into the next one (see {@link Culling}). */
+    @Override
+    public boolean shouldRenderOffScreen(DecoyTotemBlockEntity be) {
+        return Culling.leavesSection(be);
+    }
+
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
+    @Override
+    public boolean shouldRender(DecoyTotemBlockEntity be, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
+    }
 }

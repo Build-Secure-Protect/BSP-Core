@@ -1,0 +1,28 @@
+{
+  "name": "Region and Pylons",
+  "category": "bsp_core:teleporter",
+  "icon": "bsp_core:teleport_pylon",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The core moves a region round itself: a box, a cylinder standing or lying, a sphere, or a hexagonal prism standing or lying. Set its shape, size and offset on the core's REGION view; Show outline draws it in the world.$(br2)The core and every joined part must be inside, and it may not reach into another team's claim, hold another player's totem or leave a zone that blocks teleporting out. Every block but air counts, fluids too.",
+      "title": "The region"
+    },
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:teleport_pylon",
+      "text": "$(item)Teleport Pylons$() hold the region together. Stand them within a block of its outer surface: one per 256 blocks of surface, at least four, and one or more in each quarter round the core, seen from above. Stacked pylons count once."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "The core shows pylons standing, pylons needed and how many can fall. If more fall during a charge, the jump cancels and part of the base breaks, as if mined.$(br2)Containers are a quarter as likely to break, and spill. Shock Dampeners and anchors on all four sides make it less.",
+      "title": "Losing pylons"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "A machine or network goes whole or stays whole. Pipes and cables of one storage or logic network, a storage controller with its storages, a Plasma Tank, a multiblock, or a line of turning shafts and belts may not cross the region's edge: START is refused and the core names the place.",
+      "title": "Whole machines"
+    }
+  ]
+}

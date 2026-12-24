@@ -196,6 +196,26 @@ public final class ModBlocks {
     public static final RegistryObject<Block> DIRTY_ILLYRIUM_BLOCK = storage("dirty_illyrium_block", MapColor.COLOR_GREEN, SoundType.METAL, 0);
     public static final RegistryObject<Block> TETRIUM_SLAG_BLOCK = storage("tetrium_slag_block", MapColor.COLOR_BLACK, SoundType.STONE, 0);
     public static final RegistryObject<Block> CARBON_BLOCK = storage("carbon_block", MapColor.COLOR_BLACK, SoundType.STONE, 0);
+    // ---- Base Teleporter (RL-6): the multiblock's parts. Final looks are RL-13; the walk that joins them is com.mrgregles.bsp_core.relocation.machine.CoreStructures
+    public static final RegistryObject<Block> RELOCATION_CORE = BLOCKS.register("relocation_core", com.mrgregles.bsp_core.relocation.machine.RelocationCoreBlock::new);
+    public static final RegistryObject<Block> RELOCATION_ENERGY_CELL = BLOCKS.register("relocation_energy_cell",
+            () -> new com.mrgregles.bsp_core.relocation.machine.RelocationPartEntityBlock(com.mrgregles.bsp_core.relocation.machine.PartKind.CELL, ModBlockEntities.RELOCATION_ENERGY_CELL));
+    public static final RegistryObject<Block> RELOCATION_PLASMA_RESERVOIR = BLOCKS.register("relocation_plasma_reservoir",
+            () -> new com.mrgregles.bsp_core.relocation.machine.RelocationPartEntityBlock(com.mrgregles.bsp_core.relocation.machine.PartKind.RESERVOIR, ModBlockEntities.RELOCATION_PLASMA_RESERVOIR));
+    public static final RegistryObject<Block> STABILITY_ANCHOR = BLOCKS.register("stability_anchor", () -> new com.mrgregles.bsp_core.relocation.machine.RelocationPartEntityBlock(com.mrgregles.bsp_core.relocation.machine.PartKind.ANCHOR, ModBlockEntities.RELOCATION_PART));
+    public static final RegistryObject<Block> WARP_COIL = BLOCKS.register("warp_coil", () -> new com.mrgregles.bsp_core.relocation.machine.RelocationPartEntityBlock(com.mrgregles.bsp_core.relocation.machine.PartKind.COIL, ModBlockEntities.RELOCATION_PART));
+    public static final RegistryObject<Block> RELOCATION_TRIGGER = BLOCKS.register("relocation_trigger", com.mrgregles.bsp_core.relocation.machine.TriggerBlock::new);
+    public static final RegistryObject<Block> UPGRADE_BAY = BLOCKS.register("upgrade_bay", com.mrgregles.bsp_core.relocation.machine.UpgradeBayBlock::new);
+    public static final RegistryObject<Block> DISPLAY_PANEL = BLOCKS.register("display_panel", () -> new com.mrgregles.bsp_core.relocation.machine.RelocationPartEntityBlock(com.mrgregles.bsp_core.relocation.machine.PartKind.DISPLAY, ModBlockEntities.RELOCATION_LINK));
+    public static final RegistryObject<Block> RELOCATION_CONDUIT = BLOCKS.register("relocation_conduit", () -> new com.mrgregles.bsp_core.relocation.machine.RelocationPartEntityBlock(com.mrgregles.bsp_core.relocation.machine.PartKind.CONDUIT, ModBlockEntities.RELOCATION_LINK));
+    public static final RegistryObject<Block> RELOCATION_FRAME = BLOCKS.register("relocation_frame", () -> new com.mrgregles.bsp_core.relocation.machine.RelocationPartBlock(com.mrgregles.bsp_core.relocation.machine.PartKind.FRAME));
+    public static final RegistryObject<Block> RELOCATION_ARMOUR = BLOCKS.register("relocation_armour", com.mrgregles.bsp_core.relocation.machine.RelocationArmourBlock::new);
+    public static final RegistryObject<Block> TELEPORT_PYLON = BLOCKS.register("teleport_pylon", com.mrgregles.bsp_core.relocation.region.TeleportPylonBlock::new);
+    public static final RegistryObject<Block> LANDING_BEACON = BLOCKS.register("landing_beacon", com.mrgregles.bsp_core.relocation.landing.LandingBeaconBlock::new);
+    /** The Base Teleporter's parts in creative-tab order. */
+    public static final java.util.List<RegistryObject<Block>> RELOCATION_BLOCKS = java.util.List.of(RELOCATION_CORE, RELOCATION_ENERGY_CELL,
+            RELOCATION_PLASMA_RESERVOIR, STABILITY_ANCHOR, WARP_COIL, RELOCATION_TRIGGER, UPGRADE_BAY, DISPLAY_PANEL, RELOCATION_CONDUIT, RELOCATION_FRAME, RELOCATION_ARMOUR, TELEPORT_PYLON, LANDING_BEACON);
+
     /** The storage blocks in creative-tab order. */
     public static final java.util.List<RegistryObject<Block>> STORAGE_BLOCKS = java.util.List.of(TETRIUM_BLOCK, ILLYRIUM_BLOCK, MAGNATITE_BLOCK,
             RAW_TETRIUM_BLOCK, RAW_ILLYRIUM_BLOCK, RAW_MAGNATITE_BLOCK, DIRTY_ILLYRIUM_BLOCK, TETRIUM_SLAG_BLOCK, CARBON_BLOCK);

@@ -237,6 +237,13 @@
   ],
   "factory.maxTotalReduction": 0.75,
   "factory.maxPerPlayer": 10,
+  "factory.maxPerTeamSize": [
+   10,
+   8,
+   7,
+   6,
+   5
+  ],
   "rf_upgrade.bonus": [
    0.05,
    0.1,
@@ -249,18 +256,23 @@
   "tetrium_crucible.nuggetsPerOreMoved": "false",
   "tetrium_crucible.slagPerOre": 1,
   "tetrium_crucible.ticksPerOre": 300,
-  "tetrium_crucible.lavaPerOre": 100,
+  "tetrium_crucible.lavaPerOre": 40,
+  "tetrium_crucible.lavaBucketTicks": 3000,
+  "tetrium_crucible.lavaRatesMoved": "false",
   "tetrium_crucible.lavaTank": 8000,
   "combination_forge.ticksPerIngot": 600,
   "combination_forge.rfSpeedMultiplier": 2.0,
-  "combination_forge.lavaPerJob": 200,
+  "combination_forge.lavaPerJob": 80,
+  "combination_forge.lavaBucketTicks": 3000,
   "combination_forge.lavaTank": 8000,
   "illyrium_crucible.smeltOre": 1,
   "illyrium_crucible.smeltSlag": 2,
   "illyrium_crucible.smeltTicks": 800,
   "illyrium_crucible.alloyPureDust": 1,
   "illyrium_crucible.alloyTetriumDust": 1,
-  "illyrium_crucible.alloyNuggets": 1,
+  "illyrium_crucible.alloyNuggets": 3,
+  "illyrium_crucible.alloyNuggetsMoved": "false",
+  "illyrium_crucible.alloyNuggetsPerModule": 1,
   "illyrium_crucible.alloyTicks": 1200,
   "illyrium_crucible.lavaPerJob": 250,
   "illyrium_crucible.lavaPerMagmaBlock": 250,
@@ -268,6 +280,7 @@
   "refinery.waterPerDust": 500,
   "refinery.ticksPerDust": 1800,
   "refinery.waterTank": 8000,
+  "refinery.secondDustChancePerModule": 0.16666666666666666,
   "refinery.filterUses": [
    5,
    20,
@@ -313,49 +326,49 @@
  "items": {
   "accelerator_frame": {
    "ore": {
-    "illyrium": 18.0,
-    "tetrium": 48.0
+    "illyrium": 6.0,
+    "tetrium": 21.0
    },
    "machine_seconds": {
     "Combination Forge": 42.857142857142854,
-    "Illyrium Crucible": 1714.2857142857142,
-    "Illyrium Refinery": 1542.8571428571427,
-    "Crusher": 360.0,
+    "Illyrium Crucible": 571.4285714285713,
+    "Illyrium Refinery": 514.2857142857142,
+    "Crusher": 120.0,
     "Furnace": 10.0,
-    "Tetrium Crucible": 685.7142857142857
+    "Tetrium Crucible": 300.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 1714.2857142857142,
-   "mining_h": 0.28787878787878785,
+   "latency_s": 167.1428571428571,
+   "wall_s": 571.4285714285713,
+   "mining_h": 0.10227272727272727,
    "vanilla": {},
    "extra": {
-    "lava_mb": 8550.0,
-    "water_mb": 9000.0,
-    "filter_uses": 18.0
+    "lava_mb": 2850.0,
+    "water_mb": 3000.0,
+    "filter_uses": 6.0
    },
    "surplus": {
     "tetrium_nugget": 3.0,
-    "tetrium_slag": 11.0
+    "tetrium_slag": 8.0
    }
   },
   "accelerator_intake": {
    "ore": {
-    "illyrium": 12.25,
-    "tetrium": 33.0,
+    "illyrium": 5.416666666666666,
+    "tetrium": 18.0,
     "magnatite": 4.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 330.0,
-    "Illyrium Refinery": 1050.0,
-    "Crusher": 225.0,
-    "Illyrium Crucible": 1052.3809523809523,
+    "Illyrium Refinery": 464.2857142857143,
+    "Crusher": 88.33333333333333,
+    "Illyrium Crucible": 401.5873015873015,
     "Furnace": 40.0,
     "Combination Forge": 57.14285714285714,
-    "Tetrium Crucible": 471.4285714285714
+    "Tetrium Crucible": 257.1428571428571
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 1052.3809523809523,
-   "mining_h": 0.21317340067340065,
+   "latency_s": 180.0,
+   "wall_s": 464.2857142857143,
+   "mining_h": 0.10795454545454544,
    "vanilla": {
     "amethyst_shard": 8.0,
     "nether_star": 1.0,
@@ -363,16 +376,78 @@
     "copper_ingot": 4.0
    },
    "extra": {
-    "water_mb": 6125.0,
-    "filter_uses": 12.25,
-    "lava_mb": 5343.75,
+    "water_mb": 2708.333333333333,
+    "filter_uses": 5.416666666666666,
+    "lava_mb": 2097.916666666667,
     "rf": 1728000.0
    },
    "surplus": {
-    "tetrium_nugget": 1.75,
-    "tetrium_slag": 4.5,
+    "tetrium_nugget": 3.25,
+    "tetrium_slag": 3.166666666666668,
     "magnatite_nugget": 3.0,
     "carbon_dust": 3.0
+   }
+  },
+  "allegiance_filter": {
+   "ore": {
+    "illyrium": 1.3333333333333333,
+    "tetrium": 5.0
+   },
+   "machine_seconds": {
+    "Furnace": 20.0,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
+    "Tetrium Crucible": 71.42857142857142
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.023148148148148143,
+   "vanilla": {
+    "glass": 1.0,
+    "redstone": 6.0,
+    "copper_ingot": 2.0,
+    "#banners": 1.0,
+    "lead": 1.0
+   },
+   "extra": {
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333
+   },
+   "surplus": {
+    "tetrium_nugget": 5.0,
+    "tetrium_slag": 0.3333333333333339
+   }
+  },
+  "alloy_yield_module": {
+   "ore": {
+    "illyrium": 13.333333333333334,
+    "tetrium": 40.0
+   },
+   "machine_seconds": {
+    "Illyrium Crucible": 1269.8412698412696,
+    "Illyrium Refinery": 1142.8571428571427,
+    "Crusher": 266.6666666666667,
+    "Combination Forge": 57.14285714285714,
+    "Furnace": 10.0,
+    "Tetrium Crucible": 571.4285714285713
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 1269.8412698412696,
+   "mining_h": 0.21885521885521886,
+   "vanilla": {
+    "redstone": 6.0,
+    "copper_ingot": 2.0
+   },
+   "extra": {
+    "lava_mb": 6333.333333333334,
+    "water_mb": 6666.666666666667,
+    "filter_uses": 13.333333333333334
+   },
+   "surplus": {
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 12.333333333333332
    }
   },
   "arm_mould": {
@@ -488,63 +563,63 @@
   },
   "black_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "black_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "black_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "black_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -593,63 +668,63 @@
   },
   "blue_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "blue_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "blue_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "blue_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -676,65 +751,89 @@
     "carbon_dust": 0.75
    }
   },
+  "bounty_board": {
+   "ore": {
+    "tetrium": 1.0
+   },
+   "machine_seconds": {
+    "Furnace": 10.0,
+    "Tetrium Crucible": 14.285714285714285
+   },
+   "latency_s": 24.285714285714285,
+   "wall_s": 24.285714285714285,
+   "mining_h": 0.0012626262626262625,
+   "vanilla": {
+    "dark_oak_slab": 3.0,
+    "glass_pane": 2.0,
+    "redstone": 2.0,
+    "copper_ingot": 2.0,
+    "dark_oak_log": 2.0,
+    "gold_ingot": 1.0
+   },
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 3.0
+   }
+  },
   "brown_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "brown_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "brown_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "brown_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -759,6 +858,42 @@
    "surplus": {
     "magnatite_nugget": 1.625,
     "carbon_dust": 0.75
+   }
+  },
+  "carbon_block": {
+   "ore": {
+    "magnatite": 9.0
+   },
+   "machine_seconds": {
+    "Magnetic Centrifuge": 270.0
+   },
+   "latency_s": 30.0,
+   "wall_s": 270.0,
+   "mining_h": 0.03787878787878788,
+   "vanilla": {},
+   "extra": {
+    "rf": 648000.0
+   },
+   "surplus": {
+    "magnatite_nugget": 31.5
+   }
+  },
+  "carbon_dust": {
+   "ore": {
+    "magnatite": 1.0
+   },
+   "machine_seconds": {
+    "Magnetic Centrifuge": 30.0
+   },
+   "latency_s": 30.0,
+   "wall_s": 30.0,
+   "mining_h": 0.004208754208754209,
+   "vanilla": {},
+   "extra": {
+    "rf": 72000.0
+   },
+   "surplus": {
+    "magnatite_nugget": 3.5
    }
   },
   "centrifuge_casing": {
@@ -831,63 +966,64 @@
   },
   "channel_expander": {
    "ore": {
-    "illyrium": 4.0,
-    "tetrium": 12.0,
+    "illyrium": 1.3333333333333333,
+    "tetrium": 7.0,
     "magnatite": 11.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 930.0,
     "Furnace": 40.0,
-    "Illyrium Crucible": 380.95238095238096,
-    "Illyrium Refinery": 342.85714285714283,
-    "Crusher": 80.0,
-    "Tetrium Crucible": 171.42857142857142
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
+    "Tetrium Crucible": 100.0
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 930.0,
-   "mining_h": 0.11195286195286194,
+   "mining_h": 0.07196969696969696,
    "vanilla": {
     "redstone": 12.0,
     "copper_ingot": 8.0
    },
    "extra": {
     "rf": 6552000.0,
-    "lava_mb": 1900.0,
-    "water_mb": 2000.0,
-    "filter_uses": 4.0
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333
    },
    "surplus": {
-    "tetrium_nugget": 8.0,
+    "tetrium_nugget": 12.0,
+    "tetrium_slag": 0.3333333333333339,
     "magnatite_nugget": 2.5,
     "carbon_dust": 10.0
    }
   },
   "charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {},
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
@@ -952,6 +1088,22 @@
     "tetrium_nugget": 1.0,
     "tetrium_slag": 7.0
    }
+  },
+  "compass_tuner": {
+   "ore": {},
+   "machine_seconds": {},
+   "latency_s": 0.0,
+   "wall_s": 0.0,
+   "mining_h": 0.0,
+   "vanilla": {
+    "iron_ingot": 5.0,
+    "lapis_block": 1.0,
+    "quartz_block": 1.0,
+    "compass": 1.0,
+    "redstone_block": 1.0
+   },
+   "extra": {},
+   "surplus": {}
   },
   "conveyor_belt": {
    "ore": {
@@ -1065,63 +1217,63 @@
   },
   "cyan_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "cyan_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "cyan_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "cyan_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -1150,68 +1302,68 @@
   },
   "decelerator_core": {
    "ore": {
-    "illyrium": 20.0,
-    "tetrium": 50.0,
+    "illyrium": 8.0,
+    "tetrium": 23.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 90.0,
-    "Illyrium Refinery": 1714.285714285714,
-    "Crusher": 380.0,
-    "Illyrium Crucible": 1790.4761904761904,
+    "Illyrium Refinery": 685.7142857142857,
+    "Crusher": 140.0,
+    "Illyrium Crucible": 647.6190476190476,
     "Combination Forge": 57.14285714285714,
     "Furnace": 20.0,
-    "Tetrium Crucible": 714.2857142857142
+    "Tetrium Crucible": 328.57142857142856
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 1790.4761904761904,
-   "mining_h": 0.31986531986531985,
+   "latency_s": 178.09523809523807,
+   "wall_s": 685.7142857142857,
+   "mining_h": 0.13425925925925927,
    "vanilla": {
     "amethyst_shard": 8.0,
     "ender_eye": 1.0,
     "glass": 1.0
    },
    "extra": {
-    "water_mb": 10000.0,
-    "filter_uses": 20.0,
-    "lava_mb": 9025.0,
+    "water_mb": 4000.0,
+    "filter_uses": 8.0,
+    "lava_mb": 3325.0,
     "rf": 72000.0
    },
    "surplus": {
     "tetrium_nugget": 1.0,
-    "tetrium_slag": 8.0,
+    "tetrium_slag": 5.0,
     "magnatite_nugget": 1.5,
     "carbon_dust": 1.0
    }
   },
   "decelerator_port": {
    "ore": {
-    "illyrium": 9.0,
-    "tetrium": 34.0,
+    "illyrium": 3.0,
+    "tetrium": 21.0,
     "magnatite": 11.0
    },
    "machine_seconds": {
     "Combination Forge": 85.71428571428571,
     "Magnetic Centrifuge": 930.0,
-    "Illyrium Crucible": 857.1428571428571,
-    "Illyrium Refinery": 771.4285714285713,
-    "Crusher": 180.0,
+    "Illyrium Crucible": 285.71428571428567,
+    "Illyrium Refinery": 257.1428571428571,
+    "Crusher": 60.0,
     "Furnace": 20.0,
-    "Tetrium Crucible": 485.71428571428567
+    "Tetrium Crucible": 300.0
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 930.0,
-   "mining_h": 0.20286195286195285,
+   "mining_h": 0.11069023569023569,
    "vanilla": {},
    "extra": {
     "rf": 6552000.0,
-    "lava_mb": 4275.0,
-    "water_mb": 4500.0,
-    "filter_uses": 9.0
+    "lava_mb": 1425.0,
+    "water_mb": 1500.0,
+    "filter_uses": 3.0
    },
    "surplus": {
-    "tetrium_nugget": 1.0,
-    "tetrium_slag": 14.0,
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 13.0,
     "magnatite_nugget": 2.5,
     "carbon_dust": 7.0
    }
@@ -1246,22 +1398,22 @@
   },
   "decoy_totem": {
    "ore": {
-    "illyrium": 4.0,
-    "tetrium": 19.0,
+    "illyrium": 1.3333333333333333,
+    "tetrium": 13.0,
     "magnatite": 21.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 1530.0,
-    "Illyrium Crucible": 380.95238095238096,
-    "Illyrium Refinery": 342.85714285714283,
-    "Crusher": 80.0,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
     "Furnace": 40.0,
     "Combination Forge": 57.14285714285714,
-    "Tetrium Crucible": 271.4285714285714
+    "Tetrium Crucible": 185.7142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 1530.0,
-   "mining_h": 0.16287878787878787,
+   "mining_h": 0.12163299663299662,
    "vanilla": {
     "gold_ingot": 2.0,
     "redstone": 8.0,
@@ -1269,13 +1421,13 @@
    },
    "extra": {
     "rf": 10152000.0,
-    "lava_mb": 1900.0,
-    "water_mb": 2000.0,
-    "filter_uses": 4.0
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333
    },
    "surplus": {
     "tetrium_nugget": 2.0,
-    "tetrium_slag": 7.0,
+    "tetrium_slag": 6.333333333333334,
     "magnatite_nugget": 1.5,
     "carbon_dust": 19.0
    }
@@ -1313,6 +1465,56 @@
    },
    "extra": {},
    "surplus": {}
+  },
+  "dimensional_core": {
+   "ore": {
+    "illyrium": 13.333333333333334,
+    "tetrium": 31.0
+   },
+   "machine_seconds": {
+    "Illyrium Crucible": 1269.8412698412696,
+    "Illyrium Refinery": 1142.8571428571427,
+    "Crusher": 266.6666666666667,
+    "Furnace": 10.0,
+    "Tetrium Crucible": 442.85714285714283
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 1269.8412698412696,
+   "mining_h": 0.2074915824915825,
+   "vanilla": {
+    "ender_eye": 4.0,
+    "redstone": 6.0,
+    "copper_ingot": 2.0
+   },
+   "extra": {
+    "lava_mb": 6333.333333333334,
+    "water_mb": 6666.666666666667,
+    "filter_uses": 13.333333333333334
+   },
+   "surplus": {
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 3.333333333333332
+   }
+  },
+  "dirty_illyrium_block": {
+   "ore": {
+    "illyrium": 9.0,
+    "tetrium": 18.0
+   },
+   "machine_seconds": {
+    "Illyrium Crucible": 342.85714285714283,
+    "Tetrium Crucible": 257.1428571428571
+   },
+   "latency_s": 52.38095238095238,
+   "wall_s": 342.85714285714283,
+   "mining_h": 0.13636363636363635,
+   "vanilla": {},
+   "extra": {
+    "lava_mb": 2137.5
+   },
+   "surplus": {
+    "tetrium_nugget": 72.0
+   }
   },
   "dirty_illyrium_dust": {
    "ore": {
@@ -1353,6 +1555,29 @@
    },
    "surplus": {
     "tetrium_nugget": 8.0
+   }
+  },
+  "display_panel": {
+   "ore": {
+    "tetrium": 3.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 14.285714285714285,
+    "Furnace": 2.5,
+    "Tetrium Crucible": 42.857142857142854
+   },
+   "latency_s": 28.57142857142857,
+   "wall_s": 28.57142857142857,
+   "mining_h": 0.0037878787878787876,
+   "vanilla": {
+    "glass": 1.0,
+    "redstone": 0.5,
+    "copper_ingot": 0.5
+   },
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 1.75,
+    "tetrium_slag": 2.75
    }
   },
   "drive_motor": {
@@ -1427,32 +1652,32 @@
   },
   "factory_motivator": {
    "ore": {
-    "illyrium": 5.0,
-    "tetrium": 18.0
+    "illyrium": 2.333333333333333,
+    "tetrium": 12.0
    },
    "machine_seconds": {
-    "Illyrium Refinery": 428.57142857142856,
-    "Crusher": 90.0,
-    "Illyrium Crucible": 419.04761904761904,
+    "Illyrium Refinery": 200.0,
+    "Crusher": 36.666666666666664,
+    "Illyrium Crucible": 165.07936507936506,
     "Furnace": 10.0,
     "Combination Forge": 42.857142857142854,
-    "Tetrium Crucible": 257.1428571428571
+    "Tetrium Crucible": 171.42857142857142
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 428.57142857142856,
-   "mining_h": 0.08585858585858586,
+   "latency_s": 167.1428571428571,
+   "wall_s": 200.0,
+   "mining_h": 0.044612794612794604,
    "vanilla": {
     "amethyst_shard": 4.0,
     "copper_ingot": 3.0,
     "redstone": 6.0
    },
    "extra": {
-    "water_mb": 2500.0,
-    "filter_uses": 5.0,
-    "lava_mb": 2137.5
+    "water_mb": 1166.6666666666665,
+    "filter_uses": 2.333333333333333,
+    "lava_mb": 870.8333333333334
    },
    "surplus": {
-    "tetrium_slag": 7.0
+    "tetrium_slag": 6.333333333333334
    }
   },
   "factory_power_port": {
@@ -1527,22 +1752,22 @@
   },
   "foot_mould": {
    "ore": {
-    "illyrium": 4.0,
-    "tetrium": 23.0,
+    "illyrium": 1.3333333333333333,
+    "tetrium": 17.0,
     "magnatite": 18.0
    },
    "machine_seconds": {
     "Combination Forge": 85.71428571428571,
     "Magnetic Centrifuge": 1590.0,
-    "Illyrium Crucible": 380.95238095238096,
-    "Illyrium Refinery": 342.85714285714283,
-    "Crusher": 80.0,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
     "Furnace": 10.0,
-    "Tetrium Crucible": 328.57142857142856
+    "Tetrium Crucible": 242.85714285714283
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 1590.0,
-   "mining_h": 0.1553030303030303,
+   "mining_h": 0.11405723905723905,
    "vanilla": {
     "#forge:ingots/allthemodium": 4.0,
     "#forge:ingots/vibranium": 1.0,
@@ -1551,13 +1776,13 @@
    },
    "extra": {
     "rf": 11376000.0,
-    "lava_mb": 1900.0,
-    "water_mb": 2000.0,
-    "filter_uses": 4.0
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333
    },
    "surplus": {
     "tetrium_nugget": 1.0,
-    "tetrium_slag": 14.0,
+    "tetrium_slag": 13.333333333333334,
     "carbon_dust": 16.0
    }
   },
@@ -1637,63 +1862,63 @@
   },
   "gray_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "gray_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "gray_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "gray_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -1722,63 +1947,63 @@
   },
   "green_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "green_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "green_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "green_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -1807,22 +2032,22 @@
   },
   "head_mould": {
    "ore": {
-    "illyrium": 8.0,
-    "tetrium": 37.0,
+    "illyrium": 2.6666666666666665,
+    "tetrium": 25.0,
     "magnatite": 6.0
    },
    "machine_seconds": {
     "Combination Forge": 114.28571428571428,
     "Magnetic Centrifuge": 480.0,
-    "Illyrium Crucible": 761.9047619047619,
-    "Illyrium Refinery": 685.7142857142857,
-    "Crusher": 160.0,
+    "Illyrium Crucible": 253.96825396825398,
+    "Illyrium Refinery": 228.57142857142856,
+    "Crusher": 53.33333333333333,
     "Furnace": 20.0,
-    "Tetrium Crucible": 528.5714285714286
+    "Tetrium Crucible": 357.1428571428571
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 761.9047619047619,
-   "mining_h": 0.17297979797979796,
+   "latency_s": 180.0,
+   "wall_s": 480.0,
+   "mining_h": 0.09048821548821548,
    "vanilla": {
     "#forge:ingots/allthemodium": 8.0,
     "echo_shard": 2.0,
@@ -1832,13 +2057,13 @@
    },
    "extra": {
     "rf": 3312000.0,
-    "lava_mb": 3800.0,
-    "water_mb": 4000.0,
-    "filter_uses": 8.0
+    "lava_mb": 1266.6666666666665,
+    "water_mb": 1333.3333333333333,
+    "filter_uses": 2.6666666666666665
    },
    "surplus": {
     "tetrium_nugget": 2.0,
-    "tetrium_slag": 19.0,
+    "tetrium_slag": 17.666666666666668,
     "magnatite_nugget": 3.0,
     "carbon_dust": 6.0
    }
@@ -1863,6 +2088,31 @@
     "magnatite_nugget": 10.0
    }
   },
+  "illyrium_block": {
+   "ore": {
+    "illyrium": 27.0,
+    "tetrium": 61.0
+   },
+   "machine_seconds": {
+    "Illyrium Crucible": 2571.4285714285716,
+    "Illyrium Refinery": 2314.285714285714,
+    "Crusher": 540.0,
+    "Tetrium Crucible": 871.4285714285713
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 2571.4285714285716,
+   "mining_h": 0.41792929292929293,
+   "vanilla": {},
+   "extra": {
+    "lava_mb": 12825.0,
+    "water_mb": 13500.0,
+    "filter_uses": 27.0
+   },
+   "surplus": {
+    "tetrium_nugget": 1.0,
+    "tetrium_slag": 7.0
+   }
+  },
   "illyrium_casing": {
    "ore": {
     "tetrium": 4.0
@@ -1884,18 +2134,18 @@
   },
   "illyrium_coin_blank": {
    "ore": {
-    "illyrium": 9.0,
-    "tetrium": 25.0
+    "illyrium": 3.0,
+    "tetrium": 12.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 857.1428571428571,
-    "Illyrium Refinery": 771.4285714285713,
-    "Crusher": 180.0,
-    "Tetrium Crucible": 357.1428571428571
+    "Illyrium Crucible": 285.71428571428567,
+    "Illyrium Refinery": 257.1428571428571,
+    "Crusher": 60.0,
+    "Tetrium Crucible": 171.42857142857142
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 857.1428571428571,
-   "mining_h": 0.1452020202020202,
+   "latency_s": 167.1428571428571,
+   "wall_s": 285.71428571428567,
+   "mining_h": 0.053030303030303025,
    "vanilla": {
     "netherite_scrap": 4.0,
     "diamond": 4.0,
@@ -1903,13 +2153,13 @@
     "copper_ingot": 4.0
    },
    "extra": {
-    "lava_mb": 4275.0,
-    "water_mb": 4500.0,
-    "filter_uses": 9.0
+    "lava_mb": 1425.0,
+    "water_mb": 1500.0,
+    "filter_uses": 3.0
    },
    "surplus": {
-    "tetrium_nugget": 1.0,
-    "tetrium_slag": 7.0
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 6.0
    }
   },
   "illyrium_core": {
@@ -1934,29 +2184,29 @@
   },
   "illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {},
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -1990,57 +2240,58 @@
   },
   "illyrium_filter": {
    "ore": {
-    "illyrium": 36.0,
-    "tetrium": 81.0
+    "illyrium": 12.0,
+    "tetrium": 27.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 3428.5714285714284,
-    "Illyrium Refinery": 3085.7142857142853,
-    "Crusher": 720.0,
-    "Tetrium Crucible": 1157.142857142857
+    "Illyrium Crucible": 1142.8571428571427,
+    "Illyrium Refinery": 1028.5714285714284,
+    "Crusher": 240.0,
+    "Tetrium Crucible": 385.71428571428567
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 3428.5714285714284,
-   "mining_h": 0.5568181818181818,
+   "latency_s": 167.1428571428571,
+   "wall_s": 1142.8571428571427,
+   "mining_h": 0.18560606060606058,
    "vanilla": {
     "string": 5.0
    },
    "extra": {
-    "lava_mb": 17100.0,
-    "water_mb": 18000.0,
-    "filter_uses": 36.0
+    "lava_mb": 5700.0,
+    "water_mb": 6000.0,
+    "filter_uses": 12.0
    },
    "surplus": {
-    "tetrium_slag": 9.0
+    "tetrium_slag": 3.0
    }
   },
   "illyrium_forge_upgrade": {
    "ore": {
-    "illyrium": 67.0,
-    "tetrium": 151.0
+    "illyrium": 22.333333333333332,
+    "tetrium": 51.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 6380.952380952381,
-    "Illyrium Refinery": 5742.857142857143,
-    "Crusher": 1340.0,
+    "Illyrium Crucible": 2126.9841269841268,
+    "Illyrium Refinery": 1914.285714285714,
+    "Crusher": 446.66666666666663,
     "Furnace": 10.0,
-    "Tetrium Crucible": 2157.142857142857
+    "Tetrium Crucible": 728.5714285714286
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 6380.952380952381,
-   "mining_h": 1.0366161616161615,
+   "latency_s": 167.1428571428571,
+   "wall_s": 2126.9841269841268,
+   "mining_h": 0.34638047138047134,
    "vanilla": {
     "redstone": 6.0,
     "copper_ingot": 2.0,
     "iron_ingot": 1.0
    },
    "extra": {
-    "lava_mb": 31825.0,
-    "water_mb": 33500.0,
-    "filter_uses": 67.0
+    "lava_mb": 10608.333333333332,
+    "water_mb": 11166.666666666666,
+    "filter_uses": 22.333333333333332
    },
    "surplus": {
-    "tetrium_slag": 16.0
+    "tetrium_nugget": 2.0,
+    "tetrium_slag": 5.333333333333336
    }
   },
   "illyrium_glass": {
@@ -2064,81 +2315,81 @@
   },
   "illyrium_ingot": {
    "ore": {
-    "illyrium": 9.0,
-    "tetrium": 21.0
+    "illyrium": 3.0,
+    "tetrium": 7.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 857.1428571428571,
-    "Illyrium Refinery": 771.4285714285713,
-    "Crusher": 180.0,
-    "Tetrium Crucible": 300.0
+    "Illyrium Crucible": 285.71428571428567,
+    "Illyrium Refinery": 257.1428571428571,
+    "Crusher": 60.0,
+    "Tetrium Crucible": 100.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 857.1428571428571,
-   "mining_h": 0.14015151515151514,
+   "latency_s": 167.1428571428571,
+   "wall_s": 285.71428571428567,
+   "mining_h": 0.04671717171717171,
    "vanilla": {},
    "extra": {
-    "lava_mb": 4275.0,
-    "water_mb": 4500.0,
-    "filter_uses": 9.0
+    "lava_mb": 1425.0,
+    "water_mb": 1500.0,
+    "filter_uses": 3.0
    },
    "surplus": {
-    "tetrium_nugget": 3.0,
-    "tetrium_slag": 3.0
+    "tetrium_nugget": 1.0,
+    "tetrium_slag": 1.0
    }
   },
   "illyrium_nugget": {
    "ore": {
-    "illyrium": 1.0,
-    "tetrium": 3.0
+    "illyrium": 0.3333333333333333,
+    "tetrium": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 95.23809523809524,
-    "Illyrium Refinery": 85.71428571428571,
-    "Crusher": 20.0,
-    "Tetrium Crucible": 42.857142857142854
+    "Illyrium Crucible": 31.746031746031747,
+    "Illyrium Refinery": 28.57142857142857,
+    "Crusher": 6.666666666666666,
+    "Tetrium Crucible": 14.285714285714285
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.016414141414141412,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.005471380471380471,
    "vanilla": {},
    "extra": {
-    "lava_mb": 475.0,
-    "water_mb": 500.0,
-    "filter_uses": 1.0
+    "lava_mb": 158.33333333333331,
+    "water_mb": 166.66666666666666,
+    "filter_uses": 0.3333333333333333
    },
    "surplus": {
-    "tetrium_nugget": 3.0,
-    "tetrium_slag": 1.0
+    "tetrium_nugget": 1.0,
+    "tetrium_slag": 0.33333333333333337
    }
   },
   "illyrium_processor": {
    "ore": {
-    "illyrium": 4.0,
-    "tetrium": 10.0
+    "illyrium": 1.3333333333333333,
+    "tetrium": 4.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 380.95238095238096,
-    "Illyrium Refinery": 342.85714285714283,
-    "Crusher": 80.0,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
     "Furnace": 10.0,
-    "Tetrium Crucible": 142.85714285714283
+    "Tetrium Crucible": 57.14285714285714
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 380.95238095238096,
-   "mining_h": 0.06313131313131312,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.021885521885521883,
    "vanilla": {
     "redstone": 6.0,
     "copper_ingot": 2.0
    },
    "extra": {
-    "lava_mb": 1900.0,
-    "water_mb": 2000.0,
-    "filter_uses": 4.0
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333
    },
    "surplus": {
     "tetrium_nugget": 3.0,
-    "tetrium_slag": 1.0
+    "tetrium_slag": 0.3333333333333335
    }
   },
   "illyrium_refinery": {
@@ -2205,6 +2456,37 @@
     "tetrium_slag": 10.0
    }
   },
+  "landing_beacon": {
+   "ore": {
+    "illyrium": 13.333333333333334,
+    "tetrium": 42.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 71.42857142857142,
+    "Illyrium Crucible": 1269.8412698412696,
+    "Illyrium Refinery": 1142.8571428571427,
+    "Crusher": 266.6666666666667,
+    "Furnace": 10.0,
+    "Tetrium Crucible": 600.0
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 1269.8412698412696,
+   "mining_h": 0.2213804713804714,
+   "vanilla": {
+    "glass": 2.0,
+    "ender_eye": 5.0,
+    "redstone": 6.0,
+    "copper_ingot": 2.0
+   },
+   "extra": {
+    "lava_mb": 6333.333333333334,
+    "water_mb": 6666.666666666667,
+    "filter_uses": 13.333333333333334
+   },
+   "surplus": {
+    "tetrium_slag": 14.333333333333332
+   }
+  },
   "lava_pylon": {
    "ore": {
     "tetrium": 4.0
@@ -2241,63 +2523,63 @@
   },
   "light_blue_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "light_blue_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "light_blue_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "light_blue_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -2326,63 +2608,63 @@
   },
   "light_gray_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "light_gray_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "light_gray_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "light_gray_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -2411,63 +2693,63 @@
   },
   "lime_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "lime_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "lime_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "lime_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -2496,19 +2778,19 @@
   },
   "link_card": {
    "ore": {
-    "illyrium": 2.0,
-    "tetrium": 5.0
+    "illyrium": 0.6666666666666666,
+    "tetrium": 3.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 190.47619047619048,
-    "Illyrium Refinery": 171.42857142857142,
-    "Crusher": 40.0,
+    "Illyrium Crucible": 63.492063492063494,
+    "Illyrium Refinery": 57.14285714285714,
+    "Crusher": 13.333333333333332,
     "Furnace": 10.0,
-    "Tetrium Crucible": 71.42857142857142
+    "Tetrium Crucible": 42.857142857142854
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.03156565656565656,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.012205387205387204,
    "vanilla": {
     "ender_pearl": 1.0,
     "paper": 2.0,
@@ -2516,41 +2798,42 @@
     "copper_ingot": 2.0
    },
    "extra": {
-    "lava_mb": 950.0,
-    "water_mb": 1000.0,
-    "filter_uses": 2.0
+    "lava_mb": 316.66666666666663,
+    "water_mb": 333.3333333333333,
+    "filter_uses": 0.6666666666666666
    },
    "surplus": {
-    "tetrium_nugget": 1.0
+    "tetrium_nugget": 5.0,
+    "tetrium_slag": 0.666666666666667
    }
   },
   "link_expander": {
    "ore": {
-    "illyrium": 26.0,
-    "tetrium": 59.0
+    "illyrium": 8.666666666666666,
+    "tetrium": 20.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 2476.190476190476,
-    "Illyrium Refinery": 2228.5714285714284,
-    "Crusher": 520.0,
+    "Illyrium Crucible": 825.3968253968253,
+    "Illyrium Refinery": 742.8571428571428,
+    "Crusher": 173.33333333333331,
     "Furnace": 20.0,
-    "Tetrium Crucible": 842.8571428571428
+    "Tetrium Crucible": 285.71428571428567
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 2476.190476190476,
-   "mining_h": 0.40277777777777773,
+   "latency_s": 167.1428571428571,
+   "wall_s": 825.3968253968253,
+   "mining_h": 0.13468013468013468,
    "vanilla": {
     "redstone": 12.0,
     "copper_ingot": 4.0,
     "ender_eye": 1.0
    },
    "extra": {
-    "lava_mb": 12350.0,
-    "water_mb": 13000.0,
-    "filter_uses": 26.0
+    "lava_mb": 4116.666666666667,
+    "water_mb": 4333.333333333333,
+    "filter_uses": 8.666666666666666
    },
    "surplus": {
-    "tetrium_slag": 5.0
+    "tetrium_slag": 0.6666666666666679
    }
   },
   "machine_chassis": {
@@ -2572,65 +2855,80 @@
     "tetrium_slag": 3.0
    }
   },
+  "machine_tagger": {
+   "ore": {},
+   "machine_seconds": {},
+   "latency_s": 0.0,
+   "wall_s": 0.0,
+   "mining_h": 0.0,
+   "vanilla": {
+    "glass_pane": 1.0,
+    "copper_ingot": 2.0,
+    "redstone": 1.0,
+    "ender_pearl": 1.0
+   },
+   "extra": {},
+   "surplus": {}
+  },
   "magenta_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "magenta_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "magenta_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "magenta_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -2655,6 +2953,25 @@
    "surplus": {
     "magnatite_nugget": 1.625,
     "carbon_dust": 0.75
+   }
+  },
+  "magnatite_block": {
+   "ore": {
+    "magnatite": 24.0
+   },
+   "machine_seconds": {
+    "Magnetic Centrifuge": 720.0
+   },
+   "latency_s": 30.0,
+   "wall_s": 720.0,
+   "mining_h": 0.10101010101010101,
+   "vanilla": {},
+   "extra": {
+    "rf": 1728000.0
+   },
+   "surplus": {
+    "magnatite_nugget": 3.0,
+    "carbon_dust": 24.0
    }
   },
   "magnatite_core_cable": {
@@ -2716,34 +3033,34 @@
   },
   "magnet_core": {
    "ore": {
-    "illyrium": 4.0,
-    "tetrium": 10.0,
+    "illyrium": 1.3333333333333333,
+    "tetrium": 4.0,
     "magnatite": 16.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 1380.0,
-    "Illyrium Crucible": 380.95238095238096,
-    "Illyrium Refinery": 342.85714285714283,
-    "Crusher": 80.0,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
     "Furnace": 10.0,
-    "Tetrium Crucible": 142.85714285714283
+    "Tetrium Crucible": 57.14285714285714
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 1380.0,
-   "mining_h": 0.13047138047138046,
+   "mining_h": 0.08922558922558922,
    "vanilla": {
     "redstone": 6.0,
     "copper_ingot": 2.0
    },
    "extra": {
     "rf": 9792000.0,
-    "lava_mb": 1900.0,
-    "water_mb": 2000.0,
-    "filter_uses": 4.0
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333
    },
    "surplus": {
     "tetrium_nugget": 3.0,
-    "tetrium_slag": 1.0,
+    "tetrium_slag": 0.3333333333333335,
     "magnatite_nugget": 2.0,
     "carbon_dust": 14.0
    }
@@ -2914,63 +3231,63 @@
   },
   "orange_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "orange_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "orange_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "orange_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -2997,65 +3314,101 @@
     "carbon_dust": 0.75
    }
   },
+  "overwrite_upgrade": {
+   "ore": {
+    "illyrium": 1.3333333333333333,
+    "tetrium": 5.0,
+    "magnatite": 4.0
+   },
+   "machine_seconds": {
+    "Furnace": 20.0,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
+    "Tetrium Crucible": 71.42857142857142,
+    "Magnetic Centrifuge": 120.0
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.03998316498316498,
+   "vanilla": {
+    "glass": 1.0,
+    "redstone": 6.0,
+    "copper_ingot": 2.0,
+    "tnt": 1.0,
+    "diamond": 1.0
+   },
+   "extra": {
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333,
+    "rf": 288000.0
+   },
+   "surplus": {
+    "tetrium_nugget": 5.0,
+    "tetrium_slag": 0.3333333333333339,
+    "magnatite_nugget": 10.0
+   }
+  },
   "pink_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "pink_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "pink_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "pink_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -3156,22 +3509,22 @@
   },
   "plasma_battery_3": {
    "ore": {
-    "illyrium": 40.0,
-    "tetrium": 89.0,
+    "illyrium": 16.0,
+    "tetrium": 35.0,
     "magnatite": 14.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 3580.9523809523807,
-    "Illyrium Refinery": 3428.5714285714284,
-    "Crusher": 760.0,
+    "Illyrium Crucible": 1295.238095238095,
+    "Illyrium Refinery": 1371.4285714285713,
+    "Crusher": 280.0,
     "Magnetic Centrifuge": 540.0,
     "Combination Forge": 28.57142857142857,
     "Furnace": 20.0,
-    "Tetrium Crucible": 1271.4285714285713
+    "Tetrium Crucible": 499.99999999999994
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 3580.9523809523807,
-   "mining_h": 0.6763468013468013,
+   "latency_s": 178.09523809523807,
+   "wall_s": 1371.4285714285713,
+   "mining_h": 0.30513468013468015,
    "vanilla": {
     "amethyst_shard": 16.0,
     "glass": 5.0,
@@ -3180,35 +3533,35 @@
     "ender_pearl": 1.0
    },
    "extra": {
-    "lava_mb": 18050.0,
-    "water_mb": 20000.0,
-    "filter_uses": 40.0,
+    "lava_mb": 6650.0,
+    "water_mb": 8000.0,
+    "filter_uses": 16.0,
     "rf": 1008000.0
    },
    "surplus": {
     "tetrium_nugget": 1.0,
-    "tetrium_slag": 7.0,
+    "tetrium_slag": 1.0,
     "carbon_dust": 11.0
    }
   },
   "plasma_battery_4": {
    "ore": {
-    "illyrium": 41.0,
-    "tetrium": 90.0,
+    "illyrium": 17.0,
+    "tetrium": 36.0,
     "magnatite": 20.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 1050.0,
-    "Illyrium Refinery": 3514.285714285714,
-    "Crusher": 770.0,
-    "Illyrium Crucible": 3619.0476190476184,
+    "Illyrium Refinery": 1457.142857142857,
+    "Crusher": 290.0,
+    "Illyrium Crucible": 1333.333333333333,
     "Combination Forge": 28.57142857142857,
     "Furnace": 20.0,
-    "Tetrium Crucible": 1285.7142857142856
+    "Tetrium Crucible": 514.2857142857142
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 3619.0476190476184,
-   "mining_h": 0.7154882154882154,
+   "latency_s": 180.0,
+   "wall_s": 1457.142857142857,
+   "mining_h": 0.3442760942760943,
    "vanilla": {
     "amethyst_shard": 20.0,
     "glass": 7.0,
@@ -3220,13 +3573,12 @@
    },
    "extra": {
     "rf": 4320000.0,
-    "water_mb": 20500.0,
-    "filter_uses": 41.0,
-    "lava_mb": 18287.5
+    "water_mb": 8500.0,
+    "filter_uses": 17.0,
+    "lava_mb": 6887.5
    },
    "surplus": {
     "tetrium_nugget": 3.0,
-    "tetrium_slag": 6.0,
     "magnatite_nugget": 2.0,
     "carbon_dust": 17.0
    }
@@ -3266,36 +3618,36 @@
   },
   "plasma_injector": {
    "ore": {
-    "illyrium": 5.0,
-    "tetrium": 17.0,
+    "illyrium": 2.333333333333333,
+    "tetrium": 11.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Furnace": 30.0,
     "Magnetic Centrifuge": 120.0,
-    "Illyrium Refinery": 428.57142857142856,
-    "Crusher": 90.0,
-    "Illyrium Crucible": 419.04761904761904,
+    "Illyrium Refinery": 200.0,
+    "Crusher": 36.666666666666664,
+    "Illyrium Crucible": 165.07936507936506,
     "Combination Forge": 28.57142857142857,
-    "Tetrium Crucible": 242.85714285714283
+    "Tetrium Crucible": 157.14285714285714
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 428.57142857142856,
-   "mining_h": 0.09722222222222221,
+   "latency_s": 178.09523809523807,
+   "wall_s": 200.0,
+   "mining_h": 0.055976430976430964,
    "vanilla": {
     "amethyst_shard": 4.0,
     "redstone": 6.0,
     "copper_ingot": 7.0
    },
    "extra": {
-    "water_mb": 2500.0,
-    "filter_uses": 5.0,
-    "lava_mb": 2137.5,
+    "water_mb": 1166.6666666666665,
+    "filter_uses": 2.333333333333333,
+    "lava_mb": 870.8333333333334,
     "rf": 216000.0
    },
    "surplus": {
     "tetrium_nugget": 1.25,
-    "tetrium_slag": 4.0,
+    "tetrium_slag": 3.333333333333334,
     "magnatite_nugget": 0.5,
     "carbon_dust": 0.5
    }
@@ -3324,32 +3676,33 @@
   },
   "plasma_repeater": {
    "ore": {
-    "illyrium": 2.0,
-    "tetrium": 4.0,
+    "illyrium": 1.3333333333333333,
+    "tetrium": 3.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Refinery": 171.42857142857142,
-    "Crusher": 30.0,
-    "Illyrium Crucible": 133.33333333333334,
-    "Tetrium Crucible": 57.14285714285714
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 16.666666666666664,
+    "Illyrium Crucible": 69.84126984126983,
+    "Tetrium Crucible": 42.857142857142854
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.04292929292929293,
+   "mining_h": 0.033249158249158244,
    "vanilla": {
     "amethyst_shard": 4.0,
     "blaze_powder": 2.0
    },
    "extra": {
     "rf": 1656000.0,
-    "water_mb": 1000.0,
-    "filter_uses": 2.0,
-    "lava_mb": 712.5
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333,
+    "lava_mb": 395.83333333333337
    },
    "surplus": {
-    "tetrium_nugget": 3.25,
+    "tetrium_nugget": 5.25,
+    "tetrium_slag": 0.3333333333333335,
     "magnatite_nugget": 1.5,
     "carbon_dust": 0.5
    }
@@ -3404,22 +3757,22 @@
   },
   "portable_banker": {
    "ore": {
-    "illyrium": 41.0,
-    "tetrium": 95.0,
+    "illyrium": 14.333333333333334,
+    "tetrium": 35.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 3847.6190476190473,
-    "Illyrium Refinery": 3514.2857142857138,
-    "Crusher": 810.0,
+    "Illyrium Crucible": 1307.9365079365077,
+    "Illyrium Refinery": 1228.5714285714284,
+    "Crusher": 276.66666666666663,
     "Magnetic Centrifuge": 60.0,
     "Combination Forge": 28.57142857142857,
     "Furnace": 10.0,
-    "Tetrium Crucible": 1357.142857142857
+    "Tetrium Crucible": 499.99999999999994
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 3847.6190476190473,
-   "mining_h": 0.6418350168350168,
+   "latency_s": 178.09523809523807,
+   "wall_s": 1307.9365079365077,
+   "mining_h": 0.22937710437710437,
    "vanilla": {
     "amethyst_shard": 4.0,
     "redstone": 6.0,
@@ -3427,46 +3780,46 @@
     "gold_shatter_coin": 1.0
    },
    "extra": {
-    "lava_mb": 19237.5,
-    "water_mb": 20500.0,
-    "filter_uses": 41.0,
+    "lava_mb": 6570.833333333334,
+    "water_mb": 7166.666666666667,
+    "filter_uses": 14.333333333333334,
     "rf": 72000.0
    },
    "surplus": {
     "tetrium_nugget": 1.0,
-    "tetrium_slag": 12.0,
+    "tetrium_slag": 5.333333333333332,
     "magnatite_nugget": 2.5,
     "carbon_dust": 1.0
    }
   },
   "pour_head": {
    "ore": {
-    "illyrium": 10.0,
-    "tetrium": 27.0,
+    "illyrium": 3.3333333333333335,
+    "tetrium": 12.0,
     "magnatite": 6.0
    },
    "machine_seconds": {
     "Combination Forge": 28.57142857142857,
-    "Illyrium Crucible": 952.3809523809523,
-    "Illyrium Refinery": 857.142857142857,
-    "Crusher": 200.0,
-    "Tetrium Crucible": 385.71428571428567,
+    "Illyrium Crucible": 317.4603174603174,
+    "Illyrium Refinery": 285.71428571428567,
+    "Crusher": 66.66666666666667,
+    "Tetrium Crucible": 171.42857142857142,
     "Magnetic Centrifuge": 180.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 952.3809523809523,
-   "mining_h": 0.18560606060606058,
+   "latency_s": 167.1428571428571,
+   "wall_s": 317.4603174603174,
+   "mining_h": 0.08249158249158249,
    "vanilla": {
     "dispenser": 1.0
    },
    "extra": {
-    "lava_mb": 4750.0,
-    "water_mb": 5000.0,
-    "filter_uses": 10.0,
+    "lava_mb": 1583.3333333333335,
+    "water_mb": 1666.6666666666667,
+    "filter_uses": 3.3333333333333335,
     "rf": 432000.0
    },
    "surplus": {
-    "tetrium_slag": 7.0,
+    "tetrium_slag": 5.333333333333333,
     "magnatite_nugget": 3.0,
     "carbon_dust": 6.0
    }
@@ -3543,21 +3896,21 @@
   },
   "power_cell_3": {
    "ore": {
-    "illyrium": 57.0,
-    "tetrium": 128.0,
+    "illyrium": 21.0,
+    "tetrium": 47.0,
     "magnatite": 19.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 5257.142857142859,
-    "Illyrium Refinery": 4885.714285714284,
-    "Crusher": 1110.0,
+    "Illyrium Crucible": 1828.5714285714284,
+    "Illyrium Refinery": 1800.0,
+    "Crusher": 390.0,
     "Magnetic Centrifuge": 660.0,
     "Combination Forge": 28.57142857142857,
-    "Tetrium Crucible": 1828.5714285714284
+    "Tetrium Crucible": 671.4285714285713
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 5257.142857142859,
-   "mining_h": 0.9612794612794612,
+   "latency_s": 178.09523809523807,
+   "wall_s": 1828.5714285714284,
+   "mining_h": 0.40446127946127947,
    "vanilla": {
     "amethyst_shard": 12.0,
     "glass_bottle": 1.0,
@@ -3566,13 +3919,13 @@
     "ender_pearl": 1.0
    },
    "extra": {
-    "lava_mb": 26362.5,
-    "water_mb": 28500.0,
-    "filter_uses": 57.0,
+    "lava_mb": 9262.5,
+    "water_mb": 10500.0,
+    "filter_uses": 21.0,
     "rf": 1368000.0
    },
    "surplus": {
-    "tetrium_slag": 14.0,
+    "tetrium_slag": 5.0,
     "magnatite_nugget": 0.5,
     "carbon_dust": 15.0
    }
@@ -3655,63 +4008,63 @@
   },
   "purple_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "purple_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "purple_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "purple_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -3777,6 +4130,21 @@
    "extra": {},
    "surplus": {}
   },
+  "range_card": {
+   "ore": {},
+   "machine_seconds": {},
+   "latency_s": 0.0,
+   "wall_s": 0.0,
+   "mining_h": 0.0,
+   "vanilla": {
+    "copper_ingot": 1.0,
+    "redstone": 1.0,
+    "quartz": 0.5,
+    "ender_pearl": 0.5
+   },
+   "extra": {},
+   "surplus": {}
+  },
   "range_coil_mk1": {
    "ore": {
     "tetrium": 3.0,
@@ -3827,93 +4195,202 @@
   },
   "range_coil_mk3": {
    "ore": {
-    "illyrium": 4.0,
-    "tetrium": 12.0,
+    "illyrium": 1.3333333333333333,
+    "tetrium": 6.0,
     "magnatite": 18.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 380.95238095238096,
-    "Illyrium Refinery": 342.85714285714283,
-    "Crusher": 80.0,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
     "Magnetic Centrifuge": 1440.0,
-    "Tetrium Crucible": 171.42857142857142
+    "Tetrium Crucible": 85.71428571428571
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 1440.0,
-   "mining_h": 0.1414141414141414,
+   "mining_h": 0.10016835016835017,
    "vanilla": {
     "copper_ingot": 1.5
    },
    "extra": {
-    "lava_mb": 1900.0,
-    "water_mb": 2000.0,
-    "filter_uses": 4.0,
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333,
     "rf": 9936000.0
    },
    "surplus": {
-    "tetrium_slag": 4.0,
+    "tetrium_slag": 3.3333333333333335,
     "carbon_dust": 15.0
    }
   },
+  "range_upgrade": {
+   "ore": {
+    "illyrium": 2.333333333333333,
+    "tetrium": 7.0,
+    "magnatite": 1.0
+   },
+   "machine_seconds": {
+    "Furnace": 20.0,
+    "Illyrium Crucible": 165.0793650793651,
+    "Illyrium Refinery": 200.0,
+    "Crusher": 36.666666666666664,
+    "Magnetic Centrifuge": 60.0,
+    "Tetrium Crucible": 100.0
+   },
+   "latency_s": 178.09523809523807,
+   "wall_s": 200.0,
+   "mining_h": 0.0425084175084175,
+   "vanilla": {
+    "glass": 1.0,
+    "redstone": 6.0,
+    "copper_ingot": 2.0,
+    "ender_eye": 1.0,
+    "amethyst_shard": 4.0
+   },
+   "extra": {
+    "lava_mb": 870.8333333333333,
+    "water_mb": 1166.6666666666665,
+    "filter_uses": 2.333333333333333,
+    "rf": 72000.0
+   },
+   "surplus": {
+    "tetrium_nugget": 13.0,
+    "tetrium_slag": 0.3333333333333339,
+    "magnatite_nugget": 2.5,
+    "carbon_dust": 1.0
+   }
+  },
+  "raw_illyrium": {
+   "ore": {
+    "illyrium": 1.0
+   },
+   "machine_seconds": {},
+   "latency_s": 0.0,
+   "wall_s": 0.0,
+   "mining_h": 0.012626262626262626,
+   "vanilla": {},
+   "extra": {},
+   "surplus": {}
+  },
+  "raw_illyrium_block": {
+   "ore": {
+    "illyrium": 9.0
+   },
+   "machine_seconds": {},
+   "latency_s": 0.0,
+   "wall_s": 0.0,
+   "mining_h": 0.11363636363636363,
+   "vanilla": {},
+   "extra": {},
+   "surplus": {}
+  },
+  "raw_magnatite": {
+   "ore": {
+    "magnatite": 1.0
+   },
+   "machine_seconds": {},
+   "latency_s": 0.0,
+   "wall_s": 0.0,
+   "mining_h": 0.004208754208754209,
+   "vanilla": {},
+   "extra": {},
+   "surplus": {}
+  },
+  "raw_magnatite_block": {
+   "ore": {
+    "magnatite": 9.0
+   },
+   "machine_seconds": {},
+   "latency_s": 0.0,
+   "wall_s": 0.0,
+   "mining_h": 0.03787878787878788,
+   "vanilla": {},
+   "extra": {},
+   "surplus": {}
+  },
+  "raw_tetrium": {
+   "ore": {
+    "tetrium": 1.0
+   },
+   "machine_seconds": {},
+   "latency_s": 0.0,
+   "wall_s": 0.0,
+   "mining_h": 0.0012626262626262625,
+   "vanilla": {},
+   "extra": {},
+   "surplus": {}
+  },
+  "raw_tetrium_block": {
+   "ore": {
+    "tetrium": 9.0
+   },
+   "machine_seconds": {},
+   "latency_s": 0.0,
+   "wall_s": 0.0,
+   "mining_h": 0.011363636363636364,
+   "vanilla": {},
+   "extra": {},
+   "surplus": {}
+  },
   "red_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "red_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "red_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "red_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -3990,6 +4467,33 @@
     "tetrium_slag": 17.0
    }
   },
+  "refining_yield_module": {
+   "ore": {
+    "illyrium": 24.0,
+    "tetrium": 54.0
+   },
+   "machine_seconds": {
+    "Illyrium Crucible": 2285.7142857142853,
+    "Illyrium Refinery": 2057.142857142857,
+    "Crusher": 480.0,
+    "Tetrium Crucible": 771.4285714285713
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 2285.7142857142853,
+   "mining_h": 0.37121212121212116,
+   "vanilla": {
+    "diamond": 4.0,
+    "string": 5.0
+   },
+   "extra": {
+    "lava_mb": 11400.0,
+    "water_mb": 12000.0,
+    "filter_uses": 24.0
+   },
+   "surplus": {
+    "tetrium_slag": 6.0
+   }
+  },
   "reinforced_casing": {
    "ore": {
     "tetrium": 9.0,
@@ -4012,6 +4516,201 @@
     "magnatite_nugget": 0.5,
     "carbon_dust": 13.0
    }
+  },
+  "relocation_armour": {
+   "ore": {
+    "tetrium": 1.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 5.357142857142857,
+    "Furnace": 3.75,
+    "Tetrium Crucible": 14.285714285714285
+   },
+   "latency_s": 28.57142857142857,
+   "wall_s": 28.57142857142857,
+   "mining_h": 0.0012626262626262625,
+   "vanilla": {},
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 0.625,
+    "tetrium_slag": 0.625
+   }
+  },
+  "relocation_conduit": {
+   "ore": {
+    "tetrium": 3.0,
+    "magnatite": 1.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 10.714285714285714,
+    "Tetrium Crucible": 42.857142857142854,
+    "Magnetic Centrifuge": 30.0
+   },
+   "latency_s": 30.0,
+   "wall_s": 30.0,
+   "mining_h": 0.007996632996632997,
+   "vanilla": {
+    "copper_ingot": 1.25,
+    "redstone": 0.125
+   },
+   "extra": {
+    "rf": 72000.0
+   },
+   "surplus": {
+    "tetrium_nugget": 3.25,
+    "tetrium_slag": 3.0,
+    "magnatite_nugget": 1.25,
+    "carbon_dust": 0.5
+   }
+  },
+  "relocation_core": {
+   "ore": {
+    "illyrium": 19.333333333333332,
+    "tetrium": 63.0,
+    "magnatite": 58.0
+   },
+   "machine_seconds": {
+    "Magnetic Centrifuge": 3900.0,
+    "Illyrium Refinery": 1657.1428571428569,
+    "Crusher": 366.66666666666663,
+    "Illyrium Crucible": 1726.9841269841268,
+    "Furnace": 60.0,
+    "Combination Forge": 142.85714285714283,
+    "Tetrium Crucible": 899.9999999999999
+   },
+   "latency_s": 180.0,
+   "wall_s": 3900.0,
+   "mining_h": 0.5677609427609427,
+   "vanilla": {
+    "amethyst_shard": 8.0,
+    "shulker_shell": 2.0,
+    "ender_eye": 4.0,
+    "redstone": 24.0,
+    "copper_ingot": 8.0
+   },
+   "extra": {
+    "rf": 24336000.0,
+    "water_mb": 9666.666666666666,
+    "filter_uses": 19.333333333333332,
+    "lava_mb": 8708.333333333332
+   },
+   "surplus": {
+    "tetrium_nugget": 2.0,
+    "tetrium_slag": 18.333333333333336,
+    "magnatite_nugget": 3.0,
+    "carbon_dust": 56.0
+   }
+  },
+  "relocation_energy_cell": {
+   "ore": {
+    "tetrium": 18.0,
+    "magnatite": 6.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 85.71428571428571,
+    "Furnace": 20.0,
+    "Tetrium Crucible": 257.1428571428571,
+    "Magnetic Centrifuge": 180.0
+   },
+   "latency_s": 30.0,
+   "wall_s": 180.0,
+   "mining_h": 0.04797979797979798,
+   "vanilla": {
+    "redstone_block": 2.0,
+    "copper_ingot": 10.0
+   },
+   "extra": {
+    "rf": 432000.0
+   },
+   "surplus": {
+    "tetrium_nugget": 2.0,
+    "tetrium_slag": 16.0,
+    "magnatite_nugget": 3.0,
+    "carbon_dust": 2.0
+   }
+  },
+  "relocation_frame": {
+   "ore": {
+    "tetrium": 2.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 7.142857142857142,
+    "Tetrium Crucible": 28.57142857142857
+   },
+   "latency_s": 28.57142857142857,
+   "wall_s": 28.57142857142857,
+   "mining_h": 0.002525252525252525,
+   "vanilla": {
+    "iron_bars": 0.5
+   },
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 3.5,
+    "tetrium_slag": 2.0
+   }
+  },
+  "relocation_plasma_reservoir": {
+   "ore": {
+    "tetrium": 13.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 74.99999999999999,
+    "Furnace": 2.5,
+    "Tetrium Crucible": 185.7142857142857
+   },
+   "latency_s": 28.57142857142857,
+   "wall_s": 92.85714285714285,
+   "mining_h": 0.016414141414141412,
+   "vanilla": {
+    "glass": 4.0
+   },
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 0.75,
+    "tetrium_slag": 12.75
+   }
+  },
+  "relocation_trigger": {
+   "ore": {
+    "tetrium": 10.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 57.14285714285714,
+    "Furnace": 10.0,
+    "Tetrium Crucible": 142.85714285714283
+   },
+   "latency_s": 28.57142857142857,
+   "wall_s": 71.42857142857142,
+   "mining_h": 0.012626262626262624,
+   "vanilla": {
+    "redstone": 5.0,
+    "copper_ingot": 2.0,
+    "comparator": 1.0
+   },
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 9.0
+   }
+  },
+  "remote_transmitter": {
+   "ore": {},
+   "machine_seconds": {},
+   "latency_s": 0.0,
+   "wall_s": 0.0,
+   "mining_h": 0.0,
+   "vanilla": {
+    "iron_ingot": 4.0,
+    "lightning_rod": 1.0,
+    "copper_ingot": 2.0,
+    "redstone": 2.0,
+    "quartz": 1.0,
+    "ender_pearl": 1.0,
+    "redstone_block": 1.0,
+    "iron_block": 1.0
+   },
+   "extra": {},
+   "surplus": {}
   },
   "resonance_crystal": {
    "ore": {
@@ -4081,29 +4780,381 @@
   },
   "rf_upgrade_mk3": {
    "ore": {
-    "illyrium": 2.0,
-    "tetrium": 16.0
+    "illyrium": 0.6666666666666666,
+    "tetrium": 13.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 190.47619047619048,
-    "Illyrium Refinery": 171.42857142857142,
-    "Crusher": 40.0,
-    "Tetrium Crucible": 228.57142857142856
+    "Illyrium Crucible": 63.492063492063494,
+    "Illyrium Refinery": 57.14285714285714,
+    "Crusher": 13.333333333333332,
+    "Tetrium Crucible": 185.7142857142857
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.045454545454545456,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.02483164983164983,
    "vanilla": {
     "copper_ingot": 1.0,
     "redstone_block": 1.0
    },
    "extra": {
-    "lava_mb": 950.0,
-    "water_mb": 1000.0,
-    "filter_uses": 2.0
+    "lava_mb": 316.66666666666663,
+    "water_mb": 333.3333333333333,
+    "filter_uses": 0.6666666666666666
    },
    "surplus": {
     "tetrium_nugget": 2.0,
+    "tetrium_slag": 11.666666666666666
+   }
+  },
+  "rift_capacity_upgrade_1": {
+   "ore": {
+    "illyrium": 6.0,
+    "tetrium": 16.0
+   },
+   "machine_seconds": {
+    "Illyrium Crucible": 571.4285714285713,
+    "Illyrium Refinery": 514.2857142857142,
+    "Crusher": 120.0,
+    "Tetrium Crucible": 228.57142857142856
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 571.4285714285713,
+   "mining_h": 0.09595959595959594,
+   "vanilla": {
+    "copper_ingot": 1.0,
+    "bucket": 1.0
+   },
+   "extra": {
+    "lava_mb": 2850.0,
+    "water_mb": 3000.0,
+    "filter_uses": 6.0
+   },
+   "surplus": {
+    "tetrium_nugget": 2.0,
+    "tetrium_slag": 4.0
+   }
+  },
+  "rift_capacity_upgrade_2": {
+   "ore": {
+    "illyrium": 12.0,
+    "tetrium": 29.0
+   },
+   "machine_seconds": {
+    "Illyrium Crucible": 1142.8571428571427,
+    "Illyrium Refinery": 1028.5714285714284,
+    "Crusher": 240.0,
+    "Tetrium Crucible": 414.2857142857143
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 1142.8571428571427,
+   "mining_h": 0.1881313131313131,
+   "vanilla": {
+    "copper_ingot": 1.0,
+    "bucket": 1.0
+   },
+   "extra": {
+    "lava_mb": 5700.0,
+    "water_mb": 6000.0,
+    "filter_uses": 12.0
+   },
+   "surplus": {
+    "tetrium_slag": 5.0
+   }
+  },
+  "rift_capacity_upgrade_3": {
+   "ore": {
+    "illyrium": 31.333333333333332,
+    "tetrium": 73.0
+   },
+   "machine_seconds": {
+    "Illyrium Crucible": 2984.1269841269836,
+    "Illyrium Refinery": 2685.7142857142853,
+    "Crusher": 626.6666666666667,
+    "Furnace": 10.0,
+    "Tetrium Crucible": 1042.857142857143
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 2984.1269841269836,
+   "mining_h": 0.4877946127946127,
+   "vanilla": {
+    "copper_ingot": 3.0,
+    "ender_eye": 4.0,
+    "redstone": 6.0
+   },
+   "extra": {
+    "lava_mb": 14883.333333333332,
+    "water_mb": 15666.666666666666,
+    "filter_uses": 31.333333333333332
+   },
+   "surplus": {
+    "tetrium_nugget": 1.0,
+    "tetrium_slag": 9.333333333333336
+   }
+  },
+  "rift_chest": {
+   "ore": {
+    "illyrium": 19.333333333333332,
+    "tetrium": 53.0,
+    "magnatite": 3.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 57.14285714285714,
+    "Magnetic Centrifuge": 240.0,
+    "Illyrium Crucible": 1841.269841269841,
+    "Illyrium Refinery": 1657.1428571428569,
+    "Crusher": 386.66666666666663,
+    "Furnace": 10.0,
+    "Tetrium Crucible": 757.1428571428571
+   },
+   "latency_s": 180.0,
+   "wall_s": 1841.269841269841,
+   "mining_h": 0.32365319865319864,
+   "vanilla": {
+    "ender_eye": 4.0,
+    "redstone": 6.0,
+    "copper_ingot": 2.0,
+    "ender_chest": 1.0
+   },
+   "extra": {
+    "rf": 1656000.0,
+    "lava_mb": 9183.333333333332,
+    "water_mb": 9666.666666666666,
+    "filter_uses": 19.333333333333332
+   },
+   "surplus": {
+    "tetrium_nugget": 1.0,
+    "tetrium_slag": 13.333333333333336,
+    "magnatite_nugget": 1.5,
+    "carbon_dust": 3.0
+   }
+  },
+  "rift_fluid_adapter": {
+   "ore": {
+    "illyrium": 1.3333333333333333,
+    "tetrium": 13.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 57.14285714285714,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
+    "Furnace": 10.0,
+    "Tetrium Crucible": 185.7142857142857
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.033249158249158244,
+   "vanilla": {
+    "bucket": 2.0,
+    "iron_ingot": 2.0,
+    "redstone": 6.0,
+    "copper_ingot": 2.0
+   },
+   "extra": {
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333
+   },
+   "surplus": {
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 9.333333333333334
+   }
+  },
+  "rift_item_adapter": {
+   "ore": {
+    "illyrium": 1.3333333333333333,
+    "tetrium": 13.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 57.14285714285714,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
+    "Furnace": 10.0,
+    "Tetrium Crucible": 185.7142857142857
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.033249158249158244,
+   "vanilla": {
+    "hopper": 2.0,
+    "iron_ingot": 2.0,
+    "redstone": 6.0,
+    "copper_ingot": 2.0
+   },
+   "extra": {
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333
+   },
+   "surplus": {
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 9.333333333333334
+   }
+  },
+  "rift_slot_upgrade_1": {
+   "ore": {
+    "illyrium": 3.0,
+    "tetrium": 23.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 100.0,
+    "Illyrium Crucible": 285.71428571428567,
+    "Illyrium Refinery": 257.1428571428571,
+    "Crusher": 60.0,
+    "Tetrium Crucible": 328.57142857142856
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 285.71428571428567,
+   "mining_h": 0.0669191919191919,
+   "vanilla": {
+    "chest": 1.0
+   },
+   "extra": {
+    "lava_mb": 1425.0,
+    "water_mb": 1500.0,
+    "filter_uses": 3.0
+   },
+   "surplus": {
+    "tetrium_nugget": 2.0,
+    "tetrium_slag": 17.0
+   }
+  },
+  "rift_slot_upgrade_2": {
+   "ore": {
+    "illyrium": 6.0,
+    "tetrium": 27.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 85.71428571428571,
+    "Illyrium Crucible": 571.4285714285713,
+    "Illyrium Refinery": 514.2857142857142,
+    "Crusher": 120.0,
+    "Tetrium Crucible": 385.71428571428567
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 571.4285714285713,
+   "mining_h": 0.10984848484848483,
+   "vanilla": {
+    "chest": 1.0
+   },
+   "extra": {
+    "lava_mb": 2850.0,
+    "water_mb": 3000.0,
+    "filter_uses": 6.0
+   },
+   "surplus": {
+    "tetrium_slag": 15.0
+   }
+  },
+  "rift_slot_upgrade_3": {
+   "ore": {
+    "illyrium": 12.0,
+    "tetrium": 36.0
+   },
+   "machine_seconds": {
+    "Illyrium Crucible": 1142.8571428571427,
+    "Illyrium Refinery": 1028.5714285714284,
+    "Crusher": 240.0,
+    "Combination Forge": 57.14285714285714,
+    "Tetrium Crucible": 514.2857142857142
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 1142.8571428571427,
+   "mining_h": 0.19696969696969696,
+   "vanilla": {
+    "chest": 1.0
+   },
+   "extra": {
+    "lava_mb": 5700.0,
+    "water_mb": 6000.0,
+    "filter_uses": 12.0
+   },
+   "surplus": {
+    "tetrium_slag": 12.0
+   }
+  },
+  "rift_tank_upgrade_1": {
+   "ore": {
+    "illyrium": 3.0,
+    "tetrium": 14.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 42.857142857142854,
+    "Illyrium Crucible": 285.71428571428567,
+    "Illyrium Refinery": 257.1428571428571,
+    "Crusher": 60.0,
+    "Tetrium Crucible": 200.0
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 285.71428571428567,
+   "mining_h": 0.05555555555555555,
+   "vanilla": {
+    "glass": 4.0,
+    "bucket": 1.0
+   },
+   "extra": {
+    "lava_mb": 1425.0,
+    "water_mb": 1500.0,
+    "filter_uses": 3.0
+   },
+   "surplus": {
+    "tetrium_nugget": 2.0,
+    "tetrium_slag": 8.0
+   }
+  },
+  "rift_tank_upgrade_2": {
+   "ore": {
+    "illyrium": 6.0,
+    "tetrium": 18.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 28.57142857142857,
+    "Illyrium Crucible": 571.4285714285713,
+    "Illyrium Refinery": 514.2857142857142,
+    "Crusher": 120.0,
+    "Tetrium Crucible": 257.1428571428571
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 571.4285714285713,
+   "mining_h": 0.09848484848484848,
+   "vanilla": {
+    "glass": 4.0,
+    "bucket": 1.0
+   },
+   "extra": {
+    "lava_mb": 2850.0,
+    "water_mb": 3000.0,
+    "filter_uses": 6.0
+   },
+   "surplus": {
+    "tetrium_slag": 6.0
+   }
+  },
+  "rift_tank_upgrade_3": {
+   "ore": {
+    "illyrium": 12.0,
+    "tetrium": 36.0
+   },
+   "machine_seconds": {
+    "Illyrium Crucible": 1142.8571428571427,
+    "Illyrium Refinery": 1028.5714285714284,
+    "Crusher": 240.0,
+    "Combination Forge": 57.14285714285714,
+    "Tetrium Crucible": 514.2857142857142
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 1142.8571428571427,
+   "mining_h": 0.19696969696969696,
+   "vanilla": {
+    "bucket": 1.0
+   },
+   "extra": {
+    "lava_mb": 5700.0,
+    "water_mb": 6000.0,
+    "filter_uses": 12.0
+   },
+   "surplus": {
     "tetrium_slag": 12.0
    }
   },
@@ -4149,6 +5200,111 @@
     "tetrium_slag": 22.0
    }
   },
+  "shock_dampener_1": {
+   "ore": {
+    "illyrium": 1.3333333333333333,
+    "tetrium": 5.0
+   },
+   "machine_seconds": {
+    "Furnace": 20.0,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
+    "Tetrium Crucible": 71.42857142857142
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.023148148148148143,
+   "vanilla": {
+    "glass": 1.0,
+    "redstone": 6.0,
+    "copper_ingot": 2.0,
+    "slime_block": 1.0
+   },
+   "extra": {
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333
+   },
+   "surplus": {
+    "tetrium_nugget": 5.0,
+    "tetrium_slag": 0.3333333333333339
+   }
+  },
+  "shock_dampener_2": {
+   "ore": {
+    "illyrium": 2.6666666666666665,
+    "tetrium": 9.0,
+    "magnatite": 21.0
+   },
+   "machine_seconds": {
+    "Furnace": 30.0,
+    "Illyrium Crucible": 253.96825396825398,
+    "Illyrium Refinery": 228.57142857142856,
+    "Crusher": 53.33333333333333,
+    "Magnetic Centrifuge": 1830.0,
+    "Tetrium Crucible": 128.57142857142856
+   },
+   "latency_s": 180.0,
+   "wall_s": 1830.0,
+   "mining_h": 0.1334175084175084,
+   "vanilla": {
+    "glass": 1.0,
+    "redstone": 12.0,
+    "copper_ingot": 4.0,
+    "slime_block": 1.0
+   },
+   "extra": {
+    "lava_mb": 1266.6666666666665,
+    "water_mb": 1333.3333333333333,
+    "filter_uses": 2.6666666666666665,
+    "rf": 13032000.0
+   },
+   "surplus": {
+    "tetrium_nugget": 8.0,
+    "tetrium_slag": 0.6666666666666679,
+    "magnatite_nugget": 1.5,
+    "carbon_dust": 19.0
+   }
+  },
+  "shock_dampener_3": {
+   "ore": {
+    "illyrium": 16.0,
+    "tetrium": 56.0,
+    "magnatite": 47.0
+   },
+   "machine_seconds": {
+    "Furnace": 40.0,
+    "Illyrium Crucible": 1523.8095238095236,
+    "Illyrium Refinery": 1371.428571428571,
+    "Crusher": 319.99999999999994,
+    "Magnetic Centrifuge": 2910.0,
+    "Combination Forge": 114.28571428571428,
+    "Tetrium Crucible": 800.0
+   },
+   "latency_s": 180.0,
+   "wall_s": 2910.0,
+   "mining_h": 0.4705387205387205,
+   "vanilla": {
+    "glass": 1.0,
+    "redstone": 18.0,
+    "copper_ingot": 6.0,
+    "slime_block": 1.0,
+    "ender_eye": 4.0
+   },
+   "extra": {
+    "lava_mb": 7600.0,
+    "water_mb": 8000.0,
+    "filter_uses": 16.0,
+    "rf": 17784000.0
+   },
+   "surplus": {
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 20.000000000000007,
+    "magnatite_nugget": 2.5,
+    "carbon_dust": 45.0
+   }
+  },
   "slag_brick": {
    "ore": {
     "tetrium": 1.0
@@ -4164,6 +5320,64 @@
    "extra": {},
    "surplus": {
     "tetrium_nugget": 4.0
+   }
+  },
+  "spawn_grate": {
+   "ore": {
+    "tetrium": 6.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 32.14285714285714,
+    "Furnace": 2.5,
+    "Tetrium Crucible": 85.71428571428571
+   },
+   "latency_s": 28.57142857142857,
+   "wall_s": 42.857142857142854,
+   "mining_h": 0.007575757575757575,
+   "vanilla": {
+    "redstone_lamp": 1.0,
+    "iron_bars": 2.0
+   },
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 3.75,
+    "tetrium_slag": 5.75
+   }
+  },
+  "stability_anchor": {
+   "ore": {
+    "illyrium": 1.3333333333333333,
+    "tetrium": 13.0,
+    "magnatite": 21.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 57.14285714285714,
+    "Magnetic Centrifuge": 1830.0,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
+    "Furnace": 30.0,
+    "Tetrium Crucible": 185.7142857142857
+   },
+   "latency_s": 180.0,
+   "wall_s": 1830.0,
+   "mining_h": 0.12163299663299662,
+   "vanilla": {
+    "redstone": 6.0,
+    "copper_ingot": 2.0,
+    "obsidian": 3.0
+   },
+   "extra": {
+    "rf": 13032000.0,
+    "lava_mb": 633.3333333333333,
+    "water_mb": 666.6666666666666,
+    "filter_uses": 1.3333333333333333
+   },
+   "surplus": {
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 7.333333333333334,
+    "magnatite_nugget": 1.5,
+    "carbon_dust": 19.0
    }
   },
   "tank_casing": {
@@ -4183,6 +5397,28 @@
    "surplus": {
     "tetrium_nugget": 0.75,
     "tetrium_slag": 2.75
+   }
+  },
+  "tank_extractor": {
+   "ore": {
+    "tetrium": 6.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 32.14285714285714,
+    "Furnace": 2.5,
+    "Tetrium Crucible": 85.71428571428571
+   },
+   "latency_s": 28.57142857142857,
+   "wall_s": 42.857142857142854,
+   "mining_h": 0.007575757575757575,
+   "vanilla": {
+    "glass": 1.0,
+    "copper_ingot": 2.0
+   },
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 3.625,
+    "tetrium_slag": 5.75
    }
   },
   "tank_glass": {
@@ -4236,6 +5472,94 @@
     "tetrium_slag": 3.75,
     "magnatite_nugget": 2.5,
     "carbon_dust": 0.5
+   }
+  },
+  "teleport_core": {
+   "ore": {
+    "illyrium": 15.333333333333334,
+    "tetrium": 32.0,
+    "magnatite": 11.0
+   },
+   "machine_seconds": {
+    "Magnetic Centrifuge": 990.0,
+    "Illyrium Refinery": 1314.285714285714,
+    "Crusher": 286.66666666666663,
+    "Illyrium Crucible": 1346.0317460317458,
+    "Furnace": 10.0,
+    "Tetrium Crucible": 457.1428571428571
+   },
+   "latency_s": 180.0,
+   "wall_s": 1346.0317460317458,
+   "mining_h": 0.2803030303030303,
+   "vanilla": {
+    "amethyst_shard": 8.0,
+    "shulker_shell": 2.0,
+    "ender_eye": 4.0,
+    "redstone": 6.0,
+    "copper_ingot": 2.0
+   },
+   "extra": {
+    "rf": 6552000.0,
+    "water_mb": 7666.666666666667,
+    "filter_uses": 15.333333333333334,
+    "lava_mb": 6808.333333333334
+   },
+   "surplus": {
+    "tetrium_nugget": 7.0,
+    "tetrium_slag": 0.33333333333333215,
+    "magnatite_nugget": 0.5,
+    "carbon_dust": 11.0
+   }
+  },
+  "teleport_pylon": {
+   "ore": {
+    "illyrium": 0.5,
+    "tetrium": 5.0,
+    "magnatite": 2.0
+   },
+   "machine_seconds": {
+    "Combination Forge": 28.57142857142857,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 5.0,
+    "Illyrium Crucible": 19.047619047619047,
+    "Tetrium Crucible": 71.42857142857142,
+    "Magnetic Centrifuge": 60.0
+   },
+   "latency_s": 148.09523809523807,
+   "wall_s": 148.09523809523807,
+   "mining_h": 0.02104377104377104,
+   "vanilla": {
+    "end_rod": 0.5,
+    "amethyst_shard": 2.0
+   },
+   "extra": {
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
+    "lava_mb": 118.75,
+    "rf": 144000.0
+   },
+   "surplus": {
+    "tetrium_nugget": 2.0,
+    "tetrium_slag": 4.0,
+    "magnatite_nugget": 2.5,
+    "carbon_dust": 2.0
+   }
+  },
+  "tetrium_block": {
+   "ore": {
+    "tetrium": 21.0
+   },
+   "machine_seconds": {
+    "Tetrium Crucible": 300.0
+   },
+   "latency_s": 14.285714285714285,
+   "wall_s": 150.0,
+   "mining_h": 0.026515151515151512,
+   "vanilla": {},
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 21.0
    }
   },
   "tetrium_coil": {
@@ -4364,6 +5688,38 @@
     "tetrium_slag": 1.0
    }
   },
+  "tetrium_slag": {
+   "ore": {
+    "tetrium": 1.0
+   },
+   "machine_seconds": {
+    "Tetrium Crucible": 14.285714285714285
+   },
+   "latency_s": 14.285714285714285,
+   "wall_s": 14.285714285714285,
+   "mining_h": 0.0012626262626262625,
+   "vanilla": {},
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 4.0
+   }
+  },
+  "tetrium_slag_block": {
+   "ore": {
+    "tetrium": 9.0
+   },
+   "machine_seconds": {
+    "Tetrium Crucible": 128.57142857142856
+   },
+   "latency_s": 14.285714285714285,
+   "wall_s": 64.28571428571428,
+   "mining_h": 0.011363636363636364,
+   "vanilla": {},
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 36.0
+   }
+  },
   "thermal_lining": {
    "ore": {
     "tetrium": 2.0
@@ -4414,46 +5770,46 @@
   },
   "totem_compass": {
    "ore": {
-    "illyrium": 9.0,
-    "tetrium": 30.0
+    "illyrium": 3.0,
+    "tetrium": 16.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 857.1428571428571,
-    "Illyrium Refinery": 771.4285714285713,
-    "Crusher": 180.0,
-    "Tetrium Crucible": 428.57142857142856
+    "Illyrium Crucible": 285.71428571428567,
+    "Illyrium Refinery": 257.1428571428571,
+    "Crusher": 60.0,
+    "Tetrium Crucible": 228.57142857142856
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 857.1428571428571,
-   "mining_h": 0.1515151515151515,
+   "latency_s": 167.1428571428571,
+   "wall_s": 285.71428571428567,
+   "mining_h": 0.05808080808080807,
    "vanilla": {},
    "extra": {
-    "lava_mb": 4275.0,
-    "water_mb": 4500.0,
-    "filter_uses": 9.0
+    "lava_mb": 1425.0,
+    "water_mb": 1500.0,
+    "filter_uses": 3.0
    },
    "surplus": {
-    "tetrium_nugget": 3.0,
-    "tetrium_slag": 12.0
+    "tetrium_nugget": 1.0,
+    "tetrium_slag": 10.0
    }
   },
   "totem_core": {
    "ore": {
-    "illyrium": 39.0,
-    "tetrium": 90.0,
+    "illyrium": 15.0,
+    "tetrium": 36.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 3504.7619047619046,
-    "Illyrium Refinery": 3257.142857142857,
-    "Crusher": 740.0,
+    "Illyrium Crucible": 1219.0476190476188,
+    "Illyrium Refinery": 1199.9999999999998,
+    "Crusher": 260.0,
     "Magnetic Centrifuge": 90.0,
     "Combination Forge": 57.14285714285714,
-    "Tetrium Crucible": 1285.7142857142856
+    "Tetrium Crucible": 514.2857142857142
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 3504.7619047619046,
-   "mining_h": 0.6102693602693603,
+   "latency_s": 178.09523809523807,
+   "wall_s": 1219.0476190476188,
+   "mining_h": 0.23905723905723902,
    "vanilla": {
     "amethyst_shard": 8.0,
     "nether_star": 1.0,
@@ -4461,86 +5817,113 @@
     "diamond": 4.0
    },
    "extra": {
-    "lava_mb": 17575.0,
-    "water_mb": 19000.0,
-    "filter_uses": 38.0,
+    "lava_mb": 6175.0,
+    "water_mb": 7000.0,
+    "filter_uses": 14.0,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_slag": 14.0,
+    "tetrium_slag": 8.0,
     "magnatite_nugget": 1.5,
     "carbon_dust": 1.0
    }
   },
   "totem_forge": {
    "ore": {
-    "illyrium": 26.0,
-    "tetrium": 73.0,
+    "illyrium": 8.666666666666666,
+    "tetrium": 34.0,
     "magnatite": 21.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 2476.1904761904757,
-    "Illyrium Refinery": 2228.5714285714284,
-    "Crusher": 520.0,
+    "Illyrium Crucible": 825.3968253968253,
+    "Illyrium Refinery": 742.8571428571427,
+    "Crusher": 173.33333333333337,
     "Furnace": 60.0,
     "Magnetic Centrifuge": 1830.0,
     "Combination Forge": 85.71428571428571,
-    "Tetrium Crucible": 1042.857142857143
+    "Tetrium Crucible": 485.71428571428567
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 2476.1904761904757,
-   "mining_h": 0.5088383838383838,
+   "latency_s": 180.0,
+   "wall_s": 1830.0,
+   "mining_h": 0.24074074074074076,
    "vanilla": {
     "redstone": 12.0,
     "copper_ingot": 4.0,
     "blast_furnace": 1.0
    },
    "extra": {
-    "lava_mb": 12350.0,
-    "water_mb": 13000.0,
-    "filter_uses": 26.0,
+    "lava_mb": 4116.666666666666,
+    "water_mb": 4333.333333333333,
+    "filter_uses": 8.666666666666666,
     "rf": 13032000.0
    },
    "surplus": {
     "tetrium_nugget": 2.0,
-    "tetrium_slag": 15.0,
+    "tetrium_slag": 10.666666666666668,
     "magnatite_nugget": 1.5,
     "carbon_dust": 19.0
    }
   },
   "totem_projector": {
    "ore": {
-    "illyrium": 6.0,
-    "tetrium": 16.0,
+    "illyrium": 3.333333333333333,
+    "tetrium": 10.0,
     "magnatite": 6.0
    },
    "machine_seconds": {
-    "Illyrium Refinery": 514.2857142857142,
-    "Crusher": 100.0,
-    "Illyrium Crucible": 457.1428571428571,
+    "Illyrium Refinery": 285.71428571428567,
+    "Crusher": 46.66666666666666,
+    "Illyrium Crucible": 203.17460317460316,
     "Magnetic Centrifuge": 480.0,
     "Furnace": 30.0,
     "Combination Forge": 42.857142857142854,
-    "Tetrium Crucible": 228.57142857142856
+    "Tetrium Crucible": 142.85714285714283
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 514.2857142857142,
-   "mining_h": 0.12121212121212119,
+   "latency_s": 180.0,
+   "wall_s": 480.0,
+   "mining_h": 0.07996632996632996,
    "vanilla": {
     "amethyst_shard": 8.0,
     "redstone": 6.0,
     "copper_ingot": 2.0
    },
    "extra": {
-    "water_mb": 3000.0,
-    "filter_uses": 6.0,
-    "lava_mb": 2375.0,
+    "water_mb": 1666.6666666666665,
+    "filter_uses": 3.333333333333333,
+    "lava_mb": 1108.3333333333335,
     "rf": 3312000.0
    },
    "surplus": {
-    "tetrium_slag": 1.0,
+    "tetrium_slag": 0.3333333333333339,
     "magnatite_nugget": 3.0,
     "carbon_dust": 4.0
+   }
+  },
+  "totem_radiation_coating": {
+   "ore": {
+    "illyrium": 0.25,
+    "tetrium": 3.0
+   },
+   "machine_seconds": {
+    "Crusher": 12.5,
+    "Illyrium Refinery": 21.428571428571427,
+    "Illyrium Crucible": 9.523809523809524,
+    "Tetrium Crucible": 42.857142857142854
+   },
+   "latency_s": 148.09523809523807,
+   "wall_s": 148.09523809523807,
+   "mining_h": 0.006944444444444444,
+   "vanilla": {
+    "#forge:plates/lead": 1.0
+   },
+   "extra": {
+    "water_mb": 125.0,
+    "filter_uses": 0.25,
+    "lava_mb": 59.375
+   },
+   "surplus": {
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 2.5
    }
   },
   "trap_amplifier": {
@@ -4569,6 +5952,37 @@
     "carbon_dust": 10.0
    }
   },
+  "upgrade_bay": {
+   "ore": {
+    "illyrium": 2.6666666666666665,
+    "tetrium": 17.0
+   },
+   "machine_seconds": {
+    "Illyrium Crucible": 253.96825396825398,
+    "Illyrium Refinery": 228.57142857142856,
+    "Crusher": 53.33333333333333,
+    "Furnace": 50.0,
+    "Combination Forge": 57.14285714285714,
+    "Tetrium Crucible": 242.85714285714283
+   },
+   "latency_s": 167.1428571428571,
+   "wall_s": 253.96825396825398,
+   "mining_h": 0.05513468013468013,
+   "vanilla": {
+    "glass": 3.0,
+    "redstone": 12.0,
+    "copper_ingot": 4.0
+   },
+   "extra": {
+    "lava_mb": 1266.6666666666665,
+    "water_mb": 1333.3333333333333,
+    "filter_uses": 2.6666666666666665
+   },
+   "surplus": {
+    "tetrium_nugget": 2.0,
+    "tetrium_slag": 6.666666666666668
+   }
+  },
   "warp_charge": {
    "ore": {
     "magnatite": 4.0
@@ -4589,24 +6003,60 @@
     "magnatite_nugget": 10.0
    }
   },
+  "warp_coil": {
+   "ore": {
+    "illyrium": 2.0,
+    "tetrium": 13.0,
+    "magnatite": 11.0
+   },
+   "machine_seconds": {
+    "Magnetic Centrifuge": 390.0,
+    "Illyrium Refinery": 171.42857142857142,
+    "Crusher": 20.0,
+    "Illyrium Crucible": 76.19047619047619,
+    "Combination Forge": 28.57142857142857,
+    "Furnace": 20.0,
+    "Tetrium Crucible": 185.7142857142857
+   },
+   "latency_s": 178.09523809523807,
+   "wall_s": 390.0,
+   "mining_h": 0.08796296296296297,
+   "vanilla": {
+    "copper_ingot": 20.0,
+    "amethyst_shard": 8.0,
+    "ender_pearl": 2.0
+   },
+   "extra": {
+    "water_mb": 1000.0,
+    "filter_uses": 2.0,
+    "lava_mb": 475.0,
+    "rf": 792000.0
+   },
+   "surplus": {
+    "tetrium_nugget": 2.0,
+    "tetrium_slag": 7.0,
+    "magnatite_nugget": 0.5,
+    "carbon_dust": 3.0
+   }
+  },
   "wave_emitter": {
    "ore": {
-    "illyrium": 5.0,
-    "tetrium": 14.0,
+    "illyrium": 2.333333333333333,
+    "tetrium": 8.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Combination Forge": 28.57142857142857,
-    "Illyrium Refinery": 428.57142857142856,
-    "Crusher": 90.0,
-    "Illyrium Crucible": 419.04761904761904,
+    "Illyrium Refinery": 200.0,
+    "Crusher": 36.666666666666664,
+    "Illyrium Crucible": 165.07936507936506,
     "Furnace": 10.0,
     "Magnetic Centrifuge": 240.0,
-    "Tetrium Crucible": 200.0
+    "Tetrium Crucible": 114.28571428571428
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 428.57142857142856,
-   "mining_h": 0.09343434343434343,
+   "latency_s": 180.0,
+   "wall_s": 240.0,
+   "mining_h": 0.05218855218855217,
    "vanilla": {
     "amethyst_shard": 4.0,
     "blaze_rod": 2.0,
@@ -4614,77 +6064,77 @@
     "copper_ingot": 2.0
    },
    "extra": {
-    "water_mb": 2500.0,
-    "filter_uses": 5.0,
-    "lava_mb": 2137.5,
+    "water_mb": 1166.6666666666665,
+    "filter_uses": 2.333333333333333,
+    "lava_mb": 870.8333333333334,
     "rf": 1656000.0
    },
    "surplus": {
     "tetrium_nugget": 1.0,
-    "tetrium_slag": 3.0,
+    "tetrium_slag": 2.333333333333334,
     "magnatite_nugget": 1.5,
     "carbon_dust": 1.0
    }
   },
   "white_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "white_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "white_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "white_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -4732,63 +6182,63 @@
   },
   "yellow_charged_illyrium_core_cable": {
    "ore": {
-    "illyrium": 2.25,
-    "tetrium": 6.0,
+    "illyrium": 0.75,
+    "tetrium": 2.0,
     "magnatite": 3.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 240.0,
-    "Illyrium Crucible": 214.28571428571428,
-    "Illyrium Refinery": 192.85714285714283,
-    "Crusher": 45.0,
-    "Tetrium Crucible": 85.71428571428571
+    "Illyrium Crucible": 71.42857142857142,
+    "Illyrium Refinery": 64.28571428571428,
+    "Crusher": 15.0,
+    "Tetrium Crucible": 28.57142857142857
    },
-   "latency_s": 205.2380952380952,
+   "latency_s": 180.0,
    "wall_s": 240.0,
-   "mining_h": 0.048611111111111105,
+   "mining_h": 0.02462121212121212,
    "vanilla": {
     "yellow_dye": 0.125
    },
    "extra": {
     "rf": 1656000.0,
-    "lava_mb": 1068.75,
-    "water_mb": 1125.0,
-    "filter_uses": 2.25
+    "lava_mb": 356.25,
+    "water_mb": 375.0,
+    "filter_uses": 0.75
    },
    "surplus": {
-    "tetrium_nugget": 3.75,
-    "tetrium_slag": 1.5,
+    "tetrium_nugget": 1.25,
+    "tetrium_slag": 0.5,
     "magnatite_nugget": 1.5,
     "carbon_dust": 2.0
    }
   },
   "yellow_illyrium_core_cable": {
    "ore": {
-    "illyrium": 1.5,
-    "tetrium": 4.0,
+    "illyrium": 0.5,
+    "tetrium": 2.0,
     "magnatite": 1.0
    },
    "machine_seconds": {
-    "Illyrium Crucible": 142.85714285714283,
-    "Illyrium Refinery": 128.57142857142856,
-    "Crusher": 30.0,
-    "Tetrium Crucible": 57.14285714285714,
+    "Illyrium Crucible": 47.61904761904762,
+    "Illyrium Refinery": 42.857142857142854,
+    "Crusher": 10.0,
+    "Tetrium Crucible": 28.57142857142857,
     "Magnetic Centrifuge": 30.0
    },
-   "latency_s": 205.2380952380952,
-   "wall_s": 205.2380952380952,
-   "mining_h": 0.028198653198653195,
+   "latency_s": 167.1428571428571,
+   "wall_s": 167.1428571428571,
+   "mining_h": 0.013047138047138047,
    "vanilla": {
     "yellow_dye": 0.125
    },
    "extra": {
-    "lava_mb": 712.5,
-    "water_mb": 750.0,
-    "filter_uses": 1.5,
+    "lava_mb": 237.5,
+    "water_mb": 250.0,
+    "filter_uses": 0.5,
     "rf": 72000.0
    },
    "surplus": {
-    "tetrium_nugget": 2.5,
+    "tetrium_nugget": 3.5,
     "tetrium_slag": 1.0,
     "magnatite_nugget": 2.8333333333333335,
     "carbon_dust": 0.33333333333333337
@@ -4964,21 +6414,21 @@
   },
   "Plasma hook-up (extractor, interface, 8 cables, base, projector)": {
    "ore": {
-    "illyrium": 7.0,
-    "tetrium": 45.0,
+    "illyrium": 4.333333333333333,
+    "tetrium": 39.0,
     "magnatite": 11.0
    },
    "machine_seconds": {
     "Combination Forge": 157.1428571428571,
-    "Illyrium Refinery": 600.0,
-    "Crusher": 110.0,
-    "Illyrium Crucible": 495.2380952380952,
+    "Illyrium Refinery": 371.4285714285714,
+    "Crusher": 56.66666666666666,
+    "Illyrium Crucible": 241.26984126984127,
     "Furnace": 135.0,
     "Magnetic Centrifuge": 630.0,
-    "Tetrium Crucible": 642.8571428571428
+    "Tetrium Crucible": 557.1428571428571
    },
    "wall_s": 630.0,
-   "mining_h": 0.1914983164983165,
+   "mining_h": 0.15025252525252525,
    "plates": 11.0
   },
   "Plasma Tank 3x3x3 (20 casing, 5 glass, 1 port)": {
@@ -5021,21 +6471,21 @@
   },
   "Decoy (totem + power base)": {
    "ore": {
-    "illyrium": 4.0,
-    "tetrium": 36.0,
+    "illyrium": 1.3333333333333333,
+    "tetrium": 30.0,
     "magnatite": 24.0
    },
    "machine_seconds": {
     "Magnetic Centrifuge": 1620.0,
-    "Illyrium Crucible": 380.95238095238096,
-    "Illyrium Refinery": 342.85714285714283,
-    "Crusher": 80.0,
+    "Illyrium Crucible": 126.98412698412699,
+    "Illyrium Refinery": 114.28571428571428,
+    "Crusher": 26.666666666666664,
     "Furnace": 60.0,
     "Combination Forge": 142.85714285714283,
-    "Tetrium Crucible": 514.2857142857142
+    "Tetrium Crucible": 428.57142857142856
    },
    "wall_s": 1620.0,
-   "mining_h": 0.19696969696969696,
+   "mining_h": 0.1557239057239057,
    "plates": 10.0
   },
   "Coin Vault 3x3x3 (27 blocks)": {
@@ -5263,25 +6713,25 @@
   },
   "First Illyrium Ingot": {
    "ore": {
-    "illyrium": 9.0,
-    "tetrium": 21.0
+    "illyrium": 3.0,
+    "tetrium": 7.0
    },
    "wall_s": {
-    "early": 900.0,
-    "mid": 857.1428571428571,
-    "late": 346.15384615384613
+    "early": 300.0,
+    "mid": 285.71428571428567,
+    "late": 136.9230769230769
    },
    "mining_s": {
-    "early": 3027.272727272727,
-    "mid": 504.5454545454545,
-    "late": 504.5454545454545
+    "early": 1009.090909090909,
+    "mid": 168.18181818181816,
+    "late": 168.18181818181816
    },
    "cumulative_h": {
-    "early": 3.2878787878787876,
-    "mid": 0.7516233766233765,
-    "late": 0.5479797979797979
+    "early": 2.7272727272727266,
+    "mid": 0.5928932178932179,
+    "late": 0.45454545454545453
    },
-   "realistic_h": 0.9864718614718615,
+   "realistic_h": 0.8277417027417028,
    "stage": "mid"
   },
   "Magnetic Centrifuge": {
@@ -5300,11 +6750,11 @@
     "late": 477.27272727272725
    },
    "cumulative_h": {
-    "early": 4.083333333333333,
-    "mid": 0.884199134199134,
-    "late": 0.6805555555555556
+    "early": 3.5227272727272725,
+    "mid": 0.7254689754689755,
+    "late": 0.587121212121212
    },
-   "realistic_h": 1.119047619047619,
+   "realistic_h": 0.9603174603174602,
    "stage": "mid"
   },
   "Copper Tetrium Coil": {
@@ -5323,34 +6773,34 @@
     "late": 39.39393939393939
    },
    "cumulative_h": {
-    "early": 4.174242424242425,
-    "mid": 0.909199134199134,
-    "late": 0.6972222222222222
+    "early": 3.6136363636363633,
+    "mid": 0.7504689754689755,
+    "late": 0.6037878787878788
    },
-   "realistic_h": 1.144047619047619,
+   "realistic_h": 0.9853174603174603,
    "stage": "mid"
   },
   "Illyrium Forge Upgrade": {
    "ore": {
-    "illyrium": 67.0,
-    "tetrium": 151.0
+    "illyrium": 22.333333333333332,
+    "tetrium": 51.0
    },
    "wall_s": {
-    "early": 6700.0,
-    "mid": 6380.952380952381,
-    "late": 2576.9230769230767
+    "early": 2233.3333333333335,
+    "mid": 2126.9841269841268,
+    "late": 858.9743589743589
    },
    "mining_s": {
-    "early": 22390.90909090909,
-    "mid": 3731.8181818181815,
-    "late": 3731.8181818181815
+    "early": 7481.818181818182,
+    "mid": 1246.9696969696968,
+    "late": 1246.9696969696968
    },
    "cumulative_h": {
-    "early": 10.393939393939393,
-    "mid": 2.6816859066859067,
-    "late": 1.733838383838384
+    "early": 5.691919191919191,
+    "mid": 1.3412978996312328,
+    "late": 0.95016835016835
    },
-   "realistic_h": 2.9165343915343915,
+   "realistic_h": 1.5761463844797179,
    "stage": "mid"
   },
   "Coin Factory slice": {
@@ -5369,40 +6819,40 @@
     "late": 513.6363636363635
    },
    "cumulative_h": {
-    "early": 11.25,
-    "mid": 2.866209716209716,
-    "late": 1.8765151515151517
+    "early": 6.547979797979797,
+    "mid": 1.5258217091550421,
+    "late": 1.0928451178451177
    },
-   "realistic_h": 3.101058201058201,
+   "realistic_h": 1.7606701940035272,
    "stage": "mid"
   },
   "Motivator": {
    "ore": {
-    "illyrium": 5.0,
-    "tetrium": 18.0
+    "illyrium": 2.333333333333333,
+    "tetrium": 12.0
    },
    "wall_s": {
-    "early": 450.0,
-    "mid": 428.57142857142856,
-    "late": 173.07692307692307
+    "early": 210.0,
+    "mid": 200.0,
+    "late": 136.9230769230769
    },
    "mining_s": {
-    "early": 1854.5454545454545,
-    "mid": 309.09090909090907,
-    "late": 309.09090909090907
+    "early": 963.6363636363634,
+    "mid": 160.60606060606057,
+    "late": 160.60606060606057
    },
    "cumulative_h": {
-    "early": 11.765151515151516,
-    "mid": 2.985257335257335,
-    "late": 1.9623737373737375
+    "early": 6.815656565656565,
+    "mid": 1.5813772647105977,
+    "late": 1.1374579124579123
    },
-   "realistic_h": 3.22010582010582,
+   "realistic_h": 1.8162257495590828,
    "stage": "mid"
   },
   "Plasma hook-up": {
    "ore": {
-    "illyrium": 7.0,
-    "tetrium": 45.0,
+    "illyrium": 4.333333333333333,
+    "tetrium": 39.0,
     "magnatite": 11.0
    },
    "wall_s": {
@@ -5411,16 +6861,16 @@
     "late": 430.0
    },
    "mining_s": {
-    "early": 4227.272727272727,
-    "mid": 689.3939393939394,
-    "late": 689.3939393939394
+    "early": 3336.363636363636,
+    "mid": 540.9090909090909,
+    "late": 540.9090909090909
    },
    "cumulative_h": {
-    "early": 12.93939393939394,
-    "mid": 3.1767556517556517,
-    "late": 2.1538720538720537
+    "early": 7.742424242424241,
+    "mid": 1.7563772647105977,
+    "late": 1.2877104377104376
    },
-   "realistic_h": 3.4116041366041365,
+   "realistic_h": 1.966478274811608,
    "stage": "late"
   },
   "Battery Charger + Battery I": {
@@ -5440,11 +6890,11 @@
     "late": 268.1818181818182
    },
    "cumulative_h": {
-    "early": 13.411616161616163,
-    "mid": 3.251250601250601,
-    "late": 2.2283670033670036
+    "early": 8.214646464646464,
+    "mid": 1.8308722142055471,
+    "late": 1.362205387205387
    },
-   "realistic_h": 3.4860990860990864,
+   "realistic_h": 2.0409732243065575,
    "stage": "late"
   },
   "Plasma Tank 3x3x3": {
@@ -5464,17 +6914,17 @@
     "late": 351.51515151515144
    },
    "cumulative_h": {
-    "early": 13.99747474747475,
-    "mid": 3.378234728234728,
-    "late": 2.3260101010101013
+    "early": 8.800505050505048,
+    "mid": 1.957856341189674,
+    "late": 1.4598484848484845
    },
-   "realistic_h": 3.583742183742184,
+   "realistic_h": 2.138616321949655,
    "stage": "late"
   },
   "Decoy Totem + Power Base": {
    "ore": {
-    "illyrium": 4.0,
-    "tetrium": 36.0,
+    "illyrium": 1.3333333333333333,
+    "tetrium": 30.0,
     "magnatite": 24.0
    },
    "wall_s": {
@@ -5483,16 +6933,16 @@
     "late": 630.0
    },
    "mining_s": {
-    "early": 4527.272727272726,
-    "mid": 709.090909090909,
-    "late": 512.1212121212121
+    "early": 3636.3636363636356,
+    "mid": 560.6060606060605,
+    "late": 363.63636363636357
    },
    "cumulative_h": {
-    "early": 15.255050505050507,
-    "mid": 3.828234728234728,
-    "late": 2.501010101010101
+    "early": 9.810606060606059,
+    "mid": 2.407856341189674,
+    "late": 1.6348484848484846
    },
-   "realistic_h": 3.758742183742184,
+   "realistic_h": 2.313616321949655,
    "stage": "late"
   },
   "Tier V gate blanks": {
@@ -5510,11 +6960,11 @@
     "late": 327.2727272727273
    },
    "cumulative_h": {
-    "early": 15.800505050505052,
-    "mid": 3.971091871091871,
-    "late": 2.5919191919191924
+    "early": 10.356060606060602,
+    "mid": 2.550713484046817,
+    "late": 1.7257575757575754
    },
-   "realistic_h": 3.849651274651275,
+   "realistic_h": 2.404525412858746,
    "stage": "late"
   }
  },

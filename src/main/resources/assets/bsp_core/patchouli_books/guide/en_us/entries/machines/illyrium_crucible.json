@@ -35,6 +35,11 @@
     {
       "type": "patchouli:crafting",
       "recipe": "bsp_core:illyrium_crucible"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:alloy_yield_module",
+      "text": "Up to three $(item)Alloy Yield Modules$() fit an Illyrium Crucible. Each adds one Illyrium Nugget to every alloy job: three nuggets become six with all three."
     }
   ]
 }

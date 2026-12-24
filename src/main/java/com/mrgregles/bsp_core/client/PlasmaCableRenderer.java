@@ -110,6 +110,7 @@ public class PlasmaCableRenderer implements BlockEntityRenderer<PlasmaCableBlock
         float t = AnimTime.ticks(partialTick) / 20f;
         float frac = Mth.clamp(cable.flow() / (float) Math.max(1, BSPConfig.getOr(BSPConfig.PROJECTOR_NEED, 100)), 0.15f, 1f) * drain;
         TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(PLASMA);
+        StoredMeshes.beforeGlass();
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(InventoryMenu.BLOCK_ATLAS));
         pose.pushPose();
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);

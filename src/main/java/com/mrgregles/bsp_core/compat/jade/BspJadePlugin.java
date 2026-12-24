@@ -53,6 +53,11 @@ public class BspJadePlugin implements IWailaPlugin {
         registration.registerBlockDataProvider(VenueLine.INSTANCE, com.mrgregles.bsp_core.shop.MarketStallBlockEntity.class);
         registration.registerBlockDataProvider(VenueLine.INSTANCE, com.mrgregles.bsp_core.shop.VendorPostBlockEntity.class);
         registration.registerBlockDataProvider(RiftLine.INSTANCE, com.mrgregles.bsp_core.riftchest.RiftChestBlockEntity.class);
+        registration.registerBlockDataProvider(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.RelocationCoreBlockEntity.class);
+        registration.registerBlockDataProvider(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.EnergyCellBlockEntity.class);
+        registration.registerBlockDataProvider(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.PlasmaReservoirBlockEntity.class);
+        registration.registerBlockDataProvider(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.UpgradeBayBlockEntity.class);
+        registration.registerBlockDataProvider(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.RelocationPartBlockEntity.class); // anchors, coils (RL-16 U9)
     }
 
     @Override
@@ -72,6 +77,8 @@ public class BspJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(VenueLine.INSTANCE, com.mrgregles.bsp_core.shop.MarketStallBlock.class);
         registration.registerBlockComponent(VenueLine.INSTANCE, com.mrgregles.bsp_core.shop.VendorPostBlock.class);
         registration.registerBlockComponent(RiftLine.INSTANCE, com.mrgregles.bsp_core.riftchest.RiftChestBlock.class);
+        registration.registerBlockComponent(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.RelocationCoreBlock.class);
+        registration.registerBlockComponent(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.RelocationPartEntityBlock.class);
         registration.addRayTraceCallback((hit, accessor, original) -> redirect(registration, accessor));
     }
 
@@ -125,6 +132,98 @@ public class BspJadePlugin implements IWailaPlugin {
      * Lines on a Rift Chest (data from {@link com.mrgregles.bsp_core.riftchest.RiftJade}): its team; for that team the store's slots, its
      * tanks and whether anything waits here; the port looked at and how it is doing, with a Fluid Adapter's filters for the team.
      */
+    /**
+     * The Base Teleporter (RL-11): on the core, its state and the time left for everyone (as its big screen shows), and the blocks and
+     * pylons for its team; on a cell, reservoir or bay, which core it joins and what it holds.
+     */
+    public enum RelocationLine implements snownee.jade.api.IBlockComponentProvider, snownee.jade.api.IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        private static final net.minecraft.resources.ResourceLocation UID = new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_core.BSPCore.MODID, "relocation");
+
+        @Override
+        public void appendServerData(net.minecraft.nbt.CompoundTag data, BlockAccessor accessor) {
+            if (!(accessor.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) {
+                return;
+            }
+            var be = accessor.getBlockEntity();
+            if (be instanceof com.mrgregles.bsp_core.relocation.machine.RelocationCoreBlockEntity core) {
+                var run = com.mrgregles.bsp_core.relocation.run.RelocationRuns.of(level, core.getBlockPos());
+                data.putString("RS", run.state().name());
+                data.putInt("RT", run.ticksLeft());
+                if (accessor.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp
+                        && com.mrgregles.bsp_core.relocation.run.RelocationRun.mayOperate(level.getServer(), sp, core.owner())) {
+                    var c = com.mrgregles.bsp_core.relocation.region.RegionCounts.get(level, core.getBlockPos());
+                    if (c != null) {
+                        data.putLong("RC", c.count());
+                        data.putBoolean("RW", !c.complete());
+                        data.putInt("RP", c.pylonsStanding());
+                        data.putInt("RN", c.pylonsNeeded());
+                        data.putBoolean("RQ", c.emptyQuarters().isEmpty());
+                    }
+                }
+                return;
+            }
+            var owner = com.mrgregles.bsp_core.relocation.machine.CoreStructures.owner(level, be.getBlockPos());
+            if (owner != null) {
+                data.putLong("RJ", owner.asLong());
+            }
+            if (be instanceof com.mrgregles.bsp_core.relocation.machine.EnergyCellBlockEntity cell) {
+                data.putLong("RE", cell.getEnergyStored());
+                data.putLong("REC", cell.getMaxEnergyStored());
+            } else if (be instanceof com.mrgregles.bsp_core.relocation.machine.PlasmaReservoirBlockEntity r) {
+                data.putLong("RM", r.stored());
+                data.putLong("RMC", r.capacity());
+            }
+        }
+
+        private static String n(long v) {
+            return String.format(java.util.Locale.ROOT, "%,d", v);
+        }
+
+        @Override
+        public void appendTooltip(snownee.jade.api.ITooltip tooltip, BlockAccessor accessor, snownee.jade.api.config.IPluginConfig config) {
+            var d = accessor.getServerData();
+            var gray = net.minecraft.ChatFormatting.GRAY;
+            if (d.contains("RS")) {
+                String st = d.getString("RS");
+                tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.relocation.state",
+                        net.minecraft.network.chat.Component.translatable("gui.bsp_core.relocation.state." + st.toLowerCase(java.util.Locale.ROOT))).withStyle(net.minecraft.ChatFormatting.AQUA));
+                if ("CHARGING".equals(st)) {
+                    int s = (d.getInt("RT") + 19) / 20;
+                    tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.relocation.left", (s / 60) + ":" + String.format(java.util.Locale.ROOT, "%02d", s % 60))
+                            .withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+                }
+                if (d.contains("RC")) {
+                    tooltip.add(net.minecraft.network.chat.Component.translatable(d.getBoolean("RW") ? "jade.bsp_core.relocation.counting" : "jade.bsp_core.relocation.blocks", n(d.getLong("RC"))).withStyle(gray));
+                    tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.relocation.pylons", d.getInt("RP"), d.getInt("RN"))
+                            .withStyle(d.getInt("RP") >= d.getInt("RN") && d.getBoolean("RQ") ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED));
+                }
+                return;
+            }
+            if (accessor.getBlock() instanceof com.mrgregles.bsp_core.relocation.machine.RelocationCoreBlock) {
+                return; // the core's upper half keeps no data: its lower half shows the lines (RL-16 U9)
+            }
+            if (d.contains("RJ")) {
+                var p = net.minecraft.core.BlockPos.of(d.getLong("RJ"));
+                tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.relocation.joined", p.getX(), p.getY(), p.getZ()).withStyle(gray));
+            } else {
+                tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.relocation.loose").withStyle(gray));
+            }
+            if (d.contains("RE")) {
+                tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.relocation.fe", n(d.getLong("RE")), n(d.getLong("REC"))).withStyle(gray));
+            }
+            if (d.contains("RM")) {
+                tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.relocation.mb", n(d.getLong("RM")), n(d.getLong("RMC"))).withStyle(gray));
+            }
+        }
+
+        @Override
+        public net.minecraft.resources.ResourceLocation getUid() {
+            return UID;
+        }
+    }
+
     public enum RiftLine implements snownee.jade.api.IBlockComponentProvider, snownee.jade.api.IServerDataProvider<BlockAccessor> {
         INSTANCE;
 

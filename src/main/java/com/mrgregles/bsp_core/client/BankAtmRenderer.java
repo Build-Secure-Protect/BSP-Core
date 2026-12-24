@@ -92,7 +92,7 @@ public class BankAtmRenderer implements BlockEntityRenderer<BankAtmBlockEntity> 
         } else {
             line(pose, buffers, "SHATTER", 2, 4, 1.25f, PHOS);
             line(pose, buffers, "BANK", 2, 12, 1.25f, PHOS);
-            line(pose, buffers, BSPConfig.getOr(BSPConfig.STORAGE_SERVER_ID, "local").toUpperCase(java.util.Locale.ROOT), 2, 20, 0.9f, DIM);
+            line(pose, buffers, serverName(), 2, 20, 0.9f, DIM);
             if (blink) {
                 line(pose, buffers, "INSERT COINS", 2, 27, 0.9f, AMBER);
             }
@@ -114,5 +114,29 @@ public class BankAtmRenderer implements BlockEntityRenderer<BankAtmBlockEntity> 
         pose.scale(k, k, 1f);
         font.drawInBatch(c, 0, 0, colour, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
         pose.popPose();
+    }
+
+    private static String serverIdFrom, serverIdShown = "";
+
+    /** This server's id in capitals, made again only when the config changes. */
+    private static String serverName() {
+        String id = BSPConfig.getOr(BSPConfig.STORAGE_SERVER_ID, "local");
+        if (!id.equals(serverIdFrom)) {
+            serverIdFrom = id;
+            serverIdShown = id.toUpperCase(java.util.Locale.ROOT);
+        }
+        return serverIdShown;
+    }
+
+    /** Drawn regardless of its own chunk section when the machine's upper half can reach into the next one (see {@link Culling}). */
+    @Override
+    public boolean shouldRenderOffScreen(BankAtmBlockEntity be) {
+        return Culling.leavesSection(be);
+    }
+
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
+    @Override
+    public boolean shouldRender(BankAtmBlockEntity be, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
     }
 }

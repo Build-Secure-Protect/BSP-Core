@@ -526,7 +526,10 @@ public final class PlasmaNetwork {
         int n = memory.size(), i = 0;
         long[] pos = new long[n];
         int[] flags = new int[n], a = new int[n], b = new int[n], v = new int[n];
-        for (Map.Entry<BlockPos, Seen> e : memory.entrySet()) {
+        // in place order (x, then y, then z), not the map's: the same run saves the same arrays wherever it stands (a moved base, RL-A6e)
+        List<Map.Entry<BlockPos, Seen>> entries = new ArrayList<>(memory.entrySet());
+        entries.sort(Map.Entry.comparingByKey(java.util.Comparator.<BlockPos>comparingInt(BlockPos::getX).thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ)));
+        for (Map.Entry<BlockPos, Seen> e : entries) {
             Seen s = e.getValue();
             pos[i] = e.getKey().asLong();
             flags[i] = (s.kind & 3) | ((s.out & 7) << 2) | ((s.enter & 63) << 5) | ((s.feeds & 63) << 11);

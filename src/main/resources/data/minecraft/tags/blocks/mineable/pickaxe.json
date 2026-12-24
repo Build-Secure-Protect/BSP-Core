@@ -127,6 +127,19 @@
     "bsp_core:dirty_illyrium_block",
     "bsp_core:tetrium_slag_block",
     "bsp_core:carbon_block",
-    "bsp_core:rift_chest"
+    "bsp_core:rift_chest",
+    "bsp_core:relocation_core",
+    "bsp_core:relocation_energy_cell",
+    "bsp_core:relocation_plasma_reservoir",
+    "bsp_core:stability_anchor",
+    "bsp_core:warp_coil",
+    "bsp_core:relocation_trigger",
+    "bsp_core:upgrade_bay",
+    "bsp_core:display_panel",
+    "bsp_core:relocation_conduit",
+    "bsp_core:relocation_frame",
+    "bsp_core:teleport_pylon",
+    "bsp_core:landing_beacon",
+    "bsp_core:relocation_armour"
   ]
 }

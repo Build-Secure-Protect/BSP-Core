@@ -69,13 +69,30 @@ public class TotemProjectorRenderer implements BlockEntityRenderer<TotemProjecto
         }
     }
 
+    /**
+     * Drawn regardless of its own chunk section while it projects an aura (the player can stand inside the cube with the block out
+     * of sight) or when its lamp reaches into the section above (see {@link Culling}). Whether this player shows auras is left out
+     * on purpose: the aura key changes it without rebuilding any chunk section, and a projector drawn regardless with its aura
+     * hidden costs next to nothing.
+     */
     @Override
     public boolean shouldRenderOffScreen(TotemProjectorBlockEntity projector) {
-        return true;
+        return projector.auraRadius() > 0 || Culling.leavesSection(projector);
     }
 
+    /**
+     * Not while the pack's Entity Culling finds it (aura cube included) hidden behind blocks. Drawn to the default 64 blocks, and
+     * while its aura shows as far as the server lets aura cubes be seen, if that is further.
+     */
     @Override
-    public int getViewDistance() {
-        return 96;
+    public boolean shouldRender(TotemProjectorBlockEntity projector, Vec3 camera) {
+        if (Culling.hidden(projector)) {
+            return false;
+        }
+        int d = getViewDistance();
+        if (projector.auraRadius() > 0 && com.mrgregles.bsp_core.BSPClientConfig.showAuras()) {
+            d = Math.max(d, BSPConfig.getOr(BSPConfig.AURA_SPHERE_VIEW_DISTANCE, d));
+        }
+        return Vec3.atCenterOf(projector.getBlockPos()).closerThan(camera, d);
     }
 }

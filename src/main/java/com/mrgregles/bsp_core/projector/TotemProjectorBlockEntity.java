@@ -421,11 +421,17 @@ public class TotemProjectorBlockEntity extends BlockEntity {
         }
     }
 
-    /** The aura cubes reach well past the block. */
+    /** Radius of the larger aura cube being projected right now; 0 when idle or projecting neither Fortify nor Healing. */
+    public int auraRadius() {
+        return Math.max(Buff.FORTIFY.radius(level(Buff.FORTIFY)), Buff.HEALING.radius(level(Buff.HEALING)));
+    }
+
+    /** The aura cubes reach well past the block while they show; otherwise only the top lamp stands above it. */
     @Override
     public AABB getRenderBoundingBox() {
-        int r = Math.max(Buff.FORTIFY.radius(levels[Buff.FORTIFY.ordinal()]), Buff.HEALING.radius(levels[Buff.HEALING.ordinal()]));
-        return new AABB(worldPosition).inflate(Math.max(2, r + 1));
+        int r = auraRadius();
+        return r > 0 && com.mrgregles.bsp_core.BSPClientConfig.showAuras() ? new AABB(worldPosition).inflate(r + 1)
+                : new AABB(worldPosition).expandTowards(0, 0.4, 0);
     }
 
     private void write(CompoundTag tag) {
@@ -462,6 +468,7 @@ public class TotemProjectorBlockEntity extends BlockEntity {
 
     @Override
     public void load(CompoundTag tag) {
+        boolean auraBefore = auraRadius() > 0;
         super.load(tag);
         int[] mo = tag.getIntArray("MobOffered");
         System.arraycopy(mo, 0, mobOffered, 0, Math.min(mo.length, mobOffered.length));
@@ -491,6 +498,11 @@ public class TotemProjectorBlockEntity extends BlockEntity {
             // a save from before the chooser was kept has no editors with its Anchor: the totem it held under then is the one to adopt
             adoptAt = tag.contains("AdoptDim") ? com.mrgregles.bsp_core.link.Links.load(tag, "Adopt")
                     : anchorBy == null && (chosen & (1 << ANCHOR_INDEX)) != 0 && anchorTotem != null && !tag.contains("TotemEditors") ? anchorTotem.totem() : null;
+        }
+        if (level != null && level.isClientSide && auraBefore != auraRadius() > 0) {
+            // the renderer draws the aura even with this block out of sight: the section must sort it into the other list
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.mrgregles.bsp_core.client.RenderLists.recheck(worldPosition));
         }
     }
 

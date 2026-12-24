@@ -18,13 +18,17 @@ CONTENT = ROOT / "src/main/resources/assets/bsp_core/patchouli_books/guide/en_us
 BLOCKS = {"C": "bsp_core:illyrium_casing", "P": "bsp_core:lava_pylon", "H": "bsp_core:item_hatch", "O": "bsp_core:illyrium_core", "G": "bsp_core:illyrium_glass",
           "U": "bsp_core:refinery_pump", "F": "bsp_core:factory_frame", "B": "bsp_core:factory_blank_hatch", "R": "bsp_core:factory_power_port", "S": "bsp_core:factory_press",
           "K": "bsp_core:centrifuge_casing", "T": "bsp_core:centrifuge_rotor", "W": "bsp_core:centrifuge_power_port",
-          "N": "bsp_core:metal_intake", "E": "bsp_core:forge_hearth", "M": "bsp_core:melt_tank", "D": "bsp_core:pour_head", "Q": "bsp_core:forge_cap"}
+          "N": "bsp_core:metal_intake", "E": "bsp_core:forge_hearth", "M": "bsp_core:melt_tank", "D": "bsp_core:pour_head", "Q": "bsp_core:forge_cap",
+          "A": "bsp_core:stability_anchor", "I": "bsp_core:relocation_energy_cell", "L": "bsp_core:warp_coil",
+          "Y": "bsp_core:relocation_core[facing=north,half=upper]"}
 CRUCIBLE = [["CCC", "CCC", "CXC"], ["P P", "HOH", "P P"], ["PCP", "C C", "PCP"]]
 REFINERY = [["CCC", "COC", "CXC"], [" C ", "HGU", "   "], ["   ", " G ", "   "]]
 FACTORY = [["B", "F", "X"], ["R", "S", "F"]]
 CENTRIFUGE = [["KKK", "HTW", "KXK"]]
 # '.' is space that must stay empty (the Totem Forge's hollow); ' ' is anything
 TOTEM_FORGE = [["NE", "XE"], ["..", ".."], ["MQ", "MD"]]
+# a Base Teleporter that earns both layout bonuses: anchors on all four sides at the foot, coils and cells mirrored round the top half
+TELEPORTER_BONUS = [[" A ", "AXA", " A "], [" I ", "LYL", " I "]]
 # the Trade Post is one block whose lower right part carries the whole 2 x 2 desk model
 TRADE_POST = [["X"]]
 
@@ -102,6 +106,7 @@ CATEGORIES = [
     ("coins", "Shatter Coins", "Coins pay for the strongest totem upgrades. You press them yourself.", "bsp_core:gold_shatter_coin"),
     ("radiation", "Radiation", "Uranium, pellets and fuel rods give off radiation. Store them safely and wall it in.", "bsp_core:lead_lined_chest"),
     ("credit", "Store Credit", "Tickets that pay at chosen shops, at the Land Office or for teleports, before your bank.", "bsp_core:store_credit"),
+    ("teleporter", "The Base Teleporter", "Move your whole base, blocks, machines and all, to a Landing Beacon in one jump.", "bsp_core:relocation_core"),
 ]
 
 GUIDE_TIP = "$(br2)Stuck on a build? Empty your hand and $(l)sneak + right-click$() the controller for the step-by-step Assembly Guide."
@@ -302,6 +307,49 @@ ENTRIES = [
         craft("rift_capacity_upgrade_1", "rift_capacity_upgrade_2"),
         craft("rift_capacity_upgrade_3"),
     ]),
+    ("teleporter", "teleporter_machine", "Building the Machine", "bsp_core:relocation_core", 0, [
+        spot("bsp_core:relocation_core", "The $(item)Relocation Core$() stands two blocks high, with the machine built round it. Right-click it to open its screen. Only its owner, teammates with Machines access on the owner's totem, and admins can use it. A core with no owner goes to the first player who right-clicks it. Anyone can read the countdown on its front."),
+        text("$(item)Energy Cells$() hold the energy and $(item)Plasma Reservoirs$() the Wave Plasma a jump burns. $(item)Stability Anchors$() hold the base steady: one for so many blocks. $(item)Warp Coils$() shorten the charge. $(item)Upgrade Bays$() hold upgrade chips. A $(item)Relocation Trigger$() starts a jump from redstone.$(br2)Cells and reservoirs keep what they hold when broken. Cables fill a cell but take nothing out.", "The parts"),
+        text("Cells, reservoirs, anchors and bays join when they touch the core, a $(item)Relocation Conduit$() line that reaches it, or a joined part of their own kind, so they bank up. Coils and triggers must touch the core. A part joins only cores of the team that placed it. Parts far down a long conduit line count half.$(br2)$(item)Display Panels$() beside the core make its screen bigger. A $(item)Relocation Frame$() is structure and joins nothing.", "Joining up"),
+        text("Parts placed together share one casing, so the machine reads as one unit.$(br2)$(item)Relocation Armour$() shapes itself against the parts beside it: a slope against one, a corner where two meet or on a diagonal. On the ground it is a low skirt; on top of parts, a full ramp. It joins nothing.", "One machine"),
+        text("Mirror every part round the core, left to right and front to back, and the charge runs 15% faster. A Stability Anchor on each of the core's four sides cuts the damage from falling pylons by a further quarter. The core's NEEDS view shows which bonuses are on.", "Bonuses"),
+        {"type": "patchouli:multiblock", "name": "Both bonuses", "multiblock": multiblock(TELEPORTER_BONUS, "bsp_core:relocation_core"),
+         "text": "Anchors on all four sides at the core's foot; coils and cells mirrored round its top."},
+    ]),
+    ("teleporter", "teleporter_region", "Region and Pylons", "bsp_core:teleport_pylon", 1, [
+        text("The core moves a region round itself: a box, a cylinder standing or lying, a sphere, or a hexagonal prism standing or lying. Set its shape, size and offset on the core's REGION view; Show outline draws it in the world.$(br2)The core and every joined part must be inside, and it may not reach into another team's claim, hold another player's totem or leave a zone that blocks teleporting out. Every block but air counts, fluids too.", "The region"),
+        spot("bsp_core:teleport_pylon", "$(item)Teleport Pylons$() hold the region together. Stand them within a block of its outer surface: one per 256 blocks of surface, at least four, and one or more in each quarter round the core, seen from above. Stacked pylons count once."),
+        text("The core shows pylons standing, pylons needed and how many can fall. If more fall during a charge, the jump cancels and part of the base breaks, as if mined.$(br2)Containers are a quarter as likely to break, and spill. Shock Dampeners and anchors on all four sides make it less.", "Losing pylons"),
+        text("A machine or network goes whole or stays whole. Pipes and cables of one storage or logic network, a storage controller with its storages, a Plasma Tank, a multiblock, or a line of turning shafts and belts may not cross the region's edge: START is refused and the core names the place.", "Whole machines"),
+    ]),
+    ("teleporter", "teleporter_landing", "Where It Lands", "bsp_core:landing_beacon", 2, [
+        spot("bsp_core:landing_beacon", "A teammate places a $(item)Landing Beacon$() where the base should go: the core lands exactly where it stood. Right-click it to name it. The core's LANDING view lists your team's beacons, greyed when out of range; pick one and the core checks the landing."),
+        text("Every spot must be clear: air, grass, snow, water or lava. Land never visited, and a landing overlapping the region, are refused. So is one touching another team's claim, a zone that blocks teleporting in or a totem placed there, land past the world border, a running steal within 150 blocks or another player's totem within 48.", "The landing"),
+        text("With an $(item)Overwrite Upgrade$() blocks in the way are replaced, except totems, decoys, what cannot be broken and anything that keeps items or settings.$(br2)Land claims stay where they are: a landing outside your team's claims leaves the base unclaimed there.", "In the way"),
+        text("A core reaches 500 blocks in a straight line; in the Nether each block counts eight. Each $(item)Range Upgrade$() adds 500, up to 5,000.$(br2)A base may land in another world where totems are allowed, for twice the energy and plasma. The beacon goes into the core on the jump; the LANDING view hands it back.", "Range"),
+    ]),
+    ("teleporter", "teleporter_jump", "Charging and Jumping", "bsp_core:warp_coil", 3, [
+        text("Press START on the core's screen, or send redstone into a Trigger. The core takes the energy and plasma at once, then charges: longer for bigger bases, shorter with Warp Coils.$(br2)Everyone sees the countdown on the core's screen and the motes rising off the region; your team also gets a boss bar near the base or the landing.", "Starting"),
+        text("CANCEL stops the charge with half the energy and plasma back. A broken beacon, a steal starting nearby, or a trigger losing its signal cancels it too, with no damage. Only falling pylons do damage.$(br2)After a jump the team's cores rest 30 minutes before the next, and so does any core at the landing. Blocks placed in the region during the charge are paid for as it jumps.", "Cancelling"),
+        text("Players, animals and mobs in the region go with the base, riders with their mounts and leashed animals with their posts. Item frames, paintings, armour stands, minecarts, boats, parked aircraft, seats and glue always go. Dropped items, experience and arrows stay.$(br2)With an $(item)Allegiance Filter$(), only your team and its pets go; everyone else floats down where the base was.", "Who goes"),
+        text("A $(item)Relocation Trigger$() touching the core reads the redstone run into it, its channels lighting with the signal. On the STATUS view pick PULSE (a signal turning on) or LEVEL (at or above a strength), and ANY (one trigger is enough) or ALL (every trigger together). With LEVEL it can also cancel the charge when the signal goes. A trigger starts a charge only while someone who may use the core is online.", "Triggers"),
+    ]),
+    ("teleporter", "teleporter_upgrades", "Upgrade Chips", "bsp_core:upgrade_bay", 4, [
+        spot("bsp_core:upgrade_bay", "An $(item)Upgrade Bay$() has four slots, one for each kind of chip. Right-click with a chip to stand it in its slot; right-click with an empty hand to take the last one out. Only those who may use the core can. A bay holds one chip of each kind, so more chips need more bays."),
+        text("$(item)Range Upgrade$(): 500 blocks more range.$(br2)$(item)Overwrite Upgrade$(): the base lands on blocks in the way.$(br2)$(item)Allegiance Filter$(): only your team and its pets go.$(br2)$(item)Shock Dampener$() I, II and III: falling pylons break a quarter, a half or three quarters fewer blocks. The best one fitted counts.", "The chips"),
+    ]),
+    ("teleporter", "teleporter_recipes", "Teleporter Recipes", "bsp_core:relocation_energy_cell", 5, [
+        craft("relocation_core"),
+        craft("relocation_energy_cell", "relocation_plasma_reservoir"),
+        craft("stability_anchor", "warp_coil"),
+        craft("relocation_trigger", "upgrade_bay"),
+        craft("display_panel", "relocation_conduit"),
+        craft("relocation_frame", "relocation_armour"),
+        craft("teleport_pylon", "landing_beacon"),
+        craft("range_upgrade", "overwrite_upgrade"),
+        craft("allegiance_filter", "shock_dampener_1"),
+        craft("shock_dampener_2", "shock_dampener_3"),
+    ]),
     ("totem", "alliances", "Alliances", "minecraft:shield", 12, [
         text("Teams can form an $(l)alliance$(). Allies talk on their own chat, see where each other's players are, and each team chooses which of its totem perks its allies get. Unlike a team, an alliance can break: an ally who starts a steal on an ally's totem breaks it for their own team."),
         text("Your team's leader opens the Team screen, picks the $(l)ALLIANCE$() tab at the top, names the alliance and presses CREATE. From INVITE TEAM they invite teams in no alliance; the invite goes to the other team's leader, who answers with the same card and keys as a team invite. An alliance holds up to three teams, and a team is in one alliance at a time.", "Making one"),
@@ -391,12 +439,14 @@ ENTRIES = [
         craft("illyrium_casing", "illyrium_core"),
         craft("lava_pylon", "item_hatch"),
         craft("illyrium_crucible"),
+        craft("alloy_yield_module", None, "Up to three $(item)Alloy Yield Modules$() fit an Illyrium Crucible. Each adds one Illyrium Nugget to every alloy job: three nuggets become six with all three."),
     ]),
     ("machines", "illyrium_refinery", "Illyrium Refinery", "bsp_core:illyrium_refinery", 2, [
         text("Washes Dirty Illyrium Dust into Pure Illyrium Dust using water and a filter.$(br2)The Refinery Pump takes water (blue socket) and RF (yellow socket). The Item Hatch takes dust in and gives pure dust out." + GUIDE_TIP),
         build("Illyrium Refinery", REFINERY, "bsp_core:illyrium_refinery", "Controller at the bottom front centre. 8 Casing, 1 Core, 2 Tank Glass, 1 Item Hatch, 1 Pump."),
         craft("refinery_control_circuit", "illyrium_glass"),
         craft("refinery_pump", "illyrium_refinery"),
+        craft("refining_yield_module", None, "Up to three $(item)Refining Yield Modules$() fit an Illyrium Refinery. Each gives every job a one in six chance of a second Pure Illyrium Dust; three make it one in two."),
     ]),
     ("machines", "rf_upgrades", "RF Upgrades", "bsp_core:rf_upgrade_mk1", 3, [
         text("Fit an RF Upgrade to a machine and it can take RF. It then runs faster and, on either crucible, uses less lava. Mk I, II and III give 5%, 10% and 30%.$(br2)The Combination Forge runs on RF alone with an upgrade, at twice its coal speed."),

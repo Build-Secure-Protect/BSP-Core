@@ -203,10 +203,24 @@ public class ScoreScreenBlockEntity extends BlockEntity {
         }
     }
 
-    /** The joined screen can reach well past this block, so it must not be culled with it. */
+    /**
+     * The joined screen is drawn by its bottom-left panel (as seen from the front) and reaches up to {@link ScoreScreenBlock#MAX_W}
+     * panels to the right and {@link ScoreScreenBlock#MAX_H} up: the largest screen this panel could be the corner of. Kept per
+     * facing: it is asked for every frame.
+     */
+    private AABB renderBox;
+    private net.minecraft.core.Direction renderBoxFacing;
+
     @Override
     public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).inflate(ScoreScreenBlock.MAX_W);
+        net.minecraft.core.Direction facing = getBlockState().hasProperty(ScoreScreenBlock.FACING) ? getBlockState().getValue(ScoreScreenBlock.FACING) : net.minecraft.core.Direction.NORTH;
+        if (renderBox == null || renderBoxFacing != facing) {
+            renderBoxFacing = facing;
+            net.minecraft.core.Direction right = ScoreScreenBlock.right(facing);
+            renderBox = new AABB(worldPosition).expandTowards(right.getStepX() * (ScoreScreenBlock.MAX_W - 1), ScoreScreenBlock.MAX_H - 1, right.getStepZ() * (ScoreScreenBlock.MAX_W - 1))
+                    .inflate(0.25);
+        }
+        return renderBox;
     }
 
     @Override

@@ -1,0 +1,163 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "top": "bsp_core:block/upgrade_bay_top",
+  "back": "bsp_core:block/upgrade_bay_back",
+  "casing": "bsp_core:block/relocation_casing",
+  "particle": "bsp_core:block/relocation_casing"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    8,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#casing"
+    },
+    "east": {
+     "texture": "#casing"
+    },
+    "south": {
+     "texture": "#casing"
+    },
+    "west": {
+     "texture": "#casing"
+    },
+    "down": {
+     "texture": "#casing"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      4
+     ],
+     "texture": "#top"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    8,
+    4
+   ],
+   "to": [
+    16,
+    10,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#casing"
+    },
+    "east": {
+     "texture": "#casing"
+    },
+    "west": {
+     "texture": "#casing"
+    },
+    "up": {
+     "uv": [
+      0,
+      4,
+      16,
+      8
+     ],
+     "texture": "#top"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    10,
+    8
+   ],
+   "to": [
+    16,
+    12,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#casing"
+    },
+    "east": {
+     "texture": "#casing"
+    },
+    "west": {
+     "texture": "#casing"
+    },
+    "up": {
+     "uv": [
+      0,
+      8,
+      16,
+      12
+     ],
+     "texture": "#top"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    12,
+    12
+   ],
+   "to": [
+    16,
+    15,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#casing"
+    },
+    "east": {
+     "texture": "#casing"
+    },
+    "west": {
+     "texture": "#casing"
+    },
+    "up": {
+     "uv": [
+      0,
+      12,
+      16,
+      16
+     ],
+     "texture": "#top"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    15.9
+   ],
+   "to": [
+    16,
+    15,
+    16
+   ],
+   "faces": {
+    "south": {
+     "texture": "#back"
+    }
+   }
+  }
+ ]
+}

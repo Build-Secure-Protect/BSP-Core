@@ -54,8 +54,19 @@ public class TransmitterRenderer implements BlockEntityRenderer<RemoteTransmitte
         }
     }
 
+
+    /**
+     * Drawn regardless of its own chunk section when the dish (RemoteTransmitterBlockEntity.getRenderBoundingBox, above the block) reaches into the next one (see {@link com.mrgregles.bsp_core.client.Culling}), so it never vanishes at
+     * a section edge while part of it is in view; drawn to the default 64 blocks.
+     */
     @Override
-    public boolean shouldRenderOffScreen(RemoteTransmitterBlockEntity tx) {
-        return true; // the dish reaches above the block
+    public boolean shouldRenderOffScreen(RemoteTransmitterBlockEntity be) {
+        return com.mrgregles.bsp_core.client.Culling.leavesSection(be);
+    }
+
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
+    @Override
+    public boolean shouldRender(RemoteTransmitterBlockEntity be, net.minecraft.world.phys.Vec3 camera) {
+        return !com.mrgregles.bsp_core.client.Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
     }
 }

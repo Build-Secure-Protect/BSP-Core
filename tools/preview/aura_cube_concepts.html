@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aura Cube Concepts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Oswald:wght@500;600&display=swap">
+<style>
+/* The BSP concept board: three concepts, pictures first, one pick with a default at the end. */
+:root{ --bg:#eef0ee; --panel:#ffffff; --line:#d3d8d4; --fg:#191c1f; --muted:#4f5762; --acc:#0b7a67; --aura:#8a2fd6; --on:#ffffff;
+  --display:"Oswald",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:light; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0f1214; --panel:#171b1f; --line:#2a3036; --fg:#e7eaee; --muted:#a3adb8; --acc:#19d3b0; --aura:#b06cf0; --on:#06231e; color-scheme:dark; } }
+:root[data-theme="dark"]{ --bg:#0f1214; --panel:#171b1f; --line:#2a3036; --fg:#e7eaee; --muted:#a3adb8; --acc:#19d3b0; --aura:#b06cf0; --on:#06231e; color-scheme:dark; }
+*{ box-sizing:border-box; min-width:0; }
+body{ background:var(--bg); color:var(--fg); font:16px/1.5 var(--body); margin:0; overflow-x:clip; }
+main{ max-width:1240px; margin:0 auto; padding:24px 16px 56px; display:grid; gap:36px; }
+section{ display:grid; gap:14px; }
+h1,h2,h3{ font-family:var(--display); margin:0; line-height:1.1; font-weight:600; }
+h1{ font-size:clamp(32px,5vw,46px); } h2{ font-size:26px; } h3{ font-size:20px; }
+p{ margin:0; max-width:72ch; } .m{ color:var(--muted); }
+button{ font:500 16px var(--body); min-height:44px; padding:8px 16px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer; }
+button[aria-pressed=true]{ background:var(--acc); border-color:var(--acc); color:var(--on); }
+:focus-visible{ outline:3px solid var(--acc); outline-offset:2px; }
+.row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.dist{ display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; min-height:44px; }
+.dist input{ width:min(320px,100%); height:44px; accent-color:var(--acc); }
+.shots{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.shots.one{ grid-template-columns:minmax(0,1fr); } .shots.one figure:not(.big){ display:none; }
+figure{ margin:0; display:grid; gap:6px; align-content:start; }
+figure button{ padding:0; border:0; background:#0b0d0f; overflow:hidden; line-height:0; border-radius:4px; }
+img{ display:block; width:100%; height:auto; aspect-ratio:1708/960; }
+figcaption{ font-weight:500; }
+.three{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:28px; }
+.three>div{ display:grid; gap:10px; align-content:start; border-top:3px solid var(--line); padding-top:14px; }
+.three>.pick{ border-top-color:var(--acc); }
+.bars{ display:grid; gap:10px; }
+.bar{ display:grid; grid-template-columns:minmax(0,190px) minmax(0,1fr); gap:4px 14px; align-items:center; }
+.bar i{ display:block; height:30px; background:var(--aura); border-radius:0 3px 3px 0; }
+.bar.t i{ background:var(--muted); }
+.bar div{ display:grid; grid-template-columns:minmax(0,1fr) 130px; gap:10px; align-items:center; }
+.bar b{ font-variant-numeric:tabular-nums; }
+@media(max-width:600px){ .bar{ grid-template-columns:minmax(0,1fr); } .bar div{ grid-template-columns:minmax(0,1fr) 92px; } .shots{ gap:8px; } figcaption{ font-size:14px; } }
+</style>
+</head>
+<body>
+<main>
+<section>
+  <h1>Aura cubes: three cheaper looks</h1>
+  <p>Six fully upgraded totems spend about 4 ms of every frame on their aura cubes. All three looks below remove most of that. The cube's size, its colours, the AURAS switch and the 32-block view distance stay as they are.</p>
+  <div class="row" id="places" role="group" aria-label="Where you stand"></div>
+  <div class="dist" id="dist"><label for="walk">Blocks from the wall</label><input id="walk" type="range" min="0" max="5" step="1" value="4"><b id="walkn"></b></div>
+  <div class="shots" id="shots"></div>
+  <p class="m" id="note"></p>
+</section>
+<section>
+  <h2>What each one does</h2>
+  <div class="three">
+    <div><h3>A. Same grid, drawn flat</h3>
+      <p>The full one-block grid stays on all six sides. Each line becomes one flat strip instead of a box drawn twice over.</p>
+      <p class="m">Close up it looks like today. Walls seen at a slant look a little fainter. Crowds of totems stay as busy as they are now.</p>
+      <button data-copy="FPS-6: A, the same grid drawn flat">Copy this pick</button></div>
+    <div class="pick"><h3>B. Grid near you (my default)</h3>
+      <p>The edges and the faint sides always show. The one-block grid fades in on a wall as you come within 6 blocks of it.</p>
+      <p class="m">You can still count blocks where you are building, and the view stays clear everywhere else. From further away you see the size, but no grid to count.</p>
+      <button data-copy="FPS-6: B, the grid near you">Copy this pick</button></div>
+    <div><h3>C. Edges and a sweep</h3>
+      <p>No grid. A bright line with a soft trail climbs the four walls every six seconds.</p>
+      <p class="m">The liveliest look, and it shows where the walls are. You can no longer count blocks along a wall, and it costs about the same as B.</p>
+      <button data-copy="FPS-6: C, edges and a sweep">Copy this pick</button></div>
+  </div>
+  <p id="said" role="status" class="m"></p>
+</section>
+<section>
+  <h2>Time per frame with six maxed totems in view</h2>
+  <div class="bars" id="bars"></div>
+  <p class="m">The whole frame, averaged over three rounds in a test client with Embeddium and Entity Culling. The scene is almost empty, so a real base takes longer per frame, but the time saved should be similar. A repeat run gave the same picture. Not yet tried with a shader pack or ImmediatelyFast.</p>
+  <h2>Points sent to the graphics card for one maxed totem</h2>
+  <div class="bars" id="pts"></div>
+  <p class="m">B sends the most when you stand in a corner of the cube, which is the figure shown here. Away from the walls it sends 928.</p>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), D=[12,8,5.5,3.5,2.2,1.2];
+const looks=[['today','Today'],['A','A. Same grid, drawn flat'],['B','B. Grid near you'],['C','C. Edges and a sweep']];
+const places=[['walk','Walk up to the wall','In-game pictures. Move the slider to walk towards the cube; watch the grid in B.'],['out','From outside','In-game pictures. C plays ten stills of one sweep; in the game it moves smoothly.'],['inside','From inside','Standing inside the cube, about two blocks from the wall.'],['night','At night','The same spot after dark.'],['crowd','Six totems together','Six totems, each with Fortify and Healing Aura at the top level.']];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let place='walk', big=null, sweep=6;
+const src=k=>'aura_cube/'+(place==='walk'?'walk'+$('walk').value:place==='out'&&k==='C'?'sweep'+sweep:place)+'-'+k+'.jpg';
+$('places').innerHTML=places.map(p=>`<button id="p-${p[0]}" data-p="${p[0]}">${p[1]}</button>`).join('');
+$('shots').innerHTML=looks.map(l=>`<figure data-k="${l[0]}"><button aria-label="Enlarge ${l[1]}"><img alt="${l[1]}" width="1000" height="562"></button><figcaption>${l[1]}</figcaption></figure>`).join('');
+const draw=()=>{
+  for(const b of $('places').children) b.setAttribute('aria-pressed',b.dataset.p===place);
+  $('dist').style.display=place==='walk'?'':'none';
+  $('walkn').textContent=D[$('walk').value];
+  $('note').textContent=places.find(p=>p[0]===place)[2]+(big?' Click the picture to see all four again.':' Click a picture to enlarge it.');
+  $('shots').classList.toggle('one',!!big);
+  for(const f of $('shots').children){ f.classList.toggle('big',f.dataset.k===big); const i=f.querySelector('img'), s=src(f.dataset.k); if(i.getAttribute('src')!==s) i.src=s; }
+};
+$('places').onclick=e=>{ const p=e.target.dataset.p; if(p){ place=p; draw(); } };
+$('walk').oninput=draw;
+$('shots').onclick=e=>{ const f=e.target.closest('figure'); if(f){ big=big?null:f.dataset.k; draw(); } };
+if(!still) setInterval(()=>{ if(place==='out'){ sweep=(sweep+1)%10; draw(); } },600);
+const bars=(id,rows,unit)=>{ const m=Math.max(...rows.map(r=>r[1])); $(id).innerHTML=rows.map((r,i)=>`<div class="bar${i?'':' t'}"><span>${r[0]}</span><div><i style="width:${Math.max(0.6,100*r[1]/m)}%"></i><b>${r[1].toLocaleString('en-GB',unit?{minimumFractionDigits:2}:{})}${unit}</b></div></div>`).join(''); };
+bars('bars',[['Today',5.19],['A. Drawn flat',1.44],['B. Grid near you',1.1],['C. Edges and a sweep',1.15]],' ms');
+bars('pts',[['Today',35856],['A. Drawn flat',3552],['B. Grid near you',1248],['C. Edges and a sweep',736]],'');
+document.addEventListener('click',async e=>{ const t=e.target.dataset?.copy; if(!t) return; try{ await navigator.clipboard.writeText(t); $('said').textContent='Copied: '+t; }catch{ $('said').textContent='Type this in the chat: '+t; } });
+draw();
+for(let i=0;i<6;i++) for(const l of looks) new Image().src='aura_cube/walk'+i+'-'+l[0]+'.jpg';
+for(let i=0;i<10;i++) new Image().src='aura_cube/sweep'+i+'-C.jpg';
+}
+</script>
+</body>
+</html>

@@ -76,6 +76,7 @@ public final class MeshDraw {
     }
 
     private VertexConsumer skin() {
+        StoredMeshes.beforeGlass();
         return buffers.getBuffer(SKIN);
     }
 
@@ -143,36 +144,42 @@ public final class MeshDraw {
 
     /**
      * An axis-aligned skinned box. Each face is cut into cells of half a block at most, every cell wearing the whole tile, so the
-     * metal keeps its grain on long segments instead of stretching.
+     * metal keeps its grain on long segments instead of stretching. Half a block in the world: a renderer drawing in pixel units
+     * (a pose scaled by 1/16) gets cells of 8 pixels, not of half a pixel.
      */
     public void box(PoseStack pose, float x0, float y0, float z0, float x1, float y1, float z1, Mat mat, int light) {
         Matrix4f m = pose.last().pose();
         Matrix3f nm = pose.last().normal();
+        // the pose's scale (the camera's turn is in it too, but a turn keeps lengths): how long one unit here is in the world
+        float unit = (float) Math.sqrt(m.m00() * m.m00() + m.m01() * m.m01() + m.m02() * m.m02());
+        float cell = unit > 1e-6f ? 0.5f / unit : 0.5f;
+        float u0 = tu(mat, 0), u1 = tu(mat, 1), v0 = tv(mat, 0), v1 = tv(mat, 1);
         // each face: origin, the two axes it spans (unit), its size along them, its normal
-        float[][] faces = {
-                {x0, y0, z0, 0, 1, 0, 1, 0, 0, y1 - y0, x1 - x0, 0, 0, -1},
-                {x1, y0, z1, 0, 1, 0, -1, 0, 0, y1 - y0, x1 - x0, 0, 0, 1},
-                {x0, y0, z1, 0, 1, 0, 0, 0, -1, y1 - y0, z1 - z0, -1, 0, 0},
-                {x1, y0, z0, 0, 1, 0, 0, 0, 1, y1 - y0, z1 - z0, 1, 0, 0},
-                {x0, y1, z0, 0, 0, 1, 1, 0, 0, z1 - z0, x1 - x0, 0, 1, 0},
-                {x0, y0, z1, 0, 0, -1, 1, 0, 0, z1 - z0, x1 - x0, 0, -1, 0},
-        };
-        for (float[] f : faces) {
-            int rows = Math.max(1, Mth.ceil(f[9] / 0.5f)), cols = Math.max(1, Mth.ceil(f[10] / 0.5f));
-            for (int r = 0; r < rows; r++) {
-                for (int c = 0; c < cols; c++) {
-                    float a0 = f[9] * r / rows, a1 = f[9] * (r + 1) / rows, b0 = f[10] * c / cols, b1 = f[10] * (c + 1) / cols;
-                    float[] p00 = {f[0] + f[3] * a0 + f[6] * b0, f[1] + f[4] * a0 + f[7] * b0, f[2] + f[5] * a0 + f[8] * b0};
-                    float[] p10 = {f[0] + f[3] * a1 + f[6] * b0, f[1] + f[4] * a1 + f[7] * b0, f[2] + f[5] * a1 + f[8] * b0};
-                    float[] p11 = {f[0] + f[3] * a1 + f[6] * b1, f[1] + f[4] * a1 + f[7] * b1, f[2] + f[5] * a1 + f[8] * b1};
-                    float[] p01 = {f[0] + f[3] * a0 + f[6] * b1, f[1] + f[4] * a0 + f[7] * b1, f[2] + f[5] * a0 + f[8] * b1};
-                    int tint = scale(mat.tint, wear(p00[0] + p11[0], p00[1] + p11[1], p00[2] + p11[2]));
-                    float u0 = tu(mat, 0), u1 = tu(mat, 1), v0 = tv(mat, 0), v1 = tv(mat, 1);
-                    vertex(solid, m, nm, p00[0], p00[1], p00[2], tint, 255, u0, v0, light, f[11], f[12], f[13]);
-                    vertex(solid, m, nm, p10[0], p10[1], p10[2], tint, 255, u0, v1, light, f[11], f[12], f[13]);
-                    vertex(solid, m, nm, p11[0], p11[1], p11[2], tint, 255, u1, v1, light, f[11], f[12], f[13]);
-                    vertex(solid, m, nm, p01[0], p01[1], p01[2], tint, 255, u1, v0, light, f[11], f[12], f[13]);
-                }
+        cells(m, nm, x0, y0, z0, 0, 1, 0, 1, 0, 0, y1 - y0, x1 - x0, 0, 0, -1, cell, mat, light, u0, u1, v0, v1);
+        cells(m, nm, x1, y0, z1, 0, 1, 0, -1, 0, 0, y1 - y0, x1 - x0, 0, 0, 1, cell, mat, light, u0, u1, v0, v1);
+        cells(m, nm, x0, y0, z1, 0, 1, 0, 0, 0, -1, y1 - y0, z1 - z0, -1, 0, 0, cell, mat, light, u0, u1, v0, v1);
+        cells(m, nm, x1, y0, z0, 0, 1, 0, 0, 0, 1, y1 - y0, z1 - z0, 1, 0, 0, cell, mat, light, u0, u1, v0, v1);
+        cells(m, nm, x0, y1, z0, 0, 0, 1, 1, 0, 0, z1 - z0, x1 - x0, 0, 1, 0, cell, mat, light, u0, u1, v0, v1);
+        cells(m, nm, x0, y0, z1, 0, 0, -1, 1, 0, 0, z1 - z0, x1 - x0, 0, -1, 0, cell, mat, light, u0, u1, v0, v1);
+    }
+
+    /** One face of {@link #box}, from {@code (ox, oy, oz)} along {@code a} for {@code la} and along {@code b} for {@code lb}, in cells. */
+    private void cells(Matrix4f m, Matrix3f nm, float ox, float oy, float oz, float ax, float ay, float az, float bx, float by, float bz, float la, float lb,
+                       float nx, float ny, float nz, float cell, Mat mat, int light, float u0, float u1, float v0, float v1) {
+        int rows = Math.max(1, Mth.ceil(la / cell)), cols = Math.max(1, Mth.ceil(lb / cell));
+        for (int r = 0; r < rows; r++) {
+            float a0 = la * r / rows, a1 = la * (r + 1) / rows;
+            for (int c = 0; c < cols; c++) {
+                float b0 = lb * c / cols, b1 = lb * (c + 1) / cols;
+                float x00 = ox + ax * a0 + bx * b0, y00 = oy + ay * a0 + by * b0, z00 = oz + az * a0 + bz * b0;
+                float x10 = ox + ax * a1 + bx * b0, y10 = oy + ay * a1 + by * b0, z10 = oz + az * a1 + bz * b0;
+                float x11 = ox + ax * a1 + bx * b1, y11 = oy + ay * a1 + by * b1, z11 = oz + az * a1 + bz * b1;
+                float x01 = ox + ax * a0 + bx * b1, y01 = oy + ay * a0 + by * b1, z01 = oz + az * a0 + bz * b1;
+                int tint = scale(mat.tint, wear(x00 + x11, y00 + y11, z00 + z11));
+                vertex(solid, m, nm, x00, y00, z00, tint, 255, u0, v0, light, nx, ny, nz);
+                vertex(solid, m, nm, x10, y10, z10, tint, 255, u0, v1, light, nx, ny, nz);
+                vertex(solid, m, nm, x11, y11, z11, tint, 255, u1, v1, light, nx, ny, nz);
+                vertex(solid, m, nm, x01, y01, z01, tint, 255, u1, v0, light, nx, ny, nz);
             }
         }
     }
@@ -183,21 +190,21 @@ public final class MeshDraw {
         Matrix3f nm = pose.last().normal();
         int c = scale(rgb, brightness * 1.2f);
         float u0 = tu(Mat.PANEL, 0.2f), u1 = tu(Mat.PANEL, 0.8f), v0 = tv(Mat.PANEL, 0.2f), v1 = tv(Mat.PANEL, 0.8f);
-        float[][] quads = {
-                {x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, 0, 0, -1},
-                {x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1, 0, 0, 1},
-                {x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0, -1, 0, 0},
-                {x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, 1, 0, 0},
-                {x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, 0, 1, 0},
-                {x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, 0, -1, 0},
-        };
-        float[] us = {u0, u0, u1, u1}, vs = {v0, v1, v1, v0};
         VertexConsumer glow = emissive();
-        for (float[] q : quads) {
-            for (int k = 0; k < 4; k++) {
-                vertex(glow, m, nm, q[k * 3], q[k * 3 + 1], q[k * 3 + 2], c, 255, us[k], vs[k], LightTexture.FULL_BRIGHT, q[12], q[13], q[14]);
-            }
-        }
+        glowFace(glow, m, nm, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, 0, 0, -1, c, u0, u1, v0, v1);
+        glowFace(glow, m, nm, x1, y0, z1, x1, y1, z1, x0, y1, z1, x0, y0, z1, 0, 0, 1, c, u0, u1, v0, v1);
+        glowFace(glow, m, nm, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0, -1, 0, 0, c, u0, u1, v0, v1);
+        glowFace(glow, m, nm, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, 1, 0, 0, c, u0, u1, v0, v1);
+        glowFace(glow, m, nm, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, 0, 1, 0, c, u0, u1, v0, v1);
+        glowFace(glow, m, nm, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, 0, -1, 0, c, u0, u1, v0, v1);
+    }
+
+    private void glowFace(VertexConsumer glow, Matrix4f m, Matrix3f nm, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz,
+                          float dx, float dy, float dz, float nx, float ny, float nz, int c, float u0, float u1, float v0, float v1) {
+        vertex(glow, m, nm, ax, ay, az, c, 255, u0, v0, LightTexture.FULL_BRIGHT, nx, ny, nz);
+        vertex(glow, m, nm, bx, by, bz, c, 255, u0, v1, LightTexture.FULL_BRIGHT, nx, ny, nz);
+        vertex(glow, m, nm, cx, cy, cz, c, 255, u1, v1, LightTexture.FULL_BRIGHT, nx, ny, nz);
+        vertex(glow, m, nm, dx, dy, dz, c, 255, u1, v0, LightTexture.FULL_BRIGHT, nx, ny, nz);
     }
 
     /**
@@ -206,6 +213,11 @@ public final class MeshDraw {
      * {@code size} is the ring's outer width. The window glows {@code glowRgb} at {@code brightness}.
      */
     public void socket(PoseStack pose, float cx, float cy, float cz, int axis, int sign, float size, int glowRgb, float brightness, int light) {
+        socket(pose, cx, cy, cz, axis, sign, size, glowRgb, brightness, light, true);
+    }
+
+    /** The same, from afar ({@code !full}) as one plate with its window: no separate ring. */
+    public void socket(PoseStack pose, float cx, float cy, float cz, int axis, int sign, float size, int glowRgb, float brightness, int light, boolean full) {
         pose.pushPose();
         pose.translate(cx, cy, cz);
         if (axis == 0) {
@@ -216,11 +228,15 @@ public final class MeshDraw {
             pose.mulPose(Axis.YP.rotationDegrees(180));
         }
         float h = size / 2, w = size / 10, p = 1.2f / 16;
-        box(pose, -h, -h, 0, h, -h + w, p, Mat.TRIM, light);
-        box(pose, -h, h - w, 0, h, h, p, Mat.TRIM, light);
-        box(pose, -h, -h + w, 0, -h + w, h - w, p, Mat.TRIM, light);
-        box(pose, h - w, -h + w, 0, h, h - w, p, Mat.TRIM, light);
-        box(pose, -h + w, -h + w, 0, h - w, h - w, 0.4f / 16, Mat.HULL, light);
+        if (full) {
+            box(pose, -h, -h, 0, h, -h + w, p, Mat.TRIM, light);
+            box(pose, -h, h - w, 0, h, h, p, Mat.TRIM, light);
+            box(pose, -h, -h + w, 0, -h + w, h - w, p, Mat.TRIM, light);
+            box(pose, h - w, -h + w, 0, h, h - w, p, Mat.TRIM, light);
+            box(pose, -h + w, -h + w, 0, h - w, h - w, 0.4f / 16, Mat.HULL, light);
+        } else {
+            box(pose, -h, -h, 0, h, h, 0.4f / 16, Mat.TRIM, light);
+        }
         glow(pose, -0.3f * size, -0.3f * size, 0.5f / 16, 0.3f * size, 0.3f * size, 1.0f / 16, glowRgb, brightness);
         pose.popPose();
     }
@@ -267,7 +283,12 @@ public final class MeshDraw {
      * direction from the sphere's centre to the camera, in the pose's own frame; {@code heat} 0..1 is how lively it is.
      */
     public void blackHole(PoseStack pose, float r, Vec3 toCamera, float heat, float t) {
-        int lat = 10, lon = 16;
+        blackHole(pose, r, toCamera, heat, t, true);
+    }
+
+    /** The same, from afar ({@code !full}) with fewer facets; the blue skin stays, it is the colour the machine is known by. */
+    public void blackHole(PoseStack pose, float r, Vec3 toCamera, float heat, float t, boolean full) {
+        int lat = full ? 10 : 6, lon = full ? 16 : 10;
         Vec3 eye = toCamera.lengthSqr() < 1e-6 ? new Vec3(0, 0, -1) : toCamera.normalize();
         Matrix4f m = pose.last().pose();
         Matrix3f nm = pose.last().normal();

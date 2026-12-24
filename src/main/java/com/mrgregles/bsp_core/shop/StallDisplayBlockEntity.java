@@ -236,6 +236,7 @@ public class StallDisplayBlockEntity extends BlockEntity {
 
     @Override
     public void load(CompoundTag tag) {
+        AABB boxBefore = getRenderBoundingBox();
         super.load(tag);
         shopId = tag.getString("ShopId");
         shown = ItemStack.of(tag.getCompound("Shown"));
@@ -252,6 +253,11 @@ public class StallDisplayBlockEntity extends BlockEntity {
         scalePct = tag.getInt("Scale");
         heightPct = tag.getInt("Height");
         skinIndex = tag.contains("Skin") ? tag.getInt("Skin") : StallSkin.VANILLA.ordinal();
+        if (level != null && level.isClientSide && !getRenderBoundingBox().equals(boxBefore)) {
+            // a higher or bigger item may now reach into the next chunk section
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.mrgregles.bsp_core.client.RenderLists.recheck(worldPosition));
+        }
     }
 
     @Override
@@ -266,7 +272,9 @@ public class StallDisplayBlockEntity extends BlockEntity {
 
     @Override
     public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).expandTowards(0, height() + scale(), 0).inflate(scale());
+        // the item turns about its own middle, height() up, and is at most scale() from it any way
+        double r = scale(), y = worldPosition.getY() + height();
+        return new AABB(worldPosition.getX() + 0.5 - r, y - r, worldPosition.getZ() + 0.5 - r, worldPosition.getX() + 0.5 + r, y + r, worldPosition.getZ() + 0.5 + r);
     }
 
     // ------------------------------------------------------------------ the venue register (SU-BC9)

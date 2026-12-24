@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "facing=north,half=lower": {
+   "model": "bsp_core:block/relocation_core_lower"
+  },
+  "facing=north,half=upper": {
+   "model": "bsp_core:block/relocation_core_upper"
+  },
+  "facing=east,half=lower": {
+   "model": "bsp_core:block/relocation_core_lower",
+   "y": 90
+  },
+  "facing=east,half=upper": {
+   "model": "bsp_core:block/relocation_core_upper",
+   "y": 90
+  },
+  "facing=south,half=lower": {
+   "model": "bsp_core:block/relocation_core_lower",
+   "y": 180
+  },
+  "facing=south,half=upper": {
+   "model": "bsp_core:block/relocation_core_upper",
+   "y": 180
+  },
+  "facing=west,half=lower": {
+   "model": "bsp_core:block/relocation_core_lower",
+   "y": 270
+  },
+  "facing=west,half=upper": {
+   "model": "bsp_core:block/relocation_core_upper",
+   "y": 270
+  }
+ }
+}

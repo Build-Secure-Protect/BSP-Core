@@ -444,6 +444,7 @@ public final class NetworkStorage {
                 case "credit" -> com.mrgregles.bsp_core.credit.CreditSync.heard(srv, payload);
                 case "vault_prizes" -> vaultPrizesReload(null);
                 case "protection" -> protectionSettingsReload(null);
+                case "relocation" -> relocationSettingsReload(null);
                 case "player_reset" -> {
                     // an admin reset a player on another server: forget them here too (the payload is uuid|ms|by|name)
                     String[] parts = payload.split("\\|", 4);
@@ -597,6 +598,8 @@ public final class NetworkStorage {
                 onServer(() -> vaultPrizesReload(com.mrgregles.bsp_core.vault.VaultPrizes.get(forPrizes).snbt()));
                 // the network's protection settings replace this server's (a network without any takes this server's), and its record
                 onServer(() -> protectionSettingsReload(com.mrgregles.bsp_core.totem.NewPlayerProtection.get(forPrizes).settingsTag().toString()));
+                // the network's Base Teleporter settings replace this server's (a network without any takes this server's): RL-14b
+                onServer(() -> relocationSettingsReload(com.mrgregles.bsp_core.relocation.RelocationSettings.current().toString()));
                 protectionSeenReload();
                 com.mrgregles.bsp_core.credit.CreditSync.load(server, migrated);
                 s.marketEnsurePot();
@@ -1160,6 +1163,7 @@ public final class NetworkStorage {
             vaultPrizesReload(null);
             raidListsReload(null);
             protectionSettingsReload(null);
+            relocationSettingsReload(null);
             protectionSeenReload();
             playerResetsReload();
             com.mrgregles.bsp_core.credit.CreditSync.catchUp(server);
@@ -3409,6 +3413,61 @@ public final class NetworkStorage {
                 onServer(() -> {
                     if (started >= com.mrgregles.bsp_core.totem.NewPlayerProtection.lastLocalSaveMs) { // a read begun before a save here is older than it
                         com.mrgregles.bsp_core.totem.NewPlayerProtection.get(srv).applySnbt(v);
+                    }
+                });
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ Base Teleporter settings (RL-14b)
+
+    private static final String RELOCATION_KEY = "relocation_settings";
+
+    /** Stores the Base Teleporter settings for the network and tells the other servers; {@code done} hears whether it landed (server thread). */
+    public static void relocationSettingsWrite(String snbt, java.util.function.Consumer<Boolean> done) {
+        MySqlStore s = store;
+        if (s == null) {
+            done.accept(false);
+            return;
+        }
+        worker().execute(() -> {
+            boolean ok;
+            try {
+                s.putState(Map.of(RELOCATION_KEY, snbt), false);
+                publish("relocation", "");
+                ok = true;
+            } catch (SQLException | RuntimeException e) {
+                BSPCore.LOGGER.error("BSP-Core storage: could not write the Base Teleporter settings: {}", e.toString());
+                ok = false;
+            }
+            boolean stored = ok;
+            onServer(() -> done.accept(stored));
+        });
+    }
+
+    /** Reads the network's Base Teleporter settings into this server's; with {@code upload}, a network without any takes these first. */
+    public static void relocationSettingsReload(@Nullable String upload) {
+        MySqlStore s = store;
+        MinecraftServer srv = server;
+        if (s == null || srv == null) {
+            return;
+        }
+        long started = System.currentTimeMillis();
+        worker().execute(() -> {
+            String v;
+            try {
+                if (upload != null) {
+                    s.putState(Map.of(RELOCATION_KEY, upload), true);
+                }
+                v = s.readStateKey(RELOCATION_KEY);
+            } catch (SQLException | RuntimeException e) {
+                BSPCore.LOGGER.error("BSP-Core storage: could not read the Base Teleporter settings: {}", e.toString());
+                return;
+            }
+            if (v != null && !v.isEmpty()) {
+                onServer(() -> {
+                    if (started >= com.mrgregles.bsp_core.relocation.RelocationSettings.lastLocalSaveMs) {
+                        com.mrgregles.bsp_core.relocation.RelocationSettings.applySnbt(v);
                     }
                 });
             }

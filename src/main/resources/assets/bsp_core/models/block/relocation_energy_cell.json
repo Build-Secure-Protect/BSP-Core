@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "side": "bsp_core:block/relocation_energy_cell",
+  "top": "bsp_core:block/relocation_casing",
+  "bottom": "bsp_core:block/relocation_energy_cell"
+ }
+}

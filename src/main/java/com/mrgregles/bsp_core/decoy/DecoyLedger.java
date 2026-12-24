@@ -48,6 +48,21 @@ public class DecoyLedger extends SavedData {
         }
     }
 
+    /** The decoy kept at {@code pos}, or null. */
+    @javax.annotation.Nullable
+    public Entry at(GlobalPos pos) {
+        return decoys.get(pos);
+    }
+
+    /** Decoys standing where a relocation moved blocks follow them. Returns how many moved. */
+    public int relocate(com.mrgregles.bsp_core.relocation.Shift shift) {
+        int n = shift.rekey(decoys);
+        if (n > 0) {
+            setDirty();
+        }
+        return n;
+    }
+
     public int count(UUID owner) {
         int n = 0;
         for (Entry e : decoys.values()) {

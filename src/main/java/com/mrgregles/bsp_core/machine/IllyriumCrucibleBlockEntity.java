@@ -27,9 +27,12 @@ import java.util.List;
  */
 public class IllyriumCrucibleBlockEntity extends MultiblockControllerBlockEntity {
     public static final TagKey<Item> ILLYRIUM_ORES = TagKey.create(Registries.ITEM, new ResourceLocation(BSPCore.MODID, "illyrium_ores"));
-    private static final int MAIN = 0, ADDITIVE = 1, LAVA = 2, OUT = 3;
+    private static final int MAIN = 0, ADDITIVE = 1, LAVA = 2, OUT = 3, FIRST_MODULE = 5;
+    /** Alloy Yield Module slots. They come after the RF slot so crucibles saved with five slots keep every item where it was. */
+    public static final int MODULE_SLOTS = 3;
     private static final List<Slot> LAYOUT = List.of(
-            new Slot(Role.INPUT, 34, 31), new Slot(Role.INPUT, 54, 31), new Slot(Role.FUEL, 44, 58), new Slot(Role.OUTPUT, 120, 34), new Slot(Role.RF, 152, 60));
+            new Slot(Role.INPUT, 34, 31), new Slot(Role.INPUT, 54, 31), new Slot(Role.FUEL, 44, 58), new Slot(Role.OUTPUT, 120, 34), new Slot(Role.RF, 152, 60),
+            new Slot(Role.UPGRADE, 0, 0), new Slot(Role.UPGRADE, 0, 0), new Slot(Role.UPGRADE, 0, 0));
     // bottom: casing floor with the controller in the middle of the front edge. middle: Lava Pylons at the corners,
     // Item Hatches left and right, Illyrium Core in the centre.
     // top: pylons continue at the corners, joined by casing.
@@ -108,8 +111,71 @@ public class IllyriumCrucibleBlockEntity extends MultiblockControllerBlockEntity
             case MAIN -> stack.is(ILLYRIUM_ORES) || stack.is(ModItems.PURE_ILLYRIUM_DUST.get());
             case ADDITIVE -> stack.is(ModItems.TETRIUM_SLAG.get()) || stack.is(ModItems.TETRIUM_DUST.get());
             case LAVA -> stack.is(Items.LAVA_BUCKET) || stack.is(Items.MAGMA_BLOCK);
+            case 5, 6, 7 -> stack.is(ModItems.ALLOY_YIELD_MODULE.get());
             default -> false;
         };
+    }
+
+    /** Alloy Yield Modules fitted, 0 to 3. */
+    public int modules() {
+        return countFitted(FIRST_MODULE, MODULE_SLOTS, ModItems.ALLOY_YIELD_MODULE.get());
+    }
+
+    /** The fewest modules fitted since the current job started; -1 while no job is under way. Saved with the crucible. */
+    private int jobModules = -1;
+
+    /** The modules that count for the current job: the fewest fitted at any point since it started (as the Tetrium Crucible's yield upgrades). */
+    public int countedModules() {
+        int now = modules();
+        return jobModules < 0 ? now : Math.min(jobModules, now);
+    }
+
+    /** Illyrium Nuggets an alloy job makes: the base plus the configured amount per counted module, at most one stack. */
+    public int alloyNuggets() {
+        return Math.min(64, BSPConfig.ICRUC_NUGGETS_OUT.get() + BSPConfig.ICRUC_PER_MODULE.get() * countedModules());
+    }
+
+    /** Notes the modules fitted as a job starts (progress still 0) and forgets them once no job is under way. */
+    @Override
+    public void serverTick(net.minecraft.server.level.ServerLevel level) {
+        int was = jobModules;
+        if (progress == 0) {
+            jobModules = -1;
+        }
+        int before = progress;
+        super.serverTick(level);
+        if (before == 0 && progress > 0) {
+            jobModules = modules();
+        } else if (progress > 0 && jobModules >= 0) {
+            jobModules = Math.min(jobModules, modules()); // the fewest fitted at any point in the job (audit YM-A, Y1)
+        }
+        if (jobModules != was) {
+            sendData(); // the screen's status line reads the count on the client (Y5)
+        }
+    }
+
+    @Override
+    protected void saveAdditional(net.minecraft.nbt.CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.putInt("JobModules", jobModules);
+    }
+
+    /** A crucible saved before the module slots loads with five slots: keep the layout's size and every item in its slot. */
+    @Override
+    public void load(net.minecraft.nbt.CompoundTag tag) {
+        super.load(tag);
+        jobModules = tag.contains("JobModules") ? tag.getInt("JobModules") : -1;
+        keepLayoutSize();
+    }
+
+    @Override
+    public List<java.util.Map.Entry<String, Integer>> upgradeCaptions() {
+        return List.of(java.util.Map.entry("gui.bsp_core.hud.modules", 0), java.util.Map.entry("gui.bsp_core.hud.rf", MODULE_SLOTS));
+    }
+
+    @Override
+    public net.minecraft.network.chat.Component statusLine() {
+        return net.minecraft.network.chat.Component.translatable("gui.bsp_core.illyrium_crucible.status", alloyNuggets());
     }
 
     /** An additive the main input's job does not take (slag while alloying, Tetrium Dust while smelting) goes back to pipes, so it never blocks the slot. */
@@ -147,7 +213,7 @@ public class IllyriumCrucibleBlockEntity extends MultiblockControllerBlockEntity
             return new ItemStack(ModItems.DIRTY_ILLYRIUM_INGOT.get());
         }
         if (alloying()) {
-            return new ItemStack(ModItems.ILLYRIUM_NUGGET.get(), BSPConfig.ICRUC_NUGGETS_OUT.get());
+            return new ItemStack(ModItems.ILLYRIUM_NUGGET.get(), alloyNuggets());
         }
         return ItemStack.EMPTY;
     }
@@ -225,6 +291,7 @@ public class IllyriumCrucibleBlockEntity extends MultiblockControllerBlockEntity
             case MAIN -> new ItemStack(ModBlocks.DEEPSLATE_ILLYRIUM_ORE.get());
             case ADDITIVE -> new ItemStack(ModItems.TETRIUM_SLAG.get());
             case LAVA -> new ItemStack(Items.LAVA_BUCKET);
+            case 5, 6, 7 -> new ItemStack(ModItems.ALLOY_YIELD_MODULE.get());
             default -> new ItemStack(ModItems.DIRTY_ILLYRIUM_INGOT.get());
         };
     }
@@ -238,6 +305,7 @@ public class IllyriumCrucibleBlockEntity extends MultiblockControllerBlockEntity
             case MAIN -> "hint.bsp_core.crucible_main";
             case ADDITIVE -> "hint.bsp_core.crucible_additive";
             case LAVA -> "hint.bsp_core.lava";
+            case 5, 6, 7 -> "hint.bsp_core.alloy_module";
             default -> "hint.bsp_core.crucible_out";
         });
     }

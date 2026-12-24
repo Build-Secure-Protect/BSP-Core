@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "TTT",
+  "WRW",
+  "TTT"
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "T": {
+   "item": "bsp_core:tetrium_plate"
+  },
+  "W": {
+   "item": "bsp_core:copper_tetrium_coil"
+  }
+ },
+ "result": {
+  "item": "bsp_core:relocation_conduit",
+  "count": 8
+ }
+}

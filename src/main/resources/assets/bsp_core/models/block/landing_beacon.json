@@ -1,0 +1,126 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "top": "bsp_core:block/landing_beacon_top",
+  "side": "bsp_core:block/relocation_casing",
+  "particle": "bsp_core:block/relocation_casing"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    2,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ],
+     "texture": "#side"
+    },
+    "east": {
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ],
+     "texture": "#side"
+    },
+    "south": {
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ],
+     "texture": "#side"
+    },
+    "west": {
+     "uv": [
+      0,
+      13,
+      16,
+      15
+     ],
+     "texture": "#side"
+    },
+    "up": {
+     "texture": "#top"
+    },
+    "down": {
+     "texture": "#side"
+    }
+   }
+  },
+  {
+   "from": [
+    6.5,
+    2,
+    6.5
+   ],
+   "to": [
+    9.5,
+    3,
+    9.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#top",
+     "uv": [
+      6.5,
+      6.5,
+      9.5,
+      9.5
+     ]
+    },
+    "east": {
+     "texture": "#top",
+     "uv": [
+      6.5,
+      6.5,
+      9.5,
+      9.5
+     ]
+    },
+    "south": {
+     "texture": "#top",
+     "uv": [
+      6.5,
+      6.5,
+      9.5,
+      9.5
+     ]
+    },
+    "west": {
+     "texture": "#top",
+     "uv": [
+      6.5,
+      6.5,
+      9.5,
+      9.5
+     ]
+    },
+    "up": {
+     "texture": "#top",
+     "uv": [
+      6.5,
+      6.5,
+      9.5,
+      9.5
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -252,6 +252,40 @@ public final class TrackerRules {
         }
     }
 
+    /**
+     * Machines standing where a relocation moved blocks: every tag on them follows to the new place, here and on the network. Records
+     * of players who are not here are read from the network first, as for {@link #machineGone}. Returns how many players' tags moved.
+     */
+    public static int relocated(ServerLevel level, com.mrgregles.bsp_core.relocation.Shift shift) {
+        MinecraftServer server = level.getServer();
+        String here = serverId();
+        ResourceLocation dim = shift.from().dimension().location();
+        TrackerOwners owners = TrackerOwners.get(server);
+        List<UUID> ids = owners.ownersWhere(here, dim, shift::covers);
+        for (UUID id : ids) {
+            Runnable move = () -> {
+                TrackerRecord r = owners.record(server, id);
+                boolean changed = false;
+                for (int i = 0; i < r.tags.size(); i++) {
+                    TrackedTag t = r.tags.get(i);
+                    if (t.server().equals(here) && t.dim().equals(dim) && shift.covers(t.pos())) {
+                        r.tags.set(i, new TrackedTag(t.id(), t.server(), shift.toDimension().location(), shift.apply(t.pos()), t.name(), t.block(), t.season(), t.madeMs()));
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    owners.put(server, id, r);
+                }
+            };
+            if (server.getPlayerList().getPlayer(id) != null || !NetworkStorage.enabled()) {
+                move.run();
+            } else {
+                NetworkStorage.trackerRead(server, id, move);
+            }
+        }
+        return ids.size();
+    }
+
     /** The tag's name, or the block's own name when the player never named it. */
     public static Component displayName(TrackedTag t, @Nullable ServerLevel level) {
         if (!t.name().isEmpty()) {

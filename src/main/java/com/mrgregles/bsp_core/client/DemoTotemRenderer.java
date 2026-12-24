@@ -56,4 +56,16 @@ public class DemoTotemRenderer implements BlockEntityRenderer<DemoTotemBlockEnti
     public int getViewDistance() {
         return 64;
     }
+
+    /** Drawn regardless of its own chunk section when the totem's upper half can reach into the next one (see {@link Culling}). */
+    @Override
+    public boolean shouldRenderOffScreen(DemoTotemBlockEntity be) {
+        return Culling.leavesSection(be);
+    }
+
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
+    @Override
+    public boolean shouldRender(DemoTotemBlockEntity be, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
+    }
 }

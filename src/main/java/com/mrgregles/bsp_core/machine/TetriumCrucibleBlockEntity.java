@@ -39,6 +39,11 @@ public class TetriumCrucibleBlockEntity extends LavaTankMachineBlockEntity {
         };
     }
 
+    @Override
+    public List<java.util.Map.Entry<String, Integer>> upgradeCaptions() {
+        return List.of(java.util.Map.entry("gui.bsp_core.hud.yield", 0), java.util.Map.entry("gui.bsp_core.hud.rf", YIELD_SLOTS));
+    }
+
     /** How many Crucible Yield Upgrades are fitted, 0 to 3. */
     public int yieldUpgrades() {
         int n = 0;
@@ -50,13 +55,10 @@ public class TetriumCrucibleBlockEntity extends LavaTankMachineBlockEntity {
         return n;
     }
 
-    /** Upgrades fitted when the current job started; -1 while no job is under way. Saved with the crucible. */
+    /** The fewest upgrades fitted since the current job started; -1 while no job is under way. Saved with the crucible. */
     private int jobUpgrades = -1;
 
-    /**
-     * The upgrades that count for the current job: the fewer of those fitted when it started and those fitted now, so the same three
-     * upgrades cannot be carried from crucible to crucible to finish each one's job. With no job under way, the ones fitted now.
-     */
+    /** The upgrades that count for the current job: the fewest fitted at any point since it started. With no job under way, the ones fitted now. */
     public int countedUpgrades() {
         int now = yieldUpgrades();
         return jobUpgrades < 0 ? now : Math.min(jobUpgrades, now);
@@ -75,6 +77,7 @@ public class TetriumCrucibleBlockEntity extends LavaTankMachineBlockEntity {
     /** Notes the upgrades fitted as a job starts (progress still 0) and forgets them once no job is under way. */
     @Override
     public void serverTick(net.minecraft.server.level.ServerLevel level) {
+        int was = jobUpgrades;
         if (progress == 0) {
             jobUpgrades = -1;
         }
@@ -82,6 +85,11 @@ public class TetriumCrucibleBlockEntity extends LavaTankMachineBlockEntity {
         super.serverTick(level);
         if (before == 0 && progress > 0) {
             jobUpgrades = yieldUpgrades();
+        } else if (progress > 0 && jobUpgrades >= 0) {
+            jobUpgrades = Math.min(jobUpgrades, yieldUpgrades()); // the fewest fitted at any point in the job (audit YM-A, Y1)
+        }
+        if (jobUpgrades != was) {
+            sendData(); // the screen's status line reads the count on the client (Y5)
         }
     }
 
@@ -199,5 +207,11 @@ public class TetriumCrucibleBlockEntity extends LavaTankMachineBlockEntity {
     @Override
     public String titleKey() {
         return "block.bsp_core.tetrium_crucible";
+    }
+
+    /** The lamp on the mast reaches half a block above the block, the slag and nugget trays and their piles 4.4 pixels out at the sides. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(0.3, 0, 0.3).expandTowards(0, 0.55, 0);
     }
 }

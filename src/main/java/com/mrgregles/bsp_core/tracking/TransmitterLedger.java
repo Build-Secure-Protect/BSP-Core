@@ -44,6 +44,15 @@ public final class TransmitterLedger extends SavedData {
         }
     }
 
+    /** Transmitters standing where a relocation moved blocks follow them. Returns how many moved. */
+    public int relocate(com.mrgregles.bsp_core.relocation.Shift shift) {
+        int n = shift.rekey(placed);
+        if (n > 0) {
+            setDirty();
+        }
+        return n;
+    }
+
     /** The owner's transmitters here that still stand (gone ones are dropped as a side effect). */
     public List<GlobalPos> of(MinecraftServer server, UUID owner) {
         prune(server);
@@ -71,7 +80,10 @@ public final class TransmitterLedger extends SavedData {
     private void prune(MinecraftServer server) {
         if (placed.keySet().removeIf(g -> {
             ServerLevel level = server.getLevel(g.dimension());
-            return level == null || level.isLoaded(g.pos()) && !level.getBlockState(g.pos()).is(ModBlocks.REMOTE_TRANSMITTER.get());
+            // RL-A7d: a spot a Base Teleporter move holds is never dropped: its block may be lifted out for the move (it stands
+            // nowhere for a while, or for good until an admin restores a move that stopped), and the move carries the row with it
+            return level == null || level.isLoaded(g.pos()) && !com.mrgregles.bsp_core.relocation.Freeze.isFrozen(level, g.pos())
+                    && !level.getBlockState(g.pos()).is(ModBlocks.REMOTE_TRANSMITTER.get());
         })) {
             setDirty();
         }

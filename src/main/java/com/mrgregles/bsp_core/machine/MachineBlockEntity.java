@@ -241,6 +241,48 @@ public abstract class MachineBlockEntity extends BlockEntity {
         return null;
     }
 
+    /**
+     * Gaps in the UPGRADES row before the upgrade slot at {@code upgradeIndex} (counted among the layout's UPGRADE slots, in order),
+     * so slots with different jobs stand apart, as the RF slot does: the Illyrium Refinery's filter stands apart from its modules.
+     * An index equal to the number of upgrade slots asks for the RF slot.
+     */
+    public int upgradeGapsBefore(int upgradeIndex) {
+        return 0;
+    }
+
+    /** Captions under the UPGRADES row, as {translation key, upgrade index of the first slot it names}; the RF slot's index is the number of upgrade slots. Empty for none. */
+    public java.util.List<java.util.Map.Entry<String, Integer>> upgradeCaptions() {
+        return java.util.List.of();
+    }
+
+    /** How many of the slots from {@code first} (for {@code count} slots) hold {@code item}: the yield upgrades and modules fitted. */
+    protected int countFitted(int first, int count, net.minecraft.world.item.Item item) {
+        int n = 0;
+        for (int i = first; i < first + count && i < items.getSlots(); i++) {
+            if (items.getStackInSlot(i).is(item)) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /**
+     * {@code ItemStackHandler.deserializeNBT} resizes the inventory to the saved size, so a machine saved before new slots were
+     * added would load with too few. Brings it back to the layout's size, every saved item in its slot.
+     */
+    protected void keepLayoutSize() {
+        if (items.getSlots() < layout().size()) {
+            java.util.List<ItemStack> saved = new java.util.ArrayList<>();
+            for (int i = 0; i < items.getSlots(); i++) {
+                saved.add(items.getStackInSlot(i));
+            }
+            items.setSize(layout().size());
+            for (int i = 0; i < saved.size(); i++) {
+                items.setStackInSlot(i, saved.get(i));
+            }
+        }
+    }
+
     /** True when an RF upgrade is fitted and there is enough energy for this tick. */
     public boolean rfActive() {
         return hasRfUpgrade() && energy.getEnergyStored() >= BSPConfig.RF_PER_TICK.get();

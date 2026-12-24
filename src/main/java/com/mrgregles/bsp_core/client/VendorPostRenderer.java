@@ -29,8 +29,12 @@ import org.joml.Matrix4f;
  */
 public class VendorPostRenderer implements BlockEntityRenderer<VendorPostBlockEntity> {
     private static final int RED = 0xFFE24B3B, DARK = 0xFF1A1D24;
-    private Entity figure;
-    private String figureKey = "";
+    /** Each post's own figure and the mob and NBT it was made from: one renderer draws every post, and remaking a mob is costly. */
+    private record Figure(String mob, String nbt, Entity entity) {}
+
+    private final java.util.WeakHashMap<VendorPostBlockEntity, Figure> figures = new java.util.WeakHashMap<>();
+    /** The world the figures belong to: a mob holds its world, and the world its posts, so weak keys alone would keep every world left. */
+    private java.lang.ref.WeakReference<net.minecraft.world.level.Level> figuresOf = new java.lang.ref.WeakReference<>(null);
 
     public VendorPostRenderer(BlockEntityRendererProvider.Context ctx) {}
 
@@ -44,26 +48,30 @@ public class VendorPostRenderer implements BlockEntityRenderer<VendorPostBlockEn
     }
 
     private Entity figure(VendorPostBlockEntity post) {
-        String key = post.mob + "|" + post.mobNbt;
-        if (figure == null || !figureKey.equals(key)) {
-            figure = null;
-            figureKey = key;
-            EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.tryParse(post.mob));
-            if (type != null && post.getLevel() != null) {
-                Entity e = type.create(post.getLevel());
-                if (e != null && !post.mobNbt.isEmpty()) {
-                    try {
-                        var tag = e.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-                        tag.merge(TagParser.parseTag(post.mobNbt));
-                        e.load(tag);
-                    } catch (Exception ignored) {
-                        // bad NBT: plain mob
-                    }
+        if (figuresOf.get() != post.getLevel()) {
+            figures.clear();
+            figuresOf = new java.lang.ref.WeakReference<>(post.getLevel());
+        }
+        Figure f = figures.get(post);
+        if (f != null && f.mob().equals(post.mob) && f.nbt().equals(post.mobNbt)) {
+            return f.entity();
+        }
+        Entity e = null;
+        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(ResourceLocation.tryParse(post.mob));
+        if (type != null && post.getLevel() != null) {
+            e = type.create(post.getLevel());
+            if (e != null && !post.mobNbt.isEmpty()) {
+                try {
+                    var tag = e.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                    tag.merge(TagParser.parseTag(post.mobNbt));
+                    e.load(tag);
+                } catch (Exception ignored) {
+                    // bad NBT: plain mob
                 }
-                figure = e;
             }
         }
-        return figure;
+        figures.put(post, new Figure(post.mob, post.mobNbt, e));
+        return e;
     }
 
     private static void quad(VertexConsumer vc, Matrix4f m, float x0, float y0, float x1, float y1, float z, int argb) {
@@ -129,5 +137,17 @@ public class VendorPostRenderer implements BlockEntityRenderer<VendorPostBlockEn
         pose.translate(0.5, 1.0, 0.5);
         Minecraft.getInstance().getEntityRenderDispatcher().render(e, 0, 0, 0, 0, partial, pose, buffers, light);
         pose.popPose();
+    }
+
+    /** Drawn regardless of its own chunk section when the mob on top can reach into the next one (see {@link Culling}). */
+    @Override
+    public boolean shouldRenderOffScreen(VendorPostBlockEntity be) {
+        return Culling.leavesSection(be);
+    }
+
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
+    @Override
+    public boolean shouldRender(VendorPostBlockEntity be, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
     }
 }

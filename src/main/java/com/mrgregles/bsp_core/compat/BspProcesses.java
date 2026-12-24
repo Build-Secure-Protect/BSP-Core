@@ -116,14 +116,16 @@ public final class BspProcesses {
         out.put("illyrium_crucible", List.of(
                 new Process(smeltIn, List.of(), Fluids.LAVA, lava, List.of(new ItemStack(ModItems.DIRTY_ILLYRIUM_INGOT.get())), List.of(),
                         List.of(seconds(cfg(BSPConfig.ICRUC_SMELT_TICKS, 400)), lavaNote)),
-                new Process(alloyIn, List.of(), Fluids.LAVA, lava, List.of(new ItemStack(ModItems.ILLYRIUM_NUGGET.get(), cfg(BSPConfig.ICRUC_NUGGETS_OUT, 1))), List.of(),
-                        List.of(seconds(cfg(BSPConfig.ICRUC_ALLOY_TICKS, 400)), lavaNote))));
+                new Process(alloyIn, List.of(), Fluids.LAVA, lava, List.of(new ItemStack(ModItems.ILLYRIUM_NUGGET.get(), cfg(BSPConfig.ICRUC_NUGGETS_OUT, BSPConfig.ICRUC_NUGGETS_OUT.getDefault()))), List.of(),
+                        List.of(seconds(cfg(BSPConfig.ICRUC_ALLOY_TICKS, BSPConfig.ICRUC_ALLOY_TICKS.getDefault())), lavaNote,
+                                Component.translatable("jei.bsp_core.alloy_module_note", com.mrgregles.bsp_core.machine.IllyriumYieldModuleItem.nuggetsPerModule())))));
 
         List<ItemStack> filters = new ArrayList<>();
         ModItems.FILTERS.values().forEach(f -> filters.add(new ItemStack(f.get())));
         out.put("illyrium_refinery", List.of(new Process(List.of(one(ModItems.DIRTY_ILLYRIUM_DUST.get(), 1)), List.of(filters), Fluids.WATER, cfg(BSPConfig.REFINERY_WATER, 500),
                 List.of(new ItemStack(ModItems.PURE_ILLYRIUM_DUST.get())), List.of(),
-                List.of(seconds(cfg(BSPConfig.REFINERY_TICKS, 2400)), Component.translatable("jei.bsp_core.filter_note")))));
+                List.of(seconds(cfg(BSPConfig.REFINERY_TICKS, 2400)), Component.translatable("jei.bsp_core.filter_note"),
+                        Component.translatable("jei.bsp_core.refining_module_note", Math.round(com.mrgregles.bsp_core.machine.IllyriumYieldModuleItem.chancePerModule() * 100))))));
 
         out.put("magnetic_centrifuge", List.of(
                 new Process(List.of(List.of(stack("magnatite_ore"), stack("deepslate_magnatite_ore"))), List.of(), null, 0,
@@ -286,6 +288,13 @@ public final class BspProcesses {
             Map.entry("jei.bsp_core.info.stall_display", List.of("stall_display")),
             Map.entry("jei.bsp_core.info.totem", List.of("shatter_totem")),
             Map.entry("jei.bsp_core.info.rift_chest", List.of("rift_chest")),
+            Map.entry("jei.bsp_core.info.relocation_core", List.of("relocation_core")),
+            Map.entry("jei.bsp_core.info.relocation_parts", List.of("relocation_energy_cell", "relocation_plasma_reservoir", "stability_anchor", "warp_coil",
+                    "relocation_trigger", "upgrade_bay", "display_panel", "relocation_conduit", "relocation_frame")),
+            Map.entry("jei.bsp_core.info.relocation_armour", List.of("relocation_armour")),
+            Map.entry("jei.bsp_core.info.teleport_pylon", List.of("teleport_pylon")),
+            Map.entry("jei.bsp_core.info.landing_beacon", List.of("landing_beacon")),
+            Map.entry("jei.bsp_core.info.relocation_chips", List.of("range_upgrade", "overwrite_upgrade", "allegiance_filter", "shock_dampener_1", "shock_dampener_2", "shock_dampener_3")),
             Map.entry("jei.bsp_core.info.rift_adapters", List.of("rift_item_adapter", "rift_fluid_adapter")),
             Map.entry("jei.bsp_core.info.rift_upgrades", List.of("rift_slot_upgrade_1", "rift_slot_upgrade_2", "rift_slot_upgrade_3",
                     "rift_tank_upgrade_1", "rift_tank_upgrade_2", "rift_tank_upgrade_3", "rift_capacity_upgrade_1", "rift_capacity_upgrade_2", "rift_capacity_upgrade_3")),

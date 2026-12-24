@@ -41,7 +41,7 @@ public final class BSPNetwork {
      *     RAID KITS and PACKS lists ({@link RaidAdminPacket}, {@link RaidEditPacket}).
      * 29: {@link RiftLogPacket}: the Rift Chest's LOG view; {@link RiftTanksPacket}: its tank column.
      */
-    private static final String PROTOCOL = "29";
+    private static final String PROTOCOL = "30";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BSPCore.MODID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -389,6 +389,33 @@ public final class BSPNetwork {
         CHANNEL.messageBuilder(RiftTanksPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(RiftTanksPacket::encode).decoder(RiftTanksPacket::decode)
                 .consumerMainThread(RiftTanksPacket::handle).add();
+        // 30: the Base Teleporter (RL-8 on): the Landing Beacon's name, registered last
+        CHANNEL.messageBuilder(BeaconNameOpenPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(BeaconNameOpenPacket::encode).decoder(BeaconNameOpenPacket::decode)
+                .consumerMainThread(BeaconNameOpenPacket::handle).add();
+        CHANNEL.messageBuilder(BeaconNamePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(BeaconNamePacket::encode).decoder(BeaconNamePacket::decode)
+                .consumerMainThread(BeaconNamePacket::handle).add();
+        CHANNEL.messageBuilder(RelocationViewPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RelocationViewPacket::encode).decoder(RelocationViewPacket::decode)
+                .consumerMainThread(RelocationViewPacket::handle).add();
+        CHANNEL.messageBuilder(RelocationActionPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(RelocationActionPacket::encode).decoder(RelocationActionPacket::decode)
+                .consumerMainThread(RelocationActionPacket::handle).add();
+        CHANNEL.messageBuilder(RelocationSettingsPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RelocationSettingsPacket::encode).decoder(RelocationSettingsPacket::decode)
+                .consumerMainThread(RelocationSettingsPacket::handle).add();
+        CHANNEL.messageBuilder(RelocationSettingsEditPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(RelocationSettingsEditPacket::encode).decoder(RelocationSettingsEditPacket::decode)
+                .consumerMainThread(RelocationSettingsEditPacket::handle).add();
+        CHANNEL.messageBuilder(RelocationShimmerPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(RelocationShimmerPacket::encode).decoder(RelocationShimmerPacket::decode)
+                .consumerMainThread(RelocationShimmerPacket::handle).add();
+
+        // Team Map (vault note "Team Map - Brief"): the roster each player's JourneyMap is drawn from.
+        CHANNEL.messageBuilder(TeamMapRosterPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TeamMapRosterPacket::encode).decoder(TeamMapRosterPacket::decode)
+                .consumerMainThread(TeamMapRosterPacket::handle).add();
     }
 
     public static void sendTo(ServerPlayer player, Object packet) {

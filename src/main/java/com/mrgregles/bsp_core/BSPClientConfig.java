@@ -18,6 +18,7 @@ public final class BSPClientConfig {
     /** Whether JourneyMap's own buttons are drawn on the map in the Holo Grid and the popout. */
     public static final ForgeConfigSpec.BooleanValue HOLO_MAP_CONTROLS;
     public static final ForgeConfigSpec.IntValue POPOUT_FPS;
+    public static final ForgeConfigSpec.IntValue MACHINE_DETAIL_DISTANCE;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -37,6 +38,10 @@ public final class BSPClientConfig {
         SHOP_SCREEN_PERCENT = b.comment("How big the shop screens are drawn (the shop, Sell here, the Shopping Network, the Workbench and the vendor, stall and display settings), in percent of their own size.",
                 "They are never drawn bigger than the window has room for, and shrink to fit a small window whatever this says.").defineInRange("screenPercent", 130, 100, 200);
         b.pop();
+        b.comment("Drawing machines").push("render");
+        MACHINE_DETAIL_DISTANCE = b.comment("Machines nearer than this many blocks are drawn in full; further off (and in a shader pack's shadow pass) only their outside is drawn,",
+                "without the small moving parts inside. Lower it for more frames, raise it for more detail.").defineInRange("machineDetailDistance", 24, 8, 64);
+        b.pop();
         b.comment("Machine tracking: the Holo Grid, its popout window and the pinned box").push("tracking");
         HOLO_BUTTON = b.comment("Draw the HOLO button above the inventory, which opens the Holo Grid. Its key binding opens it too.").define("holoButton", true);
         POPOUT_FPS = b.comment("Frames a second the popout window is drawn at: 30 or 60. It is redrawn only when something on it changes, and every frame while its page shows a map or a machine.").defineInRange("popoutFps", 30, 30, 60);
@@ -48,6 +53,11 @@ public final class BSPClientConfig {
     }
 
     private BSPClientConfig() {}
+
+    /** Machines nearer than this (blocks) are drawn in full. */
+    public static int machineDetailDistance() {
+        return BSPConfig.getOr(MACHINE_DETAIL_DISTANCE, 24);
+    }
 
     public static boolean showAuras() {
         return BSPConfig.getOr(SHOW_AURAS, true);

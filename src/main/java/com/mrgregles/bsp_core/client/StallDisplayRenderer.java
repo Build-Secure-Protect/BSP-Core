@@ -46,4 +46,16 @@ public class StallDisplayRenderer implements BlockEntityRenderer<StallDisplayBlo
         Minecraft.getInstance().getItemRenderer().renderStatic(display.shown, ItemDisplayContext.GROUND, light, overlay, pose, buffers, display.getLevel(), 0);
         pose.popPose();
     }
+
+    /** Drawn regardless of its own chunk section when the item on show can reach into the next one (see {@link Culling}). */
+    @Override
+    public boolean shouldRenderOffScreen(StallDisplayBlockEntity be) {
+        return Culling.leavesSection(be);
+    }
+
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
+    @Override
+    public boolean shouldRender(StallDisplayBlockEntity be, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
+    }
 }

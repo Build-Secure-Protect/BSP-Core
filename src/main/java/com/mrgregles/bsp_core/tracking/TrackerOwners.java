@@ -102,6 +102,17 @@ public final class TrackerOwners extends SavedData {
         return out;
     }
 
+    /** The players whose records here hold a tag on a machine on that server and world where {@code at} says yes. */
+    public List<UUID> ownersWhere(String server, net.minecraft.resources.ResourceLocation dim, java.util.function.Predicate<net.minecraft.core.BlockPos> at) {
+        List<UUID> out = new ArrayList<>();
+        records.forEach((id, r) -> {
+            if (r.tags.stream().anyMatch(t -> t.server().equals(server) && t.dim().equals(dim) && at.test(t.pos()))) {
+                out.add(id);
+            }
+        });
+        return out;
+    }
+
     /** Every tag here on that machine. */
     public List<TrackedTag> tagsAt(String server, net.minecraft.resources.ResourceLocation dim, net.minecraft.core.BlockPos pos) {
         List<TrackedTag> out = new ArrayList<>();

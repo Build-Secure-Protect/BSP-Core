@@ -53,6 +53,23 @@ public abstract class TotemEvent extends Event {
         }
     }
 
+    /**
+     * The totem was moved with the blocks around it, by a relocation or by putting a relocation back: {@link #getWhere()} is where it
+     * stands now, {@link #getFrom()} where it stood. Not a pickup and not a placing: no {@link Placed} or {@link Removed} is posted.
+     */
+    public static class Moved extends TotemEvent {
+        private final GlobalPos from;
+
+        public Moved(MinecraftServer server, GlobalPos from, GlobalPos where, @Nullable UUID owner) {
+            super(server, where, owner);
+            this.from = from;
+        }
+
+        public GlobalPos getFrom() {
+            return from;
+        }
+    }
+
     /** The totem's owner changed while it stood (a completed steal, or an operator's change). {@link #getOwner()} is the new owner, null when it became unclaimed. */
     public static class OwnerChanged extends TotemEvent {
         @Nullable

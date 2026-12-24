@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base Teleporter Round 1</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Dark board like the other BSP concept pages. Round 1 of the Relocation line (RL-0): three concepts per block, three whole-machine layouts. One WebGL context draws every view. */
+:root{ --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --fg:#e8eaf0; --muted:#9aa3b5; --tq:#19d3b0; --vio:#b58cff;
+  --display:"Silkscreen","Courier New",monospace; --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; color-scheme:dark; }
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){ --bg:#f3f1ea; --panel:#fff; --line:#d9d4c7; --fg:#1a1b20; --muted:#5f6472; --tq:#0c8f78; --vio:#6b3fc4; color-scheme:light; } }
+:root[data-theme="light"]{ --bg:#f3f1ea; --panel:#fff; --line:#d9d4c7; --fg:#1a1b20; --muted:#5f6472; --tq:#0c8f78; --vio:#6b3fc4; color-scheme:light; }
+*{ box-sizing:border-box; min-width:0; }
+body{ background:var(--bg); color:var(--fg); font-family:var(--body); margin:0; font-size:15px; line-height:1.5; overflow-x:clip; }
+.wrap{ max-width:1100px; margin:0 auto; padding-block:28px 56px; padding-inline:16px; display:flex; flex-direction:column; gap:30px; }
+h1{ font-family:var(--display); font-size:clamp(22px,3.6vw,34px); margin:0; line-height:1.1; }
+h2{ font-family:var(--display); font-size:18px; margin:0; color:var(--tq); }
+h3{ font-family:var(--display); font-size:13px; margin:0; }
+.lede{ color:var(--muted); margin:0; max-width:76ch; }
+section{ display:flex; flex-direction:column; gap:14px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.card p{ margin:0; font-size:13px; color:var(--muted); }
+.grid3{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; }
+.view{ width:100%; aspect-ratio:1/1; background:radial-gradient(ellipse at 50% 70%,#262b36 0%,#0c0e12 70%); cursor:grab; touch-action:none; border-radius:4px; }
+.view.wide{ aspect-ratio:16/10; }
+.nav{ display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; } .nav a{ color:var(--tq); }
+.q{ border-left:3px solid var(--vio); }
+.key{ font-size:12px; color:var(--muted); } .key b{ color:var(--fg); font-weight:600; }
+.sw{ display:inline-block; width:12px; height:12px; border-radius:2px; vertical-align:-1px; margin-right:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<section><h1>Base Teleporter, round 1</h1>
+<p class="lede">Three looks for every block of the relocation machine, then three sample machines built from them. Pick one per block (or mix: "Core B with the ring from A"). Drag any view to turn it. Round 2 comes after: the core's screen and the countdown.</p>
+<nav class="nav" id="nav"></nav></section>
+<div id="blocks" style="display:flex;flex-direction:column;gap:30px"></div>
+
+<section id="layouts"><h2>Whole machines</h2>
+<p class="lede">The same parts put together three ways, using the connection rules: cells, reservoirs and anchors join through a conduit line that reaches the core (or by touching a joined part of their kind, so cells stack into banks); warp coils and the trigger touch the core; frames join nothing. Pylons stand out at the region's edge and are not shown.</p>
+<p class="key"><span class="sw" style="background:#19d3b0"></span><b>Core</b> &nbsp; <span class="sw" style="background:#d8452c"></span><b>Energy Cell</b> &nbsp; <span class="sw" style="background:#4fb8ff"></span><b>Plasma Reservoir</b> &nbsp; <span class="sw" style="background:#8a909c"></span><b>Stability Anchor</b> &nbsp; <span class="sw" style="background:#b58cff"></span><b>Warp Coil</b> &nbsp; <span class="sw" style="background:#ff3b3b"></span><b>Trigger</b> &nbsp; <span class="sw" style="background:#3a4150"></span><b>Conduit</b> &nbsp; <span class="sw" style="background:#ffd23a"></span><b>Upgrade Bay</b></p>
+<div class="grid3" id="lay"></div>
+</section>
+
+<section><h2>Question 76: Range Upgrades</h2>
+<div class="card q"><p><b>Do Range Upgrades stack in one Upgrade Bay, and how many reach the cap?</b> The range starts at 500 blocks and each Range Upgrade adds 500, up to 5,000.</p>
+<p><b>Default:</b> each Range Upgrade needs its own Upgrade Bay, and 9 upgrades reach the 5,000 cap (500 + 9 × 500). A long-range machine is then visibly bigger.</p>
+<p><b>Other:</b> a bay holds a stack of Range Upgrades, so one bay can carry all 9 and the machine stays small.</p></div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, el = id => document.getElementById(id);
+  const HULL=0x1e222b, HULL2=0x2b313d, TRIM=0x8a909c, MID=0x565c6b, DARK=0x0c0e12, TQ=0x19d3b0, VIO=0xb58cff, COPPER=0xc87a3c, GOLD=0xffd23a,
+        GLASS=0x9fc5d8, ION=0x4fb8ff, RED=0xd8452c, RS=0xff3b3b, STONE=0x6e6e6e, IRON=0xb9bec8, OBS=0x231c33;
+  // ---- the plasma: a 32x32 canvas redrawn each frame with layered value noise
+  const LQ=32, lc=document.createElement('canvas'); lc.width=lc.height=LQ; const lx=lc.getContext('2d'), limg=lx.createImageData(LQ,LQ);
+  const liquid=new THREE.CanvasTexture(lc); liquid.magFilter=THREE.NearestFilter; liquid.minFilter=THREE.NearestFilter; liquid.wrapS=liquid.wrapT=THREE.RepeatWrapping;
+  const hash=(x,y,z)=>{ const n=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453; return n-Math.floor(n); };
+  function noise(x,y,z){ const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),u=x-i,v=y-j,w=z-k,f=t=>t*t*(3-2*t),fu=f(u),fv=f(v),fw=f(w),l=(a,b,t)=>a+(b-a)*t;
+    return l(l(l(hash(i,j,k),hash(i+1,j,k),fu),l(hash(i,j+1,k),hash(i+1,j+1,k),fu),fv),l(l(hash(i,j,k+1),hash(i+1,j,k+1),fu),l(hash(i,j+1,k+1),hash(i+1,j+1,k+1),fu),fv),fw); }
+  const ramp=[[0x12,0x4f,0x9c],[0x4f,0xb8,0xff],[0xd8,0xf1,0xff]];
+  function drawLiquid(t){ const d=limg.data; for(let y=0;y<LQ;y++) for(let x=0;x<LQ;x++){ const nx=x/LQ*4, ny=y/LQ*4, n=noise(nx,ny,t*.5)*.6+noise(nx*2.3+9,ny*2.3,t*.9)*.3+noise(nx*5,ny*5+3,t*1.6)*.1;
+      const v=Math.max(0,Math.min(.999,(n-.25)*1.9)), s=v<.6?v/.6:(v-.6)/.4, a=v<.6?ramp[0]:ramp[1], b=v<.6?ramp[1]:ramp[2], i=(y*LQ+x)*4; d[i]=a[0]+(b[0]-a[0])*s; d[i+1]=a[1]+(b[1]-a[1])*s; d[i+2]=a[2]+(b[2]-a[2])*s; d[i+3]=255; }
+    lx.putImageData(limg,0,0); liquid.needsUpdate=true; }
+  // ---- shapes, in 1/16-block units
+  const mat=(c,glow,op)=>{ const m=glow?new THREE.MeshBasicMaterial({color:c}):new THREE.MeshLambertMaterial({color:c}); if(op!==undefined){ m.transparent=true; m.opacity=op; } return m; };
+  function bx(g,f,t,c,glow,op){ const m=new THREE.Mesh(new THREE.BoxGeometry(t[0]-f[0],t[1]-f[1],t[2]-f[2]),mat(c,glow,op)); m.position.set((f[0]+t[0])/2,(f[1]+t[1])/2,(f[2]+t[2])/2); g.add(m); return m; }
+  function lq(g,f,t,op){ const m=new THREE.Mesh(new THREE.BoxGeometry(t[0]-f[0],t[1]-f[1],t[2]-f[2]),new THREE.MeshBasicMaterial({map:liquid,transparent:op!==undefined,opacity:op===undefined?1:op})); m.position.set((f[0]+t[0])/2,(f[1]+t[1])/2,(f[2]+t[2])/2); g.add(m); return m; }
+  function cyl(g,p,r,h,c,glow,op,seg){ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||16),mat(c,glow,op)); m.position.set(p[0],p[1]+h/2,p[2]); g.add(m); return m; }
+  function cone(g,p,r1,r2,h,c,glow,seg){ const m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,h,seg||16),mat(c,glow)); m.position.set(p[0],p[1]+h/2,p[2]); g.add(m); return m; }
+  function ring(g,p,R,r,c,axis,glow){ const m=new THREE.Mesh(new THREE.TorusGeometry(R,r,8,28),mat(c,glow)); m.position.set(...p); if(axis==='y') m.rotation.x=Math.PI/2; if(axis==='x') m.rotation.y=Math.PI/2; g.add(m); return m; }
+  function ball(g,p,r,c,glow,op){ const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),mat(c,glow,op)); m.position.set(...p); g.add(m); return m; }
+  function pipe(g,a,b,r,c){ const A=new THREE.Vector3(...a), B=new THREE.Vector3(...b), d=B.clone().sub(A), m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),12),mat(c||TRIM)); m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); g.add(m); return m; }
+  // a 3-pixel-high text label drawn on a canvas, for nameplates
+  function plate(g,f,t,text,c){ const cv=document.createElement('canvas'); cv.width=64; cv.height=16; const x=cv.getContext('2d'); x.fillStyle='#0c0e12'; x.fillRect(0,0,64,16); x.fillStyle=c||'#19d3b0'; x.font='bold 10px monospace'; x.textAlign='center'; x.fillText(text,32,12);
+    const tx=new THREE.CanvasTexture(cv); tx.magFilter=THREE.NearestFilter; const m=new THREE.Mesh(new THREE.BoxGeometry(t[0]-f[0],t[1]-f[1],t[2]-f[2]),[mat(DARK),mat(DARK),mat(DARK),mat(DARK),new THREE.MeshBasicMaterial({map:tx}),new THREE.MeshBasicMaterial({map:tx})]); m.position.set((f[0]+t[0])/2,(f[1]+t[1])/2,(f[2]+t[2])/2); g.add(m); return m; }
+  // the front is -z in every block: the camera starts facing it
+  const corners=(g,c,s)=>{ for(const x of [0,16-s]) for(const z of [0,16-s]) bx(g,[x,0,z],[x+s,16,z+s],c); };
+  const pulse=(m,c,t,sp,lo)=>m.material.color.setHex(c).multiplyScalar((lo||.45)+(1-(lo||.45))*(.5+.5*Math.sin(t*(sp||3))));
+
+  // ===================== the blocks =====================
+  const BLOCKS=[
+  ['core','Relocation Core','The heart: a finished machine on its own, with the big screen everyone sees (countdown and readouts), and the base it grows from.',[
+    ['A. Console Core','A squat console: a raised front screen, a turquoise ring on top that spins while charging, vents down the sides. Parts plug in on the back and sides.',g=>{
+      bx(g,[0,0,0],[16,3,16],HULL2); bx(g,[1,3,1],[15,11,15],HULL); corners(g,TRIM,1.5); for(const y of [4,6,8]) for(const s of [0,15.6]) bx(g,[s,y,4],[s+.4,y+1,12],DARK);
+      bx(g,[2,5,-.6],[14,13,1],HULL2); const sc=lq(g,[3,6,-.8],[13,12,-.2],.92); plate(g,[5,3.6,-.6],[11,4.8,1],'CORE');
+      bx(g,[3,11,3],[13,12.5,13],HULL2); const r=ring(g,[8,14,8],4.6,.7,TQ,'y',true); ball(g,[8,14,8],1.6,VIO,true); bx(g,[7,11.5,7],[9,13,9],TRIM);
+      return t=>{ r.rotation.z=t*1.2; pulse(r,TQ,t,2); }; }],
+    ['B. Gyro Core','An open cage of corner posts around a floating orb held in three gyroscope rings, which turn faster as the charge rises. The screen is a slim panel across the front.',g=>{
+      bx(g,[0,0,0],[16,2.5,16],HULL2); bx(g,[0,13.5,0],[16,16,16],HULL2); corners(g,HULL,2.2); for(const x of [3,12]) bx(g,[x,2.5,3],[x+1,13.5,4],MID);
+      const o=ball(g,[8,8,8],2.2,VIO,true), r1=ring(g,[8,8,8],4.6,.45,TQ,'y',true), r2=ring(g,[8,8,8],3.8,.45,COPPER,'x'), r3=ring(g,[8,8,8],3.1,.45,TRIM);
+      bx(g,[2,9.5,-.4],[14,13,.6],HULL); lq(g,[2.6,10,-.6],[13.4,12.6,-.2],.9); for(const x of [1,15]) bx(g,[x-1,2.5,-.4],[x+1,4,.6],TQ,true);
+      return t=>{ r1.rotation.y=t*.9; r2.rotation.x=t*1.3; r3.rotation.y=-t*1.7; r3.rotation.x=t*.6; o.scale.setScalar(.9+.1*Math.sin(t*3)); }; }],
+    ['C. Monolith Core','A heavy chamfered block with a deep window down the front showing the plasma heart, a screen set above it, and four coupling sockets (one per side) where the conduits lock in.',g=>{
+      bx(g,[0,0,0],[16,2,16],OBS); bx(g,[1,2,1],[15,14,15],HULL); bx(g,[2,14,2],[14,16,14],HULL2); for(const y of [2,14]) bx(g,[.5,y-.5,.5],[15.5,y+.5,15.5],TRIM);
+      bx(g,[5,3,.6],[11,9,1.2],DARK); const h=lq(g,[5.6,3.6,.4],[10.4,8.4,1]); bx(g,[3,10,.4],[13,13.4,1.2],DARK); lq(g,[3.5,10.5,.2],[12.5,13,.6],.85);
+      for(const [p,rx,rz] of [[[8,8,15.6],0,0],[[15.6,8,8],0,1],[[.4,8,8],0,1]]){ const s=cyl(g,[0,0,0],2,1.2,COPPER); s.position.set(...p); s.rotation.x=rz?0:Math.PI/2; s.rotation.z=rz?Math.PI/2:0; }
+      const top=cyl(g,[8,16,8],1.4,1.5,TQ,true);
+      return t=>{ pulse(top,TQ,t,2.5); h.material.opacity=1; }; }]]],
+  ['pylon','Teleport Pylon','Stands at the region\'s edge; enough of them must stand for the jump. Shows when it is in place and when the charge is running.',[
+    ['A. Needle','A slim stone-and-steel needle with a cap floating above it; a beam rises from the cap while the machine charges.',g=>{
+      bx(g,[3,0,3],[13,3,13],STONE); bx(g,[4,3,4],[12,5,12],HULL2); cone(g,[8,5,8],3,1.6,8,HULL,false,4); for(const y of [7,10]) ring(g,[8,y,8],2.3,.35,TQ,'y',true);
+      const cap=cone(g,[8,14,8],1.8,0,2,TQ,true,4); const beam=cyl(g,[8,16,8],.5,10,TQ,true,.35);
+      return t=>{ cap.position.y=14+1+.5*Math.sin(t*2); cap.rotation.y=t; beam.material.opacity=.2+.2*Math.sin(t*4); }; }],
+    ['B. Tripod Mast','Three splayed legs hold a mast with a small dish that turns to face the core, and a status lamp.',g=>{
+      for(const a of [0,2.1,4.2]) pipe(g,[8+6*Math.cos(a),0,8+6*Math.sin(a)],[8,9,8],.7,TRIM); bx(g,[6,8,6],[10,11,10],HULL); cyl(g,[8,11,8],.6,3,MID);
+      const dish=new THREE.Group(); dish.position.set(8,14.5,8); g.add(dish); const d=new THREE.Mesh(new THREE.SphereGeometry(3,16,8,0,Math.PI*2,0,1.1),mat(IRON)); d.rotation.x=-Math.PI/2; dish.add(d); const tip=ball(dish,[0,0,-2],.6,TQ,true);
+      const lamp=ball(g,[8,11.6,5.8],.6,TQ,true);
+      return t=>{ dish.rotation.y=Math.sin(t*.6)*.8; pulse(lamp,TQ,t,4); }; }],
+    ['C. Crystal Spire','A violet crystal on a carved stone base, banded with copper; the crystal glows brighter as the charge rises.',g=>{
+      bx(g,[2,0,2],[14,2,14],STONE); bx(g,[3,2,3],[13,4,13],0x7d7d7d); for(const x of [2,13]) for(const z of [2,13]) bx(g,[x,0,z],[x+1,5,z+1],COPPER);
+      const c=cone(g,[8,4,8],3,0,12,VIO,true,6); const c2=cone(g,[5,4,9],1.3,0,5,VIO,true,6); const c3=cone(g,[11,4,7],1.1,0,4,VIO,true,6); ring(g,[8,6,8],3.1,.4,COPPER,'y');
+      return t=>{ for(const m of [c,c2,c3]) pulse(m,VIO,t,2,.6); }; }]]],
+  ['cell','Relocation Energy Cell','Stores FE (10,000,000 each). Cells touching each other join into a bank.',[
+    ['A. Window Cell','A framed block with a tall glass window showing red charge bars that fill as it charges; side ports for neighbours.',g=>{
+      bx(g,[0,0,0],[16,16,16],HULL); corners(g,TRIM,1.5); bx(g,[0,0,0],[16,1.5,16],HULL2); bx(g,[0,14.5,0],[16,16,16],HULL2);
+      bx(g,[4,3,-.2],[12,13,.4],DARK); const bars=[]; for(let i=0;i<8;i++) bars.push(bx(g,[4.6,3.6+i*1.2,-.4],[11.4,4.4+i*1.2,0],RED,true)); plate(g,[5,1.6,-.3],[11,2.8,.4],'FE');
+      for(const s of [-.3,15.7]) bx(g,[s,6,6],[s+.6,10,10],COPPER);
+      return t=>{ const n=Math.floor(((t*.4)%1)*9); bars.forEach((b,i)=>b.visible=i<n); }; }],
+    ['B. Drum Cell','A round battery drum in a square cradle, wound with copper bands; the top cap lights red by charge.',g=>{
+      bx(g,[0,0,0],[16,2,16],HULL2); bx(g,[0,14,0],[16,16,16],HULL2); corners(g,HULL,2); cyl(g,[8,2,8],6,12,0x3a2a2a);
+      for(const y of [4,8,12]) ring(g,[8,y,8],6.05,.45,COPPER,'y'); const cap=cyl(g,[8,14,8],3,.6,RED,true); bx(g,[5.5,6,1.6],[10.5,10,2.2],DARK); plate(g,[5.7,6.5,1.4],[10.3,9.5,2],'FE','#ff7a5c');
+      return t=>pulse(cap,RED,t,2); }],
+    ['C. Capacitor Bank','Four stubby capacitors standing in a tray, linked by a bus bar on top; each has its own small charge light.',g=>{
+      bx(g,[0,0,0],[16,3,16],HULL); bx(g,[0,3,0],[16,4,16],TRIM); const lamps=[]; for(const x of [4.5,11.5]) for(const z of [4.5,11.5]){ cyl(g,[x,4,z],3,10,0x30343f); ring(g,[x,13,z],3,.35,TRIM,'y'); lamps.push(ball(g,[x,14.4,z],.9,RED,true)); }
+      bx(g,[3.5,14,7.4],[12.5,15,8.6],COPPER); bx(g,[7.4,14,3.5],[8.6,15,12.5],COPPER);
+      return t=>lamps.forEach((l,i)=>pulse(l,RED,t+i*.7,3)); }]]],
+  ['res','Relocation Plasma Reservoir','Holds Wave Plasma (100,000 mB each), filled by plasma cables. Joins like the cells.',[
+    ['A. Glass Column','A glass cylinder full of moving plasma between two heavy rings, with a level gauge on the front.',g=>{
+      bx(g,[0,0,0],[16,3,16],HULL); bx(g,[0,13,0],[16,16,16],HULL); corners(g,TRIM,1.5); cyl(g,[8,3,8],5.6,10,GLASS,false,.25); const l=new THREE.Mesh(new THREE.CylinderGeometry(5.2,5.2,9,16),new THREE.MeshBasicMaterial({map:liquid})); l.position.set(8,7.5,8); g.add(l);
+      bx(g,[7,3.5,1.8],[9,12.5,2.2],DARK); const lv=bx(g,[7.3,3.8,1.6],[8.7,10,2],ION,true);
+      return t=>{ l.rotation.y=t*.2; }; }],
+    ['B. Sphere Tank','A round tank on four short legs inside a frame, with a porthole showing the plasma and a valve wheel on the side.',g=>{
+      bx(g,[0,0,0],[16,2,16],HULL2); corners(g,HULL,1.6); bx(g,[0,14.4,0],[16,16,16],HULL2); ball(g,[8,8.2,8],5.8,IRON); for(const x of [4,12]) for(const z of [4,12]) pipe(g,[x,2,z],[8+(x-8)*.6,5,8+(z-8)*.6],.5,MID);
+      ring(g,[8,8.2,2.4],2.4,.5,TRIM); const p=new THREE.Mesh(new THREE.CircleGeometry(2.2,16),new THREE.MeshBasicMaterial({map:liquid})); p.position.set(8,8.2,2.2); p.rotation.y=Math.PI; g.add(p);
+      const w=ring(g,[14.6,8.2,8],1.6,.3,RED,'x'); pipe(g,[13.6,8.2,8],[14.6,8.2,8],.4,MID);
+      return t=>{ w.rotation.x=t*.5; }; }],
+    ['C. Vault Tank','A solid square tank with a wide front window, riveted edges and a pressure dial.',g=>{
+      bx(g,[0,0,0],[16,16,16],HULL2); bx(g,[1,1,-.1],[15,15,.3],HULL); bx(g,[2.5,4,-.3],[13.5,13,.1],DARK); lq(g,[3,4.5,-.5],[13,12.5,-.1],.9);
+      for(const x of [1.5,14.5]) for(let y=2;y<15;y+=3) ball(g,[x,y,-.1],.35,TRIM); const dial=cyl(g,[0,0,0],1.6,.4,IRON); dial.rotation.x=Math.PI/2; dial.position.set(8,2.3,-.2); const nd=bx(g,[7.9,2.3,-.5],[8.1,3.6,-.3],RS,true);
+      return t=>{ nd.rotation.z=Math.sin(t)*.6; }; }]]],
+  ['anchor','Stability Anchor','Holds the region steady: one per 5,000 blocks moved. Four around the core cut pylon damage.',[
+    ['A. Claw Anchor','A heavy block with four claws biting into the ground and a turning weight in the middle.',g=>{
+      bx(g,[2,0,2],[14,10,14],HULL); bx(g,[1,10,1],[15,13,15],HULL2); for(const [x,z] of [[0,0],[12,0],[0,12],[12,12]]){ bx(g,[x,0,z],[x+4,4,z+4],TRIM); bx(g,[x+1,4,z+1],[x+3,9,z+3],MID); }
+      const w=cyl(g,[8,13,8],3,2.5,IRON); const l=bx(g,[6,5,1.6],[10,7,2.1],TQ,true);
+      return t=>{ w.rotation.y=t; pulse(l,TQ,t,1.5); }; }],
+    ['B. Gyro Anchor','A heavy spinning disc on a vertical shaft inside a cage, humming while the machine charges.',g=>{
+      bx(g,[0,0,0],[16,3,16],OBS); bx(g,[0,13,0],[16,16,16],OBS); corners(g,HULL,2); cyl(g,[8,3,8],.9,10,TRIM);
+      const d=new THREE.Group(); d.position.set(8,8,8); g.add(d); const disc=new THREE.Mesh(new THREE.CylinderGeometry(5.5,5.5,2,24),mat(IRON)); d.add(disc); for(let i=0;i<6;i++){ const n=bx(d,[-.5,-1.1,4.2],[.5,1.1,5.6],TQ,true); n.position.set(Math.cos(i)*4.9,0,Math.sin(i)*4.9); }
+      return t=>{ d.rotation.y=t*4; }; }],
+    ['C. Spike Anchor','A tall iron spike driven through a stone collar, with three rings floating round it that lock in place once the region is steady.',g=>{
+      bx(g,[1,0,1],[15,4,15],STONE); bx(g,[3,4,3],[13,6,13],0x7d7d7d); cone(g,[8,6,8],2.5,.4,10,IRON,false,4); const rs=[ring(g,[8,8,8],4.5,.5,TQ,'y',true),ring(g,[8,11,8],3.6,.5,TQ,'y',true),ring(g,[8,14,8],2.7,.5,TQ,'y',true)];
+      return t=>rs.forEach((r,i)=>{ r.position.y=8+i*3+.6*Math.sin(t*2+i); }); }]]],
+  ['coil','Warp Coil','The speed block: each one touching the core charges 10% faster (to a 15 s floor).',[
+    ['A. Toroid','A fat copper-wound ring around a glowing rod, standing in a frame.',g=>{
+      bx(g,[0,0,0],[16,2,16],HULL2); bx(g,[0,14,0],[16,16,16],HULL2); corners(g,HULL,1.6); const rod=cyl(g,[8,2,8],1.2,12,VIO,true);
+      const t1=new THREE.Mesh(new THREE.TorusGeometry(4.6,2,10,24),mat(COPPER)); t1.position.set(8,8,8); t1.rotation.x=Math.PI/2; g.add(t1); for(let i=0;i<12;i++){ const b=ring(g,[8+4.6*Math.cos(i*Math.PI/6),8,8+4.6*Math.sin(i*Math.PI/6)],2.1,.2,0x7a4a24); b.rotation.y=-i*Math.PI/6; }
+      return t=>pulse(rod,VIO,t,5); }],
+    ['B. Stacked Rings','Five rings stacked on a core with gaps between them; violet light runs up through them in waves.',g=>{
+      bx(g,[1,0,1],[15,2,15],HULL); cyl(g,[8,2,8],2,13,HULL2); const rs=[]; for(let i=0;i<5;i++) rs.push(ring(g,[8,3.5+i*2.4,8],5.2,.8,VIO,'y',true)); bx(g,[1,14.5,1],[15,16,15],HULL);
+      return t=>rs.forEach((r,i)=>pulse(r,VIO,t*3-i*.8,1,.25)); }],
+    ['C. Spark Coil','A tapering coil on an insulator stack with a copper ball on top; small arcs jump between ball and frame while charging.',g=>{
+      bx(g,[0,0,0],[16,3,16],HULL); for(let i=0;i<4;i++) cyl(g,[8,3+i*1.2,8],3-i*.3,.8,0xe8e2d0); cone(g,[8,7.8,8],2.6,1.2,5,COPPER); const b=ball(g,[8,14,8],2.2,COPPER);
+      const arc=pipe(g,[8,14,8],[14,12,8],.2,VIO); arc.material=mat(VIO,true); corners(g,HULL2,1.2);
+      return t=>{ arc.visible=Math.sin(t*9)>.2; arc.rotation.y=t*2; }; }]]],
+  ['trig','Relocation Trigger','Starts the jump by redstone (a pulse, or a signal at a set strength); with several, ANY or ALL.',[
+    ['A. Button Panel','A slanted desk with a big red button under a flip cover and a small signal meter.',g=>{
+      bx(g,[0,0,0],[16,6,16],HULL); const desk=new THREE.Group(); desk.position.set(8,6,8); desk.rotation.x=-.35; g.add(desk); bx(desk,[-8,0,-8],[8,2,8],HULL2);
+      cyl(desk,[0,2,-1],3,1.2,MID); const btn=cyl(desk,[0,3.2,-1],2.4,1.2,RS,true); const cover=bx(desk,[-3.2,2,1.6],[3.2,2.4,2],GLASS,false,.4); for(let i=0;i<5;i++) bx(desk,[-6+i*1.2,2,4.5],[-5.2+i*1.2,2.4+i*.4,6],TQ,true);
+      return t=>pulse(btn,RS,t,3,.6); }],
+    ['B. Receiver Mast','A redstone receiver block with an antenna and a ring of lamps showing the signal strength (0-15).',g=>{
+      bx(g,[0,0,0],[16,10,16],HULL); bx(g,[1,10,1],[15,11,15],TRIM); cyl(g,[8,11,8],.6,5,IRON); const tip=ball(g,[8,16,8],1.1,RS,true); const lamps=[]; for(let i=0;i<15;i++){ const a=i/15*Math.PI*2; lamps.push(ball(g,[8+6*Math.cos(a),8,8+6*Math.sin(a)],.55,RS,true)); }
+      for(const s of [-.2,15.6]) bx(g,[6,2,s],[10,6,s+.6],0x5a1a1a);
+      return t=>{ const n=Math.floor(((t*.5)%1)*16); lamps.forEach((l,i)=>l.visible=i<n); pulse(tip,RS,t,4); }; }],
+    ['C. Key Switch','A locked box with a key switch, a mode lamp (PULSE or LEVEL) and a hinged door.',g=>{
+      bx(g,[1,0,1],[15,14,15],HULL2); bx(g,[2,1,.6],[14,13,1.2],HULL); const k=cyl(g,[0,0,0],1.4,1,GOLD); k.rotation.x=Math.PI/2; k.position.set(8,8,.3); bx(g,[7.7,7,-.6],[8.3,9,0],GOLD);
+      const lamp=bx(g,[4,10.5,.4],[7,11.5,.8],RS,true); plate(g,[8.5,10.4,.4],[13,11.6,.9],'PULSE','#ff6b5c'); for(const y of [3,12]) bx(g,[13.6,y,.2],[14.4,y+1.5,1],TRIM);
+      return t=>pulse(lamp,RS,t,2); }]]],
+  ['conduit','Conduit, Junction and Frame','The connections. A conduit line carries the link from the core to the parts; a junction splits it; a frame is structure only (joins nothing).',[
+    ['A. Square Duct','Square ducts with a turquoise stripe, a cube junction box with a cover plate, and a girder frame.',g=>{
+      for(let x=0;x<48;x+=16){ bx(g,[x,5,5],[x+16,11,11],HULL2); bx(g,[x,10.9,7],[x+16,11.3,9],TQ,true); } bx(g,[18,3,3],[30,13,13],HULL); bx(g,[19,13,4],[29,13.6,12],TRIM); bx(g,[21,5,11],[27,11,22],HULL2); bx(g,[21,10.9,14],[27,11.3,16],TQ,true);
+      for(const [a,b] of [[[34,0,34],[46,0,46]]]); const fx=32; for(const x of [fx,fx+14]) for(const z of [18,32]) bx(g,[x,0,z],[x+2,16,z+2],MID); for(const y of [0,14]) { bx(g,[fx,y,18],[fx+16,y+2,20],MID); bx(g,[fx,y,32],[fx+16,y+2,34],MID); }
+      return ()=>{}; },{dist:95,target:[24,6,14]}],
+    ['B. Round Pipe','Round pipes with collars, a ball junction with flanges, and a lattice frame.',g=>{
+      for(let x=0;x<48;x+=16){ pipe(g,[x,8,8],[x+16,8,8],2.6,HULL2); ring(g,[x+1,8,8],2.7,.5,TRIM,'x'); } ball(g,[24,8,8],4.2,HULL); pipe(g,[24,8,8],[24,8,22],2.6,HULL2); ring(g,[24,8,12.4],2.7,.5,TRIM); const core=ball(g,[24,8,8],1.4,TQ,true);
+      const fx=32; for(const x of [fx,fx+15]) for(const z of [18,33]) bx(g,[x,0,z],[x+1,16,z+1],MID); pipe(g,[fx,0,18],[fx+16,16,18],.5,MID); pipe(g,[fx,16,18],[fx+16,0,18],.5,MID); pipe(g,[fx,0,34],[fx+16,16,34],.5,MID);
+      return t=>pulse(core,TQ,t,3); },{dist:95,target:[24,6,14]}],
+    ['C. Armoured Cable','A thick armoured cable with clamps, a hub with four lamp sockets, and a riveted panel frame.',g=>{
+      for(let x=0;x<48;x+=16){ bx(g,[x,6,6],[x+16,10,10],0x3a4150); for(const c of [3,11]) bx(g,[x+c,5,5],[x+c+2,11,11],TRIM); } bx(g,[19,2,2],[29,14,14],HULL2); bx(g,[21,6,14],[27,10,22],0x3a4150); const ls=[]; for(const [x,y] of [[20.5,12.5],[27.5,12.5],[20.5,3.5],[27.5,3.5]]) ls.push(ball(g,[x,y,1.9],.7,TQ,true));
+      const fx=32; bx(g,[fx,0,18],[fx+16,16,20],HULL); for(let x=fx+2;x<fx+16;x+=4) for(let y=2;y<16;y+=4) ball(g,[x,y,17.9],.35,TRIM);
+      return t=>ls.forEach((l,i)=>pulse(l,TQ,t+i,4)); },{dist:95,target:[24,6,14]}]]],
+  ['beacon','Landing Beacon','A teammate places it where the base should land; the core lists the team\'s beacons, and the core lands where the beacon stood.',[
+    ['A. Holo Arrow','A small tripod with a spinning hologram arrow pointing down at the landing spot.',g=>{
+      for(const a of [0,2.1,4.2]) pipe(g,[8+5*Math.cos(a),0,8+5*Math.sin(a)],[8,6,8],.5,TRIM); cyl(g,[8,6,8],2,1.5,HULL); const ar=new THREE.Group(); ar.position.set(8,11,8); g.add(ar);
+      const c=new THREE.Mesh(new THREE.ConeGeometry(2,3,4),mat(TQ,true,.75)); c.rotation.x=Math.PI; ar.add(c); const s=new THREE.Mesh(new THREE.BoxGeometry(1,3,1),mat(TQ,true,.75)); s.position.y=2.5; ar.add(s);
+      return t=>{ ar.rotation.y=t*2; ar.position.y=11+.6*Math.sin(t*2); }; }],
+    ['B. Marker Post','A striped post with a light on top and a fold-out name flag carrying the beacon\'s name.',g=>{
+      bx(g,[5,0,5],[11,2,11],HULL2); for(let y=2;y<13;y+=2) bx(g,[7,y,7],[9,y+2,9],(y/2)%2?TQ:0xe8eaf0,(y/2)%2===1); const l=ball(g,[8,14,8],1.6,TQ,true); plate(g,[9,9,7.6],[15,12,8.4],'HOME','#19d3b0');
+      return t=>pulse(l,TQ,t,2.5); }],
+    ['C. Landing Pad','A flat round pad with marker lights round the rim and a small hologram cube turning above it.',g=>{
+      cyl(g,[8,0,8],7.5,1.5,HULL2,false,undefined,24); cyl(g,[8,1.5,8],6.5,.3,HULL); const ls=[]; for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; ls.push(ball(g,[8+7*Math.cos(a),1.7,8+7*Math.sin(a)],.45,TQ,true)); }
+      const cube=bx(g,[6,5,6],[10,9,10],TQ,true,.4); const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(4,4,4)),new THREE.LineBasicMaterial({color:TQ})); e.position.set(8,7,8); g.add(e);
+      return t=>{ cube.rotation.y=e.rotation.y=t; cube.rotation.x=e.rotation.x=t*.6; ls.forEach((l,i)=>l.visible=Math.floor(t*6)%12!==i); }; }]]],
+  ['bay','Upgrade Bay','Holds upgrades (Range, Overwrite, Allegiance Filter, Shock Dampener). Joins like a cell.',[
+    ['A. Card Rack','A rack with three upright card slots behind glass; each slot lights when it holds an upgrade.',g=>{
+      bx(g,[0,0,0],[16,16,16],HULL); corners(g,TRIM,1.5); bx(g,[2,2,-.2],[14,14,.4],DARK); const ls=[]; for(const x of [3,7,11]){ bx(g,[x,3,-.6],[x+2,12,0],HULL2); bx(g,[x+.3,4,-.8],[x+1.7,10,-.4],GOLD); ls.push(bx(g,[x+.5,12.5,-.6],[x+1.5,13.3,-.2],TQ,true)); }
+      bx(g,[2,2,-.9],[14,14,-.8],GLASS,false,.2);
+      return t=>ls.forEach((l,i)=>pulse(l,TQ,t+i,2)); }],
+    ['B. Drawer Bay','One wide slot like a drawer, with the upgrade shown face-up on a lit tray and its tier lamps beside it.',g=>{
+      bx(g,[0,0,0],[16,16,16],HULL2); bx(g,[1,1,-.2],[15,15,.3],HULL); const tr=bx(g,[3,6,-3],[13,7.5,1],TRIM); bx(g,[4,7.5,-2.5],[12,8.2,.5],GOLD); bx(g,[7,9,-.4],[9,10,0],TRIM);
+      const ls=[]; for(let i=0;i<3;i++) ls.push(bx(g,[4+i*3,11,-.4],[6+i*3,12,0],TQ,true));
+      return t=>{ tr.position.z=-1+Math.max(0,Math.sin(t*.7))*1.2; }; }],
+    ['C. Socket Table','A low round table with a recessed socket where the upgrade stands upright, ringed with gold.',g=>{
+      bx(g,[0,0,0],[16,6,16],HULL); cyl(g,[8,6,8],7,1.5,HULL2,false,undefined,24); ring(g,[8,7.5,8],5,.5,GOLD,'y'); cyl(g,[8,7.5,8],3,.6,DARK);
+      const card=bx(g,[6.5,8,7.6],[9.5,13,8.4],GOLD); const glow=cyl(g,[8,8,8],2.8,.2,TQ,true);
+      return t=>{ card.rotation.y=t*.8; pulse(glow,TQ,t,2); }; }]]]
+  ];
+
+  // ===================== one WebGL context for every view =====================
+  const canvas=document.createElement('canvas'); canvas.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1'; document.body.appendChild(canvas);
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setScissorTest(true); renderer.setClearColor(0,0);
+  const views=[];
+  function makeView(view,build,opts){ const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(30,1,.1,4000); scene.add(new THREE.AmbientLight(0xffffff,.75)); const d=new THREE.DirectionalLight(0xffffff,.7); d.position.set(10,30,-20); scene.add(d);
+    const g=new THREE.Group(); scene.add(g); const tick=build(g)||(()=>{}); const v={view,scene,cam,tick,opts,ry:opts.ry!==undefined?opts.ry:Math.PI+.6,rx:opts.rx!==undefined?opts.rx:.45,drag:false}; let px=0,py=0;
+    view.addEventListener('pointerdown',e=>{ v.drag=true; px=e.clientX; py=e.clientY; view.setPointerCapture(e.pointerId); });
+    view.addEventListener('pointermove',e=>{ if(!v.drag) return; v.ry+=(e.clientX-px)*.01; v.rx=Math.max(-.2,Math.min(1.3,v.rx+(e.clientY-py)*.01)); px=e.clientX; py=e.clientY; });
+    view.addEventListener('pointerup',()=>v.drag=false); view.addEventListener('pointercancel',()=>v.drag=false); views.push(v); }
+  const t0=performance.now(); let frame=0;
+  function loop(now){ const t=reduce?1:(now-t0)/1000; if(!reduce||frame===0) drawLiquid(t); frame++;
+    const W=innerWidth, H=innerHeight; if(canvas.width!==Math.round(W*renderer.getPixelRatio())||canvas.height!==Math.round(H*renderer.getPixelRatio())) renderer.setSize(W,H,false);
+    renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
+    for(const v of views){ const r=v.view.getBoundingClientRect(); if(r.bottom<0||r.top>H||r.right<0||r.left>W||r.width<2) continue; v.tick(t); if(!reduce&&!v.drag) v.ry+=.003; const D=v.opts.dist, T=v.opts.target;
+      v.cam.position.set(T[0]+Math.sin(v.ry)*D*Math.cos(v.rx),T[1]+Math.sin(v.rx)*D,T[2]+Math.cos(v.ry)*D*Math.cos(v.rx)); v.cam.lookAt(T[0],T[1],T[2]); v.cam.aspect=r.width/r.height; v.cam.updateProjectionMatrix();
+      const bottom=H-r.bottom; renderer.setViewport(r.left,bottom,r.width,r.height); renderer.setScissor(r.left,bottom,r.width,r.height); renderer.render(v.scene,v.cam); }
+    requestAnimationFrame(loop); }
+
+  // ===================== the page =====================
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  el('nav').innerHTML=BLOCKS.map(([id,name])=>'<a href="#'+id+'">'+esc(name)+'</a>').join('')+'<a href="#layouts">Whole machines</a>';
+  for(const [id,name,about,concepts] of BLOCKS){ const s=document.createElement('section'); s.id=id; s.innerHTML='<h2>'+esc(name)+'</h2><p class="lede">'+esc(about)+'</p><div class="grid3"></div>'; el('blocks').appendChild(s);
+    const grid=s.querySelector('.grid3'); for(const [title,text,build,opts] of concepts){ const c=document.createElement('div'); c.className='card'; c.innerHTML='<h3>'+esc(title)+'</h3><div class="view"></div><p>'+esc(text)+'</p>'; grid.appendChild(c);
+      makeView(c.querySelector('.view'),build,opts||{dist:62,target:[8,7,8]}); } }
+
+  // ---- whole machines: one block = 16 units; parts as simple coloured blocks with their lamp
+  const PART={core:[TQ,'C'],cell:[RED],res:[ION],anchor:[TRIM],coil:[VIO],trig:[RS],cond:[0x3a4150],bay:[GOLD],frame:[MID]};
+  function part(g,kind,x,y,z){ const [c]=PART[kind], X=x*16, Y=y*16, Z=z*16;
+    if(kind==='cond'){ bx(g,[X+4,Y+4,Z+4],[X+12,Y+12,Z+12],c); return; }
+    if(kind==='frame'){ for(const a of [0,14]) for(const b of [0,14]) bx(g,[X+a,Y,Z+b],[X+a+2,Y+16,Z+b+2],c); return; }
+    bx(g,[X,Y,Z],[X+16,Y+16,Z+16],HULL); bx(g,[X+1,Y+1,Z-.3],[X+15,Y+15,Z+16.3],c, kind==='core'||kind==='coil'||kind==='trig'); bx(g,[X-.3,Y+1,Z+1],[X+16.3,Y+15,Z+15],c, kind==='core'||kind==='coil'||kind==='trig'); }
+  const LAYOUTS=[
+    ['Compact','Everything packed round the core: coils and trigger touching it, cells stacked into one bank behind, reservoirs, anchors and the bay on a two-block conduit. Small footprint, no shape bonus.',[
+      ['core',0,0,0],['coil',-1,0,0],['coil',1,0,0],['trig',0,1,0],['cell',0,0,1],['cell',0,1,1],['cell',1,0,1],['cell',1,1,1],['cond',0,0,-1],['cond',-1,0,-1],['res',-2,0,-1],['res',-2,1,-1],['anchor',-1,0,-2],['anchor',-1,1,-1],['bay',1,0,-1]],{dist:200,target:[0,10,0]}],
+    ['Cross','The core in the middle and four conduit arms, mirrored left-right and front-back: charges 15% faster, and anchors on all four sides cut pylon damage a further 25%.',[
+      ['core',0,0,0],['coil',0,1,0],['trig',0,-1,0],...[[1,0],[-1,0],[0,1],[0,-1]].flatMap(([a,b])=>[['cond',a,0,b],['cond',2*a,0,2*b],['anchor',3*a,0,3*b],['cell',2*a+b,0,2*b+a],['res',2*a-b,0,2*b-a]]),['bay',1,0,1],['bay',-1,0,-1],['bay',1,0,-1],['bay',-1,0,1]],{dist:300,target:[8,0,8],rx:.8,ground:-2}],
+    ['Tower','Built upward from the core: banks of cells and reservoirs climb a conduit spine, coils ring the core at the bottom, a frame cage holds it together. Small on the ground, tall to see.',[
+      ['core',0,0,0],['coil',1,0,0],['coil',-1,0,0],['coil',0,0,1],['trig',0,0,-1],...[1,2,3,4,5].flatMap(y=>[['cond',0,y,0],['cell',1,y,0],['res',-1,y,0],['frame',1,y,1],['frame',-1,y,1]]),['anchor',0,6,0],['anchor',0,1,1],['bay',0,2,1]],{dist:260,target:[8,48,8],rx:.25}]];
+  for(const [name,text,parts,opts] of LAYOUTS){ const c=document.createElement('div'); c.className='card'; c.innerHTML='<h3>'+esc(name)+'</h3><div class="view"></div><p>'+esc(text)+'</p>'; el('lay').appendChild(c);
+    makeView(c.querySelector('.view'),g=>{ const gy=(opts.ground||-1)*16; for(let x=-4;x<=4;x++) for(let z=-4;z<=4;z++) bx(g,[x*16,gy,z*16],[x*16+16,gy+2,z*16+16],(x+z)%2?0x3f6b2a:0x4a7a33); for(const [k,x,y,z] of parts) part(g,k,x,y,z); },opts); }
+
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

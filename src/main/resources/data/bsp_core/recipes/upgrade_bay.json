@@ -1,0 +1,29 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "GGG",
+  "PHP",
+  "TST"
+ ],
+ "key": {
+  "G": {
+   "item": "bsp_core:illyrium_glass"
+  },
+  "H": {
+   "item": "bsp_core:machine_chassis"
+  },
+  "P": {
+   "item": "bsp_core:illyrium_processor"
+  },
+  "S": {
+   "item": "bsp_core:circuit_substrate"
+  },
+  "T": {
+   "item": "bsp_core:tetrium_plate"
+  }
+ },
+ "result": {
+  "item": "bsp_core:upgrade_bay"
+ }
+}

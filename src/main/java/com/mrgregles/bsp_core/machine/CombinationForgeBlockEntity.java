@@ -166,4 +166,10 @@ public class CombinationForgeBlockEntity extends LavaTankMachineBlockEntity {
     public String titleKey() {
         return "block.bsp_core.combination_forge";
     }
+
+    /** The rails and the crown reach three quarters of a block above the block; the lamps stand just in front of it. */
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+        return new net.minecraft.world.phys.AABB(worldPosition).inflate(0.1, 0, 0.1).expandTowards(0, 0.75, 0);
+    }
 }

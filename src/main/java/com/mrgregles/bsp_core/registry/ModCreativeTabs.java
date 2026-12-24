@@ -43,6 +43,8 @@ public final class ModCreativeTabs {
                 ModItems.RIFT_CAPACITY_UPGRADES.forEach(i -> output.accept(i.get()));
                 output.accept(ModItems.RIFT_ITEM_ADAPTER.get());
                 output.accept(ModItems.RIFT_FLUID_ADAPTER.get());
+                ModItems.RELOCATION_ITEMS.forEach(i -> output.accept(i.get()));
+                ModItems.UPGRADE_CHIPS.forEach(i -> output.accept(i.get()));
                 output.accept(ModItems.RADIATION_SHIELDING_PANEL.get());
                 output.accept(ModItems.RADIATION_SHIELDING_WINDOW.get());
                 output.accept(ModItems.RADIATION_SHIELDING_DOOR.get());
@@ -72,7 +74,8 @@ public final class ModCreativeTabs {
                 for (var item : java.util.List.of(ModItems.TETRIUM_SLAG, ModItems.TETRIUM_NUGGET, ModItems.TETRIUM_INGOT, ModItems.TETRIUM_DUST,
                         ModItems.DIRTY_ILLYRIUM_INGOT, ModItems.DIRTY_ILLYRIUM_NUGGET, ModItems.DIRTY_ILLYRIUM_DUST, ModItems.PURE_ILLYRIUM_DUST, ModItems.ILLYRIUM_NUGGET,
                         ModItems.ILLYRIUM_INGOT, ModItems.MAGNATITE_NUGGET, ModItems.MAGNATITE_INGOT, ModItems.CHARGED_MAGNATITE_INGOT, ModItems.CARBON_DUST,
-                        ModItems.COPPER_TETRIUM_COIL, ModItems.SHATTER_BLANK, ModItems.ILLYRIUM_FORGE_UPGRADE, ModItems.CRUCIBLE_YIELD_UPGRADE)) {
+                        ModItems.COPPER_TETRIUM_COIL, ModItems.SHATTER_BLANK, ModItems.ILLYRIUM_FORGE_UPGRADE, ModItems.CRUCIBLE_YIELD_UPGRADE,
+                        ModItems.ALLOY_YIELD_MODULE, ModItems.REFINING_YIELD_MODULE)) {
                     output.accept(item.get());
                 }
                 com.mrgregles.bsp_core.material.MoltenMetals.ALL.values().forEach(m -> output.accept(m.bucket().get()));

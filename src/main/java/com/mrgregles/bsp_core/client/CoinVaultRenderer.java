@@ -49,7 +49,10 @@ public class CoinVaultRenderer implements BlockEntityRenderer<CoinVaultBlockEnti
         pose.translate(-w / 2.0, 0, -d / 2.0);
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
         MachineKit k = new MachineKit(pose, buffers, lit);
+        pose = k.still();
         float t = AnimTime.ticks(partialTick) / 20f;
+        // near the player everything; further off, and in a shader pack's shadow pass, only the outside (see Detail)
+        boolean full = Detail.full(vault);
 
         // body, one plate per block so the plating is not stretched
         for (int x = 0; x < w; x++) {
@@ -85,16 +88,31 @@ public class CoinVaultRenderer implements BlockEntityRenderer<CoinVaultBlockEnti
             for (int j = 0; j < h * 2; j++) {
                 float x = 3 + i * cw, y = 3 + j * ch;
                 k.box(x + 0.4f, y + 0.4f, -1, x + cw - 0.4f, y + ch - 0.4f, 0.6f, (i + j) % 2 == 0 ? Mat.MID : Mat.HULL);
+                if (!full) {
+                    continue; // from afar a door is a plate: no handle, no keyhole
+                }
                 k.box(x + cw / 2 - 1.2f, y + ch - 2.2f, -1.5f, x + cw / 2 + 1.2f, y + ch - 1.4f, -1, Mat.PANEL);
                 boolean on = Mth.sin(t * 2 + (i * 7 + j) * 1.7f) > -0.6f;
-                k.glow(x + cw / 2 - 0.5f, y + 1.4f, -1.3f, x + cw / 2 + 0.5f, y + 2.4f, -1, KEY, on ? 1f : 0.25f);
+                k.live(x + cw / 2 - 0.5f, y + 1.4f, -1.3f, x + cw / 2 + 0.5f, y + 2.4f, -1, KEY, on ? 1f : 0.25f);
             }
         }
-        pose.popPose();
+        k.finish();
     }
 
     @Override
     public int getViewDistance() {
         return 64;
+    }
+
+    /** Drawn regardless of its own chunk section when the joined vault can reach into the next one (see {@link Culling}). */
+    @Override
+    public boolean shouldRenderOffScreen(CoinVaultBlockEntity be) {
+        return Culling.leavesSection(be);
+    }
+
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
+    @Override
+    public boolean shouldRender(CoinVaultBlockEntity be, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
     }
 }

@@ -244,8 +244,9 @@ class Model:
         opts = [r for r in self.recipes.get(item, []) if not any(i in stack for i in r[0])]
         if not opts:
             return None
-        # prefer hand crafting (ingots from nuggets), then furnace smelting, then crusher; never the "nuggets from ingot" uncraft
-        opts = [o for o in opts if not o[3].endswith("_from_ingot")] or opts
+        # prefer hand crafting (ingots from nuggets), then furnace smelting, then crusher; never the "nuggets from ingot" uncraft,
+        # nor "ingots from a storage block" (the block is made from those ingots, so the route loops and would look free)
+        opts = [o for o in opts if not o[3].endswith("_from_ingot") and not re.search(r"_from_[a-z_]*_block$", o[3])] or opts
         order = {"craft": 0, "furnace": 1, "blasting": 2, "crusher": 3}
         opts.sort(key=lambda o: order[o[2]])
         return opts[0]
@@ -469,6 +470,7 @@ def main():
     md.append("- Ingots are hand-crafted from nuggets (free). Dust comes from a crusher (10 s); hand crushing costs 2.3 Tetrium Ingots or 4.4 Dirty Illyrium Ingots per dust on average and is not modelled.")
     md.append(f"- Tetrium Crucible runs = max(nuggets/{cfg['tetrium_crucible.nuggetsPerOre']}, slag/{cfg['tetrium_crucible.slagPerOre']}); surplus slag or nuggets are listed. The Magnetic Centrifuge likewise with nuggets and Carbon Dust.")
     md.append(f"- The crucible is counted with no Crucible Yield Upgrade. Each one fitted adds {cfg['tetrium_crucible.nuggetsPerUpgrade']} nuggets per ore (up to three); all three also double the slag. Try `--set tetrium_crucible.nuggetsPerOre={cfg['tetrium_crucible.nuggetsPerOre'] + 3 * cfg['tetrium_crucible.nuggetsPerUpgrade']} --set tetrium_crucible.slagPerOre={2 * cfg['tetrium_crucible.slagPerOre']}` for a crucible with all three.\n")
+    md.append(f"- The Illyrium machines are counted with no yield modules. Each Alloy Yield Module adds {cfg['illyrium_crucible.alloyNuggetsPerModule']} nugget(s) per alloy job and each Refining Yield Module a {cfg['refinery.secondDustChancePerModule']:.2f} chance of a second Pure Dust (up to three of each); three Alloy modules at the defaults halve the Illyrium cost of an ingot.")
 
     md.append("## Machine numbers in force (config defaults)\n")
     md.append("| Step | Input | Output | Time | Notes |\n|---|---|---|---|---|")

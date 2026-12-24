@@ -71,6 +71,29 @@ public class ZoneLedger extends SavedData {
         return false;
     }
 
+    /** Whether any zone keeping out {@code key} covers a position from {@code min} to {@code max} that {@code inside} holds. */
+    public boolean blockedAnywhere(ServerLevel level, BlockPos min, BlockPos max, java.util.function.Predicate<BlockPos> inside, String key) {
+        for (Map.Entry<GlobalPos, Zone> e : zones.entrySet()) {
+            if (e.getKey().dimension() != level.dimension() || !e.getValue().blocked.contains(key)) {
+                continue;
+            }
+            BlockPos c = e.getKey().pos();
+            int[] r = e.getValue().reach;
+            int x0 = Math.max(min.getX(), c.getX() - r[W]), x1 = Math.min(max.getX(), c.getX() + r[E]);
+            int y0 = Math.max(min.getY(), c.getY() - r[D]), y1 = Math.min(max.getY(), c.getY() + r[U]);
+            int z0 = Math.max(min.getZ(), c.getZ() - r[N]), z1 = Math.min(max.getZ(), c.getZ() + r[S]);
+            if (x0 > x1 || y0 > y1 || z0 > z1) {
+                continue;
+            }
+            for (BlockPos p : BlockPos.betweenClosed(x0, y0, z0, x1, y1, z1)) {
+                if (inside.test(p)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static boolean isBlocked(ServerLevel level, BlockPos pos, String key) {
         return get(level.getServer()).blocked(level, pos, key);
     }

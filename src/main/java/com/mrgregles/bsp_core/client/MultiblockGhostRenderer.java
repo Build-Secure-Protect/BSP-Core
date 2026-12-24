@@ -23,8 +23,8 @@ public class MultiblockGhostRenderer<T extends MultiblockControllerBlockEntity> 
 
     @Override
     public void render(T controller, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        if (controller.getLevel() == null) {
-            return;
+        if (controller.getLevel() == null || controller.isFormed()) {
+            return; // a formed machine has every part: no ghosts to draw, and no pattern to walk every frame
         }
         var missing = controller.missingParts();
         if (missing.isEmpty()) {
@@ -62,8 +62,19 @@ public class MultiblockGhostRenderer<T extends MultiblockControllerBlockEntity> 
         }
     }
 
+
+    /**
+     * Drawn regardless of its own chunk section when the machine (the controller's getRenderBoundingBox, covering the formed machine and the ghosts of missing parts) reaches into the next one (see {@link Culling}), so it never vanishes at
+     * a section edge while part of it is in view; drawn to its view distance.
+     */
     @Override
-    public boolean shouldRenderOffScreen(T controller) {
-        return true;
+    public boolean shouldRenderOffScreen(T be) {
+        return Culling.leavesSection(be);
+    }
+
+    /** Not while the pack's Entity Culling finds it hidden behind blocks. */
+    @Override
+    public boolean shouldRender(T be, net.minecraft.world.phys.Vec3 camera) {
+        return !Culling.hidden(be) && BlockEntityRenderer.super.shouldRender(be, camera);
     }
 }

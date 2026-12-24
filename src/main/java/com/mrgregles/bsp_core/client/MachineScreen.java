@@ -282,14 +282,17 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> implemen
         if (machine != null && machine.layout().stream().anyMatch(s -> s.role() == MachineBlockEntity.Role.UPGRADE || s.role() == MachineBlockEntity.Role.RF)) {
             g.drawString(font, Component.translatable("gui.bsp_core.hud.upgrades"), MachineMenu.UP_X, MachineMenu.UP_Y - 10, VIO & 0xFFFFFF, false);
         }
-        if (machine instanceof com.mrgregles.bsp_core.machine.TetriumCrucibleBlockEntity) {
-            // small captions under the UPGRADES row: the three yield slots, then the RF slot after its gap
+        if (machine != null && !machine.upgradeCaptions().isEmpty()) {
+            // small captions under the UPGRADES row, one per group of slots (e.g. YIELD, then RF after its gap)
             int capY = MachineMenu.UP_Y + 19;
+            int upgrades = (int) machine.layout().stream().filter(sl -> sl.role() == MachineBlockEntity.Role.UPGRADE).count();
             g.pose().pushPose();
             g.pose().scale(0.75f, 0.75f, 1f);
             float s = 1 / 0.75f;
-            g.drawString(font, Component.translatable("gui.bsp_core.hud.yield"), (int) (MachineMenu.UP_X * s), (int) (capY * s), VIO & 0xFFFFFF, false);
-            g.drawString(font, Component.translatable("gui.bsp_core.hud.rf"), (int) (MachineMenu.rfX(com.mrgregles.bsp_core.machine.TetriumCrucibleBlockEntity.YIELD_SLOTS) * s), (int) (capY * s), VIO & 0xFFFFFF, false);
+            for (var cap : machine.upgradeCaptions()) {
+                int cx = MachineMenu.upgradeX(machine, cap.getValue(), upgrades);
+                g.drawString(font, Component.translatable(cap.getKey()), (int) (cx * s), (int) (capY * s), VIO & 0xFFFFFF, false);
+            }
             g.pose().popPose();
         }
         g.drawString(font, Component.translatable("gui.bsp_core.hud.power"), POWER_X, POWER_Y - 11, MUTED, false);

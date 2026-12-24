@@ -38,6 +38,20 @@ public class TunerLedger extends SavedData {
         }
     }
 
+    /** Whether a tuner is kept at {@code pos}. */
+    public boolean has(GlobalPos pos) {
+        return tuners.containsKey(pos);
+    }
+
+    /** Tuners standing where a relocation moved blocks follow them. Returns how many moved. */
+    public int relocate(com.mrgregles.bsp_core.relocation.Shift shift) {
+        int n = shift.rekey(tuners);
+        if (n > 0) {
+            setDirty();
+        }
+        return n;
+    }
+
     /**
      * Tuners {@code owner} has placed on this server, first dropping any entry whose spot is loaded and holds no tuner (a block
      * removed without its own removal running, by a world edit for example), so a lost entry never blocks a player for good.
@@ -48,7 +62,9 @@ public class TunerLedger extends SavedData {
                 return false;
             }
             var level = server.getLevel(e.getKey().dimension());
+            // RL-A7d: a spot a Base Teleporter move holds is never dropped (its block may be lifted out for the move)
             boolean gone = level == null || level.isLoaded(e.getKey().pos())
+                    && !com.mrgregles.bsp_core.relocation.Freeze.isFrozen(level, e.getKey().pos())
                     && !(level.getBlockEntity(e.getKey().pos()) instanceof CompassTunerBlockEntity);
             if (gone) {
                 setDirty();

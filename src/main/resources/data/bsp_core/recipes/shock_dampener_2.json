@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "bsp_core:shock_dampener_1"
+  },
+  {
+   "item": "bsp_core:magnet_core"
+  },
+  {
+   "item": "bsp_core:charged_magnatite_ingot"
+  },
+  {
+   "item": "bsp_core:charged_magnatite_ingot"
+  }
+ ],
+ "result": {
+  "item": "bsp_core:shock_dampener_2"
+ }
+}

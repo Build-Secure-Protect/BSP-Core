@@ -17,15 +17,15 @@ public class TetriumCrucibleRenderer extends SingleMachineRenderer<TetriumCrucib
         boolean working = m.isWorking(), rf = m.rfActive(), hot = m.isBurning() || (rf && working);
         float p = m.progressFraction();
 
-        k.glow(5, 3.2f, -1.1f, 11, 6.8f, -0.8f, rf ? RF : LAVA, hot ? 0.7f + 0.3f * Mth.sin(t * 9) : 0.15f);
-        k.corners(0, 2, 0, 16, 8, 16, VIO, 0.55f + 0.45f * Mth.sin(t * 2));
+        k.live(5, 3.2f, -1.1f, 11, 6.8f, -0.8f, rf ? RF : LAVA, hot ? 0.7f + 0.3f * Mth.sin(t * 9) : 0.15f);
+        k.liveCorners(0, 2, 0, 16, 8, 16, VIO, 0.55f + 0.45f * Mth.sin(t * 2));
         float[] coils = {10.9f, 12.6f, 14.3f, 16f};
         for (int i = 0; i < coils.length; i++) {
             float glow = working ? 0.35f + 0.65f * Math.max(0, Mth.sin(t * 5 - i * 0.9f)) : 0.18f;
-            k.glowWalls(2.3f, coils[i], 2.3f, 13.7f, coils[i] + 0.8f, 13.7f, 0.7f, 0xFF9A4A, glow);
+            k.liveWalls(2.3f, coils[i], 2.3f, 13.7f, coils[i] + 0.8f, 13.7f, 0.7f, 0xFF9A4A, glow);
         }
         float level = working ? 0.12f + 0.88f * p : 0.12f;
-        k.glow(4.9f, 10.6f, 4.9f, 11.1f, 10.6f + 6 * level, 11.1f, p > 0.88f ? 0xFFE0A0 : 0xD38BFF, working ? 0.85f + 0.15f * Mth.sin(t * 4) : 0.4f);
+        k.live(4.9f, 10.6f, 4.9f, 11.1f, 10.6f + 6 * level, 11.1f, p > 0.88f ? 0xFFE0A0 : 0xD38BFF, working ? 0.85f + 0.15f * Mth.sin(t * 4) : 0.4f);
         leds(6, 3.4f, 8.2f, 1.55f, 1.6f, 1.1f, working ? Math.round(p * 6) : 0, VIO);
         k.glow(12.8f, 23, 12.8f, 13.8f, 24.4f, 13.8f, p > 0.9f ? 0xFFFFFF : VIO, 1f);
         // tray edges and what has collected in them: slag on one side, nuggets on the other

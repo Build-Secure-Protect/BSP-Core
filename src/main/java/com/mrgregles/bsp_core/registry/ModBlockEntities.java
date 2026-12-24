@@ -206,5 +206,34 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("totem_projector", () -> BlockEntityType.Builder
                     .of(com.mrgregles.bsp_core.projector.TotemProjectorBlockEntity::new, ModBlocks.TOTEM_PROJECTOR.get()).build(null));
 
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.relocation.machine.RelocationCoreBlockEntity>> RELOCATION_CORE =
+            BLOCK_ENTITIES.register("relocation_core", () -> BlockEntityType.Builder.of(com.mrgregles.bsp_core.relocation.machine.RelocationCoreBlockEntity::new, ModBlocks.RELOCATION_CORE.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.relocation.machine.EnergyCellBlockEntity>> RELOCATION_ENERGY_CELL =
+            BLOCK_ENTITIES.register("relocation_energy_cell", () -> BlockEntityType.Builder.of(com.mrgregles.bsp_core.relocation.machine.EnergyCellBlockEntity::new, ModBlocks.RELOCATION_ENERGY_CELL.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.relocation.machine.PlasmaReservoirBlockEntity>> RELOCATION_PLASMA_RESERVOIR =
+            BLOCK_ENTITIES.register("relocation_plasma_reservoir", () -> BlockEntityType.Builder.of(com.mrgregles.bsp_core.relocation.machine.PlasmaReservoirBlockEntity::new, ModBlocks.RELOCATION_PLASMA_RESERVOIR.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.relocation.machine.UpgradeBayBlockEntity>> UPGRADE_BAY =
+            BLOCK_ENTITIES.register("upgrade_bay", () -> BlockEntityType.Builder.of(com.mrgregles.bsp_core.relocation.machine.UpgradeBayBlockEntity::new, ModBlocks.UPGRADE_BAY.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.relocation.landing.LandingBeaconBlockEntity>> LANDING_BEACON =
+            BLOCK_ENTITIES.register("landing_beacon", () -> BlockEntityType.Builder.of(com.mrgregles.bsp_core.relocation.landing.LandingBeaconBlockEntity::new, ModBlocks.LANDING_BEACON.get()).build(null));
+
+    /** Draws the moving parts of Stability Anchors, Warp Coils and Teleport Pylons (RL-13b2); holds nothing. */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.relocation.machine.RelocationPartBlockEntity>> RELOCATION_PART =
+            BLOCK_ENTITIES.register("relocation_part", () -> BlockEntityType.Builder.of(com.mrgregles.bsp_core.relocation.machine.RelocationPartBlockEntity::new,
+                    ModBlocks.STABILITY_ANCHOR.get(), ModBlocks.WARP_COIL.get(), ModBlocks.TELEPORT_PYLON.get()).build(null));
+
+    /** Conduits, Display Panels and Relocation Triggers: who placed them (RL-A9h). */
+    @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.relocation.machine.LinkPartBlockEntity>> RELOCATION_LINK =
+            BLOCK_ENTITIES.register("relocation_link", () -> BlockEntityType.Builder.of(com.mrgregles.bsp_core.relocation.machine.LinkPartBlockEntity::new,
+                    ModBlocks.RELOCATION_CONDUIT.get(), ModBlocks.DISPLAY_PANEL.get(), ModBlocks.RELOCATION_TRIGGER.get()).build(null));
+
     private ModBlockEntities() {}
 }

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base Teleporter Admin Settings Round 1</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* RL-14b round 1: where the Base Teleporter's admin settings go on the admin panel, three working mock-ups at twice the game's size. */
+:root{ --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --fg:#e8eaf0; --muted:#9aa3b5; --tq:#19d3b0; --vio:#b58cff;
+  --h-bg:#10151c; --h-slot:#0c0e12; --h-dim:#2a2f3a; --h-tq:#19d3b0; --h-vio:#b58cff; --h-gold:#ffd23a; --h-muted:#9aa3b5; --h-text:#e6eaf2; --h-fill:#2a2140;
+  --display:"Silkscreen","Courier New",monospace; --body:"IBM Plex Sans",system-ui,sans-serif; color-scheme:dark; }
+*{ box-sizing:border-box; min-width:0; }
+body{ background:var(--bg); color:var(--fg); font-family:var(--body); margin:0; font-size:15px; line-height:1.5; }
+.wrap{ max-width:940px; margin:0 auto; padding:28px 16px 56px; display:flex; flex-direction:column; gap:34px; }
+h1{ font-family:var(--display); font-size:clamp(22px,3.4vw,32px); margin:0; line-height:1.15; }
+h2{ font-family:var(--display); font-size:19px; margin:0; color:var(--tq); }
+.lede{ color:var(--muted); margin:0; max-width:80ch; }
+section{ display:flex; flex-direction:column; gap:12px; }
+section > p{ margin:0; color:var(--muted); max-width:80ch; }
+.pick{ font-family:var(--display); font-size:12px; color:#0b0d11; background:var(--vio); padding:1px 8px; border-radius:3px; margin-left:8px; vertical-align:middle; }
+.scroll{ overflow-x:auto; padding-bottom:6px; }
+/* ---- the in-game screen, drawn at twice its size ---- */
+.hud{ background:var(--h-bg); color:var(--h-text); border:2px solid var(--h-vio); font-family:var(--display); font-size:13px; line-height:1.3; padding:12px 20px; display:flex; flex-direction:column; gap:10px; }
+.hud button{ font-family:var(--display); cursor:pointer; }
+.row{ display:flex; align-items:center; gap:6px; }
+.tabs{ display:flex; gap:6px; justify-content:flex-end; flex:1; }
+.tab{ height:26px; display:flex; align-items:center; justify-content:center; border:2px solid var(--h-dim); background:var(--h-slot); color:var(--h-muted); font-size:11px; padding:0 6px; }
+.tab.on{ border-color:var(--h-vio); color:var(--h-vio); }
+.grp{ color:var(--h-tq); font-size:12px; letter-spacing:1px; }
+.num{ display:flex; align-items:center; gap:5px; height:26px; }
+.num .l{ flex:1; color:#c9ced8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; }
+.num button{ width:24px; height:22px; border:1px solid var(--h-dim); background:var(--h-slot); color:var(--h-tq); font-size:15px; padding:0; line-height:1; }
+.num .v{ min-width:72px; text-align:right; white-space:nowrap; }
+.def{ color:var(--h-gold); } .chg{ color:var(--h-vio); }
+.chip{ border:1px solid var(--h-dim); background:var(--h-slot); padding:2px 8px; font-size:12px; }
+.add{ border:1px dashed var(--h-dim); padding:2px 8px; font-size:12px; color:var(--h-muted); }
+.btn{ height:30px; padding:0 14px; border:2px solid var(--h-dim); background:var(--h-slot); color:var(--h-muted); font-size:12px; }
+.btn.go{ border-color:var(--h-tq); color:var(--h-tq); min-width:100px; }
+.help{ font-size:11px; color:var(--h-muted); font-family:var(--body); }
+.muted{ color:var(--h-muted); }
+.card{ border:2px solid var(--h-dim); background:var(--h-slot); padding:6px 10px; display:flex; flex-direction:column; }
+.card .num button{ background:var(--h-bg); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:10px">
+<h1>Base Teleporter admin settings, round 1</h1>
+<p class="lede">Where the Base Teleporter's settings go on the admin panel (<code>/bsp admin</code>), and how they are laid out. The panel's eight tabs already fill its top bar, so each option places them differently. Every screen here works: − and + change a number (gold is the default, violet a change), and nothing applies until SAVE. In all three a change goes to every server and moderators see the settings greyed out. Drawn at twice the game's size.</p>
+</header>
+
+<section>
+<h2>A. A ninth tab</h2>
+<p>The eight tabs get narrower so a ninth, RELOC., fits. Every number is on one page in three columns, with the two lists as chips along the foot. Compact, but tight at the game's own size.</p>
+<div class="scroll"><div class="hud" id="a" style="width:780px;height:440px"></div></div>
+</section>
+
+<section>
+<h2>B. Inside SETTINGS</h2>
+<p>A GENERAL / BASE TELEPORTER switch at the top of the SETTINGS tab. A rail picks one section at a time, with a help line under each number.</p>
+<div class="scroll"><div class="hud" id="b" style="width:780px;height:440px"></div></div>
+</section>
+
+<section>
+<h2>C. Its own screen <span class="pick">MY PICK</span></h2>
+<p>A BASE TELEPORTER button on SETTINGS opens a bigger screen, the same size as the core's. Six cards of numbers, and a WHAT IT MEANS panel that works out what a 10k, 50k or 200k-block base needs with the numbers as set.</p>
+<div class="scroll"><div class="hud" id="c" style="width:880px;height:520px"></div></div>
+</section>
+</div>
+
+<script>
+const D = { maxBlocks:200000, maxSide:256, fe:1000, mb:10, anchor:5000, base:30, per:1, longest:300, shortest:15, cool:30, range:500, perUp:500, cap:5000, keep:14 };
+const STEP = { maxBlocks:10000, maxSide:16, fe:100, mb:1, anchor:500, base:5, per:1, longest:30, shortest:5, cool:5, range:100, perUp:100, cap:500, keep:1 };
+const UNIT = { fe:' FE', mb:' mB', base:' s', per:' s', longest:' s', shortest:' s', cool:' min', keep:' days' };
+const n = x => Math.round(x).toLocaleString('en-GB');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function screen(id, draw){
+  const el = document.getElementById(id);
+  const st = { v:{...D}, saved:true, sec:1, tel:true, blocks:50000 };
+  const render = () => { el.innerHTML = draw(st); };
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-k]'); if(!b) return;
+    const [op, key] = b.dataset.k.split(':');
+    if(op==='-') { st.v[key] = Math.max(0, st.v[key]-STEP[key]); st.saved=false; }
+    if(op==='+') { st.v[key] += STEP[key]; st.saved=false; }
+    if(op==='save') st.saved = true;
+    if(op==='reset') { st.v = {...D}; st.saved=false; }
+    if(op==='sec') st.sec = +key;
+    if(op==='tel') st.tel = key==='1';
+    if(op==='size') st.blocks = +key;
+    render();
+  });
+  render();
+}
+const num = (st, key, label, help) => `<div class="num"><span class="l">${label}</span><button aria-label="Less ${label}" data-k="-:${key}">−</button><span class="v ${st.v[key]===D[key]?'def':'chg'}">${n(st.v[key])}${UNIT[key]||''}</span><button aria-label="More ${label}" data-k="+:${key}">+</button></div>${help?`<div class="help" style="margin:-2px 0 4px">${help}</div>`:''}`;
+const tabs = (names, on) => `<div class="row"><span style="color:var(--h-vio);font-size:16px">◆</span><div class="tabs">${names.map((t,i)=>`<span class="tab${i===on?' on':''}">${t}</span>`).join('')}</div></div>`;
+const save = st => `<button class="btn" data-k="reset">DEFAULTS</button><button class="btn go" data-k="save">${st.saved?'SAVED':'SAVE'}</button>`;
+const lists = (big) => `<div class="grp">OFF ON THESE SERVERS</div><div class="row" style="flex-wrap:wrap"><span class="chip">spawn ×</span><span class="add">+ ADD${big?' SERVER':''}</span></div>
+  <div class="grp" style="margin-top:6px">NOT SAFE YET${big?': BASES HOLDING THESE ARE REFUSED':''}</div><div class="row" style="flex-wrap:wrap"><span class="chip">railcraft ×</span><span class="add">+ ADD${big?' MOD OR BLOCK':''}</span></div>`;
+
+screen('a', st => `${tabs(['PLAYERS','SEASON','SETTINGS','KITS','CREDIT','VAULT','RADIAT.','BOUNTY','RELOC.'], 8)}
+  <div class="row" style="gap:12px"><span style="color:var(--h-vio);font-size:16px;font-weight:700">BASE TELEPORTER</span><span class="muted" style="font-size:11px">applies to every server</span></div>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;flex:1">
+   <div><div class="grp">SIZE</div>${num(st,'maxBlocks','Most blocks')}${num(st,'maxSide','Longest side')}<div class="grp" style="margin-top:10px">RANGE</div>${num(st,'range','Base')}${num(st,'perUp','Per upgr.')}${num(st,'cap','Cap')}</div>
+   <div><div class="grp">COSTS PER BLOCK</div>${num(st,'fe','Energy')}${num(st,'mb','Plasma')}${num(st,'anchor','Per anchor')}<div class="grp" style="margin-top:10px">BACKUPS</div>${num(st,'keep','Keep')}</div>
+   <div><div class="grp">CHARGE, COOLDOWN</div>${num(st,'base','Base')}${num(st,'per','Per 1k blk')}${num(st,'longest','Longest')}${num(st,'shortest','Shortest')}${num(st,'cool','Cooldown')}</div>
+  </div>
+  <div class="row" style="align-items:flex-end;gap:20px"><div style="flex:1">${lists(false)}</div>${save(st)}</div>`);
+
+const SECS = [
+  ['SIZE','HOW BIG A BASE MAY BE', st => num(st,'maxBlocks','Most counted blocks','Air does not count. One jump never moves more.') + num(st,'maxSide','Longest side','Of the region, in blocks, any direction.')],
+  ['COSTS','WHAT A JUMP COSTS', st => num(st,'fe','Energy per block','Twice that into another world.') + num(st,'mb','Plasma per block','Twice that into another world.') + num(st,'anchor','Blocks per anchor','One Stability Anchor holds this many steady.')],
+  ['CHARGE','HOW LONG THE CHARGE TAKES', st => num(st,'base','Every charge','Before the per-block time.') + num(st,'per','Per 1,000 blocks','Added on top.') + num(st,'longest','Longest','Before Warp Coils and bonuses.') + num(st,'shortest','Shortest','However many Warp Coils.')],
+  ['RANGE','HOW FAR A BASE CAN JUMP', st => num(st,'range','Without upgrades','Straight line; the Nether counts 8 times.') + num(st,'perUp','Per Range Upgrade','One upgrade per Upgrade Bay.') + num(st,'cap','Never more than','However many upgrades.')],
+  ['AFTER A JUMP','COOLDOWN AND BACKUPS', st => num(st,'cool','Cooldown','Before the same core jumps again.') + num(st,'keep','Keep backups','Staff can put a base back within this time.')],
+  ['SERVERS, MODS','WHERE AND WHAT', st => lists(true)]];
+screen('b', st => `${tabs(['PLAYERS','SEASON','SETTINGS','KITS','CREDIT','VAULT','RADIAT.','BOUNTY'], 2)}
+  <div class="row" style="gap:0;align-self:flex-start;border:2px solid var(--h-dim)"><button class="btn" style="border:0;${st.tel?'':'background:var(--h-fill);color:var(--h-vio)'}" data-k="tel:0">GENERAL</button><button class="btn" style="border:0;${st.tel?'background:var(--h-fill);color:var(--h-vio)':''}" data-k="tel:1">BASE TELEPORTER</button></div>
+  ${st.tel ? `<div class="row" style="align-items:stretch;gap:16px;flex:1;min-height:0">
+    <div style="width:160px;display:flex;flex-direction:column;gap:5px">${SECS.map((s,i)=>`<button class="btn" style="text-align:left;${i===st.sec?'border-color:var(--h-vio);background:var(--h-fill);color:var(--h-vio)':'color:#c9ced8'}" data-k="sec:${i}">${s[0]}</button>`).join('')}
+      <span class="help" style="margin-top:auto">Applies to every server.</span></div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:4px;border-left:2px solid var(--h-dim);padding-left:16px">
+      <div style="color:var(--h-vio);font-size:15px;font-weight:700;margin-bottom:4px">${SECS[st.sec][1]}</div>${SECS[st.sec][2](st)}
+      <div class="row" style="margin-top:auto;justify-content:flex-end;gap:8px">${save(st)}</div></div></div>`
+  : `<div class="muted" style="flex:1;font-size:12px">Today's SETTINGS page (decoy ranges, chunk loading) stays here as it is.</div>`}`);
+
+const t2 = s => Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+screen('c', st => { const v = st.v, b = st.blocks, fe = v.fe*b, mb = v.mb*b, charge = Math.max(v.shortest, Math.min(v.longest, v.base + v.per*b/1000));
+  const ex = b > v.maxBlocks ? [['Too big','over '+n(v.maxBlocks)+' blocks']] : [['Energy', n(fe/1e6)+'M FE, '+Math.ceil(fe/1e7)+' cells'],['Plasma', n(mb)+' mB, '+Math.ceil(mb/1e5)+' reservoirs'],['Stability Anchors', String(Math.ceil(b/Math.max(1,v.anchor)))],['Charge', t2(charge)],['Range', n(v.range)+' to '+n(v.cap)+' blocks'],['Next jump after', v.cool+' min']];
+  const card = (name, body) => `<div class="card"><div class="grp" style="margin-bottom:2px">${name}</div>${body}</div>`;
+  return `<div class="row" style="gap:12px"><button class="btn">◂ SETTINGS</button><span style="color:var(--h-vio);font-size:16px;font-weight:700">BASE TELEPORTER</span><span class="muted" style="flex:1;text-align:right;font-size:11px">applies to every server</span></div>
+  <div class="row" style="align-items:stretch;gap:18px;flex:1;min-height:0">
+   <div style="width:540px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start">
+    <div style="display:flex;flex-direction:column;gap:10px">${card('SIZE', num(st,'maxBlocks','Most blocks')+num(st,'maxSide','Longest side'))}${card('COSTS PER BLOCK', num(st,'fe','Energy')+num(st,'mb','Plasma')+num(st,'anchor','Per anchor'))}${card('RANGE', num(st,'range','Base')+num(st,'perUp','Per upgr.')+num(st,'cap','Cap'))}</div>
+    <div style="display:flex;flex-direction:column;gap:10px">${card('CHARGE', num(st,'base','Every one')+num(st,'per','Per 1k blk')+num(st,'longest','Longest')+num(st,'shortest','Shortest'))}${card('AFTER A JUMP', num(st,'cool','Cooldown')+num(st,'keep','Backups'))}${card('SERVERS, MODS', lists(false))}</div>
+   </div>
+   <div style="flex:1;border:2px solid var(--h-vio);background:var(--h-slot);padding:10px 12px;display:flex;flex-direction:column;gap:7px">
+    <div style="color:var(--h-vio);font-size:13px;letter-spacing:1px">WHAT IT MEANS</div>
+    <div class="muted" style="font-size:12px">A base of</div>
+    <div class="row">${[10000,50000,200000].map(s=>`<button class="btn" style="flex:1;padding:0;${s===b?'border-color:var(--h-vio);color:var(--h-vio)':''}" data-k="size:${s}">${s/1000}k</button>`).join('')}</div>
+    <div class="muted" style="font-size:12px">blocks needs, in one world:</div>
+    ${ex.map(([k,val])=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;border-bottom:1px solid #1c2129;padding-bottom:3px"><span style="color:#c9ced8">${k}</span><span class="def" style="text-align:right">${esc(val)}</span></div>`).join('')}
+    <div class="help" style="margin-top:auto">Another world doubles the energy and plasma. Warp Coils shorten the charge down to the shortest.</div>
+   </div>
+  </div>
+  <div class="row" style="justify-content:flex-end;gap:8px">${save(st)}</div>`; });
+// a window narrower than a screen shrinks the screen to fit rather than cutting it off
+function fit(){ for (const e of document.querySelectorAll('.hud')) { e.style.zoom = 1; const w = e.parentElement.clientWidth; e.style.zoom = Math.min(1, w / e.offsetWidth); } }
+addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>

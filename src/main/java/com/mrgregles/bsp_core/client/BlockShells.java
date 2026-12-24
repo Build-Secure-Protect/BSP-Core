@@ -238,7 +238,7 @@ public final class BlockShells {
     }
 
     /** The world's two entity lights turned by {@code m}, as the level renderer sets them (the Nether's pair where the sky is constant). */
-    private static void setLevelLights(Matrix4f m) {
+    static void setLevelLights(Matrix4f m) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level != null && level.effects().constantAmbientLight()) {
             Lighting.setupNetherLevel(m);

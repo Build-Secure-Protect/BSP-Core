@@ -61,37 +61,43 @@ public class CompassTunerRenderer implements BlockEntityRenderer<CompassTunerBlo
         pose.translate(-0.5, 0, -0.5);
 
         MeshDraw mesh = new MeshDraw(buffers);
-        gimbal(mesh, pose, t, running, litTop);
+        // near the player everything; further off, and in a shader pack's shadow pass, only the outside (see Detail)
+        boolean full = Detail.full(tuner);
+        gimbal(mesh, pose, t, running, litTop, full);
         if (tuner.clientCompass()) {
-            compass(mesh, pose, t, running, litTop);
+            compass(mesh, pose, t, running, litTop, full);
         }
         if (tuner.clientPlasma()) {
             plasma(pose, buffers, t);
         }
-        frontPanel(tuner, pose, buffers, lit, running);
+        if (full) { // words a few pixels high
+            frontPanel(tuner, pose, buffers, lit, running);
+        }
         pose.popPose();
     }
 
     /** The brass ring turns about the upright; the copper ring inside it tips on the brass ring's side pivots. */
-    private void gimbal(MeshDraw mesh, PoseStack pose, float t, boolean running, int light) {
+    private void gimbal(MeshDraw mesh, PoseStack pose, float t, boolean running, int light, boolean full) {
         float spin = running ? 1.6f : 0.35f;
         pose.pushPose();
         pose.translate(GX * PX, GY * PX, GZ * PX);
         pose.mulPose(Axis.YP.rotation(t * spin));
-        mesh.polygon(pose, 24, OUTER * PX, 0.7f * PX, 0.7f * PX, 0, MeshDraw.Mat.BRASS, light);
+        mesh.polygon(pose, full ? 24 : 12, OUTER * PX, 0.7f * PX, 0.7f * PX, 0, MeshDraw.Mat.BRASS, light);
         // the pivots the brass ring turns on (top and bottom) and the ones it carries the copper ring by (left and right)
-        mesh.centred(pose, 0, (OUTER + 0.5f) * PX, 0, 0.9f * PX, 1.0f * PX, 0.9f * PX, MeshDraw.Mat.GOLD, light);
-        mesh.centred(pose, 0, -(OUTER + 0.5f) * PX, 0, 0.9f * PX, 1.0f * PX, 0.9f * PX, MeshDraw.Mat.GOLD, light);
-        mesh.centred(pose, (INNER + 0.6f) * PX, 0, 0, 1.2f * PX, 0.7f * PX, 0.7f * PX, MeshDraw.Mat.BRASS, light);
-        mesh.centred(pose, -(INNER + 0.6f) * PX, 0, 0, 1.2f * PX, 0.7f * PX, 0.7f * PX, MeshDraw.Mat.BRASS, light);
+        if (full) {
+            mesh.centred(pose, 0, (OUTER + 0.5f) * PX, 0, 0.9f * PX, 1.0f * PX, 0.9f * PX, MeshDraw.Mat.GOLD, light);
+            mesh.centred(pose, 0, -(OUTER + 0.5f) * PX, 0, 0.9f * PX, 1.0f * PX, 0.9f * PX, MeshDraw.Mat.GOLD, light);
+            mesh.centred(pose, (INNER + 0.6f) * PX, 0, 0, 1.2f * PX, 0.7f * PX, 0.7f * PX, MeshDraw.Mat.BRASS, light);
+            mesh.centred(pose, -(INNER + 0.6f) * PX, 0, 0, 1.2f * PX, 0.7f * PX, 0.7f * PX, MeshDraw.Mat.BRASS, light);
+        }
         pose.mulPose(Axis.XP.rotation(t * spin * 1.6f + 0.8f));
         pose.mulPose(Axis.YP.rotationDegrees(90));
-        mesh.polygon(pose, 20, INNER * PX, 0.55f * PX, 0.55f * PX, 0, MeshDraw.Mat.COPPER, light);
+        mesh.polygon(pose, full ? 20 : 10, INNER * PX, 0.55f * PX, 0.55f * PX, 0, MeshDraw.Mat.COPPER, light);
         pose.popPose();
     }
 
     /** The compass lying on the pin inside the rings: a brass puck, its pale face, and a needle that swings, or spins while tuning. */
-    private void compass(MeshDraw mesh, PoseStack pose, float t, boolean running, int light) {
+    private void compass(MeshDraw mesh, PoseStack pose, float t, boolean running, int light, boolean full) {
         pose.pushPose();
         pose.translate(GX * PX, GY * PX, GZ * PX);
         float bob = running ? 0.15f * Mth.sin(t * 3) : 0;
@@ -103,6 +109,10 @@ public class CompassTunerRenderer implements BlockEntityRenderer<CompassTunerBlo
         mesh.centred(pose, 0, 0, 0, 3.4f * PX, 0.6f * PX, 3.4f * PX, MeshDraw.Mat.BRASS, light);
         pose.popPose();
         mesh.glowCentred(pose, 0, 0.32f * PX, 0, 2.6f * PX, 0.05f * PX, 2.6f * PX, 0xEFE6CC, 0.55f);
+        if (!full) {
+            pose.popPose();
+            return; // the needle is a pixel wide
+        }
         float needle = running ? t * 6 : 0.6f * Mth.sin(t * 1.3f);
         pose.mulPose(Axis.YP.rotation(needle));
         mesh.glowCentred(pose, 0, 0.4f * PX, -0.6f * PX, 0.3f * PX, 0.1f * PX, 1.2f * PX, 0xD0261C, 0.8f);
@@ -121,10 +131,15 @@ public class CompassTunerRenderer implements BlockEntityRenderer<CompassTunerBlo
         pose.popPose();
     }
 
-    /** The countdown on the screen (glass at z 0.45, x 3.2 to 8.8, y 1.3 to 2.6), its progress strip, and TUNE on the plate. */
-    private void frontPanel(CompassTunerBlockEntity tuner, PoseStack pose, MultiBufferSource buffers, int lit, boolean running) {
-        pose.pushPose();
-        pose.scale(PX, PX, PX);
+    /** What the screen says and in what colour, worked out once a tick per tuner (a translated or formatted string). */
+    private record Status(Component text, int colour) {}
+
+    private static final PerTick<CompassTunerBlockEntity, Status> STATUS = new PerTick<>();
+
+    private static final Component TUNE = Component.translatable("gui.bsp_core.compass_tuner.tune");
+
+    private static Status status(CompassTunerBlockEntity tuner) {
+        boolean running = tuner.isTuning() && !tuner.clientStalled(); // as in render
         String time;
         int colour;
         if (!tuner.isTuning()) {
@@ -141,8 +156,16 @@ public class CompassTunerRenderer implements BlockEntityRenderer<CompassTunerBlo
             time = h > 0 ? String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s) : String.format(Locale.ROOT, "%d:%02d", m, s);
             colour = TEAL;
         }
-        if (!time.isEmpty()) {
-            label(pose, buffers, Component.literal(time), 6.0f, 2.05f, 0.4f, 5.0f, 1.0f, colour, LightTexture.FULL_BRIGHT);
+        return new Status(time.isEmpty() ? null : Component.literal(time), colour);
+    }
+
+    /** The countdown on the screen (glass at z 0.45, x 3.2 to 8.8, y 1.3 to 2.6), its progress strip, and TUNE on the plate. */
+    private void frontPanel(CompassTunerBlockEntity tuner, PoseStack pose, MultiBufferSource buffers, int lit, boolean running) {
+        pose.pushPose();
+        pose.scale(PX, PX, PX);
+        Status status = STATUS.get(tuner, tuner.getLevel(), CompassTunerRenderer::status);
+        if (status.text() != null) {
+            label(pose, buffers, status.text(), 6.0f, 2.05f, 0.4f, 5.0f, 1.0f, status.colour(), LightTexture.FULL_BRIGHT);
         }
         if (tuner.isTuning()) {
             // the progress strip along the bottom of the glass
@@ -153,7 +176,7 @@ public class CompassTunerRenderer implements BlockEntityRenderer<CompassTunerBlo
             mesh.glow(pose, 3.4f * PX, 1.35f * PX, 0.4f * PX, (3.4f + 5.2f * p) * PX, 1.5f * PX, 0.44f * PX, running ? TEAL : GOLD, 0.9f);
             pose.popPose();
         }
-        label(pose, buffers, Component.translatable("gui.bsp_core.compass_tuner.tune"), 11.1f, 1.95f, 0.5f, 2.2f, 0.8f, 0x19D3B0, lit);
+        label(pose, buffers, TUNE, 11.1f, 1.95f, 0.5f, 2.2f, 0.8f, 0x19D3B0, lit);
         pose.popPose();
     }
 

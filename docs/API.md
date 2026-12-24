@@ -27,6 +27,7 @@ Package `com.mrgregles.bsp_core.api.event`, posted on `MinecraftForge.EVENT_BUS`
 |---|---|
 | `TotemEvent.Placed` | a totem with an owner now stands (placed, or claimed where none stood); `getOwner`, `getWhere` |
 | `TotemEvent.Removed` | the totem is gone (picked up, mined, reissued, wiped); `getOwner` is who owned it |
+| `TotemEvent.Moved` | (unreleased) the totem was carried with the blocks round it by a base move or by putting one back; `getFrom` is where it stood, `getWhere` where it stands now, `getOwner` its owner. No `Placed` or `Removed` is posted for it |
 | `TotemEvent.OwnerChanged` | the owner changed while it stood (a completed steal or an operator); `getPrevious`, `getOwner` (null = unclaimed) |
 | `TotemEvent.StealStarted` | a steal began; `getThief`, `getThiefName`, `getSeconds`. Not fired for an attempt the steal-back rule refuses (since 1.12.0: a totem stolen from the thief or a teammate, within `kit.stealBackHours` of a kit handing them a totem); nothing starts then. Also fired for the steal of a set totem in a Totem Forge (`getWhere` is the forge's controller, `getOwner` the pourer), as is `StealEnded`, so the network's `steals` table and the raid rules cover it; `BspTotems.thiefAt` and this server's own `stealsAnywhere` entries look at placed totems only |
 | `TotemEvent.StealEnded` | the steal ended; `isSuccess` (an `OwnerChanged` follows), or `getReasonKey` for why it failed |
@@ -59,6 +60,36 @@ Upgrade names for `BspTotems.upgrade` are the constants of `TotemUpgrades.Buff` 
 `TRIPWIRE` (since 1.11.0) has levels 1 to 4, one per totem tier from Tier II; the level is the range bought, not the range the owner has picked with the NEXT key on its card. Every placed Shatter Totem is now a redstone source (`isSignalSource` is true); it gives 15 on every side, as weak power, while its Tripwire is set off, and 0 otherwise. The range setting is `TripRange` in the block entity and in the picked-up item's tag (absent = the highest range bought, 0 = off); the signal is `TripSignal`, in the block entity only. A Decoy Totem also reports `isSignalSource` (and gives 0), so dust cannot tell the two apart.
 
 Two upgrades exist only for a teleport mod to read; BSP-Core sells them on the tree (Home spoke, Carried prices at half XP, three levels each) and does nothing with them itself: `EXTRA_HOMES` (meant as one more home slot per level) and `SWIFT_TRAVEL` (meant as 25 % off the teleport cooldown per level). Read them with `BspTotems.highestLevel`.
+
+## Base relocation (`BspRelocation`, `RelocationEvent`; unreleased, owner's Q78)
+A relocation moves a box of blocks by an offset within one world, copying each block and its block entity data as they stand. No block's own `onPlace`, `setPlacedBy` or `onRemove` runs; `setRemoved` runs at the old place and `onLoad` at the landing. A mod that keeps data about its blocks by position outside the blocks moves it from these events.
+
+| Event | When |
+|---|---|
+| `RelocationEvent.Check` | before a move starts, and again in the tick it reads the box; `refuse(reason)` stops it (the first reason is shown). `goes(pos)` says whether a block in the box goes: a region may be a sphere or another shape inside it. Nothing has changed yet |
+| `RelocationEvent.Moved` | once the blocks stand at their new place, block entities loaded; also when an admin's restore puts a move back (`isRestore()`). `isMoved(oldPos)` says which positions went (a restore can leave some behind), `getOffset()` how far. `oldEntryWins()`: an entry your block made at its new position as it loaded is replaced by the old one (true), or kept and the old one dropped (false, only for a restore of a move stopped before this event was posted). May come twice for the same blocks (an interrupted restore is run again): look at what you hold |
+
+Both carry `getServer`, `getDimension` (the world the blocks leave), `getToDimension` (the world they land in), `getMin`/`getMax` (the box the blocks leave, inclusive), `getOffset`, `contains(pos)`. Server thread.
+
+`BspRelocation` (`VERSION` 4; 2 added `RelocationEvent.getToDimension()`, the landing's world when a move crosses to another world; within one world it equals `getDimension()`; 3 added the backups for a staff panel, below; 4 added `RelocationEvent.Check.goes(pos)`: whether that block goes, for a region whose shape is not the whole box):
+- `handlesBlocksOf(namespace)`: call once at start-up when your mod moves what it keeps about its blocks. Until a BSP sister mod (`bsp_teleport`, `bsp_region_guard`, `bsp_server_utilities`, `bsp_inventorysync`, `bsp_mod_fixes`) calls it, any of its blocks in a box refuses the move.
+- `isFrozen(level, pos)`: whether a move or a restore holds that place now (or a move stopped by a crash holds it until an admin restores it); nothing there may be broken, placed or used. For a teleport mod, a place to refuse as a landing.
+- **Region Guard flag:** with BSP Region Guard installed, BSP-Core registers a state flag `relocation` (allow by default, category BSP-Core). A region that denies it keeps Base Teleporters from jumping into or out of it; claims of another team refuse a landing regardless.
+- **Not safe yet:** the server config list `relocation.notSafeYet` (edited on the admin panel, SETTINGS, BASE TELEPORTER, and shared across the network) holds mod ids or block ids; a box holding one is refused before any handler runs. A sister mod that cannot yet move its blocks can ask the owner to list its id instead of refusing from `Check`.
+
+**Backups for a staff panel (VERSION 3).** Every move is backed up before anything changes (kept `relocation.keepDays`, 14 by default). Server thread only; reads the world folder, so read when the panel opens, not every tick.
+
+| Call | What it does |
+|---|---|
+| `backups(server)` | every backup on this server, newest first, as `Backup` records |
+| `backup(server, id)` | one, or null |
+| `restore(server, id, by, done)` | puts a move back for a staff member the panel checked (BSP-Core checks nothing, as `BspRiftChest`); `Result(ok, message)` says whether it started; `done` later hears how it ended. `by` ("Name (panel)") goes in the backup and the log |
+| `forget(server, id, confirm, by)` | deletes a backup; one that did not finish needs `confirm` (forgetting lets both places go as they are) |
+| `restore(player, id, done)`, `forget(player, id, confirm)` | the same for an admin in the game: BSP-Core checks `mayManage(player)` (admins) and answers with a sentence |
+
+`Backup`: `id`, `state` (the last step reached: `DONE`, or where it stopped), `unfinished` (both places stay frozen until restored or forgotten), `restored`, `started` and `updated` (ms), `by` (who started it: "core x, y, z" for a Base Teleporter, a name for an admin's test move), `owner` (UUID; null for a test move or a backup made before VERSION 3), `ownerName` and `team` (as this server knows them now; null when unknown), `fromWorld`/`fromMin`/`fromMax` (the old place), `toWorld`/`toMin`/`toMax` (the landing), `positions`, `blocks` (counted), `blockEntities`, `entities`, `topBlocks` (the ten commonest, most first), `error`. A restore posts `RelocationEvent.Moved` with `isRestore()` as it lands.
+
+- A mixed network: the Base Teleporter adds packets (the Landing Beacon's name screen), so every server needs this version together (network protocol 30).
 
 ## Player reset (`PlayerResetEvent`)
 
@@ -466,6 +497,8 @@ When BSP Region Guard is installed, BSP-Core's Anti Totem checks (placing a tote
 Hat ids, in the tab's order: `top_hat`, `halo`, `flat_cap`, `beer_cap`, `sports_cap`, `beanie`, `wizard`, `devil`, `cowboy`, `viking`, `party`, `chef`, `propeller`. A store product for one hat runs `lp user {uuid} permission set bsp_core.looks.hat.<hat id> true`. A hat is "bought" when a check first sees its permission (at login and every five minutes while online); taking the permission away takes the hat off.
 
 Config `[looks] exclusiveHats` (server): hats `bsp_core.looks` does not include. Client config `[looks] leaderSparks`: the Score Leader's sparks on or off for that player.
+
+Client config `[render] machineDetailDistance` (24, from 8 to 64): machines nearer than this are drawn in full, further off (and in a shader pack's shadow pass) as their outside only. Read by `client/Detail.full(be)`; used by the Coin Factory, Magnetic Centrifuge, Accelerator, Decelerator, Illyrium Crucible and Refinery, Totem Forge, Coin Vault, Tetrium Crucible, Combination Forge, Bounty Board, Compass Tuner and the Base Teleporter's blocks (which only get lighter shapes).
 
 A totem's look is saved on the totem block entity (`Look` in its tag) and on its item while carried, and is dropped when the totem changes owner; clients get only what the totem shows (`Shown`), never a look hidden by a lapsed rank. Each player's record (dressing, hats, hat choice, five saved looks, staff clears) is the overworld's `bsp_core_look_owners`; with `storage.mode = "mysql"` it is also the table `look_owners` (`uuid` primary key, `data` base64 NBT, `updated_ms`, `cleared_ms`), the newer row winning and a clear's time never lowered, with Redis kind `looks` (payload: the player's id) telling the other servers. Staff: `/bsp looks show|clear` (the held or looked-at totem) and `/bsp looks show|clear <player>`.
 

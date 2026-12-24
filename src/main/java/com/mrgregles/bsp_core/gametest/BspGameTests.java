@@ -433,11 +433,94 @@ public class BspGameTests {
     }
 
     private static ShatterTotemBlockEntity harvestTotem(GameTestHelper h, BlockPos at) {
+        shelter(h);
         h.setBlock(at, ModBlocks.SHATTER_TOTEM.get());
         ShatterTotemBlockEntity be = entity(h, at, ShatterTotemBlockEntity.class);
         be.setOwner(new TotemOwner(UUID.nameUUIDFromBytes("gametest".getBytes()), "Tester"));
         be.setUpgradeLevel(TotemUpgrades.Buff.HARVEST, 4); // each ore waits 30 s, 30 s between regrowths, 24 blocks
+        // the totem stays standing when the test ends; left with Harvest it went on recording the BSP ores later batches cleared
+        // within 24 blocks and grew them back in the space of the tests placed there
+        whenOver(h, () -> {
+            if (!be.isRemoved()) {
+                be.setUpgradeLevel(TotemUpgrades.Buff.HARVEST, 0);
+            }
+        });
         return be;
+    }
+
+    /** Turns Harvest off, when the test ends, on every totem then standing in the test's space (a moved one stands somewhere else than it was placed). */
+    static void harvestOffWhenOver(GameTestHelper h) {
+        whenOver(h, () -> {
+            net.minecraft.world.level.ChunkPos a = new net.minecraft.world.level.ChunkPos(h.absolutePos(BlockPos.ZERO)), b = new net.minecraft.world.level.ChunkPos(h.absolutePos(new BlockPos(24, 0, 24)));
+            net.minecraft.world.level.ChunkPos.rangeClosed(a, b).forEach(c -> {
+                var chunk = h.getLevel().getChunkSource().getChunkNow(c.x, c.z);
+                if (chunk != null) {
+                    java.util.List.copyOf(chunk.getBlockEntities().values()).forEach(e -> {
+                        if (e instanceof ShatterTotemBlockEntity t && t.getUpgradeLevel(TotemUpgrades.Buff.HARVEST) > 0) {
+                            t.setUpgradeLevel(TotemUpgrades.Buff.HARVEST, 0);
+                        }
+                    });
+                }
+            });
+        });
+    }
+
+    /** Runs {@code r} when the test ends, passed or failed (GameTestHelper keeps its test private; it is found by type). */
+    static void whenOver(GameTestHelper h, Runnable r) {
+        net.minecraft.gametest.framework.GameTestInfo info = null;
+        for (java.lang.reflect.Field f : GameTestHelper.class.getDeclaredFields()) {
+            if (f.getType() == net.minecraft.gametest.framework.GameTestInfo.class) {
+                try {
+                    f.setAccessible(true);
+                    info = (net.minecraft.gametest.framework.GameTestInfo) f.get(h);
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    throw new net.minecraft.gametest.framework.GameTestAssertException("the test could not be read: " + e);
+                }
+            }
+        }
+        if (info == null) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException("the helper's test was not found");
+        }
+        info.addListener(new net.minecraft.gametest.framework.GameTestListener() {
+            @Override
+            public void testStructureLoaded(net.minecraft.gametest.framework.GameTestInfo test) {}
+
+            @Override
+            public void testPassed(net.minecraft.gametest.framework.GameTestInfo test) {
+                r.run();
+            }
+
+            @Override
+            public void testFailed(net.minecraft.gametest.framework.GameTestInfo test) {
+                r.run();
+            }
+        });
+    }
+
+    /**
+     * Barrier walls round the edge of the 24 by 24 test space and a roof at its top. The GameTest world is generated terrain: the
+     * space a batch clears for a test reaches only 3 blocks past its sides and 20 above it, and below y -54 the caves beyond hold
+     * lava. At one grid spot (where harvest_regrows_a_mined_ore failed twice on 2026-12-20) lava fell into the test onto the spots
+     * the ores grow back in, while they stood open for 30 to 60 s; whatever solid lands or sets there (stone where lava meets water)
+     * makes a built-over spot, which waits for ever.
+     */
+    private static void shelter(GameTestHelper h) {
+        for (int a = 0; a <= 23; a++) {
+            for (int y = -1; y <= 9; y++) {
+                h.setBlock(new BlockPos(a, y, 0), Blocks.BARRIER);
+                h.setBlock(new BlockPos(a, y, 23), Blocks.BARRIER);
+                h.setBlock(new BlockPos(0, y, a), Blocks.BARRIER);
+                h.setBlock(new BlockPos(23, y, a), Blocks.BARRIER);
+            }
+            for (int b = 0; b <= 23; b++) {
+                h.setBlock(new BlockPos(a, 9, b), Blocks.BARRIER);
+            }
+        }
+    }
+
+    /** What stands at {@code pos} and what the totem still waits on, for a failure message. */
+    private static String harvestState(GameTestHelper h, BlockPos pos, ShatterTotemBlockEntity be) {
+        return "the spot holds " + h.getBlockState(pos) + "; " + be.harvestWaiting() + " waiting, draw " + be.harvestDraw();
     }
 
     private static Block tetriumOre() {
@@ -457,8 +540,8 @@ public class BspGameTests {
         h.getLevel().destroyBlock(h.absolutePos(planed), false);
         h.assertTrue(be.harvestWaiting() == 2, "both ores recorded, got " + be.harvestWaiting());
         h.succeedWhen(() -> {
-            h.assertBlock(mined, b -> b == oreBlock, "the mined ore grew back");
-            h.assertBlock(planed, b -> b == oreBlock, "the machine-taken ore grew back");
+            h.assertTrue(h.getBlockState(mined).is(oreBlock), "the mined ore grew back (" + harvestState(h, mined, be) + ")");
+            h.assertTrue(h.getBlockState(planed).is(oreBlock), "the machine-taken ore grew back (" + harvestState(h, planed, be) + ")");
             h.assertTrue(be.harvestWaiting() == 0 && be.harvestDraw() == 0, "nothing left waiting, no draw");
         });
     }
@@ -1173,7 +1256,7 @@ public class BspGameTests {
         UUID remote = UUID.randomUUID(), quiet = UUID.randomUUID();
         String tag = Long.toHexString(System.nanoTime()).substring(0, 5);
         var far = new net.minecraft.core.BlockPos(120, 64, -40);
-        var net = new com.mrgregles.bsp_core.admin.AdminService.Network(Map.of(remote, "Far" + tag, quiet, "0Quiet" + tag), List.of(
+        var net = new com.mrgregles.bsp_core.admin.AdminService.Network(Map.of(remote, "Far" + tag, quiet, "!Quiet" + tag), List.of(
                 new com.mrgregles.bsp_core.score.ScoreService.Spot(remote, 2, false, "BSP-Elsewhere", "minecraft:overworld", far),
                 new com.mrgregles.bsp_core.score.ScoreService.Spot(remote, 0, true, "BSP-Other", "minecraft:the_nether", new net.minecraft.core.BlockPos(1, 2, 3)),
                 // a stale copy of a totem on this very server: the panel takes this server's own live instead
@@ -1189,7 +1272,9 @@ public class BspGameTests {
         // the panel keeps its first 200 rows, by points and then name; the test world gathers players between runs, so the quiet
         // player's name sorts first among those with no points
         var none = data.rows().stream().filter(r -> r.id().equals(quiet)).findFirst().orElse(null);
-        h.assertTrue(none != null && none.totemCount() == 0 && none.points() == 0, "a player with a first-join record and no totems is still listed");
+        // "!" sorts before every name among those with no points; only a panel already full of players with points leaves them out
+        boolean fullOfPoints = data.rows().size() >= 200 && data.rows().get(199).points() > 0;
+        h.assertTrue(fullOfPoints || (none != null && none.totemCount() == 0 && none.points() == 0), "a player with a first-join record and no totems is still listed");
         var alone = com.mrgregles.bsp_core.admin.AdminService.snapshot(server, viewer, false, null);
         h.assertTrue(!alone.network() && alone.rows().stream().noneMatch(r -> r.id().equals(remote)), "without the network the panel shows this server alone");
         var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
@@ -6216,7 +6301,10 @@ public class BspGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EMPTY)
+    // ends with ledger.retireAll(), which retires every totem on the test server: in the default batch it retired the totems of tests
+    // running beside it (placing_a_totem_never_reissues_it failed once the batch layout put them together). The lottery batch holds no
+    // totem; a new batch name would reorder the batches (see the chamber_spawn note in the vault Task Queue).
+    @GameTest(template = EMPTY, batch = "lottery_draw")
     public void totems_survive_death_the_crafting_grid_a_kill_and_the_season_end(GameTestHelper h) {
         var server = server(h);
         var ledger = com.mrgregles.bsp_core.data.TotemLedger.get(server);
