@@ -4,6 +4,11 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+No network change: the protocol stays 29.
+
+### Added
+- **Plasma api** (`BspPlasma`, for BSP-Weapons, request WP-R7; `docs/API.md`): another mod can read what a Power Cell or Plasma Battery holds and can hold, and take plasma out of it, keeping the powers stamped in. Raid kit gear gives none. Nothing changes in play by itself.
+
 ## [1.33.0] - 2026-12-17
 
 Network protocol 29 (was 28): every server and every player needs this version together.
