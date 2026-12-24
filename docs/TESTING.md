@@ -643,6 +643,13 @@ Setup from the owner's screenshot: one totem, one extractor, one interface, two 
 - A hopper against the back (the cable side) neither inserts nor extracts. Stones and other items never go in.
 - Mekanism transporters, Pipez, AE2 export and import buses and Create funnels behave the same way. Stamping powers still needs the screen.
 
+## Plasma api (`BspPlasma`, BSP-Weapons request WP-R7)
+Nothing to see in BSP-Core itself. The GameTests `plasma_api_*` cover the calls; the rest is checked with a BSP-Weapons that uses them.
+- [ ] Charge a Power Cell, use it in the Wave Emitter, and charge it again in the Battery Charger: all as before.
+- [ ] With such a BSP-Weapons: a job takes its plasma out of the cell, the cell stays where it is, and its tooltip and bar show the new amount at once.
+- [ ] A cell carrying a power still has it after its last plasma is taken, and the Wave Emitter gives that power again once the cell is charged.
+- [ ] A Power Cell from a raid kit gives no plasma.
+
 # Plasma Tank
 
 ## Plasma Injector (2026-10-10)
