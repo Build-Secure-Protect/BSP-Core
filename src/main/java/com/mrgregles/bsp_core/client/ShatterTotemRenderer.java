@@ -111,7 +111,7 @@ public class ShatterTotemRenderer implements BlockEntityRenderer<ShatterTotemBlo
         // --- the Score Leader's totems: a gold shell and rising sparks, near the viewer only
         java.util.UUID leader = ClientScores.leader();
         if (leader != null && totem.getLevel() != null && totem.getOwner().map(o -> o.uuid().equals(leader)).orElse(false)
-                && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(totem.getBlockPos())) < LeaderGlow.REACH * LeaderGlow.REACH) {
+                && Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(com.mrgregles.bsp_core.compat.BspMobileBridge.centre(totem.getLevel(), totem.getBlockPos())) < LeaderGlow.REACH * LeaderGlow.REACH) {
             net.minecraft.core.Direction glowFacing = state.hasProperty(com.mrgregles.bsp_core.totem.ShatterTotemBlock.FACING)
                     ? state.getValue(com.mrgregles.bsp_core.totem.ShatterTotemBlock.FACING) : net.minecraft.core.Direction.NORTH;
             LeaderGlow.shell(pose, buffers, glowFacing, time);
@@ -176,7 +176,7 @@ public class ShatterTotemRenderer implements BlockEntityRenderer<ShatterTotemBlo
         // --- aura cubes, only when the viewer is close to the totem and has not hidden them
         int maxDist = BSPConfig.AURA_SPHERE_VIEW_DISTANCE.get();
         net.minecraft.world.phys.Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        if (!com.mrgregles.bsp_core.BSPClientConfig.showAuras() || cam.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(totem.getBlockPos())) > (double) maxDist * maxDist) {
+        if (!com.mrgregles.bsp_core.BSPClientConfig.showAuras() || cam.distanceToSqr(com.mrgregles.bsp_core.compat.BspMobileBridge.centre(totem.getLevel(), totem.getBlockPos())) > (double) maxDist * maxDist) {
             return;
         }
         for (TotemUpgrades.Buff b : buffs) {

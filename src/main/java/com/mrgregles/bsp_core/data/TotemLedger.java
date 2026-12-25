@@ -46,6 +46,9 @@ public class TotemLedger extends SavedData {
     /** Layers of Totem Radiation Coating round each placed totem, as last counted while it was loaded (none when absent). */
     private final Map<GlobalPos, Integer> coated = new HashMap<>();
 
+    /** Friends on each placed totem's access list with any flag, so they can be asked for while its chunk is unloaded; absent until the totem was loaded once. */
+    private final Map<GlobalPos, Set<UUID>> friends = new HashMap<>();
+
     // --- identity: where each totem (by id) was last seen, and which instance of it is the real one ---
 
     /** Where a totem was last seen. IN_TRANSIT: taken from its holder for a server transfer and travelling through the database; never "lost". */
@@ -399,6 +402,20 @@ public class TotemLedger extends SavedData {
         setDirty();
     }
 
+    /** The friends on the placed totem at {@code pos} (listed with any flag), or null when they were never recorded. */
+    @Nullable
+    public Set<UUID> friendsAt(GlobalPos pos) {
+        return friends.get(pos);
+    }
+
+    /** Keeps the friends on the placed totem at {@code pos}. */
+    public void recordFriends(GlobalPos pos, Set<UUID> now) {
+        if (tiers.containsKey(pos) && !now.equals(friends.get(pos))) {
+            friends.put(pos, Set.copyOf(now));
+            setDirty();
+        }
+    }
+
     /** The level of upgrade {@code key} on the placed totem at {@code pos}; 0 when it has none or is unknown. */
     public int levelAt(GlobalPos pos, String key) {
         Map<String, Integer> l = levels.get(pos);
@@ -415,6 +432,7 @@ public class TotemLedger extends SavedData {
             tiers.remove(pos);
             levels.remove(pos);
             coated.remove(pos);
+            friends.remove(pos);
             com.mrgregles.bsp_core.score.ScoreService.markDirty();
             setDirty();
             com.mrgregles.bsp_core.storage.NetworkStorage.totemRemoved(pos);
@@ -441,6 +459,7 @@ public class TotemLedger extends SavedData {
             int tier = tierAt(m.from());
             Map<String, Integer> l = levels.get(m.from());
             Integer layers = coated.get(m.from());
+            Set<UUID> let = friends.get(m.from());
             recordRemoved(m.from());
             recordPlaced(m.owner(), m.to(), tier);
             if (l != null && !levels.containsKey(m.to())) {
@@ -448,6 +467,9 @@ public class TotemLedger extends SavedData {
             }
             if (layers != null && !coated.containsKey(m.to())) {
                 coated.put(m.to(), layers);
+            }
+            if (let != null && !friends.containsKey(m.to())) {
+                recordFriends(m.to(), let);
             }
         }
         if (!out.isEmpty()) {
@@ -491,6 +513,12 @@ public class TotemLedger extends SavedData {
             if (coated.containsKey(pos)) {
                 entry.putInt("Coated", coated.get(pos));
             }
+            Set<UUID> let = friends.get(pos);
+            if (let != null) {
+                ListTag ids = new ListTag();
+                let.forEach(id -> ids.add(NbtUtils.createUUID(id)));
+                entry.put("Friends", ids); // also when empty: known to have none
+            }
             placedList.add(entry);
         }));
         tag.put(TAG_PLACED, placedList);
@@ -513,7 +541,8 @@ public class TotemLedger extends SavedData {
         return tag;
     }
 
-    private static TotemLedger load(CompoundTag tag) {
+    /** Reads a saved ledger (public for the GameTests). */
+    public static TotemLedger load(CompoundTag tag) {
         TotemLedger ledger = new TotemLedger();
         for (Tag entry : tag.getList(TAG_GRANTED, Tag.TAG_INT_ARRAY)) {
             ledger.granted.add(NbtUtils.loadUUID(entry));
@@ -534,6 +563,13 @@ public class TotemLedger extends SavedData {
                     l.put(key, lt.getInt(key));
                 }
                 ledger.levels.put(pos, Map.copyOf(l));
+            }
+            if (entry.contains("Friends", Tag.TAG_LIST)) {
+                Set<UUID> let = new HashSet<>();
+                for (Tag id : entry.getList("Friends", Tag.TAG_INT_ARRAY)) {
+                    let.add(NbtUtils.loadUUID(id));
+                }
+                ledger.friends.put(pos, Set.copyOf(let));
             }
             if (entry.getInt("Coated") > 0) {
                 ledger.coated.put(pos, entry.getInt("Coated"));

@@ -21,7 +21,7 @@ public record TripwireRangePacket(BlockPos pos) {
     public static void handle(TripwireRangePacket msg, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
         if (player != null
-                && player.distanceToSqr(msg.pos.getX() + 0.5, msg.pos.getY() + 0.5, msg.pos.getZ() + 0.5) <= 64
+                && com.mrgregles.bsp_core.compat.BspMobileBridge.distanceToSqr(player, msg.pos) <= 64
                 && player.level().getBlockEntity(msg.pos) instanceof ShatterTotemBlockEntity totem) {
             totem.stepTripwireRange(player);
         }

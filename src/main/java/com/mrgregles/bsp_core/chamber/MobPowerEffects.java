@@ -2,6 +2,7 @@ package com.mrgregles.bsp_core.chamber;
 
 import com.mrgregles.bsp_core.BSPConfig;
 import com.mrgregles.bsp_core.BSPCore;
+import com.mrgregles.bsp_core.compat.BspMobileBridge;
 import com.mrgregles.bsp_core.projector.TotemProjectorBlockEntity;
 import com.mrgregles.bsp_core.totem.TotemAuras;
 import com.mrgregles.bsp_core.totem.TotemUpgrades.Buff;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.eventbus.api.Event;
@@ -71,10 +73,10 @@ public final class MobPowerEffects {
             Wireframe.forget(sl, p.getBlockPos());
             return;
         }
-        BlockPos at = p.getBlockPos();
+        Vec3 centre = BspMobileBridge.centre(sl, p.getBlockPos());
         for (ServerPlayer player : sl.players()) {
-            if (TotemAuras.inCube(player, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, far)) {
-                onPlayer(p, player);
+            if (TotemAuras.inCube(player, centre.x, centre.y, centre.z, far)) {
+                onPlayer(p, player, centre);
             }
         }
         if (p.level(Buff.WIREFRAME) > 0) {
@@ -100,11 +102,15 @@ public final class MobPowerEffects {
 
     /** The powers for one player, each while they stand in its reach: the team powers for the team, the outsider powers for outsiders. */
     public static void onPlayer(TotemProjectorBlockEntity p, ServerPlayer player) {
+        onPlayer(p, player, BspMobileBridge.centre(p.getLevel(), p.getBlockPos()));
+    }
+
+    /** As {@link #onPlayer(TotemProjectorBlockEntity, ServerPlayer)}, with the projector's centre in the world worked out already. */
+    private static void onPlayer(TotemProjectorBlockEntity p, ServerPlayer player, Vec3 centre) {
         if (player.isSpectator()) {
             return;
         }
-        BlockPos at = p.getBlockPos();
-        double x = at.getX() + 0.5, y = at.getY() + 0.5, z = at.getZ() + 0.5;
+        double x = centre.x, y = centre.y, z = centre.z;
         if (!p.isTeam(player.getUUID())) {
             if (outsider(p, player)) {
                 give(p, player, Buff.WITHER, MobEffects.WITHER, true, x, y, z);

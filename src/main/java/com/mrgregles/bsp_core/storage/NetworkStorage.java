@@ -1269,6 +1269,9 @@ public final class NetworkStorage {
 
     // ------------------------------------------------------------------ steals in progress, visible from every server
 
+    /** The place each steal running here was written to the database under, by the totem's own place. Server thread only. */
+    private static final Map<GlobalPos, GlobalPos> STEAL_ROWS = new HashMap<>();
+
     /** A steal began here: every server is told, so a teleport mod can keep its raid rule across the network. */
     @SubscribeEvent
     public static void onStealStarted(com.mrgregles.bsp_core.api.event.TotemEvent.StealStarted event) {
@@ -1277,7 +1280,10 @@ public final class NetworkStorage {
         }
         UUID owner = event.getOwner(), thief = event.getThief();
         String name = event.getThiefName();
-        GlobalPos where = event.getWhere();
+        // the other servers measure from this place: for a totem aboard a construct, where it was in the world as the steal began
+        GlobalPos own = event.getWhere();
+        GlobalPos where = GlobalPos.of(own.dimension(), com.mrgregles.bsp_core.compat.BspMobileBridge.world(event.getServer().getLevel(own.dimension()), own.pos()));
+        STEAL_ROWS.put(own, where);
         long now = System.currentTimeMillis(), ends = now + event.getSeconds() * 1000L;
         async("record a steal", s -> {
             s.stealStarted(owner, thief, name, where, now, ends);
@@ -1290,7 +1296,7 @@ public final class NetworkStorage {
         if (store == null) {
             return;
         }
-        GlobalPos where = event.getWhere();
+        GlobalPos kept = STEAL_ROWS.remove(event.getWhere()), where = kept == null ? event.getWhere() : kept;
         async("forget a steal", s -> {
             s.stealEnded(where);
             publish("steal", "");

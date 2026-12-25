@@ -5499,3 +5499,17 @@ GameTests: `relocation_a_damaged_backup_changes_nothing`, `relocation_a_backup_c
 
 ## Relocation, part 62: the full rollback, blocks and contents (2026-12-25, unreleased)
 Nothing to try in game yet: the command that starts it comes with a later part. GameTests (class `RelocationRollbackGameTests`, batches `relocation_rollback` and `relocation_rollback_stopped`): eight.
+
+## Totems aboard a construct (BSP-Mobile requests M-R1, M-R2 and MR-B1; 2026-12-25, unreleased)
+Needs BSP-Mobile and Valkyrien Skies 2. BSP-Mobile's own tests L1 to L8 cover the same ground.
+- [ ] A Shatter Totem aboard a construct: its screen opens and stays open beside it, also after the construct has moved; it closes when you are left behind.
+- [ ] A second player steals it from beside the construct. The countdown waits while they are out of range, and goes on when they are back.
+- [ ] Fortify, Healing, Ward, Alarm and Tripwire work round the construct, also after it has moved. The aura cube is drawn round the construct.
+- [ ] A Totem Projector aboard: its powers reach players round the construct.
+- [ ] The Totem Compass points at the construct and follows it.
+- [ ] Recall brings the owner beside the construct.
+- [ ] TNT beside a construct and beside land covered by Fortify: both are spared as often as the level says.
+- [ ] A friend on a totem's access list may use a locked core of the owner (BSP-Mobile's side of `isFriend`).
+- [ ] Without BSP-Mobile: totems, steals, auras and the compass are as before.
+
+GameTests (class `MobileTotemGameTests`, batch `mobile_totems`, and `relocation_a_totem_aboard_a_construct_refuses_a_landing_near_the_construct`): run without BSP-Mobile. A stand-in class with the same two calls plays the construct and is found by name the same way.

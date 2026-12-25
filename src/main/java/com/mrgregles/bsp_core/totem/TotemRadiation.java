@@ -100,7 +100,14 @@ public final class TotemRadiation {
      * on the totem's place and the day ({@code nowMs}, UTC), never on who looks or from where.
      */
     public static BlockPos pointAt(GlobalPos totem, BlockPos from, int seenAt, long nowMs) {
-        BlockPos at = totem.pos();
+        return pointAt(totem, totem.pos(), from, seenAt, nowMs);
+    }
+
+    /**
+     * As {@link #pointAt(GlobalPos, BlockPos, int, long)} for a totem that is at {@code at} in the world (aboard a construct that is
+     * not its own place). The day's direction still follows the totem's own place, so it does not swing as the construct moves.
+     */
+    public static BlockPos pointAt(GlobalPos totem, BlockPos at, BlockPos from, int seenAt, long nowMs) {
         if (seenAt == Integer.MAX_VALUE || seenAt <= 0) {
             return at;
         }
@@ -120,7 +127,11 @@ public final class TotemRadiation {
      * ({@link #pointAt}) and up or down by a second angle of the day, at most 60 degrees.
      */
     public static BlockPos feltFrom(GlobalPos totem, int seenAt, long nowMs) {
-        BlockPos at = totem.pos();
+        return feltFrom(totem, totem.pos(), seenAt, nowMs);
+    }
+
+    /** As {@link #feltFrom(GlobalPos, int, long)} for a totem that is at {@code at} in the world. */
+    public static BlockPos feltFrom(GlobalPos totem, BlockPos at, int seenAt, long nowMs) {
         if (seenAt <= 0 || seenAt == Integer.MAX_VALUE) {
             return at;
         }
@@ -133,10 +144,15 @@ public final class TotemRadiation {
 
     /** Whether the radiation of a totem seen from {@code seenAt} blocks is felt by a compass at {@code from} that points at nothing. */
     public static boolean felt(GlobalPos totem, BlockPos from, int seenAt, long nowMs) {
+        return felt(totem, totem.pos(), from, seenAt, nowMs);
+    }
+
+    /** As {@link #felt(GlobalPos, BlockPos, int, long)} for a totem that is at {@code at} in the world. */
+    public static boolean felt(GlobalPos totem, BlockPos at, BlockPos from, int seenAt, long nowMs) {
         if (seenAt <= 0 || seenAt == Integer.MAX_VALUE) {
             return false;
         }
-        return from.distSqr(feltFrom(totem, seenAt, nowMs)) <= (double) seenAt * seenAt;
+        return from.distSqr(feltFrom(totem, at, seenAt, nowMs)) <= (double) seenAt * seenAt;
     }
 
     /** No totem is felt further away than this, across the ground: the largest seen-at distance and the point of the day's offset. */

@@ -4,6 +4,10 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+### Added
+- **Totems aboard a BSP-Mobile construct.** With BSP-Mobile installed, everything measured round a Shatter Totem or Totem Projector aboard a construct is measured from where the construct is in the world, and moves with it: steals, the upgrades and powers with a range, screens, the Totem Compass and radiation, Recall, and a base move's distance from totems. Without BSP-Mobile nothing changes.
+- For other mods: `BspTotems.isFriend` (is this player on the access list of any of the owner's placed totems) and `BspTotems.blastProtection` (the chance that Fortify saves a block from a blast). See `docs/API.md`.
+
 ### Changed
 - **Every base move's backup is checked before anything moves.** The Base Teleporter puts the backup of both places on the disk, reads it back and compares it. If it is damaged, cut short or not what was written, nothing moves.
 

@@ -2,6 +2,7 @@ package com.mrgregles.bsp_core.compass;
 
 import com.mrgregles.bsp_core.BSPConfig;
 import com.mrgregles.bsp_core.coin.CoinTier;
+import com.mrgregles.bsp_core.compat.BspMobileBridge;
 import com.mrgregles.bsp_core.data.TotemLedger;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -429,7 +430,7 @@ public class TotemCompassItem extends Item {
         if (!com.mrgregles.bsp_core.totem.TotemRadiation.enabled()) {
             return false;
         }
-        BlockPos at = player.blockPosition();
+        BlockPos at = BspMobileBridge.world(player.level(), player.blockPosition());
         double limit = com.mrgregles.bsp_core.totem.TotemRadiation.feltLimit(), limitSq = limit * limit;
         TotemLedger ledger = TotemLedger.get(player.server);
         for (Map.Entry<UUID, Set<GlobalPos>> e : ledger.allPlaced().entrySet()) {
@@ -440,12 +441,13 @@ public class TotemCompassItem extends Item {
                 if (pos.dimension() != player.level().dimension()) {
                     continue;
                 }
-                double dx = pos.pos().getX() - at.getX(), dz = pos.pos().getZ() - at.getZ();
+                BlockPos stands = BspMobileBridge.world(player.level(), pos.pos());
+                double dx = stands.getX() - at.getX(), dz = stands.getZ() - at.getZ();
                 if (dx * dx + dz * dz > limitSq) {
                     continue;
                 }
                 int seenAt = com.mrgregles.bsp_core.totem.TotemRadiation.seenAt(player.server, ledger, e.getKey(), pos);
-                if (com.mrgregles.bsp_core.totem.TotemRadiation.felt(pos, at, seenAt, nowMs)) {
+                if (com.mrgregles.bsp_core.totem.TotemRadiation.felt(pos, stands, at, seenAt, nowMs)) {
                     return true;
                 }
             }
@@ -478,8 +480,9 @@ public class TotemCompassItem extends Item {
      */
     @Nullable
     public static BlockPos nearest(ServerPlayer player, boolean rivals, ItemStack compass) {
-        BlockPos at = player.blockPosition();
+        BlockPos at = BspMobileBridge.world(player.level(), player.blockPosition());
         GlobalPos best = null;
+        BlockPos bestStands = null; // where the best one is in the world: its own place, or where the construct carrying it is
         int bestSeenAt = 0;
         double bestDist = Double.MAX_VALUE;
         int across = rangeBlocks(compass, Range.ACROSS), upDown = rangeBlocks(compass, Range.DEPTH);
@@ -492,20 +495,25 @@ public class TotemCompassItem extends Item {
                 continue;
             }
             for (GlobalPos pos : e.getValue()) {
-                if (pos.dimension() != player.level().dimension() || rivals && !inReach(at, pos.pos(), across, upDown)) {
+                if (pos.dimension() != player.level().dimension()) {
                     continue;
                 }
-                double d = pos.pos().distSqr(at);
+                BlockPos stands = BspMobileBridge.world(player.level(), pos.pos());
+                if (rivals && !inReach(at, stands, across, upDown)) {
+                    continue;
+                }
+                double d = stands.distSqr(at);
                 if (d >= bestDist) {
                     continue;
                 }
                 // a rival totem must also give off enough radiation to be seen from here
                 int seenAt = rivals ? com.mrgregles.bsp_core.totem.TotemRadiation.seenAt(player.server, ledger, e.getKey(), pos) : 0;
-                if (rivals && !com.mrgregles.bsp_core.totem.TotemRadiation.sees(at, pos.pos(), seenAt)) {
+                if (rivals && !com.mrgregles.bsp_core.totem.TotemRadiation.sees(at, stands, seenAt)) {
                     continue;
                 }
                 bestDist = d;
                 best = pos;
+                bestStands = stands;
                 bestSeenAt = seenAt;
             }
         }
@@ -513,7 +521,7 @@ public class TotemCompassItem extends Item {
             return null;
         }
         // a weak signal points beside the totem, so two bearings do not cross on it
-        return rivals ? com.mrgregles.bsp_core.totem.TotemRadiation.pointAt(best, at, bestSeenAt, System.currentTimeMillis()) : best.pos();
+        return rivals ? com.mrgregles.bsp_core.totem.TotemRadiation.pointAt(best, bestStands, at, bestSeenAt, System.currentTimeMillis()) : bestStands;
     }
 
     /** Client and server: where the needle should point, or null to spin. */

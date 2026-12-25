@@ -820,10 +820,11 @@ public class TotemForgeBlockEntity extends MultiblockControllerBlockEntity {
         sendStatus(sl, com.mrgregles.bsp_core.network.StealStatusPacket.OUTCOME_ACTIVE);
     }
 
-    /** Within the steal radius of the hollow's floor. */
+    /** Within the steal radius of the hollow's floor, measured in the world (the forge may be aboard a construct). */
     private boolean nearForge(net.minecraft.server.level.ServerPlayer p) {
         double r = BSPConfig.STEAL_RADIUS.get();
-        return p.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 1.5, worldPosition.getZ() + 0.5) <= r * r;
+        return com.mrgregles.bsp_core.compat.BspMobileBridge.position(p).distanceToSqr(com.mrgregles.bsp_core.compat.BspMobileBridge.world(p.level(),
+                new net.minecraft.world.phys.Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + 1.5, worldPosition.getZ() + 0.5))) <= r * r;
     }
 
     @Nullable

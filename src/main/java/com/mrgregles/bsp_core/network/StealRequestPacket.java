@@ -23,7 +23,7 @@ public record StealRequestPacket(BlockPos pos) {
         if (player == null) {
             return;
         }
-        if (player.distanceToSqr(msg.pos.getX() + 0.5, msg.pos.getY() + 0.5, msg.pos.getZ() + 0.5) > 64) {
+        if (com.mrgregles.bsp_core.compat.BspMobileBridge.distanceToSqr(player, msg.pos) > 64) {
             return; // too far to be a legitimate click
         }
         if (player.level().getBlockEntity(msg.pos) instanceof ShatterTotemBlockEntity totem) {

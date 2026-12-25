@@ -735,6 +735,34 @@ public class RelocationLandingGameTests {
         h.succeed();
     }
 
+    /** BSP-Mobile request M-R1: a totem aboard a construct keeps the landing's distance from where the construct is, not from its own block. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 40)
+    public static void relocation_a_totem_aboard_a_construct_refuses_a_landing_near_the_construct(GameTestHelper h) {
+        var lead = MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.SURVIVAL);
+        setup(h, lead.getUUID());
+        TotemLedger ledger = TotemLedger.get(h.getLevel().getServer());
+        BlockPos aboard = new BlockPos(8, 3, 33); // 30 blocks from the landing
+        java.util.function.LongSupplier near = () -> {
+            LandingCheck c = start(h);
+            c.finishNow();
+            check(c.done(), "the check ran");
+            return c.problems().getOrDefault(LandingCheck.Kind.TOTEM_NEAR, 0L);
+        };
+        try (StandInConstruct construct = StandInConstruct.of(h, aboard, aboard, new BlockPos(0, 0, 500))) {
+            long base = near.getAsLong();
+            ledger.recordPlaced(UUID.randomUUID(), at(h, aboard));
+            check(near.getAsLong() == base, "a construct 530 blocks off is no problem, though its blocks' own place is 30 off");
+            construct.fly(new BlockPos(0, 0, 18));
+            check(near.getAsLong() == base + 1, "one 48 blocks off refuses the landing");
+            construct.fly(new BlockPos(0, 0, 19));
+            check(near.getAsLong() == base, "one 49 blocks off does not");
+        } finally {
+            ledger.recordRemoved(at(h, aboard));
+            BeaconLedger.get(h.getLevel().getServer()).remove(h.getLevel().dimension(), h.absolutePos(BEACON));
+        }
+        h.succeed();
+    }
+
     /** RL-A6e, Q74: the rangePerUpgrade and rangeCap settings reach the range (200 a bay, capped at 900: two bays give 900, not 1,100). */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 100)
     public static void relocation_range_settings_reach_the_range(GameTestHelper h) {

@@ -353,7 +353,7 @@ public final class LandingCheck {
         }
         long totems = 0;
         for (BspTotems.Placed t : BspTotems.allPlaced(to.getServer())) {
-            if (t.where().dimension().equals(to.dimension()) && gap(b, t.where().pos()) <= TOTEM_DISTANCE
+            if (t.where().dimension().equals(to.dimension()) && gap(b, com.mrgregles.bsp_core.compat.BspMobileBridge.world(to, t.where().pos())) <= TOTEM_DISTANCE
                     && (owner == null || !(t.owner().equals(owner) || BspTeams.sameTeam(to.getServer(), owner, t.owner())))) {
                 totems++;
             }

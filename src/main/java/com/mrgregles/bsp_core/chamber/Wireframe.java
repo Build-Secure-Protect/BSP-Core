@@ -66,8 +66,8 @@ public final class Wireframe {
             ENTERED.remove(key);
             return out;
         }
-        BlockPos at = p.getBlockPos();
-        double x = at.getX() + 0.5, y = at.getY() + 0.5, z = at.getZ() + 0.5;
+        net.minecraft.world.phys.Vec3 centre = com.mrgregles.bsp_core.compat.BspMobileBridge.centre(sl, p.getBlockPos());
+        double x = centre.x, y = centre.y, z = centre.z;
         int r = MobPowerEffects.reach(lvl);
         Map<UUID, long[]> entered = ENTERED.computeIfAbsent(key, k -> new HashMap<>());
         List<ServerPlayer> viewers = new ArrayList<>(), shown = new ArrayList<>();

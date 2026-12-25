@@ -59,7 +59,7 @@ public final class LookActions {
     @Nullable
     public static String perform(ServerPlayer player, BlockPos pos, Action action, int slot, String hat, @Nullable CompoundTag lookTag) {
         boolean needsTotem = action == Action.PUT || action == Action.TAKE_OFF || action == Action.PUT_SAVED || action == Action.REQUEST;
-        BlockEntity at = player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64 && player.level().isLoaded(pos)
+        BlockEntity at = com.mrgregles.bsp_core.compat.BspMobileBridge.distanceToSqr(player, pos) <= 64 && player.level().isLoaded(pos)
                 ? player.level().getBlockEntity(pos) : null;
         ShatterTotemBlockEntity totem = at instanceof ShatterTotemBlockEntity t ? t : null;
         DemoTotemBlockEntity demo = at instanceof DemoTotemBlockEntity d ? d : null;
