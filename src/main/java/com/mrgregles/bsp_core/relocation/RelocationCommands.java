@@ -39,6 +39,9 @@ import java.util.TreeMap;
  *   that is not clear (air, or what a placed block replaces, and no block entity). Both places must be loaded.</li>
  *   <li>{@code list} and {@code info <id>} (moderators): the backups of moves ({@link Backups}).</li>
  *   <li>{@code restore <id>} (admins): puts a moved base back ({@link Restorer}).</li>
+ *   <li>{@code rollback <id>} (admins): what a full rollback would do; {@code confirm} runs it, {@code confirm replace} also when
+ *   something was built at the old place since. {@code undo <id>}: the same for undoing a rollback.</li>
+ *   <li>{@code lock <id>} and {@code unlock <id>} (admins): a locked backup is never deleted.</li>
  *   <li>{@code forget <id>} (admins): deletes a backup; for a move that did not finish it also lets both places go, and needs
  *   {@code confirm}.</li>
  * </ul>
@@ -63,6 +66,10 @@ public final class RelocationCommands {
                 .then(Commands.literal("restore").requires(RelocationCommands::admin)
                         .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
                                 .executes(ctx -> restore(ctx.getSource(), StringArgumentType.getString(ctx, "id")))))
+                .then(rollback("rollback", false))
+                .then(rollback("undo", true))
+                .then(lock("lock", true))
+                .then(lock("unlock", false))
                 .then(Commands.literal("forget").requires(RelocationCommands::admin)
                         .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
                                 .executes(ctx -> forget(ctx.getSource(), StringArgumentType.getString(ctx, "id"), false))
@@ -75,6 +82,55 @@ public final class RelocationCommands {
                                                 .then(Commands.argument("dy", IntegerArgumentType.integer(-4096, 4096))
                                                         .then(Commands.argument("dz", IntegerArgumentType.integer(-30_000_000, 30_000_000))
                                                                 .executes(RelocationCommands::test)))))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> rollback(String name, boolean undo) {
+        return Commands.literal(name).requires(RelocationCommands::admin)
+                .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
+                        .executes(ctx -> preview(ctx.getSource(), StringArgumentType.getString(ctx, "id"), undo))
+                        .then(Commands.literal("confirm")
+                                .executes(ctx -> rollback(ctx.getSource(), StringArgumentType.getString(ctx, "id"), undo, false))
+                                .then(Commands.literal("replace")
+                                        .executes(ctx -> rollback(ctx.getSource(), StringArgumentType.getString(ctx, "id"), undo, true)))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> lock(String name, boolean locked) {
+        return Commands.literal(name).requires(RelocationCommands::admin)
+                .then(Commands.argument("id", StringArgumentType.word()).suggests(IDS)
+                        .executes(ctx -> answer(ctx.getSource(), BackupActions.lock(ctx.getSource().getServer(), StringArgumentType.getString(ctx, "id"),
+                                locked, ctx.getSource().getTextName()))));
+    }
+
+    private static int answer(CommandSourceStack src, BackupActions.Result r) {
+        if (!r.ok()) {
+            src.sendFailure(Component.literal(r.message()));
+            return 0;
+        }
+        src.sendSuccess(() -> Component.literal(r.message()), true);
+        return 1;
+    }
+
+    private static int preview(CommandSourceStack src, String id, boolean undo) {
+        RollbackPreview.start(src.getServer(), id, undo, p -> {
+            if (!p.possible()) {
+                p.lines().forEach(l -> src.sendFailure(Component.literal(l)));
+                return;
+            }
+            p.lines().forEach(l -> src.sendSuccess(() -> Component.literal(l).withStyle(l.startsWith("NOT covered") ? ChatFormatting.RED : ChatFormatting.GRAY), false));
+            String type = "/bsp relocation " + (undo ? "undo " : "rollback ") + id + " confirm" + (p.built > 0 ? " replace" : "");
+            src.sendSuccess(() -> Component.literal("Nothing has changed yet. To run it, type " + type).withStyle(ChatFormatting.YELLOW), false);
+        });
+        return 1;
+    }
+
+    private static int rollback(CommandSourceStack src, String id, boolean undo, boolean replace) {
+        return answer(src, BackupActions.rollback(src.getServer(), id, undo, src.getTextName(), replace, line -> src.sendSuccess(() -> Component.literal(line), true)));
+    }
+
+    /** The state in words: a full rollback and a plain restore both end RESTORED. */
+    private static String state(CommandSourceStack src, RelocationJournal j) {
+        String s = j.state == RelocationJournal.State.RESTORED && j.rollback != null ? "ROLLED BACK" : String.valueOf(j.state);
+        return s + (Backups.lockedBy(src.getServer(), j.id) != null ? " (locked)" : "");
     }
 
     private static int test(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
@@ -119,7 +175,7 @@ public final class RelocationCommands {
                 src.sendSuccess(() -> Component.literal("...and " + more + " older."), false);
                 break;
             }
-            String line = j.id + "  " + j.state + "  " + WHEN.format(Instant.ofEpochMilli(j.started)) + "  by " + j.who + "  " + j.from()
+            String line = j.id + "  " + state(src, j) + "  " + WHEN.format(Instant.ofEpochMilli(j.started)) + "  by " + j.who + "  " + j.from()
                     + " by " + j.offset().toShortString() + "  " + j.blocks + " blocks";
             src.sendSuccess(() -> Component.literal(line).withStyle(j.state.unfinished() ? ChatFormatting.RED : ChatFormatting.GRAY), false);
         }
@@ -133,7 +189,7 @@ public final class RelocationCommands {
             return 0;
         }
         List<String> lines = new ArrayList<>();
-        lines.add("Base move " + j.id + ": " + j.state + (j.state.unfinished() ? " (did not finish: both places are frozen)" : ""));
+        lines.add("Base move " + j.id + ": " + state(src, j) + (j.state.unfinished() ? " (did not finish: both places are frozen)" : ""));
         lines.add("By " + j.who + " at " + WHEN.format(Instant.ofEpochMilli(j.started)) + ", last step at " + WHEN.format(Instant.ofEpochMilli(j.updated)));
         lines.add("From " + j.from() + " to " + j.to() + " (by " + j.offset().toShortString() + ")");
         lines.add(j.positions + " positions: " + j.blocks + " blocks, " + j.blockEntities + " with data, " + j.entities + " entities moved");
@@ -150,9 +206,16 @@ public final class RelocationCommands {
         if (j.error != null) {
             lines.add("Error: " + j.error);
         }
+        String locked = Backups.lockedBy(src.getServer(), id);
+        if (locked != null) {
+            lines.add("Locked by " + locked + ": kept until it is unlocked");
+        }
+        if (j.rollback != null && j.rollback.undoWho != null && !j.rollback.undoing) {
+            lines.add("A rollback was asked to be undone by " + j.rollback.undoWho + " at " + WHEN.format(Instant.ofEpochMilli(j.rollback.undoAt)));
+        }
         if (j.restore != null) {
             RelocationJournal.Restore r = j.restore;
-            lines.add("Restored by " + r.who + ": " + r.putBack + " put back, " + r.movedBack + " moved back, " + r.entities + " entities, "
+            lines.add((j.rollback != null ? "Rolled back in full by " : "Restored by ") + r.who + ": " + r.putBack + " put back, " + r.movedBack + " moved back, " + r.entities + " entities, "
                     + r.landingCleared + " landing positions given back, " + r.kept + " left as they were" + keptList(r));
         }
         for (String line : lines) {

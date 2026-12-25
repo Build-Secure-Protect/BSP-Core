@@ -72,7 +72,7 @@ A relocation moves a box of blocks by an offset within one world, copying each b
 
 Both carry `getServer`, `getDimension` (the world the blocks leave), `getToDimension` (the world they land in), `getMin`/`getMax` (the box the blocks leave, inclusive), `getOffset`, `contains(pos)`. Server thread.
 
-`BspRelocation` (`VERSION` 4; 2 added `RelocationEvent.getToDimension()`, the landing's world when a move crosses to another world; within one world it equals `getDimension()`; 3 added the backups for a staff panel, below; 4 added `RelocationEvent.Check.goes(pos)`: whether that block goes, for a region whose shape is not the whole box):
+`BspRelocation` (`VERSION` 5 since the version after 1.34.0; 4 in 1.34.0; 2 added `RelocationEvent.getToDimension()`, the landing's world when a move crosses to another world; within one world it equals `getDimension()`; 3 added the backups for a staff panel, below; 4 added `RelocationEvent.Check.goes(pos)`: whether that block goes, for a region whose shape is not the whole box; 5 added the full rollback and the lock, below):
 - `handlesBlocksOf(namespace)`: call once at start-up when your mod moves what it keeps about its blocks. Until a BSP sister mod (`bsp_teleport`, `bsp_region_guard`, `bsp_server_utilities`, `bsp_inventorysync`, `bsp_mod_fixes`) calls it, any of its blocks in a box refuses the move.
 - `isFrozen(level, pos)`: whether a move or a restore holds that place now (or a move stopped by a crash holds it until an admin restores it); nothing there may be broken, placed or used. For a teleport mod, a place to refuse as a landing.
 - **Region Guard flag:** with BSP Region Guard installed, BSP-Core registers a state flag `relocation` (allow by default, category BSP-Core). A region that denies it keeps Base Teleporters from jumping into or out of it; claims of another team refuse a landing regardless.
@@ -89,6 +89,17 @@ Both carry `getServer`, `getDimension` (the world the blocks leave), `getToDimen
 | `restore(player, id, done)`, `forget(player, id, confirm)` | the same for an admin in the game: BSP-Core checks `mayManage(player)` (admins) and answers with a sentence |
 
 `Backup`: `id`, `state` (the last step reached: `DONE`, or where it stopped), `unfinished` (both places stay frozen until restored or forgotten), `restored`, `started` and `updated` (ms), `by` (who started it: "core x, y, z" for a Base Teleporter, a name for an admin's test move), `owner` (UUID; null for a test move or a backup made before VERSION 3), `ownerName` and `team` (as this server knows them now; null when unknown), `fromWorld`/`fromMin`/`fromMax` (the old place), `toWorld`/`toMin`/`toMax` (the landing), `positions`, `blocks` (counted), `blockEntities`, `entities`, `topBlocks` (the ten commonest, most first), `error`. A restore posts `RelocationEvent.Moved` with `isRestore()` as it lands.
+
+**The full rollback (VERSION 5).** `restore` brings a base home as it stands now; a rollback puts it back exactly as its backup has it, and can be undone. Server thread only.
+
+| Call | What it does |
+|---|---|
+| `previewRollback(server, id, undo, done)` | what a rollback (`undo` true: undoing one) would do, changing nothing. `done` gets a `Preview` now or some ticks later (chunks may load first). It reads both places whole: on a button, not a timer |
+| `rollback(server, id, undo, replace, by, done)` | runs it for a staff member the caller has checked. `replace`: also over what was built since where the base goes. `Result` says whether it started; `done` hears how it ended, also when it then refused with nothing changed |
+| `setLocked(server, id, locked, by)` | a locked backup is never deleted, by age or by `forget` |
+| `rollback(player, id, undo, replace, done)`, `setLocked(player, id, locked)` | the same for an admin in the game: BSP-Core checks `mayManage(player)` |
+
+`Preview`: `possible` (when `builtInTheWay` is not 0, only with `replace`), `builtAt` (up to eight of those places), `blocksGone`/`blocksChanged`/`blocksAdded` (the base now against the copy), `itemsThatComeBack` and `itemsThatGo` (item id to count), `mobs`, `players`, `notCovered` (blocks whose mod keeps their contents outside the block: those contents are not in the backup), and `lines`: all of it as sentences for staff. Show the lines before asking to confirm. `Backup` also has `rolledBack` (a full rollback, which can be undone) and `lockedBy` (null when not locked).
 
 - A mixed network: the Base Teleporter adds packets (the Landing Beacon's name screen), so every server needs this version together (network protocol 30).
 

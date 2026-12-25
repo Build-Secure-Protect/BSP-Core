@@ -166,6 +166,21 @@ public final class RelocationJournal {
         public boolean replace;
         /** The undo copy is on disk and checked: the world may have changed since, so it is never taken again. */
         public boolean undoSaved;
+        /** The claims on points of interest at the landing then, as {@link RelocationJournal#poiClaims}: an undo takes them again. */
+        @Nullable
+        public List<int[]> undoClaims;
+        /** The added Coin Vaults the rollback took away, their coins kept for their owners: {landing 1 or 0, index}. An undo brings them back empty. */
+        @Nullable
+        public List<int[]> paidVaults;
+        /** FR-4: an undo of this rollback is running (the journal says RESTORING) or has finished (it says DONE again). */
+        public boolean undoing;
+        @Nullable
+        public String undoWho;
+        public long undoAt;
+        /** The admin chose to replace what was built at the landing since the rollback. */
+        public boolean undoReplace;
+        /** The copy of both places from just before the undo is on disk and checked. */
+        public boolean redoSaved;
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();

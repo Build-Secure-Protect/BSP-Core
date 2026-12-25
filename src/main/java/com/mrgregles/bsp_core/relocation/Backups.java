@@ -72,8 +72,12 @@ public final class Backups {
     /** The entities the move carried, as they stood before it (RL-16 S11): a restore after a crash makes the missing ones again. */
     public static final String ENTITIES = "entities.nbt.gz";
     public static final String JOURNAL = "journal.json";
-    /** Both places as they stood when a full rollback began (FR-2): what undoes it. */
-    public static final String UNDO_ORIGIN = "undo-origin.nbt.gz", UNDO_LANDING = "undo-landing.nbt.gz";
+    /** FR-3: the mobs and things that go with the base, as they were in the tick its blocks were read ({@link #ENTITIES}: as they left). */
+    public static final String MOBS = "mobs.nbt.gz";
+    /** Both places as they stood when a full rollback began (FR-2, FR-3): what undoes it. */
+    public static final String UNDO_ORIGIN = "undo-origin.nbt.gz", UNDO_LANDING = "undo-landing.nbt.gz", UNDO_ENTITIES = "undo-entities.nbt.gz";
+    /** FR-4: both places as they stood when the undo of a rollback began, so nothing it replaces is lost. */
+    public static final String REDO_ORIGIN = "redo-origin.nbt.gz", REDO_LANDING = "redo-landing.nbt.gz", REDO_ENTITIES = "redo-entities.nbt.gz";
     private static final DateTimeFormatter ID = DateTimeFormatter.ofPattern("yyMMdd-HHmmss");
 
     private Backups() {}
@@ -586,7 +590,7 @@ public final class Backups {
         int n = 0;
         for (RelocationJournal j : list(server)) {
             // RL-A9e (review A2.4): a backup holding the data of a block entity that never loaded at the landing is its only copy: kept
-            if (j.state.unfinished() || j.updated >= cutoff || active(j.id) || (j.failedBlockEntities != null && !j.failedBlockEntities.isEmpty())) {
+            if (j.state.unfinished() || lockedBy(server, j.id) != null || j.updated >= cutoff || active(j.id) || (j.failedBlockEntities != null && !j.failedBlockEntities.isEmpty())) {
                 continue;
             }
             try {
@@ -600,6 +604,35 @@ public final class Backups {
             BSPCore.LOGGER.info("BSP-Core relocation: deleted {} backup(s) older than {} days", n, keepDays);
         }
         return n;
+    }
+
+    /** FR-5: a locked backup is never deleted, by age or by hand. A file of its own, so no journal waiting for a save is written early. */
+    private static final String LOCK = "locked.txt";
+
+    /** Who locked the backup of {@code id}, or null when it is not locked. */
+    @Nullable
+    public static String lockedBy(MinecraftServer server, String id) {
+        if (!validId(id)) {
+            return null;
+        }
+        Path f = dir(server, id).resolve(LOCK);
+        if (!Files.exists(f)) {
+            return null;
+        }
+        try {
+            return Files.readString(f).strip();
+        } catch (IOException e) {
+            return "?"; // it is there: locked
+        }
+    }
+
+    static void setLocked(MinecraftServer server, String id, @Nullable String who) throws IOException {
+        Path f = dir(server, id).resolve(LOCK);
+        if (who == null) {
+            Files.deleteIfExists(f);
+        } else {
+            Files.writeString(f, who);
+        }
     }
 
     /** The start-up prune: finished backups older than {@code relocation.keepDays} (Q54, Q74) go. */

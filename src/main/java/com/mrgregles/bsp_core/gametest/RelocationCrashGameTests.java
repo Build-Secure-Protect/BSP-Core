@@ -190,6 +190,9 @@ public class RelocationCrashGameTests {
         long[] began = new long[1];
         var hold = new com.mrgregles.bsp_core.relocation.ChunkHold[]{new com.mrgregles.bsp_core.relocation.ChunkHold(level)};
         hold[0].add(box);
+        // a busy server puts unloading off, and a chunk wanted again before then comes back as it is, its ticks still queued: only this event says it went
+        boolean[] gone = new boolean[1];
+        java.util.function.Consumer<net.minecraftforge.event.level.ChunkEvent.Unload> unloaded = e -> gone[0] |= e.getLevel() == level && e.getChunk().getPos().equals(cp);
         h.startSequence()
                 .thenWaitUntil(() -> ensure(hold[0].ready(), "loading the far chunk"))
                 .thenExecute(() -> {
@@ -198,10 +201,15 @@ public class RelocationCrashGameTests {
                     level.scheduleTick(at, Blocks.DIAMOND_BLOCK, 100_000);
                     ensure(level.getChunkAt(at).isUnsaved(), "the chunk is to be saved");
                     began[0] = level.getGameTime();
+                    net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, false,
+                            net.minecraftforge.event.level.ChunkEvent.Unload.class, unloaded);
                     hold[0].release();
                 })
-                .thenWaitUntil(() -> ensure(chunks.getChunkNow(cp.x, cp.z) == null && !level.areEntitiesLoaded(cp.toLong()), "unloading it"))
-                .thenExecute(() -> chunks.addRegionTicket(LOADED_ONLY, cp, 0, 1)) // full, not ticking
+                .thenWaitUntil(() -> ensure(gone[0] && chunks.getChunkNow(cp.x, cp.z) == null && !level.areEntitiesLoaded(cp.toLong()), "unloading it"))
+                .thenExecute(() -> {
+                    net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(unloaded);
+                    chunks.addRegionTicket(LOADED_ONLY, cp, 0, 1);
+                }) // full, not ticking
                 .thenWaitUntil(() -> ensure(chunks.getChunkNow(cp.x, cp.z) != null && level.areEntitiesLoaded(cp.toLong()), "loading it again"))
                 .thenIdle(5)
                 .thenExecute(() -> {

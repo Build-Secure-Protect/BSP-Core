@@ -5499,3 +5499,24 @@ GameTests: `relocation_a_damaged_backup_changes_nothing`, `relocation_a_backup_c
 
 ## Relocation, part 62: the full rollback, blocks and contents (2026-12-25, unreleased)
 Nothing to try in game yet: the command that starts it comes with a later part. GameTests (class `RelocationRollbackGameTests`, batches `relocation_rollback` and `relocation_rollback_stopped`): eight.
+
+## Relocation, part 63: the full rollback, mobs, players and cooldown (2026-12-25, unreleased)
+Nothing to try in game yet, as for part 62. GameTests: `relocation_rollback_brings_the_mobs_back_as_they_were`, `relocation_rollback_brings_players_home_safely`, `relocation_rollback_of_a_jump_ends_its_cooldown`, `relocation_a_damaged_copy_of_the_mobs_changes_nothing`.
+
+## Relocation, part 64: undoing a full rollback (2026-12-25, unreleased)
+Nothing to try in game yet, as for part 62. GameTests: `relocation_rollback_can_be_undone`, `relocation_undo_leaves_no_second_mob`, `relocation_undo_asks_and_refuses_as_a_rollback`, `relocation_undo_goes_on_after_a_stop`, `relocation_undo_keeps_totems_and_lists_in_step`; the two-worlds and cooldown tests of parts 62 and 63 undo theirs too.
+
+## Relocation, part 65: the rollback commands, preview and lock (2026-12-25, unreleased)
+Try it on a copy of a real base in the full pack first. All as an admin; `/bsp relocation list` gives the id.
+- [ ] Jump a base, then change it at the landing: take items out, put others in, break and add a few blocks, kill a mob. `/bsp relocation rollback <id>` lists what differs and changes nothing.
+- [ ] `/bsp relocation rollback <id> confirm`: the base is at its old place as it was just before the jump, the mob too; the landing is as it was before the jump; nothing on the ground.
+- [ ] `/bsp relocation undo <id>`, then with `confirm`: the base is at the landing again with your changes in it.
+- [ ] Build something at the old place and roll back again: it refuses and says where. `confirm replace` runs it.
+- [ ] Stand in the base during a rollback: you end up at a safe spot in it, with your inventory.
+- [ ] Jump the base again after an earlier jump: rolling the older one back is refused, naming the newer one.
+- [ ] `/bsp relocation lock <id>`: `list` and `info` show it, `forget` is refused; after `unlock` it works.
+- [ ] A moderator who is not an admin can use `list` and `info` only.
+- [ ] A base with Refined Storage disks, Sophisticated Storage or a Mekanism multiblock: the preview names them as not covered.
+- [ ] A large base: how long the server pauses for the preview and as the rollback starts.
+
+GameTests: `relocation_rollback_command_previews_then_runs`, `relocation_rollback_api_previews_then_runs`, `relocation_a_locked_backup_is_never_deleted`, `relocation_preview_names_storage_kept_elsewhere`.

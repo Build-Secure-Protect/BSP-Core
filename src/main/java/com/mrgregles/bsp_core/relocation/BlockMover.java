@@ -591,7 +591,8 @@ public final class BlockMover {
             var dir = Backups.dir(server, id);
             var spoil = SPOIL_FOR_TEST.remove(who);
             stats.backupBytes = Backups.writeNbt(dir.resolve(Backups.ORIGIN), Backups.encode(capture), spoil)
-                    + Backups.writeNbt(dir.resolve(Backups.LANDING), Backups.encode(landing), spoil);
+                    + Backups.writeNbt(dir.resolve(Backups.LANDING), Backups.encode(landing), spoil)
+                    + Backups.writeNbt(dir.resolve(Backups.MOBS), copies(level, from, mask == null ? null : mask::test, allegiance), spoil);
             j.step(RelocationJournal.State.CAPTURED, null);
             Backups.writeJournal(server, j);
             Backups.force(dir.resolve(Backups.JOURNAL));
@@ -902,6 +903,48 @@ public final class BlockMover {
     static final class EntityRecord {
         final List<java.util.UUID> ids = new ArrayList<>();
         final net.minecraft.nbt.ListTag tags = new net.minecraft.nbt.ListTag();
+    }
+
+    /**
+     * FR-3: a saved copy of everything that goes ({@link #goes}, {@link #allowedBy}) in {@code box} as it is now, riders within what they
+     * ride, each with its world; never a player.
+     */
+    static CompoundTag copies(ServerLevel level, Box box, @Nullable java.util.function.Predicate<BlockPos> inside, @Nullable java.util.UUID allegiance) {
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        for (Entity e : level.getEntities((Entity) null, box.aabb().inflate(1), x -> x.isAlive() && !x.isPassenger() && goes(x))) {
+            BlockPos at = e instanceof HangingEntity h ? h.getPos() : e.blockPosition();
+            if (box.contains(at) && (inside == null || inside.test(at)) && (allegiance == null || allowedBy(level.getServer(), allegiance, e))) {
+                copy(level, e, allegiance, list);
+            }
+        }
+        CompoundTag t = new CompoundTag();
+        t.put("Entities", list);
+        return t;
+    }
+
+    /** Adds a saved copy of {@code e} to {@code list}, without riders {@code allegiance} would leave behind. */
+    static void copy(ServerLevel level, Entity e, @Nullable java.util.UUID allegiance, net.minecraft.nbt.ListTag list) {
+        CompoundTag tag = new CompoundTag();
+        if (e instanceof net.minecraft.world.entity.player.Player || !e.saveAsPassenger(tag)) {
+            return;
+        }
+        if (allegiance != null) {
+            java.util.Set<java.util.UUID> strangers = new java.util.HashSet<>();
+            for (Entity rider : e.getIndirectPassengers()) {
+                if (!allowedBy(level.getServer(), allegiance, rider)) {
+                    strangers.add(rider.getUUID());
+                }
+            }
+            dropRiders(tag, strangers);
+        }
+        tag.putString("bsp_core:world", level.dimension().location().toString());
+        list.add(tag);
+    }
+
+    private static void dropRiders(CompoundTag tag, java.util.Set<java.util.UUID> who) {
+        net.minecraft.nbt.ListTag riders = tag.getList("Passengers", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        riders.removeIf(r -> r instanceof CompoundTag c && c.hasUUID("UUID") && who.contains(c.getUUID("UUID")));
+        riders.forEach(r -> dropRiders((CompoundTag) r, who));
     }
 
     static int moveEntities(ServerLevel level, Box box, BlockPos offset, ServerLevel dst, @Nullable java.util.function.Predicate<BlockPos> inside,

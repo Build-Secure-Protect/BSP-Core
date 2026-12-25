@@ -21,22 +21,73 @@ public final class BackupActions {
     public static Result restore(MinecraftServer server, String id, String who, @Nullable Consumer<String> done) {
         int budget = BSPConfig.getOr(BSPConfig.RELOCATION_BLOCKS_PER_TICK, 8192);
         try {
-            Restorer.start(server, id, budget, who, r -> {
-                RelocationJournal.Restore rep = r.report();
-                String line = r.phase() == Restorer.Phase.DONE
-                        ? "Restored " + id + ": " + rep.putBack + " put back from the backup, " + rep.movedBack + " moved back, " + rep.entities
-                        + " entities, " + rep.landingCleared + " landing positions given back, " + rep.kept + " left as they were" + keptList(rep) + "."
-                        : "The restore of " + id + " FAILED (see the server log); both places stay frozen. It can be run again.";
-                if (done != null) {
-                    done.accept(line);
-                }
-            });
+            Restorer.start(server, id, budget, who, r -> ended(r, done));
         } catch (IllegalStateException e) {
             return new Result(false, e.getMessage());
         } catch (IOException e) {
             return new Result(false, "The backup of " + id + " could not be read: " + e.getMessage());
         }
         return new Result(true, "Restoring " + id + "; both places are frozen until it ends.");
+    }
+
+    private static void ended(Restorer r, @Nullable Consumer<String> done) {
+        if (done == null) {
+            return;
+        }
+        RelocationJournal.Restore rep = r.report();
+        String what = r.isUndo() ? "undo of the rollback" : r.isRollback() ? "rollback" : "restore";
+        if (r.gaveUp() != null) {
+            done.accept("The " + what + " of " + r.id + " did not start and nothing was changed: " + r.gaveUp() + ".");
+        } else if (r.phase() == Restorer.Phase.DONE) {
+            done.accept((r.isUndo() ? "Undid the rollback of " : r.isRollback() ? "Rolled back " : "Restored ") + r.id + ": " + rep.putBack
+                    + " put back from the backup, " + rep.movedBack + " moved back, " + rep.entities + " entities, " + rep.landingCleared + " "
+                    + (r.isUndo() ? "old-place" : "landing") + " positions given back, " + rep.kept + " left as they were" + keptList(rep) + ".");
+        } else {
+            done.accept("The " + what + " of " + r.id + " FAILED (see the server log); both places stay frozen. It can be run again.");
+        }
+    }
+
+    /**
+     * FR-5: starts a full rollback, or with {@code undo} the undoing of one. {@code replace}: what was built since where the base goes is
+     * replaced (it is kept in the saved copy); without it such blocks stop it, which {@code done} hears.
+     */
+    public static Result rollback(MinecraftServer server, String id, boolean undo, String who, boolean replace, @Nullable Consumer<String> done) {
+        int budget = BSPConfig.getOr(BSPConfig.RELOCATION_BLOCKS_PER_TICK, 8192);
+        Result r;
+        try {
+            if (undo) {
+                Restorer.undo(server, id, budget, who, replace, x -> ended(x, done));
+            } else {
+                Restorer.rollback(server, id, budget, who, replace, x -> ended(x, done));
+            }
+            r = new Result(true, (undo ? "Undoing the rollback of " : "Rolling back ") + id + "; both places are frozen until it ends.");
+        } catch (IllegalStateException e) {
+            r = new Result(false, e.getMessage());
+        } catch (IOException e) {
+            r = new Result(false, "The backup of " + id + " could not be read: " + e.getMessage());
+        }
+        com.mrgregles.bsp_core.BSPCore.LOGGER.info("Base move {}: {}{} asked by {}: {}", id, undo ? "undo of the rollback" : "full rollback",
+                replace ? " (replacing what was built since)" : "", who, r.message());
+        return r;
+    }
+
+    /** FR-5: a locked backup is not deleted after {@code relocation.keepDays} and can't be forgotten until it is unlocked. */
+    public static Result lock(MinecraftServer server, String id, boolean locked, String who) {
+        if (Backups.journal(server, id) == null) {
+            return new Result(false, "No backup called " + id + ".");
+        }
+        String by = Backups.lockedBy(server, id);
+        if (locked == (by != null)) {
+            return new Result(false, locked ? "The backup of " + id + " is locked already, by " + by + "." : "The backup of " + id + " is not locked.");
+        }
+        try {
+            Backups.setLocked(server, id, locked ? who : null);
+        } catch (IOException e) {
+            return new Result(false, "The lock of " + id + " could not be saved: " + e.getMessage());
+        }
+        com.mrgregles.bsp_core.BSPCore.LOGGER.info("Base move {}: backup {} by {}", id, locked ? "locked" : "unlocked", who);
+        return new Result(true, locked ? "Locked the backup of " + id + ": it is kept until it is unlocked."
+                : "Unlocked the backup of " + id + ": it goes " + BSPConfig.getOr(BSPConfig.RELOCATION_KEEP_DAYS, 14) + " days after its last use.");
     }
 
     /** Deletes a move's backup; a move that did not finish needs {@code confirm}, as forgetting it lets both places go as they are. */
@@ -47,6 +98,9 @@ public final class BackupActions {
         }
         if (Backups.active(id)) {
             return new Result(false, "The move " + id + " is running or being restored.");
+        }
+        if (Backups.lockedBy(server, id) != null) {
+            return new Result(false, "The backup of " + id + " is locked by " + Backups.lockedBy(server, id) + ": unlock it first.");
         }
         if (j.state.unfinished() && !confirm) {
             String copies = j.state == RelocationJournal.State.CAPTURED ? "" : " The landing was built, so blocks may now stand at both places"

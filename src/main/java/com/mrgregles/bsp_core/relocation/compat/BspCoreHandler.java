@@ -282,6 +282,10 @@ public final class BspCoreHandler implements RelocationHandler {
         var be = level.getBlockEntity(pos);
         if (be instanceof com.mrgregles.bsp_core.vault.CoinVaultBlockEntity vault) {
             vault.recordInLedger();
+        } else if (be instanceof com.mrgregles.bsp_core.machine.TotemForgeBlockEntity forge) {
+            forge.claimAgain();
+        } else if (be instanceof com.mrgregles.bsp_core.compass.CompassTunerBlockEntity tuner) {
+            tuner.record();
         } else if (be instanceof com.mrgregles.bsp_core.coin.CoinFactoryBlockEntity f && f.getOwner() != null) {
             FactoryLedger ledger = FactoryLedger.get(level.getServer());
             if (!ledger.all().getOrDefault(f.getOwner(), java.util.Set.of()).contains(at)) {

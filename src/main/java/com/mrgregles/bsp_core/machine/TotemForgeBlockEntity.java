@@ -693,6 +693,36 @@ public class TotemForgeBlockEntity extends MultiblockControllerBlockEntity {
         return setMillis;
     }
 
+    /** The forge stands again with a pour in it (a base rolled back, or that undone): the pourer's claim, unless they pour elsewhere now. */
+    public void claimAgain() {
+        if (pourer != null && level != null && level.getServer() != null) {
+            TotemForgeLedger ledger = TotemForgeLedger.get(level.getServer());
+            if (ledger.pourOf(pourer).isEmpty()) {
+                ledger.claim(pourer, here());
+                if (pour >= 1) {
+                    ledger.readyAt(pourer, setStart + setMillis);
+                }
+            }
+        }
+    }
+
+    /** When the pour in a saved forge can have set at the earliest (real ms), {@code saved} being when it was saved; empty without a pour. */
+    public static java.util.OptionalLong earliestSet(CompoundTag tag, long saved) {
+        if (!tag.hasUUID("Pourer")) {
+            return java.util.OptionalLong.empty();
+        }
+        return java.util.OptionalLong.of((tag.getFloat("Pour") >= 1 ? tag.getLong("SetStart") : saved) + tag.getLong("SetMillis"));
+    }
+
+    /** {@code tag}, a saved forge, as it is once its totem is out: no pour, no core, the mould pieces and the metal kept. */
+    public static CompoundTag withoutPour(net.minecraft.world.level.block.state.BlockState state, CompoundTag tag) {
+        if (net.minecraft.world.level.block.entity.BlockEntity.loadStatic(BlockPos.ZERO, state, tag) instanceof TotemForgeBlockEntity forge) {
+            forge.clearPour();
+            return forge.saveWithFullMetadata();
+        }
+        return tag;
+    }
+
     /**
      * The controller is going: the pourer's claim is freed and the pieces drop with the pour counted (mouldContents).
      * Before the totem has set the pour is lost. A set totem is never destroyed: it drops, owned by the pourer.

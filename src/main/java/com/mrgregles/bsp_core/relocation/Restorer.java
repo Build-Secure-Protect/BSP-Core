@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,8 +60,9 @@ public final class Restorer {
     public final ServerLevel level;
     /** Where the landing is: the box's own world, or another (RL-9b). */
     public final ServerLevel toLevel;
+    /** The positions of {@link #from} that go, or null for all. */
     @Nullable
-    private final Mask mask;
+    private final java.util.function.Predicate<BlockPos> mask;
     public final Box from;
     public final Box to;
     public final BlockPos offset;
@@ -125,6 +127,24 @@ public final class Restorer {
 
     /** FR-2: a full rollback, not a restore: everything comes from the backup, whatever stands at the landing now. */
     private final boolean rollback;
+    /**
+     * FR-4: this undoes a rollback. It is a rollback the other way round: {@link #from} is the landing, {@link #to} the old place, and
+     * the copies are the ones saved as the rollback began.
+     */
+    private final boolean undo;
+    /** FR-4: what stood at the landing before the jump: not something built there since the rollback. */
+    @Nullable
+    private Capture ground;
+    /** FR-4: the old place before the jump: which blocks are the base's own. */
+    @Nullable
+    private Capture base;
+    /** FR-4: the chunks of mobs that stood outside both places as the rollback began. */
+    private final java.util.Map<ServerLevel, ChunkHold> far = new java.util.HashMap<>();
+    /** FR-3: the copies of the mobs and things that went with the base; null when the backup has none (made before they were kept). */
+    @Nullable
+    private net.minecraft.nbt.ListTag mobs;
+    /** The ids in {@link #mobs}, riders too. */
+    private final java.util.Set<java.util.UUID> mobIds = new java.util.HashSet<>();
     /** Why this one gave up before it changed anything, or null. */
     @Nullable
     private String gaveUp;
@@ -136,21 +156,24 @@ public final class Restorer {
         this.id = journal.id;
         this.level = level;
         this.toLevel = toLevel;
-        this.mask = journal.mask();
         this.journal = journal;
-        this.from = journal.from();
-        this.offset = journal.offset();
-        this.to = journal.to();
+        this.undo = journal.rollback != null && journal.rollback.undoing;
+        this.from = undo ? journal.to() : journal.from();
+        this.offset = undo ? BlockPos.ZERO.subtract(journal.offset()) : journal.offset();
+        this.to = undo ? journal.from() : journal.to();
+        Mask region = journal.mask();
+        BlockPos there = journal.offset();
+        this.mask = region == null ? null : undo ? p -> region.test(p.subtract(there)) : region::test;
         this.origin = origin;
         this.landingBefore = landingBefore;
         this.budget = Math.max(1, budget);
         this.onDone = onDone;
         this.chunks = new ChunkHold(level);
         this.toChunks = new ChunkHold(toLevel);
-        Mask shape = this.mask;
+        java.util.function.Predicate<BlockPos> shape = this.mask;
         BlockPos by = this.offset;
         // RL-A9i (review A3.6): a shaped move's own positions only: a block bound since to one standing beside the shape stays bound to it
-        this.back = new Shift(to, BlockPos.ZERO.subtract(offset), shape == null ? null : l -> shape.test(BlockPos.of(l).subtract(by)), true, true, level.dimension());
+        this.back = new Shift(to, BlockPos.ZERO.subtract(offset), shape == null ? null : l -> shape.test(BlockPos.of(l).subtract(by)), true, !undo, level.dimension());
         boolean moved = false;
         boolean placed = false;
         for (RelocationJournal.Step s : journal.steps) {
@@ -210,7 +233,8 @@ public final class Restorer {
         }
         RelocationJournal j = Backups.journal(server, id);
         if (j.state.unfinished()) {
-            return j.rollback != null ? null // stopped partway: it goes on
+            return j.rollback != null && j.rollback.undoing ? "The undo of the rollback of " + id + " stopped partway: run the undo again."
+                    : j.rollback != null ? null // stopped partway: it goes on
                     : "The move " + id + " did not finish (" + j.state + "): restore it, which puts both places back from the backup.";
         }
         for (RelocationJournal o : Backups.list(server)) { // newest first
@@ -222,6 +246,56 @@ public final class Restorer {
             }
         }
         return null;
+    }
+
+    /** FR-4: why the rollback of {@code id} can't be undone now, or null. */
+    @Nullable
+    public static String undoRefusal(MinecraftServer server, String id) {
+        RelocationJournal j = Backups.journal(server, id);
+        if (j == null) {
+            return "No backup called " + id + ".";
+        }
+        boolean stopped = j.state == RelocationJournal.State.RESTORING && j.rollback != null && j.rollback.undoing;
+        if (!stopped && (j.state != RelocationJournal.State.RESTORED || j.rollback == null || !j.rollback.undoSaved)) {
+            return "The move " + id + " is not rolled back: there is nothing to undo.";
+        }
+        String why = busy(server, j);
+        if (why != null || stopped) {
+            return why;
+        }
+        for (String name : new String[] {Backups.UNDO_ORIGIN, Backups.UNDO_LANDING, Backups.UNDO_ENTITIES}) {
+            if (!java.nio.file.Files.exists(Backups.dir(server, id).resolve(name))) {
+                return "The undo copy of " + id + " is not complete (" + name + " is missing).";
+            }
+        }
+        for (RelocationJournal o : Backups.list(server)) {
+            boolean since = o.state.changed() && o.started >= j.rollback.at
+                    || o.state == RelocationJournal.State.RESTORED && o.restore != null && o.restore.at >= j.rollback.at
+                    || o.rollback != null && Math.max(o.rollback.at, o.rollback.undoAt) >= j.rollback.at;
+            if (!o.id.equals(id) && since && (touches(o, j.from()) || touches(o, j.to()))) {
+                return "Another move (" + o.id + ") changed one of these places since the rollback: put that one back first.";
+            }
+        }
+        return null;
+    }
+
+    /**
+     * FR-4: starts undoing the rollback of {@code id}: both places as they were when it began, the base at the landing again and the move
+     * a finished one that can be rolled back again. Saves both places first, refuses and goes on after a stop as {@link #rollback} does.
+     */
+    public static Restorer undo(MinecraftServer server, String id, int budget, String who, boolean replace, @Nullable Consumer<Restorer> onDone)
+            throws IOException {
+        String why = undoRefusal(server, id);
+        if (why != null) {
+            throw new IllegalStateException(why);
+        }
+        return start(server, id, budget, who, j -> {
+            j.rollback.undoing = true;
+            j.rollback.undoWho = who;
+            j.rollback.undoAt = System.currentTimeMillis();
+            j.rollback.undoReplace = replace;
+            j.rollback.redoSaved = false;
+        }, onDone);
     }
 
     private static boolean touches(RelocationJournal o, Box box) {
@@ -243,7 +317,7 @@ public final class Restorer {
         wanted.who = who;
         wanted.at = System.currentTimeMillis();
         wanted.replace = replace;
-        return start(server, id, budget, who, wanted, onDone);
+        return start(server, id, budget, who, j -> j.rollback = wanted, onDone);
     }
 
     /** Why {@code id} can't be restored now, or null. */
@@ -259,6 +333,13 @@ public final class Restorer {
         if (!j.state.changed()) {
             return "The move " + id + " changed nothing (" + j.state + "): there is nothing to restore.";
         }
+        return busy(server, j);
+    }
+
+    /** Why nothing can be done with the two places of {@code j} now, or null. */
+    @Nullable
+    private static String busy(MinecraftServer server, RelocationJournal j) {
+        String id = j.id;
         if (BlockMover.runningId(id) != null) {
             return "The move " + id + " is still running.";
         }
@@ -288,19 +369,20 @@ public final class Restorer {
      * {@link IllegalStateException} with the reason when {@link #refusal} has one, and {@link IOException} if a backup file can't be read.
      */
     public static Restorer start(MinecraftServer server, String id, int budget, String who, @Nullable Consumer<Restorer> onDone) throws IOException {
-        return start(server, id, budget, who, null, onDone);
-    }
-
-    private static Restorer start(MinecraftServer server, String id, int budget, String who, @Nullable RelocationJournal.Rollback wanted,
-                                  @Nullable Consumer<Restorer> onDone) throws IOException {
         String why = refusal(server, id);
         if (why != null) {
             throw new IllegalStateException(why);
         }
+        return start(server, id, budget, who, j -> j.rollback = null, onDone);
+    }
+
+    private static Restorer start(MinecraftServer server, String id, int budget, String who, Consumer<RelocationJournal> as,
+                                  @Nullable Consumer<Restorer> onDone) throws IOException {
         RelocationJournal j = Backups.journal(server, id);
-        if (wanted != null && j.rollback == null) {
-            j.rollback = wanted; // one that stopped partway goes on as it was, also when it is a plain restore that is asked for
+        if (j.state != RelocationJournal.State.RESTORING) {
+            as.accept(j); // one that stopped partway goes on as it was, also when it is a plain restore that is asked for
         }
+        boolean undo = j.rollback != null && j.rollback.undoing;
         ServerLevel level = level(server, j);
         ServerLevel toLevel = server.getLevel(j.to().dimension());
         Box from = j.from();
@@ -310,9 +392,7 @@ public final class Restorer {
                 com.mrgregles.bsp_core.relocation.run.RelocationRuns.stopInside(level, from, null);
             }
         }
-        Capture origin = Backups.readBox(server, id, Backups.ORIGIN, from);
-        Capture before = Backups.readBox(server, id, Backups.LANDING, j.to());
-        Restorer r = new Restorer(level, toLevel, j, origin, before, budget, who, onDone);
+        Restorer r = open(server, j, budget, who, onDone);
         Object pending = Backups.settle(j); // RL-A9e
         r.stateBefore = j.state;
         boolean wasHeld = Freeze.holds(id);
@@ -320,6 +400,7 @@ public final class Restorer {
         Freeze.hold(id, r.to);
         r.chunks.add(r.from);
         r.toChunks.add(r.to);
+        r.holdFar();
         j.step(RelocationJournal.State.RESTORING, "by " + who);
         j.error = null;
         try {
@@ -332,6 +413,7 @@ public final class Restorer {
             // RL-A9e (review A2.6): it never starts: the chunks and the places are let go again (a stopped move's stay held)
             r.chunks.release();
             r.toChunks.release();
+            r.far.values().forEach(ChunkHold::release);
             if (!wasHeld) {
                 Freeze.release(id);
             }
@@ -340,6 +422,89 @@ public final class Restorer {
         }
         RUNNING.add(r);
         return r;
+    }
+
+    /** The restore, rollback or undo {@code j} asks for, its copies read; nothing is started. */
+    private static Restorer open(MinecraftServer server, RelocationJournal j, int budget, String who, @Nullable Consumer<Restorer> onDone) throws IOException {
+        String id = j.id;
+        boolean undo = j.rollback != null && j.rollback.undoing;
+        ServerLevel level = level(server, j);
+        ServerLevel toLevel = server.getLevel(j.to().dimension());
+        Capture origin = Backups.readBox(server, id, undo ? Backups.UNDO_ORIGIN : Backups.ORIGIN, j.from());
+        Capture before = Backups.readBox(server, id, undo ? Backups.UNDO_LANDING : Backups.LANDING, j.to());
+        Restorer r = undo ? new Restorer(toLevel, level, j, before, origin, budget, who, onDone) : new Restorer(level, toLevel, j, origin, before, budget, who, onDone);
+        if (undo) {
+            r.ground = Backups.readBox(server, id, Backups.LANDING, j.to());
+            r.base = Backups.readBox(server, id, Backups.ORIGIN, j.from());
+            if (j.rollback.paidVaults != null) {
+                for (int[] p : j.rollback.paidVaults) {
+                    CompoundTag vault = (p[0] == 1 ? before : origin).blockEntity(p[1]);
+                    if (vault != null) {
+                        vault.remove("Items"); // their owner has the coins already
+                    }
+                }
+            }
+        }
+        if (r.rollback) {
+            r.readMobs();
+        }
+        return r;
+    }
+
+    // FR-5: looking at the two places for a preview; nothing is held, written or changed
+
+    /** What a rollback of {@code id} (or undoing it) would work with, its chunks asked for: {@link #lookDone} lets them go again. */
+    static Restorer look(MinecraftServer server, String id, boolean undo) throws IOException {
+        RelocationJournal j = Backups.journal(server, id);
+        if (undo) {
+            j.rollback.undoing = true;
+        } else {
+            j.rollback = new RelocationJournal.Rollback();
+        }
+        Restorer r = open(server, j, 1, "preview", null);
+        r.chunks.add(r.from);
+        r.toChunks.add(r.to);
+        return r;
+    }
+
+    boolean lookReady() {
+        return chunks.ready() && toChunks.ready();
+    }
+
+    void lookDone() {
+        chunks.release();
+        toChunks.release();
+    }
+
+    /** Hands {@code p} the copy and the base as it stands, position by position. */
+    void compare(RollbackPreview p) {
+        Capture now = Capture.take(toLevel, to);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < (int) from.volume(); i++) {
+            from.pos(i, at);
+            if (inShape(at)) {
+                BlockState s = now.state(i);
+                p.block(origin.state(i), origin.blockEntity(i), s, now.blockEntity(i), !undo && s.is(landingBefore.state(i).getBlock()) && !RawBlocks.empty(s)
+                        && !s.is(origin.state(i).getBlock()));
+            }
+        }
+    }
+
+    int playersInBase() {
+        return toLevel.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, to.aabb(), p -> inShape(p.blockPosition().subtract(offset))).size();
+    }
+
+    int mobCount() {
+        return mobs == null ? 0 : mobs.size();
+    }
+
+    /** Whether it is a full rollback, or the undo of one, rather than a plain restore. */
+    boolean isRollback() {
+        return rollback && !undo;
+    }
+
+    boolean isUndo() {
+        return undo;
     }
 
     /**
@@ -360,7 +525,7 @@ public final class Restorer {
 
     void tick() {
         if (phase == Phase.WAIT) {
-            if (!chunks.ready() || !toChunks.ready()) {
+            if (!chunks.ready() || !toChunks.ready() || !far.values().stream().allMatch(ChunkHold::ready)) {
                 if (++waitTicks > BlockMover.MAX_WAIT_TICKS) {
                     BSPCore.LOGGER.error("BSP-Core relocation: the chunks for restoring {} did not load in {} ticks; nothing was changed", id, BlockMover.MAX_WAIT_TICKS);
                     giveUp("the chunks did not load");
@@ -368,7 +533,7 @@ public final class Restorer {
                 return;
             }
             BlockMover.closeScreens(level, from, toLevel, to);
-            if (rollback && !journal.rollback.undoSaved) {
+            if (rollback && !(undo ? journal.rollback.redoSaved : journal.rollback.undoSaved)) {
                 String why = beginRollback();
                 if (why != null) {
                     giveUp(why);
@@ -409,7 +574,9 @@ public final class Restorer {
         switch (phase) {
             case ORIGIN -> origin(max);
             case ENTITIES -> {
-                if (entitiesMoved) {
+                if (rollback && mobs != null) {
+                    mobsBack();
+                } else if (entitiesMoved) {
                     // RL-16 S14: only what the move carried comes back (a backup from before keeps the old way: everything there)
                     java.util.Set<java.util.UUID> ids = journal.entityIds == null ? null
                             : journal.entityIds.stream().map(java.util.UUID::fromString).collect(java.util.stream.Collectors.toSet());
@@ -427,7 +594,11 @@ public final class Restorer {
                         report.entities += remake(ids);
                     }
                 }
-                if (wholesale && journal.poiClaims != null) {
+                if (undo) {
+                    if (journal.rollback.undoClaims != null) {
+                        PoiClaims.topUp(level, journal.rollback.undoClaims);
+                    }
+                } else if ((wholesale || mobs != null) && journal.poiClaims != null) {
                     // RL-A7c: a mob that went to the landing let go of its bed and workstation at home as it left; the claims the backup
                     // read come back now the mobs are home (topped up only: a claim never let go is not taken twice)
                     PoiClaims.topUp(level, journal.poiClaims);
@@ -440,6 +611,160 @@ public final class Restorer {
             default -> {
             }
         }
+    }
+
+    /** FR-3: the copies taken with the blocks; a backup from before has those taken as they left the old place. */
+    private void readMobs() throws IOException {
+        if (undo) {
+            java.nio.file.Path dir = Backups.dir(level.getServer(), id);
+            mobs = Backups.readNbt(dir.resolve(Backups.UNDO_ENTITIES)).getList("Entities", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            mobs.forEach(t -> ids((CompoundTag) t));
+            for (String name : new String[] {Backups.MOBS, Backups.ENTITIES}) { // what the rollback made again goes, if it was dead by then
+                if (java.nio.file.Files.exists(dir.resolve(name))) {
+                    Backups.readNbt(dir.resolve(name)).getList("Entities", net.minecraft.nbt.Tag.TAG_COMPOUND).forEach(t -> ids((CompoundTag) t));
+                    return;
+                }
+            }
+            return;
+        }
+        for (String name : new String[] {Backups.MOBS, Backups.ENTITIES}) {
+            java.nio.file.Path p = Backups.dir(level.getServer(), id).resolve(name);
+            if (java.nio.file.Files.exists(p)) {
+                mobs = Backups.readNbt(p).getList("Entities", net.minecraft.nbt.Tag.TAG_COMPOUND);
+                mobs.forEach(t -> ids((CompoundTag) t));
+                return;
+            }
+        }
+    }
+
+    /** The world a copy of a mob was taken in: an undo puts each back where it stood, in the base or not. */
+    private ServerLevel worldOf(CompoundTag tag) {
+        net.minecraft.resources.ResourceLocation w = undo ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("bsp_core:world")) : null;
+        ServerLevel in = w == null ? null : level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, w));
+        return in == null ? level : in;
+    }
+
+    private void holdFar() {
+        for (int k = 0; undo && mobs != null && k < mobs.size(); k++) {
+            net.minecraft.nbt.ListTag pos = mobs.getCompound(k).getList("Pos", net.minecraft.nbt.Tag.TAG_DOUBLE);
+            BlockPos p = BlockPos.containing(pos.getDouble(0), pos.getDouble(1), pos.getDouble(2));
+            ServerLevel in = worldOf(mobs.getCompound(k));
+            if (!from.contains(in.dimension(), p) && !to.contains(in.dimension(), p)) {
+                far.computeIfAbsent(in, ChunkHold::new).add(new Box(in.dimension(), p, p));
+            }
+        }
+    }
+
+    private void ids(CompoundTag tag) {
+        if (tag.hasUUID("UUID")) {
+            mobIds.add(tag.getUUID("UUID"));
+        }
+        tag.getList("Passengers", net.minecraft.nbt.Tag.TAG_COMPOUND).forEach(t -> ids((CompoundTag) t));
+    }
+
+    /** FR-3: the living copies of the base's mobs, wherever in the loaded worlds they are now. */
+    private List<net.minecraft.world.entity.Entity> alive() {
+        List<net.minecraft.world.entity.Entity> out = new ArrayList<>();
+        for (ServerLevel in : level.getServer().getAllLevels()) {
+            for (java.util.UUID u : mobIds) {
+                net.minecraft.world.entity.Entity e = in.getEntity(u);
+                if (e != null && !(e instanceof net.minecraft.world.entity.player.Player)) {
+                    out.add(e);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** FR-3: what goes with blocks at either place now, and the base's mobs that are elsewhere. */
+    private CompoundTag undoEntities() {
+        CompoundTag t = BlockMover.copies(level, from, mask == null ? null : mask, null);
+        net.minecraft.nbt.ListTag list = t.getList("Entities", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        java.util.function.Predicate<BlockPos> toShape = p -> inShape(p.subtract(offset));
+        list.addAll(BlockMover.copies(toLevel, to, toShape, null).getList("Entities", net.minecraft.nbt.Tag.TAG_COMPOUND));
+        java.util.Set<java.util.UUID> have = new java.util.HashSet<>();
+        list.forEach(c -> have.add(((CompoundTag) c).getUUID("UUID")));
+        for (net.minecraft.world.entity.Entity e : alive()) {
+            if (!e.isPassenger() && have.add(e.getUUID())) {
+                BlockMover.copy((ServerLevel) e.level(), e, null, list);
+            }
+        }
+        return t;
+    }
+
+    /**
+     * FR-3: the base's mobs, frames, carts and the like as the backup has them, the dead ones too; whoever is still alive makes way for
+     * its copy. Players in the base come home to a safe spot and keep all they have. Everyone else at the landing stays there.
+     */
+    private void mobsBack() {
+        java.util.function.Predicate<BlockPos> toShape = p -> inShape(p.subtract(offset));
+        for (ServerPlayer p : List.copyOf(toLevel.players())) {
+            if (to.contains(p.blockPosition()) && toShape.test(p.blockPosition())) {
+                p.stopRiding();
+                if (p.isSleeping()) {
+                    p.stopSleeping();
+                }
+                putSafely(p, p.position().subtract(offset.getX(), offset.getY(), offset.getZ()));
+                report.entities++;
+            }
+        }
+        for (net.minecraft.world.entity.Entity e : alive()) {
+            e.stopRiding();
+            e.ejectPassengers();
+            // not destroyed: a chest cart spills nothing, nothing counts it as a death
+            e.remove(net.minecraft.world.entity.Entity.RemovalReason.CHANGED_DIMENSION);
+        }
+        for (int k = 0; k < mobs.size(); k++) {
+            CompoundTag tag = mobs.getCompound(k).copy();
+            ServerLevel in = worldOf(tag);
+            tag.remove("bsp_core:world");
+            net.minecraft.world.entity.Entity e = net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, in, x -> x);
+            if (e != null && in.tryAddFreshEntityWithPassengers(e)) {
+                report.entities++;
+            } else {
+                BSPCore.LOGGER.error("BSP-Core relocation: rolling back {}: {} could not be put back; its data: {}", id, tag.getString("id"), tag);
+                handlerErrors = new ArrayList<>(handlerErrors);
+                handlerErrors.add("the " + tag.getString("id") + " could not be put back");
+            }
+        }
+        if (!undo && journal.entityIds != null) { // carried, but not in the base yet as it was read (it walked in): home as it is
+            java.util.Set<String> carried = new java.util.HashSet<>(journal.entityIds);
+            report.entities += BlockMover.moveEntities(toLevel, to, BlockPos.ZERO.subtract(offset), level, toShape, null,
+                    e -> !(e instanceof ServerPlayer) && !mobIds.contains(e.getUUID()) && carried.contains(e.getUUID().toString()), null);
+        }
+        // whoever stood at the old place is not left inside a wall; whoever stays at the landing does not fall to their death
+        for (net.minecraft.world.entity.LivingEntity e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, from.aabb())) {
+            if (!mobIds.contains(e.getUUID()) && !e.isSpectator() && !e.isPassenger() && !level.noCollision(e, e.getBoundingBox())) {
+                putSafely(e, e.position());
+            }
+        }
+        toLevel.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, to.aabb().inflate(1, 3, 1)).forEach(BlockMover::leaveBehind);
+    }
+
+    /** Puts {@code e} at {@code want} in the base's world, or at the nearest spot with room, ground under it and no lava. */
+    private void putSafely(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.phys.Vec3 want) {
+        net.minecraft.world.phys.Vec3 spot = want;
+        if (!e.isSpectator() && !safe(e, want)) {
+            BlockPos c = BlockPos.containing(want);
+            spot = BlockPos.betweenClosedStream(c.offset(-8, -8, -8), c.offset(8, 8, 8)).map(BlockPos::immutable)
+                    .sorted(java.util.Comparator.comparingDouble(p -> p.distToCenterSqr(want))).map(net.minecraft.world.phys.Vec3::atBottomCenterOf)
+                    .filter(v -> safe(e, v)).findFirst()
+                    .orElseGet(() -> net.minecraft.world.phys.Vec3.atBottomCenterOf(level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, c)));
+        }
+        if (e instanceof ServerPlayer p) {
+            p.teleportTo(level, spot.x, spot.y, spot.z, p.getYRot(), p.getXRot());
+        } else {
+            e.teleportTo(spot.x, spot.y, spot.z);
+        }
+        e.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        e.resetFallDistance();
+    }
+
+    private boolean safe(net.minecraft.world.entity.LivingEntity e, net.minecraft.world.phys.Vec3 at) {
+        net.minecraft.world.phys.AABB box = e.getDimensions(e.getPose()).makeBoundingBox(at);
+        return at.y > level.getMinBuildHeight() && level.noCollision(e, box)
+                && level.getBlockStates(box).noneMatch(s -> s.getFluidState().is(net.minecraft.tags.FluidTags.LAVA) || s.is(net.minecraft.tags.BlockTags.FIRE))
+                && !level.noCollision(e, box.expandTowards(0, -2, 0));
     }
 
     /** RL-16 S11: makes again, from the backup's copies, the carried entities found in neither place (lost to a hard crash). */
@@ -510,8 +835,13 @@ public final class Restorer {
     private void giveUp(String why) {
         gaveUp = why;
         if (rollback) {
-            journal.rollback = null; // it changed nothing: the move is a finished one again
-            for (String name : new String[] {Backups.UNDO_ORIGIN, Backups.UNDO_LANDING}) {
+            if (undo) { // it changed nothing: the move is a rolled back one still
+                journal.rollback.undoing = false;
+            } else { // or a finished one
+                journal.rollback = null;
+            }
+            for (String name : undo ? new String[] {Backups.REDO_ORIGIN, Backups.REDO_LANDING, Backups.REDO_ENTITIES}
+                    : new String[] {Backups.UNDO_ORIGIN, Backups.UNDO_LANDING, Backups.UNDO_ENTITIES}) {
                 try {
                     java.nio.file.Files.deleteIfExists(Backups.dir(level.getServer(), id).resolve(name));
                 } catch (IOException e) {
@@ -524,6 +854,7 @@ public final class Restorer {
         phase = Phase.FAILED;
         chunks.release();
         toChunks.release();
+        far.values().forEach(ChunkHold::release);
         if (!stateBefore.unfinished()) {
             Freeze.release(id);
         }
@@ -547,28 +878,25 @@ public final class Restorer {
     private void end() {
         chunks.release();
         toChunks.release();
+        far.values().forEach(ChunkHold::release);
         if (phase == Phase.DONE) {
             Freeze.release(id);
         }
         RUNNING.remove(this);
         BSPCore.LOGGER.info("BSP-Core relocation: {} {}: {} put back from the backup, {} moved back from the landing, {} entities, {} landing"
-                        + " positions given back, {} kept as they are", (phase == Phase.DONE ? rollback ? "rolled back" : "restored"
-                        : rollback ? "FAILED rolling back" : "FAILED restoring") + " (by " + report.who + ")", id, report.putBack,
+                        + " positions given back, {} kept as they are", (phase == Phase.DONE ? undo ? "undone the rollback of" : rollback ? "rolled back" : "restored"
+                        : undo ? "FAILED undoing the rollback of" : rollback ? "FAILED rolling back" : "FAILED restoring") + " (by " + report.who + ")", id, report.putBack,
                 report.movedBack, report.entities, report.landingCleared, report.kept);
         if (onDone != null) {
             onDone.accept(this);
         }
     }
 
-    /**
-     * FR-2: looks at both places, saves them as they are now and takes away what was built at the old place, all in one tick. Returns why
-     * the rollback can't go on, with nothing changed, or null.
-     */
+    /** A totem that is not the base's is never taken away with the blocks round it: why it can't go on, or null. */
     @Nullable
-    private String beginRollback() {
-        MinecraftServer server = level.getServer();
-        // a totem that is not the base's is never taken away with the blocks round it
-        com.mrgregles.bsp_core.data.TotemLedger.get(server).allPlaced().forEach((owner, all) -> {
+    String foreignTotems() {
+        inTheWay.clear();
+        com.mrgregles.bsp_core.data.TotemLedger.get(level.getServer()).allPlaced().forEach((owner, all) -> {
             for (net.minecraft.core.GlobalPos p : all) {
                 BlockPos home = p.pos().subtract(offset);
                 boolean atOld = p.dimension().equals(from.dimension()) && from.contains(p.pos()) && inShape(p.pos());
@@ -581,24 +909,62 @@ public final class Restorer {
         if (!inTheWay.isEmpty()) {
             return "a Shatter Totem that did not go with the base stands in the way: " + places();
         }
+        return null;
+    }
+
+    /** What was built where the base goes since it left. */
+    List<BlockPos> builtSince() {
         List<BlockPos> built = new ArrayList<>();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int i = 0; i < (int) from.volume(); i++) {
             from.pos(i, at);
-            if (inShape(at) && !free(level.getBlockState(at))) {
+            if (inShape(at) && !free(level.getBlockState(at)) && (ground == null || !level.getBlockState(at).is(ground.state(i).getBlock()))) {
                 built.add(at.immutable());
             }
         }
-        if (!built.isEmpty() && !journal.rollback.replace) {
+        return built;
+    }
+    /**
+     * FR-2: looks at both places, saves them as they are now and takes away what was built at the old place, all in one tick. Returns why
+     * the rollback can't go on, with nothing changed, or null.
+     */
+    @Nullable
+    private String beginRollback() {
+        MinecraftServer server = level.getServer();
+        String way = foreignTotems();
+        if (way != null) {
+            return way;
+        }
+        List<BlockPos> built = builtSince();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        if (!built.isEmpty() && !(undo ? journal.rollback.undoReplace : journal.rollback.replace)) {
             inTheWay.addAll(built.subList(0, Math.min(KEPT_LISTED, built.size())));
-            return built.size() + " blocks were built at the old place since: " + places();
+            return built.size() + " blocks were built at the " + (undo ? "landing" : "old place") + " since: " + places();
         }
         try {
             java.nio.file.Path dir = Backups.dir(server, id);
             Consumer<java.nio.file.Path> spoil = BlockMover.SPOIL_FOR_TEST.remove("rollback " + id);
-            Backups.writeNbt(dir.resolve(Backups.UNDO_ORIGIN), Backups.encode(Capture.take(level, from)), spoil);
-            Backups.writeNbt(dir.resolve(Backups.UNDO_LANDING), Backups.encode(Capture.take(toLevel, to)), spoil);
-            journal.rollback.undoSaved = true;
+            Capture mine = Capture.take(level, from), other = Capture.take(toLevel, to);
+            // both by the move's own old place and landing, whichever way round this one goes
+            Backups.writeNbt(dir.resolve(undo ? Backups.REDO_ORIGIN : Backups.UNDO_ORIGIN), Backups.encode(undo ? other : mine), spoil);
+            Backups.writeNbt(dir.resolve(undo ? Backups.REDO_LANDING : Backups.UNDO_LANDING), Backups.encode(undo ? mine : other), spoil);
+            Backups.writeNbt(dir.resolve(undo ? Backups.REDO_ENTITIES : Backups.UNDO_ENTITIES), undoEntities(), spoil);
+            if (undo) {
+                journal.rollback.redoSaved = true;
+            } else {
+                journal.rollback.undoClaims = PoiClaims.encode(PoiClaims.read(toLevel, to, p -> inShape(p.subtract(offset))));
+                journal.rollback.undoSaved = true;
+                journal.rollback.paidVaults = new ArrayList<>(); // on disk before any is paid
+                for (BlockPos p : built) {
+                    payout(level, p, 0, from.index(p.getX(), p.getY(), p.getZ()));
+                }
+                for (int i = 0; i < (int) to.volume(); i++) {
+                    to.pos(i, at);
+                    if (inShape(at.subtract(offset)) && added(i, toLevel.getBlockState(at))) {
+                        payout(toLevel, at, 1, i);
+                    }
+                }
+            }
             Backups.writeJournal(server, journal);
             Backups.force(dir.resolve(Backups.JOURNAL));
         } catch (IOException | RuntimeException e) {
@@ -640,6 +1006,18 @@ public final class Restorer {
     /** While a block is taken away for a rollback: what it would drop is in the undo copy, so nothing is spawned. */
     private static boolean takingAway;
 
+    /** Notes a vault about to be taken away: its owner is given the coins, so an undo must not bring them back too. */
+    private void payout(ServerLevel in, BlockPos pos, int landing, int index) {
+        if (in.getBlockEntity(pos) instanceof com.mrgregles.bsp_core.vault.CoinVaultBlockEntity vault && vault.getOwner() != null) {
+            journal.rollback.paidVaults.add(new int[] {landing, index});
+        }
+    }
+
+    /** Whether {@code now}, at position {@code i} of {@link #to}, was put there since. */
+    private boolean added(int i, BlockState now) {
+        return !RawBlocks.empty(now) && !now.is(origin.state(i).getBlock()) && !now.is(landingBefore.state(i).getBlock());
+    }
+
     /**
      * Takes away a block that is not the base's. One of BSP-Core's own goes the way a broken one does, so its records go too. Another
      * mod's is only lifted out: its own clean-up could delete storage the base's block still uses.
@@ -677,7 +1055,7 @@ public final class Restorer {
                 restored.set(i); // home already: this rollback stopped after its records came home
                 return;
             }
-            boolean failed = journal.failedBlockEntities != null && journal.failedBlockEntities.contains(i);
+            boolean failed = !undo && journal.failedBlockEntities != null && journal.failedBlockEntities.contains(i);
             if (holds(toLevel, there, b) && !failed) { // as it stands now: its upgrades and its records belong together
                 put(here, toLevel.getBlockState(there), toLevel.getBlockEntity(there).saveWithFullMetadata(), back);
                 fromLanding.set(i);
@@ -691,7 +1069,27 @@ public final class Restorer {
                 return;
             }
         }
-        put(here, b, origin.blockEntity(i), null);
+        CompoundTag data = origin.blockEntity(i);
+        if (b.is(com.mrgregles.bsp_core.registry.ModBlocks.TOTEM_FORGE.get()) && data != null) {
+            BlockEntity now = toLevel.getBlockEntity(there);
+            if (now instanceof com.mrgregles.bsp_core.machine.TotemForgeBlockEntity forge) {
+                boolean failed = !undo && journal.failedBlockEntities != null && journal.failedBlockEntities.contains(i);
+                if (!failed && (data.hasUUID("Pourer") || forge.pourer() != null)) { // as it stands now, like a totem: there is only one in it
+                    put(here, toLevel.getBlockState(there), forge.saveWithFullMetadata(), back);
+                    fromLanding.set(i);
+                    report.movedBack++;
+                    home.add(there.asLong());
+                    restored.set(i);
+                    return;
+                }
+            } else if (level.getBlockEntity(here) instanceof com.mrgregles.bsp_core.machine.TotemForgeBlockEntity) {
+                restored.set(i); // home already: this rollback stopped after the landing was given back
+                return;
+            } else if (base == null || base.state(i).is(b.getBlock())) { // broken since (one an earlier rollback took away has its totem still)
+                data = pourOrNone(b, data, there);
+            }
+        }
+        put(here, b, data, null);
         report.putBack++;
         restored.set(i);
         if (totem(b) || !RawBlocks.empty(b) && toLevel.getBlockState(there).is(b.getBlock())) {
@@ -870,7 +1268,7 @@ public final class Restorer {
         if (cursor >= volume) {
             // what the mods keep by position goes home with the blocks: from the landing when the move's handlers had moved it there,
             // else the old place's entries never left and any the landing's block entities made as they loaded are dropped
-            Shift backHome = new Shift(to, BlockPos.ZERO.subtract(offset), home::contains, placedAll, true, level.dimension());
+            Shift backHome = new Shift(to, BlockPos.ZERO.subtract(offset), home::contains, placedAll, !undo, level.dimension());
             java.util.Map<BlockPos, Integer> claimsHome = new java.util.LinkedHashMap<>();
             landingClaims.forEach((p, taken) -> {
                 BlockPos h = p.subtract(offset);
@@ -878,8 +1276,28 @@ public final class Restorer {
                     claimsHome.put(p, taken);
                 }
             });
-            PoiClaims.apply(level, claimsHome, p -> p.subtract(offset)); // RL-A3 G3
-            journal.spawnsBack = SpawnPoints.moved(level.getServer(), backHome); // RL-A3 G4
+            if (mobs == null) { // else the claims come back as the backup has them, with the mobs
+                PoiClaims.apply(level, claimsHome, p -> p.subtract(offset)); // RL-A3 G3
+            }
+            if (rollback) {
+                // FR-3: also to a bed or anchor that was broken at the landing: it stands at home again
+                java.util.List<String> before = undo ? journal.spawns : journal.spawnsBack;
+                java.util.List<String> went = new ArrayList<>(SpawnPoints.moved(level.getServer(), new Shift(to, BlockPos.ZERO.subtract(offset), l -> {
+                    BlockPos h = BlockPos.of(l).subtract(offset);
+                    return from.contains(h) && inShape(h) && SpawnPoints.spawnBlock(origin.state(index(h)));
+                }, placedAll, !undo, level.dimension())));
+                if (before != null) { // an earlier run of this rollback that stopped; or whose went with the jump
+                    before.stream().filter(u -> !went.contains(u)).forEach(went::add);
+                }
+                if (undo) {
+                    journal.spawns = went;
+                    journal.spawnsBack = null;
+                } else {
+                    journal.spawnsBack = went;
+                }
+            } else {
+                journal.spawnsBack = SpawnPoints.moved(level.getServer(), backHome); // RL-A3 G4
+            }
             List<String> errors = new ArrayList<>(RelocationHandlers.moved(toLevel, backHome));
             if (wholesale && !placedAll && journal.handlerNotes != null) {
                 // RL-A7e: stopped before its landing was built, the move's handlers never gave what they noted as the blocks were lifted
@@ -891,7 +1309,16 @@ public final class Restorer {
                 for (int i = 0; i < volume; i++) {
                     if (restored.get(i) && !fromLanding.get(i) && origin.blockEntity(i) != null) {
                         try {
-                            com.mrgregles.bsp_core.relocation.compat.BspCoreHandler.listAgain(level, from.pos(i, at).immutable());
+                            BlockPos p = from.pos(i, at).immutable();
+                            com.mrgregles.bsp_core.relocation.compat.BspCoreHandler.listAgain(level, p);
+                            if (("core " + (undo ? p.offset(offset) : p).toShortString()).equals(journal.who)
+                                    && level.getBlockEntity(p) instanceof com.mrgregles.bsp_core.relocation.machine.RelocationCoreBlockEntity core) {
+                                if (!undo) {
+                                    com.mrgregles.bsp_core.relocation.run.RelocationOwners.endCooldown(level.getServer(), core, to); // FR-3
+                                } else if (core.cooldownUntil > level.getServer().overworld().getGameTime()) {
+                                    com.mrgregles.bsp_core.relocation.run.RelocationOwners.startCooldown(level.getServer(), core, core.cooldownUntil, from);
+                                }
+                            }
                         } catch (RuntimeException e) {
                             BSPCore.LOGGER.error("BSP-Core relocation: rolling back {}: the block at {} is not in its list", id, at.toShortString(), e);
                             errors.add("listing " + at.toShortString() + ": " + e);
@@ -933,11 +1360,14 @@ public final class Restorer {
             to.pos(i, at);
             if (rollback) {
                 BlockState now = toLevel.getBlockState(at);
-                if (!RawBlocks.empty(now) && !now.is(origin.state(i).getBlock()) && !now.is(landingBefore.state(i).getBlock())) {
+                if (added(i, now)) {
                     takeAway(toLevel, at.immutable()); // put there since
                 }
             }
             put(toLevel, at.immutable(), landingBefore.state(i), landingBefore.blockEntity(i), null);
+            if (undo && landingBefore.blockEntity(i) != null) { // a build the rollback replaced stands again
+                com.mrgregles.bsp_core.relocation.compat.BspCoreHandler.listAgain(toLevel, at.immutable());
+            }
             givenBack.set(i);
             report.landingCleared++;
         }
@@ -948,7 +1378,7 @@ public final class Restorer {
 
     private void wake(int max) {
         if (waker == null) {
-            java.util.function.Predicate<BlockPos> fromShape = mask == null ? null : mask::test;
+            java.util.function.Predicate<BlockPos> fromShape = mask == null ? null : mask;
             java.util.function.Predicate<BlockPos> toShape = mask == null ? null : p -> mask.test(p.subtract(offset));
             if (toLevel == level) {
                 waker = new FaceWaker(level).add(from, true, null, fromShape).add(to, true, null, toShape);
@@ -969,7 +1399,13 @@ public final class Restorer {
             report.at = System.currentTimeMillis();
             // RL-A9e: the journal says RESTORED once both worlds are saved (until then a crash leaves it RESTORING: run again)
             Backups.writeJournalOrLog(level.getServer(), journal);
-            Backups.finishWhenSaved(journal, RelocationJournal.State.RESTORED, level, toLevel);
+            if (undo) {
+                journal.restore = null; // a finished move again, its base at the landing
+                Backups.writeJournalOrLog(level.getServer(), journal);
+                Backups.finishWhenSaved(journal, RelocationJournal.State.DONE, toLevel, level);
+            } else {
+                Backups.finishWhenSaved(journal, RelocationJournal.State.RESTORED, level, toLevel);
+            }
         }
     }
 
@@ -987,7 +1423,7 @@ public final class Restorer {
      * place is still held (RL-A2 G15).
      */
     private void scheduleTicks() {
-        if ((wholesale || rollback) && journal.blockEvents != null) {
+        if ((wholesale || rollback && !undo) && journal.blockEvents != null) {
             // RL-A7c: the move took the old place's queued events out of the queue as it read the box and stopped before it queued
             // them at the landing: they are queued at home again, from the journal
             BlockEvents.putBack(level, journal.blockEvents);
@@ -1053,6 +1489,18 @@ public final class Restorer {
      * Writes {@code state} at {@code pos} with the block entity {@code tag} (its position rewritten, and the positions in it by the
      * handlers when {@code shift} is given: data moved back from the landing), or none.
      */
+    /** A forge broken since: its pour is back only if no totem can have come out of it, and its pourer has not begun another. */
+    private CompoundTag pourOrNone(BlockState state, CompoundTag data, BlockPos there) {
+        java.util.OptionalLong set = com.mrgregles.bsp_core.machine.TotemForgeBlockEntity.earliestSet(data, undo ? journal.rollback.at : journal.started);
+        if (set.isEmpty()) {
+            return data;
+        }
+        var claim = com.mrgregles.bsp_core.machine.TotemForgeLedger.get(level.getServer()).pourOf(data.getUUID("Pourer"));
+        boolean elsewhere = claim.isPresent() && !claim.get().equals(net.minecraft.core.GlobalPos.of(toLevel.dimension(), there));
+        return System.currentTimeMillis() >= set.getAsLong() || elsewhere
+                ? com.mrgregles.bsp_core.machine.TotemForgeBlockEntity.withoutPour(state, data) : data;
+    }
+
     private void put(BlockPos pos, BlockState state, @Nullable CompoundTag tag, @Nullable Shift shift) {
         put(level, pos, state, tag, shift);
     }

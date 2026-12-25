@@ -4,8 +4,14 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+### Added
+- **Full rollback of a base jump, for admins.** `/bsp relocation rollback <id>` shows what it would do and changes nothing; adding `confirm` runs it. The base goes back to its old place exactly as its backup has it: blocks, contents, mobs, item frames, carts, spawn points and the jump's cooldown. If something was built at the old place since, it refuses and lists where; `confirm replace` replaces it. `/bsp relocation restore` still brings the base home as it is now.
+- **Undoing a rollback.** `/bsp relocation undo <id>` works the same way and puts the base back at the landing as it was just before the rollback.
+- **Locked backups.** `/bsp relocation lock <id>` keeps a backup until `/bsp relocation unlock <id>`; it is not deleted with age and can't be forgotten.
+- For staff tools: `BspRelocation` version 5 has the preview, the rollback, its undo and the lock.
+
 ### Changed
-- **Every base move's backup is checked before anything moves.** The Base Teleporter puts the backup of both places on the disk, reads it back and compares it. If it is damaged, cut short or not what was written, nothing moves.
+- **Every base move's backup is checked before anything moves.** The Base Teleporter puts the backup of both places, and of the mobs that go along, on the disk, reads it back and compares it. If it is damaged, cut short or not what was written, nothing moves.
 
 ### Fixed
 - **A jump that ends before anything moved gives everything back:** all its energy and plasma, the Landing Beacon with its name, and the cooldown. Before, a team lost all of these when the backup could not be saved. The Relocation Core says why, and the server log has the details.

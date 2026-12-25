@@ -16,8 +16,9 @@ import javax.annotation.Nullable;
  * {@code RelocationEvent.Check}.
  */
 public final class BspRelocation {
-    /** Raised when this api changes. 3: the staff panel's backups ({@link #backups}, {@link #restore}, {@link #forget}; RL-15b). */
-    public static final int VERSION = 4;
+    /** Raised when this api changes. 3: the staff panel's backups ({@link #backups}, {@link #restore}, {@link #forget}; RL-15b).
+     * 5: the full rollback ({@link #previewRollback}, {@link #rollback}, {@link #setLocked}). */
+    public static final int VERSION = 5;
 
     private BspRelocation() {}
 
@@ -41,12 +42,14 @@ public final class BspRelocation {
      * not finish and both places stay frozen until an admin restores or forgets it. {@code restored}: an admin put it back. The boxes
      * are the old place and the landing, each in its world; {@code owner} is the base's owner (null for an admin's test move or a backup
      * made before VERSION 3), {@code ownerName} as this server last saw it and {@code team} their team now (both null when unknown).
+     * {@code rolledBack} (VERSION 5): that was a full rollback, which can be undone; {@code lockedBy}: who locked it (never deleted), or null.
      * {@code topBlocks}: the ten commonest blocks, most first. {@code error}: what stopped it, if anything did.
      */
     public record Backup(String id, String state, boolean unfinished, boolean restored, long started, long updated, String by,
                          @Nullable java.util.UUID owner, @Nullable String ownerName, @Nullable String team,
                          String fromWorld, BlockPos fromMin, BlockPos fromMax, String toWorld, BlockPos toMin, BlockPos toMax,
-                         int positions, int blocks, int blockEntities, int entities, java.util.Map<String, Integer> topBlocks, @Nullable String error) {}
+                         int positions, int blocks, int blockEntities, int entities, java.util.Map<String, Integer> topBlocks, @Nullable String error,
+                         boolean rolledBack, @Nullable String lockedBy) {}
 
     /** Every move's backup kept on this server, newest first. Reads the world folder: call it when the panel opens, not every tick. */
     public static java.util.List<Backup> backups(net.minecraft.server.MinecraftServer server) {
@@ -81,7 +84,9 @@ public final class BspRelocation {
         var to = j.to();
         return new Backup(j.id, String.valueOf(j.state), j.state != null && j.state.unfinished(), j.restore != null, j.started, j.updated, j.who,
                 owner, ownerName, team, from.dimension().location().toString(), from.min(), from.max(), to.dimension().location().toString(), to.min(), to.max(),
-                j.positions, j.blocks, j.blockEntities, j.entities, java.util.Map.copyOf(j.topBlocks), j.error);
+                j.positions, j.blocks, j.blockEntities, j.entities, java.util.Map.copyOf(j.topBlocks), j.error,
+                j.state == com.mrgregles.bsp_core.relocation.RelocationJournal.State.RESTORED && j.rollback != null,
+                com.mrgregles.bsp_core.relocation.Backups.lockedBy(server, j.id));
     }
 
     /** Whether {@code player} may restore and forget backups: admins only (moderators may look). */
@@ -105,6 +110,55 @@ public final class BspRelocation {
         var r = com.mrgregles.bsp_core.relocation.BackupActions.forget(server, id, confirm);
         com.mrgregles.bsp_core.BSPCore.LOGGER.info("Base move {}: forget asked by {}: {}", id, by, r.message());
         return new Result(r.ok(), r.message());
+    }
+
+    // ------------------------------------------------------------------ the full rollback (VERSION 5)
+
+    /**
+     * What a full rollback would do, or with {@code undo} the undoing of one. {@code possible}: it can run, but when
+     * {@code builtInTheWay} is not 0 only with {@code replace}. {@code lines}: sentences for staff, all of it; show them before asking to confirm.
+     */
+    public record Preview(String id, boolean undo, boolean possible, int builtInTheWay, java.util.List<BlockPos> builtAt, int blocksGone, int blocksChanged,
+                          int blocksAdded, java.util.Map<String, Long> itemsThatComeBack, java.util.Map<String, Long> itemsThatGo, int mobs, int players,
+                          java.util.Map<String, Integer> notCovered, java.util.List<String> lines) {}
+
+    /**
+     * Works out a preview; nothing changes. The two places' chunks may have to load, so {@code done} hears it now or some ticks later
+     * (server thread). Server thread only; it reads both places whole, so on a button, never on a timer.
+     */
+    public static void previewRollback(net.minecraft.server.MinecraftServer server, String id, boolean undo, java.util.function.Consumer<Preview> done) {
+        com.mrgregles.bsp_core.relocation.RollbackPreview.start(server, id, undo, p -> done.accept(new Preview(p.id, p.undo, p.possible(), p.built,
+                java.util.List.copyOf(p.builtAt), p.gone, p.changed, p.added, java.util.Map.copyOf(p.itemsBack), java.util.Map.copyOf(p.itemsGo), p.mobs, p.players,
+                java.util.Map.copyOf(p.notCovered), java.util.List.copyOf(p.lines()))));
+    }
+
+    /**
+     * Puts a finished jump's base back exactly as its backup has it ({@code undo}: puts that back as it was just before the rollback), for
+     * a staff member the caller has checked (admins only: {@link #mayManage}). {@code replace}: also when something was built since where
+     * the base goes. Returns whether it started; {@code done} hears how it ended, also when it then refused with nothing changed. Server
+     * thread only.
+     */
+    public static Result rollback(net.minecraft.server.MinecraftServer server, String id, boolean undo, boolean replace, String by,
+                                  @Nullable java.util.function.Consumer<String> done) {
+        var r = com.mrgregles.bsp_core.relocation.BackupActions.rollback(server, id, undo, by, replace, done);
+        return new Result(r.ok(), r.message());
+    }
+
+    /** {@link #rollback} for an admin in the game (BSP-Core checks they are one). */
+    public static Result rollback(net.minecraft.server.level.ServerPlayer staff, String id, boolean undo, boolean replace, @Nullable java.util.function.Consumer<String> done) {
+        return mayManage(staff) ? rollback(staff.server, id, undo, replace, staff.getGameProfile().getName(), done)
+                : new Result(false, "Only admins can roll a base back.");
+    }
+
+    /** Locks a backup (never deleted, by age or by {@link #forget}) or unlocks it, for a staff member the caller has checked. Server thread only. */
+    public static Result setLocked(net.minecraft.server.MinecraftServer server, String id, boolean locked, String by) {
+        var r = com.mrgregles.bsp_core.relocation.BackupActions.lock(server, id, locked, by);
+        return new Result(r.ok(), r.message());
+    }
+
+    /** {@link #setLocked} for an admin in the game (BSP-Core checks they are one). */
+    public static Result setLocked(net.minecraft.server.level.ServerPlayer staff, String id, boolean locked) {
+        return mayManage(staff) ? setLocked(staff.server, id, locked, staff.getGameProfile().getName()) : new Result(false, "Only admins can lock a backup.");
     }
 
     /** An answer to {@link #restore} or {@link #forget}: done (a restore: started) and a sentence for staff. */

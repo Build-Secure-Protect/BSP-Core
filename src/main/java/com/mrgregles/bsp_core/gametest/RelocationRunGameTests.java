@@ -388,6 +388,68 @@ public class RelocationRunGameTests {
                 .thenSucceed();
     }
 
+    /** FR-3: a jump rolled back in full: no cooldown for the core, its owner or the place, and the cells and reservoirs hold what the backup has. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 900)
+    public static void relocation_rollback_of_a_jump_ends_its_cooldown(GameTestHelper h) {
+        UUID owner = UUID.randomUUID();
+        machine(h, owner, true);
+        var server = h.getLevel().getServer();
+        com.mrgregles.bsp_core.relocation.Restorer[] r = new com.mrgregles.bsp_core.relocation.Restorer[1];
+        String[] id = new String[1];
+        int[] plasma = new int[1];
+        long[] until = new long[1];
+        h.startSequence()
+                .thenWaitUntil(() -> ready(h))
+                .thenExecute(() -> begins(h, RelocationRuns.start(h.getLevel(), h.absolutePos(CORE), null, target(h))))
+                .thenWaitUntil(() -> check(run(h).state() == RelocationRun.State.CHARGING, "charging: " + run(h).state() + " " + run(h).last()))
+                .thenExecute(() -> {
+                    plasma[0] = res(h).stored();
+                    run(h).fastForward();
+                })
+                .thenWaitUntil(() -> {
+                    check(run(h).state() == RelocationRun.State.IDLE && h.getBlockState(BEACON).getBlock() instanceof RelocationCoreBlock, "it jumped: " + run(h).state());
+                    id[0] = com.mrgregles.bsp_core.relocation.Backups.list(server).stream().filter(j -> ("core " + h.absolutePos(CORE).toShortString()).equals(j.who)
+                            && j.state == com.mrgregles.bsp_core.relocation.RelocationJournal.State.DONE).findFirst().map(j -> j.id).orElse(null);
+                    check(id[0] != null, "its backup is listed");
+                })
+                .thenExecute(() -> {
+                    RelocationCoreBlockEntity moved = (RelocationCoreBlockEntity) h.getBlockEntity(BEACON);
+                    check(com.mrgregles.bsp_core.relocation.run.RelocationOwners.cooldownUntil(server, moved) > 0, "the jump started a cooldown");
+                    until[0] = com.mrgregles.bsp_core.relocation.run.RelocationOwners.cooldownUntil(server, moved);
+                    ((EnergyCellBlockEntity) h.getBlockEntity(CELL.offset(6, 0, 0))).extractEnergy(400_000, false);
+                    ((PlasmaReservoirBlockEntity) h.getBlockEntity(RES.offset(6, 0, 0))).drain(3_000);
+                    try {
+                        r[0] = com.mrgregles.bsp_core.relocation.Restorer.rollback(server, id[0], 64, "gametest", false, null);
+                    } catch (java.io.IOException e) {
+                        throw new GameTestAssertException("backup unreadable: " + e);
+                    }
+                })
+                .thenWaitUntil(() -> check(r[0] != null && r[0].phase() == com.mrgregles.bsp_core.relocation.Restorer.Phase.DONE, "still rolling back: "
+                        + (r[0] == null ? null : r[0].phase() + " " + r[0].gaveUp())))
+                .thenExecute(() -> {
+                    RelocationCoreBlockEntity home = (RelocationCoreBlockEntity) h.getBlockEntity(CORE);
+                    check(owner.equals(home.owner()) && com.mrgregles.bsp_core.relocation.run.RelocationOwners.cooldownUntil(server, home) == 0, "no cooldown at home");
+                    home.setOwner(UUID.randomUUID());
+                    check(com.mrgregles.bsp_core.relocation.run.RelocationOwners.cooldownUntil(server, home) == 0, "nor for whoever else");
+                    home.setOwner(owner);
+                    check(cell(h).getEnergyStored() == 990_000 && res(h).stored() == plasma[0], "as just before the jump: " + cell(h).getEnergyStored() + " " + res(h).stored());
+                    try {
+                        r[0] = com.mrgregles.bsp_core.relocation.Restorer.undo(server, id[0], 64, "gametest", false, null);
+                    } catch (java.io.IOException e) {
+                        throw new GameTestAssertException("undo copy unreadable: " + e);
+                    }
+                })
+                .thenWaitUntil(() -> check(r[0].phase() == com.mrgregles.bsp_core.relocation.Restorer.Phase.DONE, "still undoing: " + r[0].phase() + " " + r[0].gaveUp()))
+                .thenExecute(() -> {
+                    RelocationCoreBlockEntity moved = (RelocationCoreBlockEntity) h.getBlockEntity(BEACON);
+                    moved.cooldownUntil = 0;
+                    check(com.mrgregles.bsp_core.relocation.run.RelocationOwners.cooldownUntil(server, moved) == until[0], "FR-4: undone, the jump's cooldown runs on");
+                    check(((EnergyCellBlockEntity) h.getBlockEntity(CELL.offset(6, 0, 0))).getEnergyStored() == 590_000, "and the cell is as it was drained");
+                    com.mrgregles.bsp_core.relocation.Backups.forget(server, id[0]);
+                })
+                .thenSucceed();
+    }
+
     /** FR-1: a jump that ends before anything moved (its backup is no good) gives back all it took: energy, plasma, the beacon and the cooldown. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
     public static void relocation_a_jump_with_a_bad_backup_gives_everything_back(GameTestHelper h) {

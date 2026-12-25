@@ -149,6 +149,20 @@ public final class RelocationOwners extends SavedData {
         };
     }
 
+    /** FR-3: a jump rolled back in full never was: the cooldown it started (the core has its end from the backup) is over for everyone. */
+    public static void endCooldown(MinecraftServer server, RelocationCoreBlockEntity be, com.mrgregles.bsp_core.relocation.Box landing) {
+        long until = be.cooldownUntil;
+        be.cooldownUntil = 0;
+        be.setChanged();
+        if (until <= 0) {
+            return;
+        }
+        RelocationOwners o = get(server);
+        o.cooldown.values().removeIf(t -> t == until);
+        o.landed.removeIf(p -> p.until == until && p.box.dimension().equals(landing.dimension()) && p.box.intersects(landing));
+        o.setDirty();
+    }
+
     /** GameTests: their places are used again by later tests, which start with no landing cooling down there. */
     public static void forgetLandingsForTest(MinecraftServer server, com.mrgregles.bsp_core.relocation.Box near) {
         RelocationOwners o = get(server);

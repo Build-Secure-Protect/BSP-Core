@@ -443,6 +443,12 @@ public class RelocationBackupGameTests {
         badBackup(h, "gametest short", Backups.LANDING, p -> rewrite(p, all -> java.util.Arrays.copyOf(all, all.length - 20)));
     }
 
+    /** FR-3: the copies of the mobs are checked before anything moves too. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void relocation_a_damaged_copy_of_the_mobs_changes_nothing(GameTestHelper h) {
+        badBackup(h, "gametest mobs", Backups.MOBS, p -> rewrite(p, all -> java.util.Arrays.copyOf(all, all.length / 2)));
+    }
+
     /** A sound file that holds something else (an older one left in its place). */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void relocation_a_backup_of_something_else_changes_nothing(GameTestHelper h) {
@@ -537,7 +543,7 @@ public class RelocationBackupGameTests {
                 .thenSucceed();
     }
 
-    private static void fakeJournal(Path root, String id, RelocationJournal.State state, long updated) throws IOException {
+    static void fakeJournal(Path root, String id, RelocationJournal.State state, long updated) throws IOException {
         Path dir = root.resolve(id);
         Files.createDirectories(dir);
         String json = "{\"version\":1,\"id\":\"" + id + "\",\"dimension\":\"bsp_core:nowhere\",\"min\":[0,0,0],\"max\":[3,3,3],\"offset\":[10,0,0],"
@@ -1043,8 +1049,8 @@ public class RelocationBackupGameTests {
     /** RL-A6e, RL-5i, RL-15b: the api's version is 4, and isFrozen says where a move that did not finish holds a place. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 40)
     public static void relocation_the_api_says_where_places_are_frozen(GameTestHelper h) {
-        if (com.mrgregles.bsp_core.api.BspRelocation.VERSION != 4) {
-            throw new GameTestAssertException("the api is version 4: " + com.mrgregles.bsp_core.api.BspRelocation.VERSION);
+        if (com.mrgregles.bsp_core.api.BspRelocation.VERSION != 5) {
+            throw new GameTestAssertException("the api is version 5: " + com.mrgregles.bsp_core.api.BspRelocation.VERSION);
         }
         MinecraftServer server = server(h);
         String id = "zz-frozen-" + UUID.randomUUID().toString().substring(0, 8);

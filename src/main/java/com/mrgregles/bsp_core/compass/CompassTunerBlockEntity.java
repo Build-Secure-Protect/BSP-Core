@@ -226,7 +226,8 @@ public class CompassTunerBlockEntity extends BlockEntity {
         changed();
     }
 
-    private void record() {
+    /** Writes this tuner in the server's list of tuners. */
+    public void record() {
         if (level instanceof ServerLevel sl && owner != null) {
             TunerLedger.get(sl.getServer()).put(GlobalPos.of(sl.dimension(), worldPosition), owner);
         }
