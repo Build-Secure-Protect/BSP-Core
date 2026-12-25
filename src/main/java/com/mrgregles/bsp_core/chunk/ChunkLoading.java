@@ -3,6 +3,7 @@ package com.mrgregles.bsp_core.chunk;
 import com.mrgregles.bsp_core.BSPConfig;
 import com.mrgregles.bsp_core.BSPCore;
 import com.mrgregles.bsp_core.admin.Admins;
+import com.mrgregles.bsp_core.compat.BspMobileBridge;
 import com.mrgregles.bsp_core.data.TotemLedger;
 import com.mrgregles.bsp_core.network.BSPNetwork;
 import com.mrgregles.bsp_core.network.ChunkViewPacket;
@@ -55,6 +56,10 @@ import java.util.UUID;
  *   <li>An entry for a totem the totem ledger no longer lists as placed (its block went without the block's own removal: a
  *       world edit, a region reset, a wipe of an unloaded chunk) is dropped ({@link #prune}), so it can never stay main.</li>
  *   <li>When a totem changes owner every chunk picked for it is dropped; its own chunk stays.</li>
+ *   <li>For a totem or projector aboard a BSP-Mobile construct the picks are of the land where the construct is: laid out round
+ *       the chunk it is over as they are round its own chunk in the ledger, and moved along as it travels ({@link #follow}).
+ *       The chunk its block really stands in is held as well, outside the allowance: without it the totem and the machines
+ *       beside it would stop.</li>
  * </ul>
  * Everything here runs on the server thread.
  */
@@ -63,6 +68,10 @@ public final class ChunkLoading {
     public static final int MAX_RADIUS = 3;
     /** What Forge has been asked to hold, by the block it is held for. Rebuilt from the ledger at every server start. */
     private static final Map<GlobalPos, Set<Long>> APPLIED = new HashMap<>();
+    /** The chunk of the world each block in {@link #APPLIED} was over when its chunks were last asked for; its own chunk unless it is aboard a construct. */
+    private static final Map<GlobalPos, Long> OVER = new HashMap<>();
+    /** How far past the edge of a chunk (blocks) a construct goes before its chunks move along, so one bobbing on the edge does not load and unload land all the time. */
+    private static final int EDGE = 2;
 
     private ChunkLoading() {}
 
@@ -335,6 +344,18 @@ public final class ChunkLoading {
                 }
             }
         }
+        Map<GlobalPos, Long> over = new HashMap<>();
+        want.forEach((source, chunks) -> {
+            ServerLevel level = server.getLevel(source.dimension());
+            if (level != null && !chunks.isEmpty()) {
+                long home = chunkOf(source.pos()), land = landUnder(level, source);
+                over.put(source, land);
+                if (land != home) {
+                    shiftChunks(chunks, new ChunkPos(home), new ChunkPos(land));
+                    chunks.add(home);
+                }
+            }
+        });
         Set<GlobalPos> sources = new HashSet<>(APPLIED.keySet());
         sources.addAll(want.keySet());
         for (GlobalPos source : sources) {
@@ -360,6 +381,32 @@ public final class ChunkLoading {
                 APPLIED.put(k, v);
             }
         });
+        OVER.clear();
+        OVER.putAll(over);
+    }
+
+    /** The chunk of the world a totem or projector is over: its own, or the one under the construct it is aboard. */
+    private static long landUnder(ServerLevel level, GlobalPos source) {
+        BlockPos at = BspMobileBridge.world(level, source.pos());
+        Long last = OVER.get(source);
+        if (last != null && !at.equals(source.pos())) {
+            int x = at.getX() - (ChunkPos.getX(last) << 4), z = at.getZ() - (ChunkPos.getZ(last) << 4);
+            if (x >= -EDGE && x < 16 + EDGE && z >= -EDGE && z < 16 + EDGE) {
+                return last;
+            }
+        }
+        return chunkOf(at);
+    }
+
+    /** Moves the chunks held for totems and projectors aboard constructs to where the constructs are now. Once a second, and only with BSP-Mobile. */
+    private static void follow(MinecraftServer server) {
+        for (GlobalPos source : APPLIED.keySet()) {
+            ServerLevel level = server.getLevel(source.dimension());
+            if (level != null && !Long.valueOf(landUnder(level, source)).equals(OVER.get(source))) {
+                apply(server, null);
+                return;
+            }
+        }
     }
 
     /** Re-checks everything, for example after an admin changed a chunk loading setting. */
@@ -523,7 +570,11 @@ public final class ChunkLoading {
 
     /** Moves picked chunks the way the chunk at {@code from} moved to the chunk at {@code to}. */
     private static void shiftChunks(Set<Long> chunks, BlockPos from, BlockPos to) {
-        int dx = (to.getX() >> 4) - (from.getX() >> 4), dz = (to.getZ() >> 4) - (from.getZ() >> 4);
+        shiftChunks(chunks, new ChunkPos(from), new ChunkPos(to));
+    }
+
+    private static void shiftChunks(Set<Long> chunks, ChunkPos from, ChunkPos to) {
+        int dx = to.x - from.x, dz = to.z - from.z;
         if (dx == 0 && dz == 0) {
             return;
         }
@@ -767,6 +818,7 @@ public final class ChunkLoading {
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
         APPLIED.clear();
+        OVER.clear();
         prune(event.getServer());
         refresh(event.getServer());
     }
@@ -774,15 +826,22 @@ public final class ChunkLoading {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         APPLIED.clear();
+        OVER.clear();
         FED.clear();
     }
 
-    /** Every five seconds: entries for totems no longer placed are dropped, and projectors that no generator has fed for a while stop holding their chunks. */
+    /** Every second: chunks held aboard constructs move along. Every five seconds: entries for totems no longer placed are dropped, and projectors that no generator has fed for a while stop holding their chunks. */
     @SubscribeEvent
     public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
         MinecraftServer server = event.getServer();
         long now = server.overworld().getGameTime();
-        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || now % 100 != 0) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) {
+            return;
+        }
+        if (now % 20 == 0 && BspMobileBridge.present()) {
+            follow(server);
+        }
+        if (now % 100 != 0) {
             return;
         }
         prune(server); // a totem ledger check or a wipe may have forgotten a totem since

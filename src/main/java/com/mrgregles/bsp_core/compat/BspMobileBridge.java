@@ -65,6 +65,11 @@ public final class BspMobileBridge {
         return s != null ? s : Real.FOUND;
     }
 
+    /** Whether anything can be aboard a construct at all: BSP-Mobile answers. */
+    public static boolean present() {
+        return positions() != null;
+    }
+
     /** The world position of a point; {@code pos} itself when it is not aboard a construct. */
     public static Vec3 world(@Nullable Level level, Vec3 pos) {
         Positions p = positions();

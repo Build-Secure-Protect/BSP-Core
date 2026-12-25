@@ -3,6 +3,8 @@ package com.mrgregles.bsp_core.gametest;
 import com.mrgregles.bsp_core.BSPConfig;
 import com.mrgregles.bsp_core.BSPCore;
 import com.mrgregles.bsp_core.api.BspTotems;
+import com.mrgregles.bsp_core.chunk.ChunkLedger;
+import com.mrgregles.bsp_core.chunk.ChunkLoading;
 import com.mrgregles.bsp_core.compass.TotemCompassItem;
 import com.mrgregles.bsp_core.compat.BspMobileBridge;
 import com.mrgregles.bsp_core.data.TotemLedger;
@@ -41,6 +43,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -370,6 +373,84 @@ public class MobileTotemGameTests {
         h.succeed();
     }
 
+    // ------------------------------------------------------------------ Anchor (M-R1, the owner's answer of 2026-12-25: it follows, the block's own chunk is free)
+
+    private static long chunk(BlockPos pos, int dx, int dz) {
+        return ChunkPos.asLong((pos.getX() >> 4) + dx, (pos.getZ() >> 4) + dz);
+    }
+
+    /** What the server holds for the totem or projector at {@code pos}. */
+    private static Set<Long> held(GameTestHelper h, BlockPos pos) {
+        return ChunkLoading.held().getOrDefault(GlobalPos.of(h.getLevel().dimension(), h.absolutePos(pos)), Set.of());
+    }
+
+    private static boolean ticks(GameTestHelper h, long chunk) {
+        return h.getLevel().getChunkSource().isPositionTicking(chunk);
+    }
+
+    /** Anchor II (three chunks) aboard, flown by the server's own ticks: the picks go along, the land behind is let go, the block's own chunk stays. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1200)
+    public void anchor_aboard_holds_the_land_under_the_construct_and_follows_it(GameTestHelper h) {
+        BlockPos own = h.absolutePos(TOTEM);
+        // the middle of a chunk, far out
+        BlockPos first = new BlockPos(60_008, own.getY(), 9_008).subtract(own), second = first.offset(16 * 40, 0, 0);
+        StandInConstruct c = StandInConstruct.of(h, TOTEM, TOTEM, first);
+        totem(h, TOTEM, UUID.randomUUID(), Buff.ANCHOR, 2);
+        ChunkLoading.restore(h.getLevel(), own, new int[] {1, 0, 0, -1});
+        BlockPos at = own.offset(first), then = own.offset(second);
+        h.assertTrue(ChunkLedger.get(h.getLevel().getServer()).totems.get(GlobalPos.of(h.getLevel().dimension(), own)).chunks.equals(Set.of(chunk(own, 0, 0), chunk(own, 1, 0), chunk(own, 0, -1))),
+                "the picks themselves stay round the block, three of three");
+        h.assertTrue(held(h, TOTEM).equals(Set.of(chunk(own, 0, 0), chunk(at, 0, 0), chunk(at, 1, 0), chunk(at, 0, -1))), "three chunks of land and the block's own: " + held(h, TOTEM));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(ticks(h, chunk(at, 1, 0)) && ticks(h, chunk(at, 0, -1)), "the land under it runs"))
+                .thenExecute(() -> c.fly(second))
+                .thenIdle(25)
+                .thenExecute(() -> h.assertTrue(held(h, TOTEM).equals(Set.of(chunk(own, 0, 0), chunk(then, 0, 0), chunk(then, 1, 0), chunk(then, 0, -1))), "within a second or so they are where it is now: " + held(h, TOTEM)))
+                .thenWaitUntil(() -> h.assertTrue(ticks(h, chunk(then, 1, 0)) && !ticks(h, chunk(at, 0, 0)), "the new land runs and the land left behind does not"))
+                .thenExecute(() -> {
+                    clear(h, TOTEM);
+                    c.close();
+                    h.assertTrue(held(h, TOTEM).isEmpty(), "nothing is held once the totem is gone");
+                })
+                .thenWaitUntil(() -> h.assertFalse(ticks(h, chunk(then, 0, 0)), "and that land stops"))
+                .thenSucceed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void anchor_aboard_waits_at_a_chunk_edge_and_lands_with_the_construct(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        BlockPos own = h.absolutePos(TOTEM);
+        BlockPos middle = new BlockPos(70_408, own.getY(), 9_008); // the middle of a chunk
+        try (StandInConstruct c = StandInConstruct.of(h, TOTEM, TOTEM, middle.subtract(own))) {
+            totem(h, TOTEM, UUID.randomUUID(), Buff.ANCHOR, 1);
+            Set<Long> here = Set.of(chunk(own, 0, 0), chunk(middle, 0, 0));
+            h.assertTrue(held(h, TOTEM).equals(here), "Anchor I holds the land under it and the block's own chunk: " + held(h, TOTEM));
+            c.fly(middle.offset(9, 0, 0).subtract(own));
+            ChunkLoading.refresh(server);
+            h.assertTrue(held(h, TOTEM).equals(here), "two blocks over the edge nothing changes");
+            c.fly(middle.offset(10, 0, 0).subtract(own));
+            ChunkLoading.refresh(server);
+            h.assertTrue(held(h, TOTEM).equals(Set.of(chunk(own, 0, 0), chunk(middle, 1, 0))), "three blocks over it moves on");
+            c.fly(middle.offset(6, 0, 0).subtract(own));
+            ChunkLoading.refresh(server);
+            h.assertTrue(held(h, TOTEM).equals(Set.of(chunk(own, 0, 0), chunk(middle, 1, 0))), "and back over the edge by two it stays there");
+
+            // a projector aboard holds its share the same way
+            h.setBlock(TOTEM.above(), ModBlocks.TOTEM_PROJECTOR.get());
+            try (StandInConstruct d = StandInConstruct.of(h, TOTEM.above(), TOTEM.above(), middle.offset(320, 0, 0).subtract(own))) {
+                ((ShatterTotemBlockEntity) h.getBlockEntity(TOTEM)).setUpgradeLevel(Buff.ANCHOR, 2);
+                ChunkLoading.projector(h.getLevel(), h.absolutePos(TOTEM.above()), GlobalPos.of(h.getLevel().dimension(), own));
+                h.assertTrue(held(h, TOTEM.above()).equals(Set.of(chunk(own, 0, 0), chunk(middle, 20, 0))), "the projector's land and its own chunk: " + held(h, TOTEM.above()));
+            }
+            h.setBlock(TOTEM.above(), Blocks.AIR);
+        } finally {
+            ChunkLoading.refresh(server);
+        }
+        h.assertTrue(held(h, TOTEM).equals(Set.of(chunk(own, 0, 0))), "off the construct it holds its own chunk and no more: " + held(h, TOTEM));
+        clear(h, TOTEM);
+        h.succeed();
+    }
+
     // ------------------------------------------------------------------ friends (M-R2)
 
     @GameTest(template = EMPTY, batch = BATCH)
@@ -386,7 +467,7 @@ public class MobileTotemGameTests {
             h.assertTrue(BspTotems.isFriend(server, owner, friend), "listed on the second totem alone is enough");
             h.assertFalse(BspTotems.isFriend(server, owner, other) || BspTotems.isFriend(server, friend, owner) || BspTotems.isFriend(server, owner, owner),
                     "nobody else is, it does not run the other way, and the owner is not their own friend");
-            h.assertTrue(TotemLedger.get(server).friendsAt(where).equals(java.util.Set.of(friend)), "the ledger heard it at once");
+            h.assertTrue(TotemLedger.get(server).friendsAt(where).equals(Set.of(friend)), "the ledger heard it at once");
             for (int flag : new int[] {TotemAccess.UPGRADES, TotemAccess.ALARM, TotemAccess.WARD}) {
                 be.toggleAccess(0, flag);
             }
@@ -429,17 +510,17 @@ public class MobileTotemGameTests {
         var chunks = level.getChunkSource().chunkMap;
         try {
             ledger.recordPlaced(owner, a, 0);
-            ledger.recordFriends(a, java.util.Set.of(kept));
+            ledger.recordFriends(a, Set.of(kept));
             h.assertTrue(BspTotems.isFriend(server, owner, kept), "from the ledger");
             TotemLedger again = TotemLedger.load(ledger.save(new CompoundTag()));
-            h.assertTrue(again.friendsAt(a).equals(java.util.Set.of(kept)), "kept through a save");
+            h.assertTrue(again.friendsAt(a).equals(Set.of(kept)), "kept through a save");
 
             chunks.write(new ChunkPos(farther), chunk);
             ledger.recordPlaced(owner, b, 0);
             h.assertTrue(ledger.friendsAt(b) == null && TotemLedger.load(ledger.save(new CompoundTag())).friendsAt(b) == null, "the ledger does not know this one's");
             h.assertTrue(BspTotems.isFriend(server, owner, onDisk), "read from the saved chunk");
             h.assertFalse(BspTotems.isFriend(server, owner, flagless), "with every flag off there too");
-            h.assertTrue(ledger.friendsAt(b).equals(java.util.Set.of(onDisk)), "and kept from then on");
+            h.assertTrue(ledger.friendsAt(b).equals(Set.of(onDisk)), "and kept from then on");
 
             ledger.recordPlaced(owner, c, 0);
             h.assertFalse(BspTotems.isFriend(server, owner, UUID.randomUUID()), "a chunk never saved holds no friends");

@@ -130,6 +130,7 @@ All three are read-only, for the server thread, and load no chunk.
 - **World positions.** With BSP-Mobile installed, a totem, Totem Projector or other block aboard a construct is measured from where the construct is in the world, through `com.mrgregles.bsp_mobile.api.MobilePositions.toWorld(Level, Vec3)` and `toWorld(Level, BlockPos)`, found by name. Positions you pass in may be either kind. Without BSP-Mobile nothing changes.
   - `placedNear(level, pos, radius)` measures in the world; the `where` it returns stays the totem's own block, which is what `totemAt`, `isMain` and `thiefAt` take.
   - `stealsAnywhere` gives the world position in `pos`, for a rule that measures from a steal. A steal on another server of the network has the position from when it began.
+  - Anchor: the chunks held for a totem or Totem Projector aboard are those round the place in the world it is over, checked once a second, and the chunk its own block stands in (outside the allowance).
   - `placed`, `allPlaced`, `beingStolen` and the `TotemEvent`s give the totem's own block. To measure from one, turn it into a world position first.
 
 ## Servers without totem placement (`BspZones.isNoTotemServer`)

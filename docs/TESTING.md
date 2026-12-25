@@ -5509,6 +5509,10 @@ Needs BSP-Mobile and Valkyrien Skies 2. BSP-Mobile's own tests L1 to L8 cover th
 - [ ] The Totem Compass points at the construct and follows it.
 - [ ] Recall brings the owner beside the construct.
 - [ ] TNT beside a construct and beside land covered by Fortify: both are spared as often as the level says.
+- [ ] A totem with Anchor aboard: its chunk map shows the land under the construct, and a chunk picked there stays loaded (`/bsp links held` lists it, with the chunk the block is stored in as one more).
+- [ ] Pick chunks on land, then assemble the construct, and take it apart again: see whether the picks came along or have to be made again.
+- [ ] Fly it with nobody near (or watch from another player's place): the construct goes on moving, the land ahead loads and the land behind is let go. Watch the server's tick time at full speed over land nobody has visited.
+- [ ] Restart the server with such a construct in the air: after the start its totem still holds the land under it.
 - [ ] A friend on a totem's access list may use a locked core of the owner (BSP-Mobile's side of `isFriend`).
 - [ ] Without BSP-Mobile: totems, steals, auras and the compass are as before.
 
