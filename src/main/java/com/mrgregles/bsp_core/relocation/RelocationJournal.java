@@ -154,6 +154,19 @@ public final class RelocationJournal {
     public List<String> destroyedIds;
     @Nullable
     public Restore restore;
+    /** FR-2: the full rollback that ran, or is running (then {@link #state} is RESTORING and a restore of this move goes on with it). */
+    @Nullable
+    public Rollback rollback;
+
+    /** A full rollback: the base as it was before the jump, whatever happened to it since. */
+    public static final class Rollback {
+        public String who;
+        public long at;
+        /** The admin chose to replace what was built at the old place since. */
+        public boolean replace;
+        /** The undo copy is on disk and checked: the world may have changed since, so it is never taken again. */
+        public boolean undoSaved;
+    }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 

@@ -4,6 +4,12 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+### Changed
+- **Every base move's backup is checked before anything moves.** The Base Teleporter puts the backup of both places on the disk, reads it back and compares it. If it is damaged, cut short or not what was written, nothing moves.
+
+### Fixed
+- **A jump that ends before anything moved gives everything back:** all its energy and plasma, the Landing Beacon with its name, and the cooldown. Before, a team lost all of these when the backup could not be saved. The Relocation Core says why, and the server log has the details.
+
 ## [1.34.0] - 2026-12-25
 
 Network protocol 30 (was 29): every server and every player needs this version together.

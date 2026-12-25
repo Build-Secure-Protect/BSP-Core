@@ -388,6 +388,53 @@ public class RelocationRunGameTests {
                 .thenSucceed();
     }
 
+    /** FR-1: a jump that ends before anything moved (its backup is no good) gives back all it took: energy, plasma, the beacon and the cooldown. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void relocation_a_jump_with_a_bad_backup_gives_everything_back(GameTestHelper h) {
+        UUID owner = UUID.randomUUID();
+        RelocationCoreBlockEntity be = machine(h, owner, true);
+        var server = h.getLevel().getServer();
+        boolean[] hit = new boolean[1];
+        h.startSequence()
+                .thenWaitUntil(() -> ready(h))
+                .thenExecute(() -> begins(h, RelocationRuns.start(h.getLevel(), h.absolutePos(CORE), null, target(h))))
+                .thenWaitUntil(() -> check(run(h).state() == RelocationRun.State.CHARGING, "charging: " + run(h).state() + " " + run(h).last()))
+                .thenExecute(() -> {
+                    check(cell(h).getEnergyStored() == 990_000, "the charge took its energy: " + cell(h).getEnergyStored());
+                    com.mrgregles.bsp_core.relocation.BlockMover.SPOIL_FOR_TEST.put("core " + h.absolutePos(CORE).toShortString(), p -> {
+                        hit[0] = true;
+                        try {
+                            java.nio.file.Files.write(p, new byte[]{1, 2, 3});
+                        } catch (java.io.IOException e) {
+                            throw new java.io.UncheckedIOException(e);
+                        }
+                    });
+                    run(h).fastForward();
+                })
+                .thenWaitUntil(() -> check(hit[0] && run(h).state() == RelocationRun.State.IDLE, "the jump ended: " + hit[0] + " " + run(h).state()))
+                .thenExecute(() -> {
+                    check(run(h).last() != null && run(h).last().why() == RelocationRun.Why.BACKUP, "the core says why: " + run(h).last());
+                    check(h.getBlockState(CORE).getBlock() instanceof RelocationCoreBlock, "the base never moved");
+                    check(cell(h).getEnergyStored() == 1_000_000, "all the energy is back: " + cell(h).getEnergyStored());
+                    check(res(h).stored() == 10_000, "all the plasma is back: " + res(h).stored());
+                    check(be.paidFE == 0 && be.paidMB == 0, "nothing is owed twice");
+                    check(h.getBlockEntity(BEACON) instanceof LandingBeaconBlockEntity b && b.name().equals("Hill Fort") && owner.equals(b.placer()), "the beacon stands again, with its name");
+                    check(BeaconLedger.get(server).at(target(h)) != null, "and is on the list");
+                    check(com.mrgregles.bsp_core.relocation.run.RelocationOwners.held(server, be) == 0, "and not held as well");
+                    check(com.mrgregles.bsp_core.relocation.run.RelocationOwners.cooldownUntil(server, be) == 0, "no cooldown");
+                })
+                .thenWaitUntil(() -> ready(h))
+                .thenExecute(() -> {
+                    begins(h, RelocationRuns.start(h.getLevel(), h.absolutePos(CORE), null, target(h)));
+                    run(h).fastForward();
+                })
+                .thenWaitUntil(() -> {
+                    run(h).fastForward();
+                    check(h.getBlockState(BEACON).getBlock() instanceof RelocationCoreBlock, "the next try jumps: " + run(h).state() + " " + run(h).last());
+                })
+                .thenSucceed();
+    }
+
     /** RL-16 S1: a core broken during its charge ends the charge (no crash a second later). */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
     public static void relocation_breaking_the_core_mid_charge_ends_it(GameTestHelper h) {

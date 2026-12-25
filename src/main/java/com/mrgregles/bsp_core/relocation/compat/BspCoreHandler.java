@@ -276,6 +276,22 @@ public final class BspCoreHandler implements RelocationHandler {
         }
     }
 
+    /** FR-2: a block a full rollback put back from the backup is in our lists again, as it stands now. */
+    public static void listAgain(ServerLevel level, BlockPos pos) {
+        net.minecraft.core.GlobalPos at = net.minecraft.core.GlobalPos.of(level.dimension(), pos);
+        var be = level.getBlockEntity(pos);
+        if (be instanceof com.mrgregles.bsp_core.vault.CoinVaultBlockEntity vault) {
+            vault.recordInLedger();
+        } else if (be instanceof com.mrgregles.bsp_core.coin.CoinFactoryBlockEntity f && f.getOwner() != null) {
+            FactoryLedger ledger = FactoryLedger.get(level.getServer());
+            if (!ledger.all().getOrDefault(f.getOwner(), java.util.Set.of()).contains(at)) {
+                ledger.add(f.getOwner(), at);
+            }
+        } else if (be instanceof com.mrgregles.bsp_core.tracking.RemoteTransmitterBlockEntity t && t.getOwner() != null) {
+            TransmitterLedger.get(level.getServer()).add(level, pos, t.getOwner());
+        }
+    }
+
     /** Test hook: a first step of {@link #moved} that fails. */
     @Nullable
     public static Runnable failStepForTest;

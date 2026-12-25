@@ -55,7 +55,7 @@ public final class RelocationRun {
 
     /** Why a start was refused or a charge stopped, with a number where one helps (shortfall, seconds, problem count). */
     public enum Why { NOT_HERE, NOT_ALLOWED, COOLDOWN, BUSY, NO_TARGET, REGION, ENERGY, PLASMA, ANCHORS, LANDING,
-        PYLONS, BEACON_GONE, STEAL, SIGNAL_LOST, CANCELLED, ENGINE }
+        PYLONS, BEACON_GONE, STEAL, SIGNAL_LOST, CANCELLED, ENGINE, BACKUP }
 
     public record Reason(Why why, long value) {}
 
@@ -628,11 +628,7 @@ public final class RelocationRun {
         to.setBlock(beacon.pos(), Blocks.AIR.defaultBlockState(), 3);
         String no = BlockMover.refusal(level, from, to, offset, new com.mrgregles.bsp_core.relocation.Mask(be.region(), core, be.facing()));
         if (no != null) {
-            to.setBlock(beacon.pos(), beaconState, 3); // not the team's doing: the beacon goes back and everything is refunded
-            if (beaconPlacer != null && to.getBlockEntity(beacon.pos()) instanceof com.mrgregles.bsp_core.relocation.landing.LandingBeaconBlockEntity b) {
-                b.set(beaconName, beaconPlacer);
-                BeaconLedger.get(level.getServer()).put(beacon.dimension(), beacon.pos(), beaconName, beaconPlacer);
-            }
+            putBeacon(to, beacon, beaconState, beaconName, beaconPlacer); // not the team's doing: the beacon goes back
             BSPCore.LOGGER.warn("Base Teleporter at {} could not jump: {}", core, no);
             cancel(new Reason(Why.ENGINE, 0), false, null); // RL-16 S4: half back, as any cancel (most refusals are caught before paying)
             return;
@@ -640,7 +636,7 @@ public final class RelocationRun {
         endEffects("MOVING");
         BeaconLedger.get(level.getServer()).remove(beacon.dimension(), beacon.pos());
         RelocationOwners.addHeld(level.getServer(), be);
-        RelocationOwners.startCooldown(level.getServer(), be, level.getGameTime() + BSPConfig.getOr(BSPConfig.RELOCATION_COOLDOWN_MINUTES, 30) * 60L * 20L, check.landingBox());
+        var uncool = RelocationOwners.startCooldown(level.getServer(), be, level.getGameTime() + BSPConfig.getOr(BSPConfig.RELOCATION_COOLDOWN_MINUTES, 30) * 60L * 20L, check.landingBox());
         be.paidFE = be.paidMB = 0;
         be.setChanged();
         if (hold != null) {
@@ -658,13 +654,43 @@ public final class RelocationRun {
         // the Allegiance Filter (Q48): with one in a bay, only the owner, the team and the team's pets go
         UUID allegiance = machine != null && machine.bays(level, UpgradeChipItem.Family.ALLEGIANCE) > 0 ? be.owner() : null;
         BlockPos land = beacon.pos();
+        GlobalPos target = beacon;
+        String name = beaconName;
+        UUID placer = beaconPlacer;
+        long fe = takenFE, mb = takenMB;
         BlockMover.start(level, from, to, offset, mask, allegiance, BSPConfig.getOr(BSPConfig.RELOCATION_BLOCKS_PER_TICK, 8192), "core " + core.toShortString(),
                 m -> {
                     state = State.IDLE;
                     if (m.phase() == BlockMover.Phase.DONE) {
                         arrive(to, land, m.to);
+                    } else if (m.phase() == BlockMover.Phase.FAILED && !m.waitsForRestore()) {
+                        // FR-1: nothing moved (no good backup, chunks that did not load, a refusal as it read the base): as if it never began
+                        RelocationCoreBlockEntity still = be();
+                        uncool.accept(still);
+                        if (to.getBlockState(land).canBeReplaced()) {
+                            if (still != null) {
+                                RelocationOwners.takeHeld(level.getServer(), still);
+                            }
+                            putBeacon(to, target, beaconState, name, placer);
+                        }
+                        if (still != null) {
+                            still.paidFE = fe;
+                            still.paidMB = mb;
+                            still.setChanged();
+                            refundAfterRestart(); // all of it; now, or once the machine's chunks are there
+                        }
+                        this.last = new Reason(m.backupFailed() ? Why.BACKUP : Why.ENGINE, 0);
                     }
                 }).owner(be.owner());
+    }
+
+    /** Puts a Landing Beacon a jump took back, with its name and its place in the list. */
+    private void putBeacon(ServerLevel to, GlobalPos at, BlockState state, String name, @Nullable UUID placer) {
+        to.setBlock(at.pos(), state, 3);
+        if (placer != null && to.getBlockEntity(at.pos()) instanceof com.mrgregles.bsp_core.relocation.landing.LandingBeaconBlockEntity b) {
+            b.set(name, placer);
+            BeaconLedger.get(level.getServer()).put(at.dimension(), at.pos(), name, placer);
+        }
     }
 
     /** Ends a charge now, as if its time had run out (GameTests; an admin's test of a machine). */

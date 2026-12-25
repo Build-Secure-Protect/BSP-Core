@@ -188,7 +188,7 @@ public class CoinVaultBlockEntity extends BlockEntity {
         return out;
     }
 
-    void recordInLedger() {
+    public void recordInLedger() {
         if (level instanceof ServerLevel sl && owner != null) {
             VaultLedger.get(sl.getServer()).record(owner, GlobalPos.of(sl.dimension(), worldPosition), coinCounts());
         }

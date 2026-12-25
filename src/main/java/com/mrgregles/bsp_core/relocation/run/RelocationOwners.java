@@ -104,25 +104,49 @@ public final class RelocationOwners extends SavedData {
         return player == null ? null : com.mrgregles.bsp_core.api.BspTeams.teamOf(server, player).map(com.mrgregles.bsp_core.api.BspTeams.Team::id).orElse(null);
     }
 
-    /** A jump to {@code landing} starts the cooldown of the core, its owner, their team and the place it lands at. */
-    public static void startCooldown(MinecraftServer server, RelocationCoreBlockEntity be, long until, @javax.annotation.Nullable com.mrgregles.bsp_core.relocation.Box landing) {
+    /**
+     * A jump to {@code landing} starts the cooldown of the core, its owner, their team and the place it lands at. Returns what takes it
+     * back again, for a jump that moved nothing (it gets the core as it is then, or null).
+     */
+    public static java.util.function.Consumer<RelocationCoreBlockEntity> startCooldown(MinecraftServer server, RelocationCoreBlockEntity be, long until, @javax.annotation.Nullable com.mrgregles.bsp_core.relocation.Box landing) {
+        long coreWas = be.cooldownUntil;
         be.cooldownUntil = until;
         be.setChanged();
         RelocationOwners o = get(server);
+        Map<UUID, Long> was = new HashMap<>();
         long now = server.overworld().getGameTime();
         o.landed.removeIf(p -> p.until <= now);
         o.cooldown.values().removeIf(t -> t <= now);
         if (be.owner() != null) {
-            o.cooldown.put(be.owner(), until);
+            was.put(be.owner(), o.cooldown.put(be.owner(), until));
             UUID team = team(server, be.owner());
             if (team != null) {
-                o.cooldown.put(team, until);
+                was.put(team, o.cooldown.put(team, until));
             }
         }
-        if (landing != null) {
-            o.landed.add(new Landed(landing, until));
+        Landed place = landing == null ? null : new Landed(landing, until);
+        if (place != null) {
+            o.landed.add(place);
         }
         o.setDirty();
+        return core -> {
+            if (core != null) {
+                core.cooldownUntil = coreWas;
+                core.setChanged();
+            }
+            was.forEach((id, before) -> {
+                if (o.cooldown.getOrDefault(id, 0L) != until) {
+                    return; // another jump of theirs began since: its cooldown stays
+                }
+                if (before == null) {
+                    o.cooldown.remove(id);
+                } else {
+                    o.cooldown.put(id, before);
+                }
+            });
+            o.landed.remove(place);
+            o.setDirty();
+        };
     }
 
     /** GameTests: their places are used again by later tests, which start with no landing cooling down there. */

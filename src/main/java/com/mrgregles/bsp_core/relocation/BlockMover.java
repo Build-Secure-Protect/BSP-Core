@@ -170,6 +170,9 @@ public final class BlockMover {
     private boolean halted;
     /** Test hook: the backup write fails. */
     private boolean failBackup;
+    private boolean backupFailed;
+    /** Test hook: what the next move started by this name does to each backup file between its writing and its check. */
+    public static final java.util.Map<String, java.util.function.Consumer<java.nio.file.Path>> SPOIL_FOR_TEST = new java.util.concurrent.ConcurrentHashMap<>();
     /** The exact-copy audit (RL-A2): the whole move runs in one tick, after {@link #beforeRead}. */
     private boolean allAtOnce;
     @Nullable
@@ -242,6 +245,11 @@ public final class BlockMover {
     private BlockPos spoil;
 
     /** Test hook: the backup write fails, as a full disk would make it. */
+    /** The move ended with nothing changed because its backup could not be written, or did not read back as written. */
+    public boolean backupFailed() {
+        return backupFailed;
+    }
+
     public void failBackupForTest() {
         failBackup = true;
     }
@@ -581,14 +589,17 @@ public final class BlockMover {
                 throw new java.io.IOException("test hook: the backup write fails");
             }
             var dir = Backups.dir(server, id);
-            stats.backupBytes = Backups.writeNbt(dir.resolve(Backups.ORIGIN), Backups.encode(capture))
-                    + Backups.writeNbt(dir.resolve(Backups.LANDING), Backups.encode(landing));
+            var spoil = SPOIL_FOR_TEST.remove(who);
+            stats.backupBytes = Backups.writeNbt(dir.resolve(Backups.ORIGIN), Backups.encode(capture), spoil)
+                    + Backups.writeNbt(dir.resolve(Backups.LANDING), Backups.encode(landing), spoil);
             j.step(RelocationJournal.State.CAPTURED, null);
             Backups.writeJournal(server, j);
+            Backups.force(dir.resolve(Backups.JOURNAL));
         } catch (java.io.IOException | RuntimeException e) {
-            BSPCore.LOGGER.error("BSP-Core relocation: the backup of {} could not be written; nothing was moved", from, e);
+            BSPCore.LOGGER.error("BSP-Core relocation: the backup of {} could not be written and checked; nothing was moved", from, e);
             j.error = String.valueOf(e);
-            j.step(RelocationJournal.State.FAILED, "the backup could not be written; nothing was changed");
+            j.step(RelocationJournal.State.FAILED, "the backup could not be written and checked; nothing was changed");
+            backupFailed = true;
             Backups.writeJournalOrLog(server, j);
             phase = Phase.FAILED;
             return;
@@ -840,7 +851,7 @@ public final class BlockMover {
             try { // the copies are on disk in this tick, before any chunk is saved with the entities gone
                 CompoundTag t = new CompoundTag();
                 t.put("Entities", record.tags);
-                Backups.writeNbt(Backups.dir(level.getServer(), id).resolve(Backups.ENTITIES), t);
+                Backups.writeNbt(Backups.dir(level.getServer(), id).resolve(Backups.ENTITIES), t, null);
             } catch (java.io.IOException e) {
                 BSPCore.LOGGER.error("BSP-Core relocation: the entities of {} could not be written to its backup: {}", id, e.toString());
             }

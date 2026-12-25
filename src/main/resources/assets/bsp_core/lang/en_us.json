@@ -4156,5 +4156,6 @@
   "tooltip.bsp_core.plasma_network_scanner.sneak": "Sneak + right-click uses the block as usual",
   "message.bsp_core.plasma_network_scanner.none": "No plasma network runs here",
   "message.bsp_core.plasma_network_scanner.not_yours": "Only players who may use this network can see its map",
-  "jei.bsp_core.info.plasma_network_scanner": "Opens the network map from any block of a plasma line: a cable, repeater, valve, interface, extractor, injector, charger, tank or projector, or a machine with a Plasma Injector on it. The map shows the whole line in 3D. Blue cables bring enough, violet ones more than is used, red ones too little. It works only for players who may use the network, and never wears out."
+  "jei.bsp_core.info.plasma_network_scanner": "Opens the network map from any block of a plasma line: a cable, repeater, valve, interface, extractor, injector, charger, tank or projector, or a machine with a Plasma Injector on it. The map shows the whole line in 3D. Blue cables bring enough, violet ones more than is used, red ones too little. It works only for players who may use the network, and never wears out.",
+  "gui.bsp_core.relocation.why.backup": "The base's backup could not be saved, so nothing moved. Everything was given back. Tell an admin."
 }

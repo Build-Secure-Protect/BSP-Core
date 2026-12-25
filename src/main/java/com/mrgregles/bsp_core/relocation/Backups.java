@@ -72,6 +72,8 @@ public final class Backups {
     /** The entities the move carried, as they stood before it (RL-16 S11): a restore after a crash makes the missing ones again. */
     public static final String ENTITIES = "entities.nbt.gz";
     public static final String JOURNAL = "journal.json";
+    /** Both places as they stood when a full rollback began (FR-2): what undoes it. */
+    public static final String UNDO_ORIGIN = "undo-origin.nbt.gz", UNDO_LANDING = "undo-landing.nbt.gz";
     private static final DateTimeFormatter ID = DateTimeFormatter.ofPattern("yyMMdd-HHmmss");
 
     private Backups() {}
@@ -217,8 +219,13 @@ public final class Backups {
         return c;
     }
 
-    /** Writes {@code tag} gzipped at the fastest setting (it is written on the server thread), through a temporary file. */
-    static long writeNbt(Path file, CompoundTag tag) throws IOException {
+    /**
+     * Writes {@code tag} gzipped at the fastest setting (it is written on the server thread), through a temporary file, forces it to
+     * the disk and reads it back: an {@link IOException} when the file does not hold what was written (FR-1). {@code spoil}: a test
+     * hook that gets the file between the two.
+     */
+    static long writeNbt(Path file, CompoundTag tag, @Nullable java.util.function.Consumer<Path> spoil) throws IOException {
+        java.util.zip.CRC32 sum = new java.util.zip.CRC32();
         Files.createDirectories(file.getParent());
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         try (OutputStream raw = Files.newOutputStream(tmp);
@@ -227,14 +234,43 @@ public final class Backups {
                      def.setLevel(Deflater.BEST_SPEED);
                  }
              }, 1 << 16))) {
-            NbtIo.write(tag, out);
+            // compared as bytes, not as tags: a tag holding "not a number" never equals its own copy
+            DataOutputStream summed = new DataOutputStream(new java.util.zip.CheckedOutputStream(out, sum));
+            NbtIo.write(tag, summed);
+            summed.flush();
         }
+        force(tmp);
         try {
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         }
+        if (spoil != null) {
+            spoil.accept(file);
+        }
+        if (sumOf(file) != sum.getValue()) {
+            throw new IOException("the backup file " + file.getFileName() + " does not read back as it was written");
+        }
         return Files.size(file);
+    }
+
+    /** The checksum of what a gzipped file holds; an {@link IOException} when it is damaged or cut short. */
+    private static long sumOf(Path file) throws IOException {
+        java.util.zip.CRC32 sum = new java.util.zip.CRC32();
+        byte[] buf = new byte[1 << 16];
+        try (InputStream in = new java.util.zip.GZIPInputStream(Files.newInputStream(file), 1 << 16)) {
+            for (int n = in.read(buf); n >= 0; n = in.read(buf)) {
+                sum.update(buf, 0, n);
+            }
+        }
+        return sum.getValue();
+    }
+
+    /** Has the system put a file on the disk now, so a power cut cannot lose it. */
+    static void force(Path file) throws IOException {
+        try (java.nio.channels.FileChannel c = java.nio.channels.FileChannel.open(file, java.nio.file.StandardOpenOption.WRITE)) {
+            c.force(true);
+        }
     }
 
     static CompoundTag readNbt(Path file) throws IOException {

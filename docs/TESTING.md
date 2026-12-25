@@ -5490,3 +5490,12 @@ GameTests (class `PlasmaNetworkGameTests`, batch `plasma_network`): fourteen, wi
 - [ ] A player who may not use the totem gets "Only players who may use this network can see its map"; a block with no plasma gets "No plasma network runs here".
 - [ ] A long line (200 cables or more): the map stays smooth while turning it.
 - [ ] Read the map at GUI scale 2, 3 and 4.
+
+## Relocation, part 61: the backup is checked before a jump (2026-12-25, unreleased)
+- [ ] A jump of a large base (5,000 blocks or more) in the pack: the pause as it starts is no longer than you find acceptable (the log line "BSP-Core relocation: ... moved ..." gives "backup ... ms").
+- [ ] On a test server only: make `world/bsp_core/relocations` read-only, charge a jump and let it end. Nothing moves; the core says the backup could not be saved; all energy and plasma, the Landing Beacon and its name are back; there is no cooldown. Make the folder writable again: the next jump goes.
+
+GameTests: `relocation_a_damaged_backup_changes_nothing`, `relocation_a_backup_cut_short_changes_nothing`, `relocation_a_backup_of_something_else_changes_nothing`, `relocation_a_jump_with_a_bad_backup_gives_everything_back`.
+
+## Relocation, part 62: the full rollback, blocks and contents (2026-12-25, unreleased)
+Nothing to try in game yet: the command that starts it comes with a later part. GameTests (class `RelocationRollbackGameTests`, batches `relocation_rollback` and `relocation_rollback_stopped`): eight.

@@ -51,24 +51,24 @@ import java.util.UUID;
 public class RelocationBackupGameTests {
     private static final String EMPTY = "empty";
     private static final String BATCH = "relocation_backup";
-    private static final Vec3i EAST = new Vec3i(12, 0, 0);
+    static final Vec3i EAST = new Vec3i(12, 0, 0);
     /** The base: x 1..6, y 1..5, z 1..6 (180 positions); landing 12 east. */
     private static final BlockPos MIN = new BlockPos(1, 1, 1);
     private static final BlockPos MAX = new BlockPos(6, 5, 6);
-    private static final BlockPos CHEST = new BlockPos(2, 2, 2);
-    private static final BlockPos FURNACE = new BlockPos(4, 2, 2);
-    private static final BlockPos DOOR = new BlockPos(2, 2, 5);
-    private static final BlockPos PILLAR = new BlockPos(5, 3, 5);
+    static final BlockPos CHEST = new BlockPos(2, 2, 2);
+    static final BlockPos FURNACE = new BlockPos(4, 2, 2);
+    static final BlockPos DOOR = new BlockPos(2, 2, 5);
+    static final BlockPos PILLAR = new BlockPos(5, 3, 5);
     private static final BlockPos GLOW = new BlockPos(3, 4, 3);
     /** A grass plant at the landing before the move (under the base's floor), on dirt. */
     private static final BlockPos GRASS_AT_LANDING = new BlockPos(18, 1, 6);
-    private static final int BUDGET = 16;
+    static final int BUDGET = 16;
 
     /** The blocks of both places before the move, by absolute position. */
-    private record Before(Box from, Box to, Map<BlockPos, BlockState> states, String pigTag) {}
+    record Before(Box from, Box to, Map<BlockPos, BlockState> states, String pigTag) {}
 
 
-    private static Before build(GameTestHelper h) {
+    static Before build(GameTestHelper h) {
         // a barrier roof at the top of the test space: in a world where the test sits under ground, gravel above would fall in
         for (int x = 0; x <= 23; x++) {
             for (int z = 0; z <= 23; z++) {
@@ -120,7 +120,7 @@ public class RelocationBackupGameTests {
         return h.getLevel().getServer();
     }
 
-    private static int count(Container c, net.minecraft.world.item.Item item) {
+    static int count(Container c, net.minecraft.world.item.Item item) {
         int n = 0;
         for (int i = 0; i < c.getContainerSize(); i++) {
             if (c.getItem(i).is(item)) {
@@ -141,7 +141,7 @@ public class RelocationBackupGameTests {
     }
 
     /** Both places exactly as before the move, the chest and furnace full, one pig at the old place, nothing on the ground. */
-    private static void assertAsBefore(GameTestHelper h, Before b) {
+    static void assertAsBefore(GameTestHelper h, Before b) {
         ServerLevel level = h.getLevel();
         for (var e : b.states.entrySet()) {
             BlockState now = level.getBlockState(e.getKey());
@@ -391,6 +391,67 @@ public class RelocationBackupGameTests {
                 throw new GameTestAssertException("a move that changed nothing should not be restorable");
             }
             Backups.forget(server, m.id);
+        });
+    }
+
+    /** FR-1: a backup that does not read back as it was written stops the move before anything changes. */
+    private static void badBackup(GameTestHelper h, String who, String file, java.util.function.Consumer<java.nio.file.Path> spoil) {
+        Before b = build(h);
+        MinecraftServer server = server(h);
+        boolean[] hit = new boolean[1];
+        BlockMover.SPOIL_FOR_TEST.put(who, p -> {
+            if (p.getFileName().toString().equals(file)) {
+                hit[0] = true;
+                spoil.accept(p);
+            }
+        });
+        BlockMover m = BlockMover.start(h.getLevel(), b.from, EAST, BUDGET, who, null);
+        h.succeedWhen(() -> {
+            if (!m.finished()) {
+                throw new GameTestAssertException("still moving");
+            }
+            if (!hit[0] || !m.backupFailed() || m.phase() != BlockMover.Phase.FAILED || m.waitsForRestore() || Freeze.holds(m.id)) {
+                throw new GameTestAssertException("expected a clean stop: spoiled " + hit[0] + ", " + m.phase() + ", waiting " + m.waitsForRestore());
+            }
+            assertAsBefore(h, b);
+            RelocationJournal j = Backups.journal(server, m.id);
+            if (j == null || j.state != RelocationJournal.State.FAILED) {
+                throw new GameTestAssertException("journal should say FAILED: " + (j == null ? null : j.state));
+            }
+            Backups.forget(server, m.id);
+        });
+    }
+
+    private static void rewrite(java.nio.file.Path p, java.util.function.UnaryOperator<byte[]> change) {
+        try {
+            java.nio.file.Files.write(p, change.apply(java.nio.file.Files.readAllBytes(p)));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void relocation_a_damaged_backup_changes_nothing(GameTestHelper h) {
+        badBackup(h, "gametest damaged", Backups.ORIGIN, p -> rewrite(p, all -> {
+            all[all.length / 2] ^= 0x55;
+            return all;
+        }));
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void relocation_a_backup_cut_short_changes_nothing(GameTestHelper h) {
+        badBackup(h, "gametest short", Backups.LANDING, p -> rewrite(p, all -> java.util.Arrays.copyOf(all, all.length - 20)));
+    }
+
+    /** A sound file that holds something else (an older one left in its place). */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void relocation_a_backup_of_something_else_changes_nothing(GameTestHelper h) {
+        badBackup(h, "gametest other", Backups.ORIGIN, p -> {
+            try (java.io.OutputStream out = java.nio.file.Files.newOutputStream(p)) {
+                net.minecraft.nbt.NbtIo.writeCompressed(new net.minecraft.nbt.CompoundTag(), out);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
         });
     }
 
