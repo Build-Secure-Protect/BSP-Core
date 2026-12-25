@@ -4720,7 +4720,7 @@ These need BSP-Server Utilities' staff panel tab (not built yet; see the vault n
 
 GameTests: `rift_staff_lists_and_reads_every_store` (`rift_staff_a`), `rift_staff_change_is_refused_while_open_or_stale` (`rift_staff_b`), `rift_staff_puts_and_takes_items_with_staff_log_lines` (`rift_staff_c`), `rift_staff_sets_tanks_and_upgrades` (`rift_staff_d`), `rift_staff_take_owes_nothing_unless_written_and_holds_past_their_time_refuse` (`rift_staff_e`), `rift_staff_change_waiting_behind_a_take_is_answered_on_a_reset` (`rift_staff_f`). Not covered: the MySQL list query (`MySqlStore.riftList`), the panel, the amber LOG line's drawing.
 
-## Relocation, part 1: the move engine (2026-12-17, unreleased, protocol 29)
+## Relocation, part 1: the move engine (2026-12-17, 1.34.0, protocol 29)
 An admin command drives the engine on its own: `/bsp relocation test <x1 y1 z1> <x2 y2 z2> <dx> <dy> <dz>`. Vanilla blocks only.
 - [ ] Build a small base: a double chest and a chest full of items, a furnace smelting, a hopper feeding a chest, a water source spreading in a basin and lava in a glass cell, a door, a bed, a piston held out by a redstone block, tall grass, a sign with text, a banner with a pattern, a lever powering dust, a repeater and a lamp, an item frame with an item, a pig and an armour stand. Drop an item on the floor. Move the whole box 20 blocks away with the command. Everything arrives as it was: chests full, the furnace still smelting from where it was, the hopper still feeding, the water settles in its basin, the pairs whole, the sign and banner unchanged, the lamp lit, the frame on its wall with its item, the pig and stand moved. The dropped item stays where it was. The old place is air and nothing lies on the ground.
 - [ ] The landing and the old place light correctly: no dark patches inside the moved base, no glowing air where it was. Watch from outside both places, and walk in: the blocks you see are the real ones (break one, open a chest).
@@ -4732,7 +4732,7 @@ An admin command drives the engine on its own: `/bsp relocation test <x1 y1 z1> 
 
 GameTests (class `RelocationMoveGameTests`, batch `relocation_move`): `relocation_chest_arrives_full`, `relocation_furnace_keeps_progress`, `relocation_hopper_keeps_cooldown_and_items`, `relocation_fluids_move_and_settle`, `relocation_pairs_stay_whole` (door, bed, extended piston, tall grass), `relocation_sign_and_banner_keep_their_looks`, `relocation_redstone_keeps_power_and_ticks`, `relocation_entities_go_drops_stay`, `relocation_frozen_box_cannot_be_broken` (a player's break in both places, an explosion, a piston); and `relocation_big_box_keeps_to_the_budget` (batch `relocation_timing`: 64 x 64 x 64 with 512 chests, no tick over the budget, the timing in the log as "RL-1 timing"). 841/841 GameTests twice. Not covered: anything a player's client shows (block and light updates reaching players, frames redrawn at the new place), players moving (test players are not in the world), the server stopping mid-move, and other mods' blocks.
 
-## Relocation, part 2: backups, journal and restore (2026-12-17, unreleased, protocol 29)
+## Relocation, part 2: backups, journal and restore (2026-12-17, 1.34.0, protocol 29)
 Moves are still driven by `/bsp relocation test`. Backups are in `<world>/bsp_core/relocations/<id>/` (`origin.nbt.gz`, `landing.nbt.gz`, `journal.json`).
 - [ ] Move a small base (a chest with items, a furnace, a door, a pig) onto a landing with grass on it. `/bsp relocation list` shows the move as DONE with its id; `/bsp relocation info <id>` shows who, from where to where, the blocks counted, the most common blocks and the steps. The folder holds the three files.
 - [ ] `/bsp relocation restore <id>`: the base is back where it stood with its chest full, the pig back, the landing's grass back, nothing on the ground. A second restore of the same id is refused ("already restored").
@@ -4745,7 +4745,7 @@ Moves are still driven by `/bsp relocation test`. Backups are in `<world>/bsp_co
 
 GameTests (class `RelocationBackupGameTests`, batch `relocation_backup`): the engine is stopped as a dead server would leave it, then the start-up check runs and a restore from the files alone puts both places back exactly, the chest and furnace full, one pig, nothing on the ground, the journal RESTORED and a second restore refused: `relocation_restore_after_captured`, `relocation_restore_partway_through_place`, `relocation_restore_after_placed`, `relocation_restore_after_entities`, `relocation_restore_partway_through_clear`, `relocation_restore_after_cleared`, `relocation_restore_after_done`, `relocation_restore_after_an_error` (the engine throws partway through building). Also `relocation_restore_keeps_later_changes`, `relocation_failed_backup_changes_nothing`, `relocation_backup_files_hold_both_places`, `relocation_running_move_refuses_restore`, `relocation_old_backups_are_deleted` (and a journal stopped mid-write is marked failed). The RL-1 tests delete their backups when they pass, since the test world is kept between runs. 854/854 GameTests twice. Not covered: a real crash (the tests stop the engine in place instead), a restore that is itself stopped partway (it is run again from the world as it stands), the admin join message, and the commands' permissions.
 
-## Relocation, part 3: BSP-Core's own blocks (2026-12-17, unreleased, protocol 29)
+## Relocation, part 3: BSP-Core's own blocks (2026-12-17, 1.34.0, protocol 29)
 Moves are still driven by `/bsp relocation test`, which now takes BSP-Core blocks as well as vanilla ones.
 - [ ] Build a working base round an owned Shatter Totem with Output, Harvest and Anchor upgrades, a look and a friend on its access list: an extractor under it, an interface, a run of cables to a projector base and a Totem Projector with chunks picked, a formed Plasma Tank with plasma in it, a Decoy Totem on a power base, a Compass Tuner, a Coin Vault with coins, a Remote Transmitter, a crucible or refinery, a Coin Factory, a Rift Chest with an adapter and a pipe, and a chest tagged with the Machine Tagger. Mine a BSP ore near the totem so Harvest waits on it, and note the owner's score. Move it all 40 blocks. Everything works at the landing as before: the totem's screen shows the same owner, tier, upgrades, look, access and coating; the projector base fills; the tank is formed with the same plasma; the projector's chunks are held round the new place, laid out as before (the chunk screen); the decoy fools a compass at the new place; the tuner, vault (coins and interest), transmitter, machines and factory work; the Rift Chest's pipe still feeds the store; the Holo Grid shows the tagged chest at its new place; Harvest regrows the mined ore at the landing's spot; the score is unchanged. Nothing is left in the ledgers at the old place (`/bsp totem` lists, the chunk screen, the tracker grid).
 - [ ] Ores that moved with the box do not show up as mined for Harvest.
@@ -4756,7 +4756,7 @@ Moves are still driven by `/bsp relocation test`, which now takes BSP-Core block
 
 GameTests (class `RelocationBspGameTests`, batch `relocation_bsp`): `relocation_totem_keeps_owner_upgrades_score_and_harvest` (owner, tier, upgrades, ledger row, score, the chunk ledger, a Harvest spot moved, an ore in the box not counted, `TotemEvent.Moved`), `relocation_plasma_run_still_delivers`, `relocation_formed_tank_arrives_formed_and_full`, `relocation_chunk_holds_follow_totem_and_projector`, `relocation_ledgers_follow_and_come_back` (decoy, tuner, vault, transmitter, factory, forge pour, tracker tag; then a restore), `relocation_stopped_before_building_keeps_ledgers_home`, `relocation_link_left_behind_follows`, `relocation_refuses_admin_blocks_and_cut_multiblocks`; and `relocation_refuses_near_a_steal` (batch `relocation_steal`). 863/863 GameTests twice. Not covered: crucibles, refineries, the Coin Factory and the Rift Chest working after a move (they go as ordinary block entities, untested), the Coin Factory and Totem Forge ledgers with the real multiblocks (the test stands a block in for them), an Accelerator linked to a Decelerator in another world, a moved Decelerator with its Accelerator left behind, and anything a player's client shows.
 
-## Relocation, part 4: Refined Storage (2026-12-17, unreleased, protocol 29)
+## Relocation, part 4: Refined Storage (2026-12-17, 1.34.0, protocol 29)
 - [ ] Build a Refined Storage network: a controller with power, cables, a disk drive with two disks, a 4k storage block, an importer and an exporter with filters, a crafter with a pattern, a grid. Put items in. Move it all 40 blocks with `/bsp relocation test`. At the landing the grid lists the same items, the controller has the same energy, the importer and exporter keep their filters and work, the crafter crafts. Nothing is at the old place, and placing a new Refined Storage block there gives an empty one (nothing of the old network comes back).
 - [ ] Start an autocrafting job, move the base while it runs: it carries on at the landing.
 - [ ] A Network Transmitter and Receiver linked by a Network Card, both in the box: still linked after the move. With only the transmitter in the box: the card still names the receiver where it stands.
@@ -4767,7 +4767,7 @@ GameTests (class `RelocationBspGameTests`, batch `relocation_bsp`): `relocation_
 
 GameTests (class `RelocationRsGameTests`, batch `relocation_rs`, against the pack's Refined Storage with `-PwithPipes=<the pack's mods folder>`; without it they pass as skipped): `relocation_refined_storage_keeps_its_items_and_comes_back` (a creative controller, a cable and a 1k storage block with 40 diamonds placed as a player: moved, the landing's network lists the 40 diamonds from the same storage with the block's priority, no network or node is left at the old place; restored, the same at the old place and nothing at the landing), `relocation_refined_storage_stopped_before_its_handler_keeps_its_items_home` (the move stops after the blocks are built at the landing, where they made empty nodes; the restore keeps the old place's storage and drops the landing's). `relocation_restore_keeps_later_changes` also opens the moved door at the landing and expects it back open. 865/865 GameTests twice plain and twice with `-PwithPipes`. Not covered: disk drives, crafters, importers and exporters, network cards and crafting tasks (they go the same way as the storage block's node, untested), a network cut by the box, and anything a player's client shows.
 
-## Relocation, part 5: Create (2026-12-17, unreleased, protocol 29)
+## Relocation, part 5: Create (2026-12-17, 1.34.0, protocol 29)
 - [ ] Build a working Create line: a water wheel or steam engine (with its boiler and tanks), shafts, gears and a gearbox, a belt carrying items, a mechanical press and a mixer with a basin, a 2 by 2 fluid tank half full, an item vault with items, a deployer, funnels and a display link with its board. Move it 40 blocks. At the landing it all turns at the same speeds, the belt keeps its items, the tank and vault are whole with the same contents, the boiler keeps its heat level, the display link still shows on its board. Nothing is left at the old place.
 - [ ] A windmill (sails on a bearing, turning): the move is refused, naming the contraption. Stop the bearing (disassemble), move, start it again at the landing.
 - [ ] A box with a train track, station, signal or a Steam 'n' Rails block in it: refused, naming the block.
@@ -4775,34 +4775,34 @@ GameTests (class `RelocationRsGameTests`, batch `relocation_rs`, against the pac
 
 GameTests (class `RelocationCreateGameTests`, batch `relocation_create`, against the pack's Create with `-PwithPipes=<the pack's mods folder>`; without it they pass as skipped): `relocation_create_tank_arrives_formed_with_its_fluid` (two stacked tanks, 8 buckets of water: whole and full at the landing 60 ticks later), `relocation_create_shafts_keep_turning` (a creative motor and two shafts: same speed at the landing 100 ticks later), `relocation_create_refuses_trains` (a track in the box). 868/868 GameTests twice plain and twice with `-PwithPipes`. Not covered: belts, vaults, steam engines, the add-ons' blocks and contraption refusals (untested), and anything a player's client shows.
 
-## Relocation, part 6: Mekanism (2026-12-17, unreleased, protocol 29)
+## Relocation, part 6: Mekanism (2026-12-17, 1.34.0, protocol 29)
 - [ ] Build a Mekanism base: a dynamic tank half full, a thermoelectric boiler running from a heater, an induction matrix holding energy, a Digital Miner mid-run, a teleporter on a frequency, a QIO drive array and dashboard with items, universal cables, mechanical pipes and logistical transporters linking machines, a chemical tank. Move it 40 blocks. At the landing: the tank, boiler and matrix are formed with the same contents; the miner goes on from where it was (its whole body works: power and output on its ports); cables, pipes and transporters carry again; the teleporter keeps its frequency and players can teleport to it; QIO lists the same items. Nothing is left at the old place.
 - [ ] Pour water into the dynamic tank from a pump and start the move while it fills: nothing poured in is lost.
 - [ ] Restore the move: all of it is back and working at the old place.
 
 GameTests (class `RelocationMekanismGameTests`, batch `relocation_mekanism`; Mekanism is loaded in every dev run): `relocation_mekanism_dynamic_tank_arrives_formed_with_its_water` (10 buckets poured in the same tick the move starts; formed and full at the landing), `relocation_mekanism_cables_form_their_network` (three universal cables, one network of three at the landing), `relocation_mekanism_bounding_blocks_know_their_machine` (a Digital Miner's bounding blocks name the miner at the landing). 871/871 GameTests twice, and once with `-PwithPipes` (the Refined Storage and Create tests beside them). Not covered: boilers, matrices, fission and fusion reactors, SPS, teleporters, QIO, the miner running after the move, and anything a player's client shows.
 
-## Relocation, part 7: Applied Energistics 2 and Extended AE (2026-12-17, unreleased, protocol 29)
+## Relocation, part 7: Applied Energistics 2 and Extended AE (2026-12-17, 1.34.0, protocol 29)
 - [ ] Build an AE2 network: a controller with power, drives full of cells, a terminal, interfaces, pattern providers with patterns, a molecular assembler, import and export buses, a storage bus on a chest, P2P tunnels, a quantum bridge to another base, and an Extended AE wireless connector linked to one outside the box. Put items in and start an autocrafting job. Move it 40 blocks. At the landing the terminal lists the same items, the job carries on, buses and storage bus work, P2P and the quantum bridge connect, the wireless link holds. Nothing is left at the old place.
 - [ ] A spatial anchor in the box keeps its chunks loaded at the landing, not at the old place.
 - [ ] Restore the move: all of it is back and working.
 
 GameTests (class `RelocationAe2GameTests`, batch `relocation_ae2`, against the pack's AE2 and Extended AE with `-PwithPipes=<the pack's mods folder>`; without it they pass as skipped): `relocation_ae2_drive_keeps_its_items` (an ME Drive with a 1k cell of 40 diamonds on a creative energy cell: the grid at the landing lists them), `relocation_extended_ae_wireless_stays_connected` (one connector moved, its partner left: still linked both ways). No handler needed. 873/873 GameTests twice plain and twice with `-PwithPipes` (which now also loads Extended AE and Glodium). Not covered: controllers, crafting CPUs and jobs, pattern providers, P2P, quantum bridges, spatial IO and anchors, and anything a player's client shows.
 
-## Relocation, part 8: Ender IO (2026-12-17, unreleased, protocol 29)
+## Relocation, part 8: Ender IO (2026-12-17, 1.34.0, protocol 29)
 - [ ] Build with Ender IO: machines fed by energy, item and fluid conduits (with filters and extract/insert settings on their ends), a capacitor bank, and a named travel anchor with an icon. Run a conduit out of the box to a machine outside. Move it 40 blocks. At the landing the conduits carry again with the same filters and settings; the conduit outside keeps working with what is still beside it and moves nothing to the old place; the travel staff lists the anchor under its name at the landing and nothing at the old place.
 - [ ] Restore the move: the conduits join the one outside again, the anchor is back with its name.
 
 GameTests (class `RelocationEnderIoGameTests`, batch `relocation_enderio`, against the pack's Ender IO with `-PwithPipes=<the pack's mods folder>`; without it they pass as skipped): `relocation_ender_io_conduits_leave_no_ghosts` (three energy conduits placed as a player, two moved: the two form one graph at the landing, the one left is alone), `relocation_ender_io_travel_anchor_keeps_its_name`. 875/875 GameTests twice plain and twice with `-PwithPipes`. Not covered: item and fluid conduits with filters, conduits carrying after the move, Ender IO machines, the travel staff itself, and anything a player's client shows.
 
-## Relocation, part 9: Sophisticated Storage and Functional Storage (2026-12-17, unreleased, protocol 29)
+## Relocation, part 9: Sophisticated Storage and Functional Storage (2026-12-17, 1.34.0, protocol 29)
 - [ ] A Sophisticated Storage controller joined to barrels and chests (directly, through connectors, and a storage link a few blocks away) with items, and a storage I/O block; a Functional Storage controller linked to drawers with the Linking Tool, with an extension. Move it all 40 blocks. At the landing each controller lists the same items, puts new items into its storages, and its screen shows them; nothing is listed twice and nothing is left at the old place.
 - [ ] A controller whose storages are partly outside the box: it reaches only those that came with it (the others name where it was).
 - [ ] Restore the move: both controllers reach their storages again at the old place.
 
 GameTests (class `RelocationStorageGameTests`, batch `relocation_storage`, against the pack's Sophisticated Storage and Functional Storage with `-PwithStorage=<the pack's mods folder>`, which now also loads those and Titanium; without it they pass as skipped): `relocation_sophisticated_controller_keeps_its_storage` (controller and barrel placed as a player, 32 diamonds), `relocation_functional_controller_keeps_its_drawer` (controller linked to an oak drawer, 32 diamonds): each controller at the landing reaches the 32 and puts 8 more into its storage. 877/877 GameTests twice with `-PwithStorage`, three times plain, once more with `-PwithPipes`. The relocation GameTests now count only what their own run made (their own pig, items dropped since the test began, and a block round the places, inside the test's own space), so what an earlier failed run left in a test world does not fail them. Not covered: connectors, storage links, I/O blocks, extensions, a controller split by the box, and anything a player's client shows.
 
-## Relocation, part 10: XNet (2026-12-17, unreleased, protocol 29)
+## Relocation, part 10: XNet (2026-12-17, 1.34.0, protocol 29)
 - [ ] Build an XNet network: a controller with item, fluid and energy channels, coloured cables of two colours, normal and advanced connectors on chests, tanks and machines, a router linking two controllers. Move it 40 blocks. At the landing every channel works as before (same connectors, same settings, same colours), and nothing is left at the old place: placing a cable there joins nothing.
 - [ ] A network whose cable leaves the box: the part outside keeps its own controller; the moved part works with its own.
 - [ ] A wireless router in the box: the move is refused, naming it.
@@ -4810,19 +4810,19 @@ GameTests (class `RelocationStorageGameTests`, batch `relocation_storage`, again
 
 GameTests (class `RelocationXNetGameTests`, batch `relocation_xnet`, against the pack's XNet with `-PwithPipes=<the pack's mods folder>`; without it they pass as skipped): `relocation_xnet_channel_still_moves_items` (a controller's item channel between two chests: 8 more cobblestone put in at the landing reach the other chest), `relocation_xnet_refuses_a_wireless_router`. 879/879 GameTests twice plain and twice with `-PwithPipes`. Not covered: fluid and energy channels, cables of several colours, advanced connectors, routers, a network cut by the box, and anything a player's client shows.
 
-## Relocation, part 11: Waystones (2026-12-17, unreleased, protocol 29)
+## Relocation, part 11: Waystones (2026-12-17, 1.34.0, protocol 29)
 - [ ] Place a waystone, name it, make it global; have a second player activate it. Move it 40 blocks. Both players still list it under its name; teleporting to it (from another waystone, a warp stone, a scroll) arrives beside it at the landing; the old place is no destination. A sharestone and a warp plate in the box behave the same.
 - [ ] Restore the move: teleports arrive at the old place again.
 
 GameTests (class `RelocationWaystonesGameTests`, batch `relocation_waystones`, against the pack's Waystones with `-PwithPipes=<the pack's mods folder>`, which now also loads Waystones and Balm; without it they pass as skipped): `relocation_waystone_record_follows` (a waystone placed as a player and named: same id and name at the landing, its record names the landing). 880/880 GameTests twice plain and twice with `-PwithPipes`. Not covered: an actual teleport, sharestones, warp plates, portstones, and anything a player's client shows (its list of waystones refreshes when the player next opens it).
 
-## Relocation, part 12: the api for other mods (2026-12-17, unreleased, protocol 29)
+## Relocation, part 12: the api for other mods (2026-12-17, 1.34.0, protocol 29)
 - [ ] With BSP-Teleport installed (before it handles relocation): a box with a Portal Core or an Access Shop is refused, naming the block and BSP-Teleport. The same for a BSP-Region Guard, BSP-Server Utilities or BSP-InventorySync block.
 - [ ] Once a sister mod handles its blocks (its own changelog says so), its blocks move and its own checks apply.
 
 GameTests (class `RelocationBspGameTests`, batch `relocation_bsp`): `relocation_event_tells_where_blocks_went` (a move posts `RelocationEvent.Moved` with the box, the offset, which positions went, not a restore, old entries win; its restore posts one going back), `relocation_check_event_can_refuse`, `relocation_sister_mod_blocks_wait_for_their_mod`. `totems_survive_death_the_crafting_grid_a_kill_and_the_season_end` moved to the `lottery_draw` batch: it retires every totem on the test server and retired those of tests beside it in the default batch. 883/883 GameTests twice plain and twice with `-PwithPipes`. Not covered: a sister mod's own handling (its own tests).
 
-## Relocation, part 13: Thermal, Powah, Flux Networks, Industrial Foregoing (2026-12-18, unreleased, protocol 29)
+## Relocation, part 13: Thermal, Powah, Flux Networks, Industrial Foregoing (2026-12-18, 1.34.0, protocol 29)
 - [ ] Thermal: machines fed by energy ducts and fluid ducts (with servos and filters), a duct run leaving the box to a machine outside. Move it 40 blocks: at the landing the ducts carry again with their servos and filters; the run outside works with what is beside it; breaking a duct outside afterwards does not crash or log grid errors.
 - [ ] Powah: a reactor (multiblock) running, energy cells, cables, an ender cell on a channel. Move: the reactor is formed and running at the landing, cells keep their energy, cables carry, the ender cell keeps its channel.
 - [ ] Flux Networks: a controller, plugs and points on one network, one point left outside the box. Move: the network carries between the moved and the left devices; the network screen lists them at their new places.
@@ -4830,14 +4830,14 @@ GameTests (class `RelocationBspGameTests`, batch `relocation_bsp`): `relocation_
 
 GameTests (class `RelocationMachineGameTests`, batch `relocation_machines`, against the pack's mods with `-PwithPipes=<the pack's mods folder>`, which now also loads Thermal Expansion, Powah with Architectury and Cloth Config, Industrial Foregoing with Titanium, and Flux Networks; without it they pass as skipped): `relocation_powah_cables_keep_feeding`, `relocation_thermal_ducts_keep_feeding`, `relocation_flux_plug_and_point_keep_feeding` (each: a Powah creative cell feeds a Powah cell through two of them; the flow is proved before the move and again at the landing), `relocation_industrial_foregoing_black_hole_keeps_its_items` (1024 cobblestone). 887/887 GameTests twice plain and twice with `-PwithPipes`. Not covered: fluid ducts, servos and filters, a duct run cut by the box, Powah reactors and ender cells, Flux controllers and a network split by the box, other Industrial Foregoing machines, and anything a player's client shows.
 
-## Relocation, part 14: Compact Machines (2026-12-18, unreleased, protocol 29)
+## Relocation, part 14: Compact Machines (2026-12-18, 1.34.0, protocol 29)
 - [ ] A Compact Machine with a room holding a chest and a furnace, item, fluid and energy tunnels on several sides, fed and emptied by pipes outside the machine. Move it with the pipes 40 blocks. Right-clicking the machine with the Personal Shrinking Device enters the same room; the tunnels carry to and from the pipes at the landing; leaving the room puts you beside the machine at the landing.
 - [ ] Be inside the room during the move: leaving afterwards puts you at the machine's new place (or say where it puts you).
 - [ ] Restore the move: the machine opens into its room at the old place, tunnels work there.
 
 GameTests (class `RelocationCompactMachinesGameTests`, batch `relocation_cm`, against the pack's Compact Machines with `-PwithCm=<the pack's mods folder>`; without it they pass as skipped): `relocation_compact_machine_keeps_its_room_and_tunnels` (a machine linked to a room of the test's own with an item tunnel bound to it: at the landing the machine is linked to the room and the tunnel bound to it only; a restore puts both back). The RL-1 move tests now put a barrier roof at the top of their test space (gravel above fell into an old place in the Compact Machines test world). 888/888 GameTests twice plain and twice with `-PwithCm`. Not covered: a real room entered and left, tunnels carrying, a player inside the room during the move, and anything a player's client shows.
 
-## Relocation, part 15: Travel Anchors, RFTools teleporters, Botania Force Relay, Railcraft (2026-12-18, unreleased, protocol 29)
+## Relocation, part 15: Travel Anchors, RFTools teleporters, Botania Force Relay, Railcraft (2026-12-18, 1.34.0, protocol 29)
 - [ ] A named Travel Anchor in a base: move it 40 blocks. The anchor list (travel staff) shows the name at the new place, and nothing at the old place. Restore: the name is back at home only.
 - [ ] An RFTools matter receiver named "Vault", set to private with one allowed player, dialled from a transmitter outside the base: move the base. The dialling device lists "Vault" at the new place, still private (a player not allowed cannot use it), and the transmitter teleports there.
 - [ ] A transmitter and receiver both inside the base, dialled to each other: move; the beam still teleports between them at the new place.
@@ -4846,7 +4846,7 @@ GameTests (class `RelocationCompactMachinesGameTests`, batch `relocation_cm`, ag
 
 GameTests (class `RelocationByPositionGameTests`, batch `relocation_bypos`, against the pack's mods with `-PwithPipes=<the pack's mods folder>`; without it they pass as skipped): `relocation_travel_anchor_keeps_its_name` (and a restore), `relocation_rftools_receiver_keeps_its_id_name_and_privacy`, `relocation_force_relay_keeps_its_binding`, `relocation_railcraft_battery_keeps_its_charge`, `relocation_railcraft_refuses_a_signal`. With the handlers switched off all five fail. 893/893 twice plain and three times with `-PwithPipes`. Not covered: an actual teleport or travel, dialling devices, a piston pushing a relay, charge feeding a track, Railcraft's other charge blocks (feeders, electric tracks) and anything a player's client shows.
 
-## Relocation, part 16: PneumaticCraft, Entangled, Botania links, Electrodynamics (2026-12-18, unreleased, protocol 29)
+## Relocation, part 16: PneumaticCraft, Entangled, Botania links, Electrodynamics (2026-12-18, 1.34.0, protocol 29)
 - [ ] A working PneumaticCraft pressure chamber (any size, with a second valve) under pressure, mid-recipe: move it 40 blocks. It is still formed, keeps its pressure and items, and finishes the recipe.
 - [ ] An Entangled block bound to a chest in the base, and one bound to a chest outside it: move. The first reaches the moved chest; the second still reaches the chest left behind.
 - [ ] A chain of Botania Luminizers, an Endoflame bound to a spreader, and a Hydroangeas or functional flower bound to a pool, all in the base: move. Luminizers still carry an item along the chain; the flowers still feed the spreader and draw from the pool (the wand shows the bindings).
@@ -4854,7 +4854,7 @@ GameTests (class `RelocationByPositionGameTests`, batch `relocation_bypos`, agai
 
 GameTests (class `RelocationLinksGameTests`, batch `relocation_links`, with `-PwithPipes`, which now also loads PneumaticCraft, Entangled with its two libraries, Voltaic and Electrodynamics; without it they pass as skipped): `relocation_pressure_chamber_stays_formed`, `relocation_entangled_block_stays_bound`, `relocation_botania_bindings_follow`, `relocation_electrodynamics_refuses_a_quarry`. With the handler switched off the three link tests fail. 897/897 twice plain and twice with `-PwithPipes`. Not covered: a chamber cut by the box, a chamber working after the move, Entangled across worlds, an item actually carried by Luminizers, and anything a player's client shows.
 
-## Relocation, part 17: Integrated Dynamics, Extreme Reactors, Crafts & Additions, the rest (2026-12-18, unreleased, protocol 29)
+## Relocation, part 17: Integrated Dynamics, Extreme Reactors, Crafts & Additions, the rest (2026-12-18, 1.34.0, protocol 29)
 - [ ] An Integrated Dynamics network (cables, a variable store with cards, a display panel, an importer and exporter between two chests): move it. Every part is in one network at the landing, the display still shows its value, and items still flow.
 - [ ] A running Extreme Reactors reactor (and a turbine, if built) with fuel: move. It is assembled at the landing, keeps its fuel and waste, and still makes power.
 - [ ] A Create Crafts & Additions modular accumulator (2 by 2 by 2) holding energy: move. It is one accumulator at the landing with the same energy.
@@ -4864,7 +4864,7 @@ GameTests (class `RelocationRestGameTests`, batch `relocation_rest`, with `-Pwit
 
 
 
-## Relocation, part 18: the Base Teleporter's parts (2026-12-18, unreleased, protocol 29)
+## Relocation, part 18: the Base Teleporter's parts (2026-12-18, 1.34.0, protocol 29)
 - [ ] Place a Relocation Core: it stands two blocks high and needs the space above; breaking either half breaks both and drops one core.
 - [ ] Every part (Core, Energy Cell, Plasma Reservoir, Stability Anchor, Warp Coil, Trigger, Upgrade Bay, Display Panel, Conduit, Frame, and the six chips) shows its name and tooltip, and has a texture (no purple and black). Pickaxe mines them.
 - [ ] Upgrade Bay: right-click with a Range Upgrade puts it in; a second Range Upgrade does not go in; an Overwrite Upgrade goes in beside it; right-click with an empty hand takes the last one out; breaking the bay drops its chips.
@@ -4873,14 +4873,14 @@ GameTests (class `RelocationRestGameTests`, batch `relocation_rest`, with `-Pwit
 
 GameTests (class `RelocationMultiblockGameTests`, batches `relocation_machine` and `relocation_machine_far`): cells joined through a conduit count and a lone cell does not; cells touching each other bank up; coils count only touching the core (either half); a mirrored layout gets the bonus and an extra part breaks it; anchors on all four sides; breaking a conduit drops the parts behind it; of two cores the nearer owns a part and a tie owns it for neither; cells and reservoirs store and the core sees it; the bay holds one chip of each kind; far parts count half. 910/910 twice. Not covered: models and textures in a real client (the test server loads none), a chunk edge cutting a machine, and a machine of thousands of parts (the walk's per-tick share).
 
-## Relocation, part 19: the region and Teleport Pylons (2026-12-18, unreleased, protocol 29)
+## Relocation, part 19: the region and Teleport Pylons (2026-12-18, 1.34.0, protocol 29)
 - [ ] Place a Teleport Pylon: it has a name, a tooltip and a texture; a pickaxe mines it.
 - [ ] (Until the core's screen exists, RL-11, the region can only be read in a GameTest or with a debugger.) A new core's region is a 16 by 16 by 16 box from one block under the core upwards; it counts the blocks inside within a few seconds, and the count follows blocks placed, broken, exploded and grown inside.
 - [ ] Moving a base with `/bsp relocation test`: the core at the landing counts its region again.
 
 GameTests (class `RelocationRegionGameTests`, batch `relocation_region`): every shape's volume and surface against numbers worked out cell by cell; a lying box runs back from the core's facing; pylons needed for a 32 box (23) and a 32 sphere (11), at least 4 for a small region; the count matches a build and follows blocks placed and broken inside but not outside; five pylons near the surface stand and can lose one, a stacked one counts once, one deep inside and one outside do not, two broken leave the region short with two empty quarters; a part outside the region and a region moved off the core refuse. 915/915 twice. Not covered: a region crossing unloaded chunks (the count waits), a region the size of the caps (the per-tick share), and a move's own writes, which other cores' counts do not see until those cores load again.
 
-## Relocation, part 20: Landing Beacons and the landing check (2026-12-18, unreleased, protocol 30)
+## Relocation, part 20: Landing Beacons and the landing check (2026-12-18, 1.34.0, protocol 30)
 - [ ] Right-click a Landing Beacon you placed: a name screen opens with its name; type a new one and press Enter or Done. A teammate can do the same; another player gets "Only the team that placed this beacon can rename it" and no screen. An item renamed in an anvil keeps that name when placed. Breaking it removes it from the list (seen in the core's list once the screen exists, RL-11).
 - [ ] A client with an older BSP-Core is refused by a server with this one (network protocol 30).
 - [ ] (Until the core's screen, RL-11, the check runs from code.) A landing far into land nobody has visited is refused without the land being made: fly there afterwards and the terrain generates only then, with no hole or seam.
@@ -4888,7 +4888,7 @@ GameTests (class `RelocationRegionGameTests`, batch `relocation_region`): every 
 
 GameTests (class `RelocationLandingGameTests`, batch `relocation_landing`): a clear landing passes (a snow layer counts as clear) and the core lists only its owner's beacon; a stone in the way refuses until an Overwrite Upgrade sits in a bay; a chest refuses even with Overwrite; another player's totem 37 blocks off refuses, the owner's own does not count; a beacon 3,000,000 blocks away refuses as land never made and out of range, and the check neither loads nor makes that chunk; two Range Upgrades give 1,500, and a Nether place counts times 8; a beacon is renamed by its placer (trimmed, and the list follows) but not by a stranger, from more than 8 blocks or to a blank name. 922/922 twice. Not covered: the name screen itself in a client, a zone that blocks teleporting in (the zone code has its own tests), Region Guard claims (RL-14), a landing whose chunks are saved on disk but not loaded (the check loads them and waits), and the beacon being broken during a check.
 
-## Relocation, part 21: the jump (2026-12-18, unreleased, protocol 30)
+## Relocation, part 21: the jump (2026-12-18, 1.34.0, protocol 30)
 (Until the core's screen exists, RL-11, a jump is started by a Relocation Trigger: set the core's target with a debugger or a GameTest, or wait for RL-11.)
 - [ ] A box-shaped machine with filled cells and reservoirs, enough anchors and pylons, and a clear beacon: a redstone pulse into a Trigger starts the charge; the energy and plasma drop at once; after the charge time the base appears where the beacon stood, the beacon is gone (held by the core), and a second pulse is refused until 30 minutes pass.
 - [ ] Break a pylon while charging so fewer stand than needed: the charge stops, half the energy and plasma come back, and some blocks in the base break and drop (containers spill; totems never break). With a Shock Dampener III fitted, far fewer break.
@@ -4898,7 +4898,7 @@ GameTests (class `RelocationLandingGameTests`, batch `relocation_landing`): a cl
 
 GameTests (class `RelocationRunGameTests`, batch `relocation_run`): too little energy refuses with the 10,000 FE shortfall; costs paid at the start and half back on a cancel; charge time with 0 and 3 coils, the 15 s floor and 5 min cap, anchors per 5,000 blocks, the damage roll with Shock Dampener III and four-side anchors, double costs between worlds; a pylon broken while charging cancels with half back; seeded damage breaks exactly the rolled number and never the core or a totem; a pulse trigger starts it; a level trigger starts it and losing the signal cancels; a player outside the team, a cooldown and a sphere refuse; a whole charge ends in a jump through the move engine (core at the beacon, cooldown set, beacon held, the paid cell moved along). 931/931 twice. Not covered: ALL triggers, a steal starting mid-charge, a landing that stops being clear mid-charge, the restart refund, and anything a player sees (screen, boss bar, shimmer: RL-11, RL-12).
 
-## Relocation, part 22: shaped regions and other worlds (2026-12-18, unreleased, protocol 30)
+## Relocation, part 22: shaped regions and other worlds (2026-12-18, 1.34.0, protocol 30)
 - [ ] A sphere-shaped region round a base: after the jump, the corners of its box (outside the sphere) are still at the old place, and the landing's own blocks outside the sphere are untouched.
 - [ ] A jump to a beacon in the Nether (inside range: Nether places count their x and z times 8): it costs twice the energy and plasma; the base, its chests' contents, players and mobs inside arrive in the Nether.
 - [ ] A base with a Refined Storage, Mekanism, Create or other modded machine, or a Plasma Tank, jumping to another world is refused, naming the block.
@@ -4906,14 +4906,14 @@ GameTests (class `RelocationRunGameTests`, batch `relocation_run`): too little e
 
 GameTests (class `RelocationEngineShapesGameTests`, batch `relocation_engine_shapes`): only a sphere moves out of its box, the landing's corner is untouched, and a restore puts back just the sphere; a box with a chest of 7 diamonds, a stone and a pig moves to the Nether above its roof and a restore brings it all back; a Plasma Tank refuses another world but may move within one. 934/934 twice plain and twice with `-PwithPipes`. Not covered: a whole charge through the Base Teleporter to another world (its landing check needs generated Nether land near the test), a player crossing, and modded machines crossing (refused until their handlers learn).
 
-## Relocation, part 23: who goes with the base (2026-12-18, unreleased, protocol 30)
+## Relocation, part 23: who goes with the base (2026-12-18, 1.34.0, protocol 30)
 - [ ] Without the Allegiance Filter: players, mobs, villagers and pets inside the region go, and so do item frames (with their items), paintings, armour stands, minecarts and boats; dropped items, experience orbs and arrows stay.
 - [ ] With an Allegiance Filter in a bay: a teammate and the team's tamed wolf go; a player from another team and a wild cow stay, floating down with Slow Falling for 10 seconds; a stranger riding the team's horse is put off and stays.
 - [ ] A leashed animal whose fence knot is inside goes with its lead.
 
 GameTests (class `RelocationEntityGameTests`, batch `relocation_entities`): a pig and an item frame go, a dropped apple stays; the filter lets the owner, their tamed wolf and an armour stand through and holds a stranger and a wild cow back, and leaving behind gives 10 seconds of Slow Falling; a real move with the filter takes the pet and leaves the wild pig, floating. 937/937 twice. Not covered: real players crossing with the filter (mock players are not in the world's lists), a leashed animal, and riders.
 
-## Relocation, part 24: the core's screen (2026-12-18, unreleased, protocol 30)
+## Relocation, part 24: the core's screen (2026-12-18, 1.34.0, protocol 30)
 - [ ] Right-click a Relocation Core you placed: the screen opens on its last tab. A player from another team gets "Only the core's team can use it" and no screen.
 - [ ] REGION: each shape key changes the shape and the size rows (Box: width, height, depth; Cylinder: diameter, length; Sphere: diameter; Hexagon: across flats, length); minus and plus change sizes and offsets by 1 (by 8 with Shift); the map on the right redraws; blocks show "counting..." then the number; pylons and can-lose update as pylons are placed and broken; problems are listed in red. Nothing changes while charging.
 - [ ] SHOW OUTLINE closes the screen and draws the region's box in turquoise, each counted pylon, and (on LANDING, after a check) the landing's box in gold and its blocked spots in red, for a minute.
@@ -4926,7 +4926,7 @@ GameTests (class `RelocationEntityGameTests`, batch `relocation_entities`): a pi
 
 GameTests (class `RelocationScreenGameTests`, batch `relocation_screen`): the view reports the region, the count, pylons needed and standing, the beacon list, the state, the range and the cost; the actions change shape, size, offset, the beacon and the trigger settings and hand back a held beacon for the owner close by, and do nothing for a stranger or from 20 blocks away. 939/939 twice. Not covered: anything drawn (the screen, the map, the outline, Jade): it compiles, and has not been seen in a client.
 
-## Relocation, part 25: the countdown and the public screen (2026-12-18, unreleased, protocol 30)
+## Relocation, part 25: the countdown and the public screen (2026-12-18, 1.34.0, protocol 30)
 - [ ] An idle core's front shows a dark violet screen with a slowly breathing glow, a ring of runes and a diamond glyph; it reads the right way round from in front, from every facing.
 - [ ] Place Display Panels beside and above the core in the plane of its front: the screen spreads over them (up to 5 wide, 3 high); panels behind or in front of that plane are not part of it.
 - [ ] Start a charge: the screen shows the time left in large glyphs and the rune ring closes in; violet motes rise off every block of the region, more and faster as it goes, with a haze in the last quarter; a hum repeats, rising in pitch; at 10 seconds everyone near the base or the landing reads the warning in chat.
@@ -4936,14 +4936,14 @@ GameTests (class `RelocationScreenGameTests`, batch `relocation_screen`): the vi
 
 GameTests (class `RelocationCountdownGameTests`, batch `relocation_countdown`): the boss bar's viewers are the owner near the region and not a stranger beside them, nor the owner 77 blocks away, but the owner near the landing; Display Panels west of and above a north-facing core make a screen 2 wide and 3 high (a panel behind it does not count), and the core's update tells clients the charge's state, length and end. 941/941 twice. Not covered: anything drawn or heard (screen, motes, boss bar on screen, sounds, flash): not yet seen in a client.
 
-## Relocation, part 26: recipes (2026-12-19, unreleased)
+## Relocation, part 26: recipes (2026-12-19, 1.34.0)
 - [ ] JEI lists a crafting recipe for the Relocation Core, Energy Cell, Plasma Reservoir, Stability Anchor, Warp Coil, Trigger, Upgrade Bay, Display Panel (4), Conduit (8), Frame (8), Teleport Pylon (2), Landing Beacon and the six chips.
 - [ ] Craft one of each by hand in survival; the Allegiance Filter takes a banner of any colour.
 - [ ] Shock Dampener II is made from a Shock Dampener I, III from a II.
 
 GameTest (class `RelocationRecipeGameTests`, batch `relocation_recipes`): each of the 18 recipes loads, takes exactly the agreed parts and gives the agreed count, and its parts laid in a real 3 by 3 grid match only that recipe and make it. 942/942 twice plain and once with `-PwithPipes` (the pack's mods' recipes loaded, so no clash there either). The Relocation Armour's recipe comes with its block (RL-13c).
 
-## Relocation, part 27: the parts' shapes and the shared casing (2026-12-19, unreleased)
+## Relocation, part 27: the parts' shapes and the shared casing (2026-12-19, 1.34.0)
 - [ ] Place each part alone: it shows its casing all round (plinth and turquoise line at the foot, cornice, posts with bolts on all four corners) and its own body: the core's containment glass, pillars and monitor; the cell's glass, port rings (blue west, orange east) and struts; the reservoir's raised hexagons with a column of portholes; the anchor's braces; the coil's violet rings wound with copper; the trigger's channels and lamp; the bay's slope with four slots; the conduit's open lit ports; the frame's girders and braces; the pylon's foot and needle; the beacon's pad with rim lights and arrows.
 - [ ] Place two parts side by side: the casing between them disappears and the posts remain only on the outer corners; with a part above, the cornice and the top plates go; with one below, the plinth and line go.
 - [ ] Two cells side by side show a red bridge between their middles; a 2 by 2 by 2 reservoir shows one honeycomb with no band at the joins; two anchors east and west of each other share a belt; a conduit between two parts bolts a plate on each; three conduit lines meeting make a junction box; three pylons stacked make one needle with one foot; four beacons in a square make one pad with its projector at the middle.
@@ -4953,7 +4953,7 @@ GameTest (class `RelocationRecipeGameTests`, batch `relocation_recipes`): each o
 
 GameTest: `relocation_parts_know_what_touches_each_side` (batch `relocation_machine`): a core touching a cell and a conduit and with a frame above its top, two cells, two stacked pylons beside the core: each side reads part, same kind or nothing as it should, both halves of the core read alike, pylons join only pylons. 943/943 twice. The shapes themselves were exported outside the game and looked at from several sides; they have not been seen in a client. Moving and lit parts (core rings and void orb, cell energy core, gyro, pylon cap, pad hologram, bay chips, trigger signal, plasma) come in RL-13b2.
 
-## Relocation, part 28: moving and lit parts (2026-12-19, unreleased)
+## Relocation, part 28: moving and lit parts (2026-12-19, 1.34.0)
 - [ ] Core: three geared rings turn at the foot on different axes; the void orb turns behind the glass, its violet halo breathes and arcs flicker; the engine faces the same way as the monitor for each facing.
 - [ ] Energy Cell: the orange core tumbles with a red and an orange ring. Plasma Reservoir: empty shows no plasma; fill it and the plasma rises (a 2 by 2 by 2 tank shows its plasma running through the joins, each block filling to its own level). Stability Anchor: the gyro spins. Warp Coil: a brighter band runs up the rings. Teleport Pylon: only the top of a stack wears the floating crystal and its flickering beam. Landing Beacon: a turning hologram, one bigger one at the middle of a 2 by 2 pad.
 - [ ] Upgrade Bay: insert each chip: it stands upright in its family's slot as glowing glass with its own picture, and the light beside it comes on; take it out and both go.
@@ -4963,7 +4963,7 @@ GameTest: `relocation_parts_know_what_touches_each_side` (batch `relocation_mach
 
 GameTest: `relocation_parts_show_their_state_to_clients` (batch `relocation_machine`): a trigger reads 0, 15 beside a redstone block, 0 again once it goes; anchors, coils and pylons have their renderer block entity; a reservoir filled a quarter tells clients so. 944/944 twice. The moving pieces were exported and looked at outside the game; nothing has been seen in a client.
 
-## Relocation, part 29: Relocation Armour (2026-12-19, unreleased)
+## Relocation, part 29: Relocation Armour (2026-12-19, 1.34.0)
 - [ ] Place armour beside one part on the ground: a low (half-high) slope rising to the part, with a turquoise line at its low edge and three bolts. Beside parts on two sides that meet: an inner corner. Only on a part's diagonal: an outer corner. Between two opposite parts, or with nothing near: a plain block with glowing top edges.
 - [ ] Place armour on top of a part: full-height shapes, so a stepped machine gets ramps up each step.
 - [ ] Place or break a part on the armour's diagonal: the corner reshapes at once. Break the part beside a slope: it becomes a plain block.
@@ -4973,7 +4973,7 @@ GameTest: `relocation_parts_show_their_state_to_clients` (batch `relocation_mach
 
 GameTest: `relocation_armour_shapes_itself_from_the_parts_beside_it` (batch `relocation_machine`): a low slope facing the cell beside it, no more than half a block high; an outer corner at a diagonal part that turns when a second diagonal part is placed; an inner corner once parts stand on two meeting sides; a full block on top of a part. The recipe test now covers 19 recipes. 945/945 twice. The shapes were exported and looked at round a small stepped machine; not seen in a client.
 
-## Relocation, part 30: Region Guard claims and the relocation flag (2026-12-19, unreleased; needs BSP Region Guard 0.11.0 or later)
+## Relocation, part 30: Region Guard claims and the relocation flag (2026-12-19, 1.34.0; needs BSP Region Guard 0.11.0 or later)
 - [ ] Region Guard's admin screen lists a `relocation` flag under BSP-Core, allow by default.
 - [ ] A Landing Beacon inside another player's claim (not a teammate's): the LANDING view says "It touches 1 claims of other teams." and a charge will not start. Inside the owner's or a teammate's claim: no problem.
 - [ ] A landing outside every claim of the team: the LANDING view shows the gold warning that claims stay behind; inside a team claim holding the whole landing: no warning.
@@ -4982,7 +4982,7 @@ GameTest: `relocation_armour_shapes_itself_from_the_parts_beside_it` (batch `rel
 
 GameTests (with a stand-in for Region Guard): `relocation_claims_and_regions_stop_a_landing` (batch `relocation_claims_landing`: a stranger's claim refuses, the owner's own claim never does and holding the whole landing needs no warning, a denying region refuses the landing), `relocation_a_region_denying_relocation_holds_the_base` (batch `relocation_landing`: the region check refuses to leave while denied, and not once the rule goes). 947/947 in the checkout and the copy, one run after the other. Region Guard's own calls are not tested (it is not loaded in the tests).
 
-## Relocation, part 31: Base Teleporter settings on the admin panel (2026-12-19, unreleased, protocol 30)
+## Relocation, part 31: Base Teleporter settings on the admin panel (2026-12-19, 1.34.0, protocol 30)
 - [ ] `/bsp admin`, SETTINGS: a GENERAL / BASE TELEPORTER switch at the top right; GENERAL shows the old settings as before.
 - [ ] BASE TELEPORTER: six sections on the rail (SIZE, COSTS, CHARGE, RANGE, AFTER A JUMP, SERVERS, MODS); each number has a help line, − and + step it, Shift steps further; defaults gold, changes violet; SAVE greys to SAVED with nothing changed; DEFAULTS puts every default in the draft.
 - [ ] Change the blocks per anchor and save: the core's NEEDS view asks for the new number of anchors. Change the cooldown and jump: the new cooldown holds.
@@ -4993,7 +4993,7 @@ GameTests (with a stand-in for Region Guard): `relocation_claims_and_regions_sto
 
 GameTests (class `RelocationSettingsGameTests`, batch `relocation_landing`): only staff get the page and only admins save; a shortest charge over the longest and a list entry that is no id are refused and change nothing; saved numbers reach energy, plasma, anchors, charge time and range; a listed block or mod id refuses a base, another mod's id does not; the network's copy applies when valid and is ignored when broken or out of range. Each test puts the settings back. 951/951 in the checkout and the copy, one after the other. The page itself has not been seen in a client.
 
-## Relocation, part 32: the guide book and JEI/EMI (2026-12-19, unreleased)
+## Relocation, part 32: the guide book and JEI/EMI (2026-12-19, 1.34.0)
 - [ ] The BSP Field Guide has a seventh category, The Base Teleporter: Building the Machine, Region and Pylons, Where It Lands, Charging and Jumping, Upgrade Chips, Teleporter Recipes. Every page's text fits its page.
 - [ ] Building the Machine ends with a turnable 3D layout, "Both bonuses": the core with an anchor on each side at its foot, coils left and right and cells front and back of its top half.
 - [ ] Teleporter Recipes shows all 19 recipes, two to a page.
@@ -5001,14 +5001,14 @@ GameTests (class `RelocationSettingsGameTests`, batch `relocation_landing`): onl
 
 No GameTest (the book and JEI are client-side); the guide generator checks every recipe page names a real recipe, no page reads like a changelog, and no title is too long. 951/951 GameTests after the change.
 
-## Relocation, part 33: backups for a staff panel (2026-12-19, unreleased)
+## Relocation, part 33: backups for a staff panel (2026-12-19, 1.34.0)
 - [ ] Jump a base with a Base Teleporter: `/bsp relocation info <id>` still reads as before; the api's `backups(server)` (Server Utilities' tab once built) lists it with the core's owner, their team, both places, counts and the ten commonest blocks.
 - [ ] `/bsp relocation restore <id>` and `forget <id> [confirm]` answer as before (they share the api's steps).
 - [ ] From the staff panel (once Server Utilities builds its tab): restore and forget act and name the staff member in the server log.
 
 GameTest `relocation_staff_api_lists_and_manages_backups` (batch `relocation_backup`): a finished move with an owner is listed with its owner, both boxes, world, counts and commonest blocks; someone not an admin may not restore or forget through the player calls; the panel's restore runs and the backup then shows restored; forgetting takes it off the list. 952/952 in the checkout and the copy, one after the other.
 
-## Relocation, part 34: rules tightened (2026-12-19, unreleased)
+## Relocation, part 34: rules tightened (2026-12-19, 1.34.0)
 - [ ] Stretch a region into another team's claim, or over another player's totem: the REGION view says so and START refuses. A region over 2,097,152 places says it is too big.
 - [ ] A beacon placed by a player who has since left the team, and one above or below the world's height: the landing is refused.
 - [ ] Add blocks to the region during a charge: at the jump the extra energy and plasma are taken; with too little, the charge cancels with half back.
@@ -5020,7 +5020,7 @@ GameTest `relocation_staff_api_lists_and_manages_backups` (batch `relocation_bac
 
 GameTests (batches `relocation_run`, `relocation_backup`): the core broken mid-charge ends it; another player's totem in the region refuses; blocks added during the charge are paid for; a beacon listed under a stranger refuses; the cooldown survives a new core; a 200 by 60 by 200 region is too big; a trigger with its team away starts nothing; frozen places refuse a block set by code and water from beside them, and after a simulated crash that lost the pig from the landing, the restore makes it again. 960/960 twice in the copy; the checkout's own test world fails the old admin-panel listing test (its world has gathered more than 200 test players with totems), unrelated to the Base Teleporter.
 
-## Relocation, part 35: screens and looks (2026-12-19, unreleased)
+## Relocation, part 35: screens and looks (2026-12-19, 1.34.0)
 - [ ] Core screen: with two region problems, a landing in another world, no beacons, or no bays, every line after a wrapped one stays inside the panel; on STATUS the trigger keys sit under the last reason and work.
 - [ ] START and CANCEL sit side by side; CLOSE is below them and closes without cancelling.
 - [ ] Close the screen with Esc during a charge: it stays closed (the once-a-second update does not reopen it).
@@ -5037,7 +5037,7 @@ GameTests (batches `relocation_run`, `relocation_backup`): the core broken mid-c
 No new GameTests (screens and looks are client side); the settings and screen tests follow the new answers (lang keys; choices). The admin-panel listing test no longer depends on how many test players a world has gathered. 960/960 in the checkout and in the copy.
 
 
-## Relocation, part 36: exact copies (2026-12-19, unreleased)
+## Relocation, part 36: exact copies (2026-12-19, 1.34.0)
 - [ ] Build a repeater clock beside a few blocks, let a jump carry it, then restore it with `/bsp relocation restore <id>` while the clock runs: at home it keeps the beat it had at the landing (no skipped or doubled pulse).
 
 The exact-copy record (`relocation/ExactCopy`) is for GameTests and admin checks; it has no in-game screen. GameTests (batch `relocation_move`):
@@ -5045,7 +5045,7 @@ The exact-copy record (`relocation/ExactCopy`) is for GameTests and admin checks
 - it names a changed block, block entity data, contents, a compass pointing out of its box, a sign's text, a scheduled tick, a taken bed, an entity's name and a saved-data record;
 - a vanilla base (double chest, barrel, furnace fed by a hopper, brewing stand and campfire at work, sign written on both sides and waxed, banner, lectern with a book, jukebox playing, water cauldron, waterlogged slab, bed, lever, wire, repeater with a tick in flight, lamp, door, wheat, item frame, armour stand, named cow), moved and restored, each in a single tick: the landing is the base exactly, the old place is empty, the old place after the restore is exactly what stood at the landing, and the landing is as before.
 
-## Relocation, part 37: exact jumps for every vanilla kind (2026-12-19, unreleased)
+## Relocation, part 37: exact jumps for every vanilla kind (2026-12-19, 1.34.0)
 - [ ] Jump a base with a furnace mid-smelt beside a repeater clock: at the landing the furnace and the clock are where they were in their work (the clock's beat unbroken).
 - [ ] A librarian at work in the base: after the jump it walks to the same lectern at the landing and sleeps in the same bed; another villager nearby cannot take either.
 - [ ] Sleep in a bed in the base, jump, die: you respawn at the landing's bed. Log out before a jump, log in after it: you respawn there too.
@@ -5056,7 +5056,7 @@ The exact-copy record (`relocation/ExactCopy`) is for GameTests and admin checks
 
 GameTests (batch `relocation_move`), each a move and a restore through the exact-copy record: machines at work (furnaces, blast furnace, smoker, a hopper chain, brewing, campfires, a beehive with bees, a beacon with its power, a conduit), the same through a jump's normal pace, storage and looks (trapped chest, shulker box, dispenser, dropper, lectern with its page, chiseled bookshelf, decorated pot, hanging sign, banner, head, enchanting table, spawner, suspicious sand, jukebox, ender chest, barrel, potted flower, sculk blocks, bell, anvil, portal frame), redstone (power, a repeater's delay, a comparator's output, observer, button, torch, pistons extended, pushing and told to push, a note block played), parts and levels (cauldrons, candles, turtle eggs, a closed pool with sea pickles, respawn anchor, snow, amethyst, double plants, dripleaf, pitcher plant, crops at every age, berries, sapling, an open door, scaffolding), mobs that remember places (villager with job site, home and bell, bee, turtle, allay), entities (carts, boats with a rider, painting, frames, armour stand, a leashed horse, a sitting wolf, a named zombie, a skeleton riding a spider, end crystal, displays, interaction, marker), compasses, spawn points (there and, after the restore, home), light and heightmaps, a jump to the Nether and back, a sphere-shaped region, and the blocks that never move.
 
-## Team Map, part 1: who shows on JourneyMap (2026-12-19, unreleased; JourneyMap on the server and the clients)
+## Team Map, part 1: who shows on JourneyMap (2026-12-19, 1.34.0; JourneyMap on the server and the clients)
 Three players: A and B in one team, C in another team (or in none), none of them operators; and an operator D.
 - [ ] Start the dedicated server, then look at its log: "Team Map: JourneyMap's player radar now shows each player their team", then "set JourneyMap's Expanded Radar to ALL (was OPS)", "Hide Ops to off (was on)" and the other changes; on the next start "JourneyMap's server options left as they are". `journeymap/server/6.0/journeymap.server.global.config` now has `"worldPlayerRadar": "ALL"`, `"seeUndergroundPlayers": "ALL"` and `"hideOps": "false"`, and `config/bsp_core-team_map-journeymap.json` holds the old values.
 - [ ] A and B far apart (500+ blocks) in the same world: each sees the other on the fullscreen map, moving; on the minimap B is pinned to its edge in the team colour, and shows as the team marker once within its view.
@@ -5074,7 +5074,7 @@ Three players: A and B in one team, C in another team (or in none), none of them
 
 GameTests (`TeamMapGameTests`, default batch): teammates shown, other teams and players in no team hidden both ways, a team change counts at once; allies only while their team shares its coordinates, one way, and not after leaving the alliance; operators see everyone unless the switch is off (and then still their own team); operators hidden from players, teammates included, unless `hideOperators` is off (the operator list decides who is an operator); with teams off nobody shows but operators see everyone; with Team Map off everyone may be shown and JourneyMap's options are put back instead of set. With `-PwithJourneyMap` (see part 2) the hook and the options are checked against the real JourneyMap too.
 
-## Team Map, part 2: the team look on JourneyMap (2026-12-19, unreleased; JourneyMap on the server and the clients)
+## Team Map, part 2: the team look on JourneyMap (2026-12-19, 1.34.0; JourneyMap on the server and the clients)
 Same players: A and B in a gold team, C in an aqua team allied with it (sharing). The look is B in the mock-ups (`tools/preview/team_map_concepts.html`).
 - [ ] On A's minimap and fullscreen map, B is their skin's face (with its hat layer) in a round frame with a solid gold ring; JourneyMap's own marker for B is gone.
 - [ ] B turns round on the spot: the gold notch on the ring points the way B faces (north up, east right), in steps, on the fullscreen map and the minimap. If A's minimap is set to turn with the player, note whether the notch still points the right way (a known risk); the ring itself should stay in place as the map turns.
@@ -5094,7 +5094,7 @@ Same players: A and B in a gold team, C in an aqua team allied with it (sharing)
 GameTests (`TeamMapGameTests`): the roster lists the team (not the player), in the team's colour, and allies only while their team shares; a player in no team has nobody; operators see everyone; the packet round trip; a roster is sent the first time, when it changes and only then, and when Team Map is switched off; under cover means no sky above (checked under a stone roof and in the open) and never in a world without a sky; the marker art (square, face three pixels to one and clipped to the circle, solid and dashed rings in the right colours, a light edge and lifted colour for black, grey face and down-arrow under cover only, the notch above the ring, the face read from a skin with its hat only where drawn). The drawing on JourneyMap is client side and checked by the list above.
 
 With the real JourneyMap: `./gradlew runGameTestServer -PwithJourneyMap="<the pack instance's mods folder>"` also runs `team_map_against_the_real_journeymap` for real: JourneyMap made and started BSP-Core's server plugin; through JourneyMap's own events a teammate is kept, an outsider hidden, an operator sees everyone, a player JourneyMap hid stays hidden, and an outsider's leaving is not told; JourneyMap's options go from OPS / OPS / off / Hide Ops on to ALL / ALL / on / off, are saved with the old values recorded, a second start changes nothing, and putting back restores them except one the admin changed since. Without the option the test logs that it was skipped; with the option it fails if JourneyMap did not load.
-## Relocation, part 38: exact jumps for BSP-Core's blocks (2026-12-19, unreleased)
+## Relocation, part 38: exact jumps for BSP-Core's blocks (2026-12-19, 1.34.0)
 - [ ] Jump a base with a Coin Factory pressing, a Totem Forge mid-pour, a running Illyrium Crucible and a Magnetic Centrifuge: each carries on at the landing where it was; the forge's pour stays yours.
 - [ ] A Link Card in a chest (also a plain chest) and one in an item frame, written for an Accelerator in the base: after the jump both read the Accelerator's new place, and plugging one into a Decelerator links to it.
 - [ ] A Totem Compass in a chest, aimed at a totem in the base: after the jump it points at the totem's new place.
@@ -5103,7 +5103,7 @@ With the real JourneyMap: `./gradlew runGameTestServer -PwithJourneyMap="<the pa
 
 GameTests (batch `relocation_bsp`), each a move and a restore through the exact-copy record: machines at work (Tetrium Crucible, Combination Forge, Illyrium Crucible and Magnetic Centrifuge formed, an injector); the Coin Factory pressing, the Totem Forge mid-pour and the Illyrium Refinery formed with water and dust; plasma (a totem feeding a line to a base, a formed tank with plasma carrying powers, a mob chamber, battery charger, repeater, valve, battery); a totem with upgrades, coating and a harvest spot with its projector holding chunks, a decoy, tuner, vault, transmitter, Lead-Lined Chest with a Link Card and a Totem Compass, shielding, a Link Card in a plain chest, a Landing Beacon; an Accelerator ring linked to a Decelerator; a Base Teleporter with every part, a chip in a bay, charged, its target a beacon in its own region.
 
-## Illyrium yield: 3 nuggets per alloy (2026-12-19, unreleased)
+## Illyrium yield: 3 nuggets per alloy (2026-12-19, 1.34.0)
 - [ ] On a server whose `bsp_core-server.toml` still says `alloyNuggets = 1`, start it once: the log says "illyrium_crucible.alloyNuggets was the old default of 1 and is now 3", and the file now says `alloyNuggets = 3` and `alloyNuggetsMoved = true`.
 - [ ] Put Pure Illyrium Dust and Tetrium Dust in a formed Illyrium Crucible with lava: each job gives 3 Illyrium Nuggets.
 - [ ] JEI (or EMI): the Illyrium Crucible's alloy page shows 3 Illyrium Nuggets.
@@ -5111,7 +5111,7 @@ GameTests (batch `relocation_bsp`), each a move and a restore through the exact-
 
 GameTest (`CrucibleYieldGameTests`, batch `yield_config`): the default is 3; a saved 1 moves to 3 once and is marked; a 1 set after that stays; another value is left alone. `docs/BALANCE.md` is regenerated: an Illyrium Ingot costs 3 raw Illyrium and about 7 raw Tetrium.
 
-## Illyrium yield modules (2026-12-19, unreleased)
+## Illyrium yield modules (2026-12-19, 1.34.0)
 Look A in the mock-ups (`tools/preview/illyrium_yield_module_concepts.html`).
 - [ ] Craft an Alloy Yield Module (4 Illyrium Ingots, 4 Tetrium Plates, an Illyrium Processor) and a Refining Yield Module (4 Illyrium Ingots, 4 Diamonds, an Illyrium Filter). Their icons are circuit boards like the Crucible Yield Upgrade: violet nuggets under a teal crown, and a teal drop over pale dust. Tooltips: "+1 Illyrium Nuggets per alloy job" and "+17% chance of a second Pure Illyrium Dust per job".
 - [ ] Illyrium Crucible screen: UPGRADES row shows three touching slots captioned MODULES, then the RF slot after a gap. Hovering over an empty module slot names the module. Only Alloy Yield Modules go in.
@@ -5125,7 +5125,7 @@ Look A in the mock-ups (`tools/preview/illyrium_yield_module_concepts.html`).
 
 GameTests (`IllyriumYieldModuleGameTests`, batch `yield_config`): modules fit only their own slots and add a nugget each (3 to 6); real alloy jobs: a module added mid-job does not count, modules taken out for a moment cost that job, three all through make 6; real refining jobs: modules added mid-job give no second dust, three all through give two, a job waits when the output has room for one only, and fills the last space when no second dust can come; config values are put back even when a test fails; the slots sit where the screens draw them; a five-slot save loads into eight slots with its items. `docs/BALANCE.md` notes the modules (the costs are counted without them).
 
-## Relocation, part 39: exact jumps for the pack's blocks (2026-12-19, unreleased)
+## Relocation, part 39: exact jumps for the pack's blocks (2026-12-19, 1.34.0)
 - [ ] An Integrated Dynamics network in a base (cables, an Energy Battery, a Coal Generator, a Variable Store and a part on a cable): jump it. At the landing the network works at once (the parts read and write as before) and nothing at the old place belongs to it any more. Restore it: the same at home.
 - [ ] A fuelled Railcraft World Spike and a powered AE2 Spatial Anchor in a base, no player near: after the jump the chunks round their new place stay loaded and the old place's unload. Break the moved Spatial Anchor: its chunks unload.
 - [ ] A dark room lit by an Ender IO Powered Light hung on a capacitor bank: after the jump the room at the landing is lit as before, and the old place is dark (no light left hanging in the air).
@@ -5135,19 +5135,19 @@ GameTests (`IllyriumYieldModuleGameTests`, batch `yield_config`): modules fit on
 
 GameTests: the every-block sweep (`relocation_every_loaded_mod_block_moves_exactly`, batch `relocation_rest`, report `relocation-sweep.txt` in the test world) places every block of every loaded mod with its default data, as a player would, and moves and restores it through the exact-copy record; every block is exact, refused by a rule, or skipped with a reason: blocks with no item of their own, blocks that do not stay where placed or cannot stand alone (the checks above), Create's Large Water Wheel and Kinetic Bridge (above), the Ender IO lights, Black Hole Units and Powah's creative cell (their own tests), and creative-only debug blocks (AE2's, Titanium's test block). Runs: plain 181, `-PwithStorage` 304, `-PwithCm` 190, `-PwithPipes` 4,642 blocks. Targeted tests, each a move and a restore through the exact-copy record: `relocation_integrated_dynamics_network_moves_exactly`, `relocation_rftools_bare_receiver_moves_exactly` (batch `relocation_exact_mods`), `relocation_a_blocks_chunk_tickets_go_with_it`, `relocation_chunk_loaders_keep_their_chunks` (batch `relocation_tickets`), `relocation_ender_io_lit_light_and_its_nodes_move_exactly` (batch `relocation_enderio`).
 
-## Relocation, part 40: blocks no one can break stay (2026-12-20, unreleased)
+## Relocation, part 40: blocks no one can break stay (2026-12-20, 1.34.0)
 - [ ] A Base Teleporter whose region holds a block of bedrock (or a barrier, or an end portal frame): START is refused, naming the block and where it is. Shape the region so the block is outside it: START is allowed.
 
 GameTest `relocation_operator_blocks_and_the_never_list_refuse` (batch `relocation_move`): bedrock, a barrier and an end portal frame each refuse a move; a Shatter Totem and obsidian are not unbreakable; a shaped move that leaves the bedrock out is not refused.
 
-## Relocation, part 41: rules that guard blocks and totems (2026-12-20, unreleased)
+## Relocation, part 41: rules that guard blocks and totems (2026-12-20, 1.34.0)
 - [ ] A Base Teleporter with an Overwrite chip and a Shatter Totem, a Decoy, a Decoy Power Base or an Anti-Totem in the landing box: the landing is refused (the screen counts it), whatever the chip.
 - [ ] A region whose box reaches into another team's Region Guard claim: START is refused; the same box in the team's own claim is allowed.
 - [ ] During a charge, build a block in the landing box: within 10 seconds the charge ends for the landing and nothing moves.
 
 GameTests: `relocation_overwrite_never_replaces_totems_decoys_or_anti_totems`, `relocation_a_region_reaching_another_teams_claim_refuses` (batch `relocation_claims_region`), `relocation_the_owners_own_totem_in_the_region_is_no_problem`, `relocation_a_landing_blocked_during_the_charge_cancels_it`, `relocation_the_landing_is_checked_again_as_the_jump_happens` (batch `relocation_run`), `relocation_a_restore_leaves_strangers_at_the_landing`, `relocation_a_block_entity_that_fails_to_load_comes_home_from_the_backup`, `relocation_held_places_stop_endermen_projectiles_and_random_ticks` (batch `relocation_backup`), and the shaped-edge part of `relocation_refuses_admin_blocks_and_cut_multiblocks`.
 
-## Relocation, part 42: costs, refunds, damage and caps (2026-12-20, unreleased)
+## Relocation, part 42: costs, refunds, damage and caps (2026-12-20, 1.34.0)
 - [ ] A machine with a full Energy Cell and an empty Plasma Reservoir: START names the plasma it is short; with plasma but no Stability Anchor (a 5,000-block region needs one), it names the anchors short. Nothing is taken either time.
 - [ ] During a charge, break the Landing Beacon: the charge ends, half the energy and plasma come back, nothing in the base breaks.
 - [ ] During a charge, add blocks to the region and empty the Energy Cell: at the jump it is cancelled (half back) and nothing moves.
@@ -5155,7 +5155,7 @@ GameTests: `relocation_overwrite_never_replaces_totems_decoys_or_anti_totems`, `
 
 GameTests (batch `relocation_run` unless named): `relocation_too_little_plasma_or_too_few_anchors_refuses`, `relocation_a_region_problem_or_an_engine_refusal_stops_the_start_before_paying`, `relocation_a_refusal_at_the_jump_gives_half_back_and_the_beacon_back`, `relocation_a_jump_the_machine_cannot_pay_for_is_cancelled`, `relocation_a_restart_mid_charge_gives_everything_back`, `relocation_a_broken_beacon_cancels_with_no_damage`, `relocation_a_steal_starting_near_cancels_the_charge_with_no_damage` (batch `relocation_run_steal`), `relocation_damage_drops_as_mined_and_spares_containers`, `relocation_damage_never_breaks_unbreakable_blocks_or_fluids`, `relocation_shock_dampeners_cut_damage_and_the_best_counts` (batch `relocation_damage`), `relocation_size_caps_refuse_too_many_blocks_or_too_wide_a_region` (batch `relocation_caps`), `relocation_a_steal_near_the_landing_refuses_it` (batch `relocation_landing_steal`); the plasma part of `relocation_blocks_added_during_the_charge_are_paid_for`.
 
-## Relocation, part 43: landing, who may operate, the Allegiance Filter, where it works, cooldown (2026-12-20, unreleased)
+## Relocation, part 43: landing, who may operate, the Allegiance Filter, where it works, cooldown (2026-12-20, 1.34.0)
 - [ ] Place a Landing Beacon 2 blocks from the core: CHECK refuses it (the landing overlaps the region). Place one at the top of the world: CHECK refuses it (above the world).
 - [ ] With a view distance of 2, walk to the edge of land never visited and place a Landing Beacon there: CHECK refuses it as land never visited, and no new land appears beyond it. Two chunks further in, CHECK passes.
 - [ ] Add a TELEPORT_IN rule to an Anti Totem zone over the landing: CHECK refuses it; a zone with only TELEPORT_OUT or SET_HOME does not.
@@ -5175,7 +5175,7 @@ GameTests (batch `relocation_run` unless named): `relocation_too_little_plasma_o
 
 GameTests: `relocation_a_landing_over_the_region_or_off_the_top_of_the_world_refuses`, `relocation_a_beacon_off_the_list_or_gone_from_the_world_refuses`, `relocation_a_zone_keeping_teleports_out_refuses_the_landing`, `relocation_range_stops_at_the_cap`, `relocation_the_margin_round_the_landing_must_be_made_land_too`, `relocation_grass_water_and_lava_at_the_landing_count_as_clear`, `relocation_a_teammates_beacon_is_listed_and_may_be_landed_on` (batch `relocation_landing`), `relocation_a_beacon_in_a_world_without_totems_is_not_listed_and_refuses` (batch `relocation_wrong_world`); `relocation_overwrite_clears_the_landing_at_the_jump_with_no_drops`, `relocation_the_allegiance_chip_turns_the_filter_on_at_the_jump`, `relocation_the_region_and_beacon_are_locked_while_charging`, the 30-minute part of `relocation_a_charge_ends_in_a_jump` (batch `relocation_run`), `relocation_the_beacons_chunks_are_held_while_charging` (batch `relocation_landing_hold`), `relocation_the_cooldown_setting_sets_the_cooldown` (batch `relocation_cooldown_setting`), `relocation_it_works_only_in_totem_worlds_and_not_on_disabled_servers` (batch `relocation_where`); `relocation_enemies_cannot_open_the_core`, `relocation_the_action_packet_is_checked_before_it_acts`, `relocation_a_core_checks_its_landing_at_most_once_a_second`, `relocation_target_finds_the_beacon_by_its_place` (batch `relocation_screen`), `relocation_teammates_with_machines_access_and_admins_may_operate` (batch `relocation_operators`); `relocation_the_filter_lets_teammates_and_their_pets_go`, `relocation_a_refused_rider_is_put_off_the_teams_horse`, `relocation_experience_orbs_and_arrows_stay` (batch `relocation_entities`).
 
-## Relocation, part 44: triggers, charge time, settings, shapes, the machine, the screen, backups and the api (2026-12-20, unreleased)
+## Relocation, part 44: triggers, charge time, settings, shapes, the machine, the screen, backups and the api (2026-12-20, 1.34.0)
 - [ ] A LEVEL trigger at level 15 fed a signal of 14 (two redstone dust from a redstone block): nothing starts; set the level to 14: it starts. CANCEL with the signal still on: it does not start again until the signal goes and comes back.
 - [ ] A PULSE trigger with "cancel on loss" on: a button's pulse starts the charge and its ending does not cancel it.
 - [ ] Two triggers on ALL (LEVEL): one on starts nothing, both on start it; on ANY one is enough. On ALL with PULSE: pulses 2 s apart start it, pulses 3 s apart do not.
@@ -5198,7 +5198,7 @@ GameTests: `relocation_a_landing_over_the_region_or_off_the_top_of_the_world_ref
 
 GameTests: `relocation_a_level_trigger_needs_its_level_and_fires_once_while_held`, `relocation_a_pulse_charge_goes_on_when_the_pulse_ends`, `relocation_all_level_triggers_must_be_on_any_needs_one`, `relocation_all_pulse_triggers_must_pulse_within_two_seconds`, `relocation_a_trigger_with_no_beacon_chosen_refuses`, `relocation_charge_time_mirror_longest_and_shortest`, `relocation_the_charge_lasts_the_worked_out_time_with_its_coils` (batch `relocation_run`), `relocation_a_trigger_starts_while_an_operator_is_really_online` (batch `relocation_player_list`), `relocation_the_ten_second_warning_reaches_everyone_near` (batch `relocation_warning`); `relocation_offsets_and_lying_shapes_turn_with_the_core`, `relocation_pylons_needed_for_cylinders_and_hexagons`, `relocation_round_shapes_count_pylons_in_their_outer_two_layers`, `relocation_water_and_lava_are_counted` (batch `relocation_region`); `relocation_frames_and_armour_join_nothing_a_bay_joins_through_a_conduit`, `relocation_the_screen_view_shows_the_layout_bonuses` (batch `relocation_machine`); `relocation_the_public_screen_stops_at_five_by_three` (batch `relocation_countdown`); `relocation_any_all_is_a_choice_and_steps_are_clamped`, `relocation_the_beacon_name_packet_is_checked_on_the_server`, `relocation_held_beacons_follow_the_owner_to_a_new_core` (batch `relocation_screen`); `relocation_a_teammates_claim_never_refuses_and_no_claims_system_refuses_nothing`, `relocation_only_another_teams_totem_within_48_refuses_the_landing`, `relocation_range_settings_reach_the_range`, `relocation_settings_check_every_range_the_cap_and_the_lists` (batch `relocation_landing`); `relocation_the_keep_days_setting_reaches_the_prune`, `relocation_forgetting_an_unfinished_move_needs_confirm`, `relocation_admins_hear_of_unfinished_moves_when_they_join`, `relocation_staff_commands_ask_for_the_right_rank`, `relocation_the_api_says_where_places_are_frozen` (batch `relocation_backup`); `relocation_anti_totems_and_demo_totems_refuse_like_admin_blocks`, `relocation_the_event_names_the_landing_world` (batch `relocation_bsp`).
 
-## Relocation, part 45: anchors kept, a jump to another world, far parts, damage, the steal edge, shaped faces (2026-12-20, unreleased)
+## Relocation, part 45: anchors kept, a jump to another world, far parts, damage, the steal edge, shaped faces (2026-12-20, 1.34.0)
 - [ ] After a jump the Stability Anchors stand at the landing and the screen still counts them.
 - [ ] A Landing Beacon in the Nether (above the roof, within range): START pays twice the energy and plasma the screen shows for the same base in this world; the base lands in the Nether.
 - [ ] An Energy Cell joined through more than farConduit conduits (32): a jump takes twice the cost out of it.
@@ -5208,43 +5208,43 @@ GameTests: `relocation_a_level_trigger_needs_its_level_and_fires_once_while_held
 
 GameTests: the anchor part of `relocation_a_charge_ends_in_a_jump` (batch `relocation_run`), `relocation_a_pylon_lost_late_in_a_real_charge_breaks_the_worked_out_number` (batch `relocation_damage_run`), `relocation_a_far_cell_pays_double` (batch `relocation_far_pay`), `relocation_a_charge_to_the_nether_costs_double_and_lands_there` (batch `relocation_other_world`), `relocation_a_steal_150_blocks_from_the_landing_refuses_151_does_not` (batch `relocation_bsp`), `relocation_a_shaped_move_wakes_its_inner_faces` (batch `relocation_engine_shapes`).
 
-## Relocation, part 46: restores of a move that stopped partway (2026-12-20, unreleased)
+## Relocation, part 46: restores of a move that stopped partway (2026-12-20, 1.34.0)
 - [ ] Stop a jump of a base with a furnace mid-smelt, a brewing stand, a campfire, a hopper, a double chest, a sign, a lectern, a jukebox, beds, a door, redstone, a cow, an armour stand and an item frame by stopping the server partway (or `/bsp relocation test` on a big box and stop the server while it runs). After the restart both places are frozen; `/bsp relocation restore <id>` puts the base back exactly as it stood (contents, progress, the armour stand standing on its floor) and the landing exactly as it was.
 - [ ] Do the same with players standing on the base when the server stops after they went to the landing: after the restore they stand at home where they stood, not in or under the floor.
 
 GameTests (batch `relocation_move`): `relocation_exact_back_after_a_stop_once_captured`, `relocation_exact_back_after_a_stop_partway_through_place`, `relocation_exact_back_after_a_stop_once_placed`, `relocation_exact_back_after_a_stop_once_the_entities_went`, `relocation_exact_back_after_a_stop_partway_through_clear`, `relocation_exact_back_after_a_stop_once_cleared`, `relocation_exact_back_after_an_error_partway_through_place`.
 
-## Relocation, part 47: restores of stopped moves, every vanilla kind (2026-12-20, unreleased)
+## Relocation, part 47: restores of stopped moves, every vanilla kind (2026-12-20, 1.34.0)
 - [ ] Put two villagers with a bed and a workstation each, and a bell, on a base. Stop the server while a jump of it runs, after the villagers went to the landing (or `/bsp relocation test` on a big box and stop the server partway). After the restart, `/bsp relocation restore <id>`: each villager walks back to its own workstation and sleeps in its own bed; a third villager let loose nearby takes neither.
 - [ ] On a base with a piston powered in the very tick the jump starts (a button pressed just before the charge ends), stop the server right as the move starts. After the restore the piston is extended at home as it would have been.
 - [ ] Restore a stopped move of a base with machines at work, chests and barrels, redstone, cauldrons and candles, a horse on a leash, a sitting wolf, item frames, a painting, a minecart, rails and a nether portal: every block, its contents and every entity stand at home as they stood when the move started.
 
 GameTests (batch `relocation_move`): `relocation_exact_vanilla_machines_stopped_partway_through_place`, `relocation_exact_vanilla_machines_stopped_by_an_error`, `relocation_exact_vanilla_storage_stopped_once_cleared`, `relocation_exact_vanilla_redstone_stopped_once_captured`, `relocation_exact_vanilla_parts_and_levels_stopped_partway_through_clear`, `relocation_exact_vanilla_mobs_stopped_once_the_entities_went`, `relocation_exact_vanilla_mobs_stopped_once_cleared`, `relocation_exact_vanilla_entities_stopped_once_placed`, `relocation_exact_vanilla_entities_stopped_partway_through_clear`, `relocation_exact_vanilla_compasses_stopped_once_the_entities_went`, `relocation_exact_vanilla_spawn_points_stopped_once_cleared`, `relocation_exact_vanilla_light_and_heightmaps_stopped_partway_through_place`, `relocation_exact_vanilla_a_sphere_stopped_partway_through_clear`, `relocation_exact_vanilla_rails_portal_and_the_rest_stopped_once_captured`.
 
-## Relocation, part 48: restores of stopped moves, every BSP-Core kind (2026-12-20, unreleased)
+## Relocation, part 48: restores of stopped moves, every BSP-Core kind (2026-12-20, 1.34.0)
 - [ ] Put a Remote Transmitter and a Compass Tuner on a big base (a jump of several seconds) and jump it, operating another transmitter from afar while it runs. After the jump the remote list shows the base's transmitter at the landing, and the tuner is still yours there.
 - [ ] Stop the server partway through a jump of a base with machines at work, a Coin Factory, a Totem Forge mid-pour, a plasma tank and mob chamber, a totem with a projector, a Coin Vault, a Decoy Totem, a transmitter, a tuner, a Landing Beacon, an Accelerator linked to a Decelerator, and a Base Teleporter with all its parts. After the restart, `/bsp relocation restore <id>`: everything stands at home as it stood, with its owner, its chunk loading and its place in each ledger.
 
 GameTests (batch `relocation_bsp`): `relocation_exact_bsp_machines_stopped_partway_through_place`, `relocation_exact_bsp_factory_forge_and_refinery_stopped_once_the_entities_went`, `relocation_exact_bsp_plasma_line_tank_and_chamber_stopped_partway_through_clear`, `relocation_exact_bsp_totem_projector_ledgers_and_storage_stopped_once_placed`, `relocation_exact_bsp_totem_projector_ledgers_and_storage_stopped_once_cleared`, `relocation_exact_bsp_accelerator_and_decelerator_stopped_by_an_error`, `relocation_exact_bsp_base_teleporter_parts_stopped_once_captured`, `relocation_a_held_base_keeps_its_transmitter_and_tuner_rows`.
 
-## Relocation, part 49: restores of stopped moves, the pack mods (2026-12-20, unreleased)
+## Relocation, part 49: restores of stopped moves, the pack mods (2026-12-20, 1.34.0)
 - [ ] In the full pack, build a base with an AE2 network and drives, a Refined Storage grid, Mekanism machines at work with pipes, a Create contraption, an Integrated Dynamics network, an RFTools matter receiver, an Ender IO powered light and a Railcraft World Spike. Stop the server while a jump of it runs (partway through building the landing, or partway through clearing the old place). After the restart, `/bsp relocation restore <id>`: every block stands at home with its contents and settings, the networks form again, the receiver is listed, the World Spike and an AE2 Spatial Anchor hold their chunks at home, the Railcraft batteries keep their charge at home and none shows at the landing, and the landing is as it was.
 
 GameTests: `relocation_every_loaded_mod_block_comes_back_from_a_stop_partway_through_place` and `relocation_every_loaded_mod_block_comes_back_from_a_stop_partway_through_clear` (batch `relocation_rest`, every block of the loaded pack mods; reports `relocation-sweep-stopped-place.txt` and `relocation-sweep-stopped-clear.txt` in the test world's folder), `relocation_a_blocks_chunk_tickets_stopped_once_captured`, `relocation_chunk_loaders_stopped_once_cleared`, `relocation_chunk_loaders_stopped_partway_through_place`, `relocation_integrated_dynamics_network_stopped_once_the_entities_went`, `relocation_integrated_dynamics_network_stopped_partway_through_place`, `relocation_rftools_bare_receiver_stopped_partway_through_clear`, `relocation_ender_io_lit_light_and_its_nodes_stopped_once_placed` (the mod tests run in the flag runs that load their mods).
 
-## Relocation, part 50: restores of stopped moves to another world (2026-12-20, unreleased)
+## Relocation, part 50: restores of stopped moves to another world (2026-12-20, 1.34.0)
 - [ ] Jump a base with a villager, a pig, a bed, a chest and a furnace to a Landing Beacon in the Nether, and stop the server at different points of the move (several tries). After each restart, `/bsp relocation restore <id>`: the base stands at home as it stood, each mob once, at home; nothing is left in the Nether, and the Nether landing is as it was.
 - [ ] Before one such jump, drop an item on the base; during the wait for the restore, let a mob walk onto the Nether landing. After the restore the item still lies at home and the mob is still at the landing: a restore brings home only what the jump took.
 
 GameTests (batch `relocation_move`): `relocation_exact_vanilla_to_the_nether_stopped_once_captured`, `relocation_exact_vanilla_to_the_nether_stopped_partway_through_place`, `relocation_exact_vanilla_to_the_nether_stopped_once_placed`, `relocation_exact_vanilla_to_the_nether_stopped_once_the_entities_went`, `relocation_exact_vanilla_to_the_nether_stopped_partway_through_clear`, `relocation_exact_vanilla_to_the_nether_stopped_once_cleared`, `relocation_exact_vanilla_to_the_nether_stopped_by_an_error`, `relocation_a_crash_between_worlds_keeps_the_home_copy_of_an_entity`, `relocation_a_crash_between_worlds_leaves_what_was_not_carried`.
 
-## Relocation, part 51: held places give nothing away (2026-12-21, unreleased)
+## Relocation, part 51: held places give nothing away (2026-12-21, 1.34.0)
 - [ ] Stop the server partway through a jump (or `/bsp relocation test` on a big box and stop it while it runs) of a base with a lever hung on its outer edge, a chest in its floor with a hopper below it outside the box, a chest minecart, a pig, a lava source and TNT. While the places wait for the restore: break and replace the block the lever hangs on from outside; try to hit, open or ride the minecart and hit the pig; try a bucket and a dispenser with a bucket on the lava; power the TNT. Nothing drops, the hopper takes nothing, the minecart and pig are untouched, the lava stays, the TNT does not light. Then `/bsp relocation restore <id>`: the base stands at home exactly as before.
 - [ ] Jump a base holding a Create Redstone Link: nothing is dropped where the base stood.
 
 GameTests (batch `relocation_harness`): `relocation_a_held_block_drops_nothing_when_its_support_outside_goes`, `relocation_held_lava_and_tnt_give_nothing_up`, `relocation_held_entities_cannot_be_hit_used_or_hurt`, `relocation_a_carried_entity_killed_while_held_is_not_made_again`, `relocation_a_hopper_takes_nothing_from_a_held_landing`, `relocation_a_stopped_restore_brings_home_what_the_landing_holds`, `relocation_a_working_move_may_not_change_another_held_place`; the pipes sweep for the Redstone Link.
 
-## Render performance, part 1: machines hidden behind blocks are not drawn (2026-12-21, unreleased; best in the pack, with Entity Culling)
+## Render performance, part 1: machines hidden behind blocks are not drawn (2026-12-21, 1.34.0; best in the pack, with Entity Culling)
 - [ ] Build 6 or more Coin Factory slices with Motivators (demo mode on) and stand 15 blocks in front with F3 open. Note the frame rate. Put a solid wall of stone between you and the factories: the frame rate goes back to what it is with no factories, and nothing of them shows round the wall's edges. Turn round: the same.
 - [ ] Walk round each machine and look at it with the machine at each edge of the screen in turn (left, right, top, bottom), in every facing: a Coin Factory (one slice and a joined row, with Motivators), a Plasma Accelerator, a Plasma Decelerator, an Illyrium Crucible, an Illyrium Refinery, a Totem Forge, a Magnetic Centrifuge (6 layers), a Bounty Board, a Plasma Tank, a Tetrium Crucible, a Combination Forge, a Remote Transmitter and a Score Screen of 8 by 6 panels. No part of a machine blinks out before it leaves the screen.
 - [ ] Walk away from each machine: it disappears at about 64 blocks (the Score Screen at 96); a big Plasma Tank at 64 blocks from its nearest side, not from its corner.
@@ -5254,14 +5254,14 @@ GameTests (batch `relocation_harness`): `relocation_a_held_block_drops_nothing_w
 
 No GameTests: drawing is client-side. Checked in a dev client with the pack's Embeddium and Entity Culling. 8 factories behind a wall: 455 fps before, 1,471 after, the same as with none. An automatic check of every vertex drawn by the coin factory (4 facings and a joined pair), Tetrium Crucible, Combination Forge, Remote Transmitter and an 8 by 6 Score Screen found none outside its render box.
 
-## Relocation, part 52: crash safety (2026-12-23, unreleased)
+## Relocation, part 52: crash safety (2026-12-23, 1.34.0)
 - [ ] Jump a base, then kill the server process (not `/stop`) within a few seconds, before an autosave. Start it again: an admin who joins is told the move did not finish, both places are held, and `/bsp relocation restore <id>` puts the base back where it stood, with the landing as it was.
 - [ ] Jump a base and wait for an autosave (or `/save-all`), then kill the server: after the restart the move is finished and nothing is held.
 - [ ] Try `/bsp relocation forget <id>` on a move that stopped after its landing was built: the warning says blocks may stand at both places.
 
 GameTests (batch `relocation_crash`): `relocation_a_finished_move_says_done_only_once_saved`, `relocation_a_crash_before_the_save_leaves_the_move_to_restore`, `relocation_a_restore_that_cannot_start_lets_go`, `relocation_a_restore_cancelled_before_it_changed_anything_keeps_its_backup`; in `relocation_backup`: `relocation_a_block_entity_that_failed_to_load_comes_home_from_the_backup_even_once_touched`, `relocation_forgetting_an_unfinished_move_needs_confirm`.
 
-### Render performance, part 1: audit fixes (2026-12-23, unreleased)
+### Render performance, part 1: audit fixes (2026-12-23, 1.34.0)
 - [ ] As an admin, hold an Anti Totem block so the zone outlines show, then Save and Quit to the title screen while still holding it: no crash. Join again and walk to another world (the Nether): the outlines still come and go with the block in hand.
 - [ ] Stand inside a Totem Projector's aura with the projector behind a wall and press the aura key twice (hide, show): the cube comes back at once.
 - [ ] On a server with `auraSphereViewDistance` set to 96, walk away from an active Totem Projector: its aura cube shows to 96 blocks.
@@ -5269,7 +5269,7 @@ GameTests (batch `relocation_crash`): `relocation_a_finished_move_says_done_only
 
 Checked in the scratch dev client (Embeddium and Entity Culling) with an automatic check of every vertex drawn: none was outside its block entity's render box for the machines of part 1 (Coin Factory, multiblocks, Accelerator, Decelerator, Plasma Tank, Bounty Board, Tetrium Crucible, Combination Forge, Remote Transmitter, Score Screen, Totem Projector, Anti Totem), in every facing tested; the shop and storage blocks were checked later (part 4). Behind a wall, an Anti Totem and a Totem Projector were not drawn, then drawn while the outline or aura showed, then not drawn again. 1,145 GameTests passed.
 
-### Render performance, part 1: machines across chunk borders (2026-12-23, unreleased; best in the pack, with Entity Culling)
+### Render performance, part 1: machines across chunk borders (2026-12-23, 1.34.0; best in the pack, with Entity Culling)
 - [ ] Build a 12 by 6 by 12 Plasma Tank, fill it, and stand inside it (or right against its far side) facing away from its lowest corner: the plasma, gauges and ports all show. Turn slowly all the way round: nothing of the tank blinks out.
 - [ ] Build a Magnetic Centrifuge with 6 layers, stand close and look up at its top layers so its bottom is off screen: the top stays drawn. The same for a Totem Forge's chimney, an Accelerator ring's top and a Score Screen of 8 by 6 panels with its bottom-left panel just off screen.
 - [ ] Put each of these machines behind a solid stone wall (Coin Factory row, Accelerator, Magnetic Centrifuge, Plasma Tank): with F3 open, the frame rate is the same as with no machines there.
@@ -5277,7 +5277,7 @@ Checked in the scratch dev client (Embeddium and Entity Culling) with an automat
 
 Checked in the scratch dev client: from inside a 12-wide tank facing away from its lowest corner the tank was drawn every frame (FPS-1 as first built: not at all); 8 factories behind a wall were not drawn (1,034 fps against 427 in view); each of those machines drew inside its render box (the shop and storage blocks: part 4).
 
-## Render performance, part 2: less work per frame (2026-12-23, unreleased)
+## Render performance, part 2: less work per frame (2026-12-23, 1.34.0)
 - [ ] Look at a Trade Post up close: it looks as before (its metal grain is a little coarser, like the other machines).
 - [ ] Two Vendor Posts with open shops, one showing a zombie and one a villager: both mobs show and turn their heads; the frame rate with both in view is about what it is with one.
 - [ ] Join a Coin Factory slice to a row, and take one away: the walls, ribs, podium and Motivator links change at once.
@@ -5288,7 +5288,7 @@ Checked in the scratch dev client: from inside a 12-wide tank facing away from i
 
 Measured in the scratch dev client (Embeddium and Entity Culling), the same scene before and after: Trade Post 37,734 vertices and 0.65 ms a frame before, 3,494 and 0.11 ms after; 8 Coin Factories 1.05 to 0.80 ms; 27 Plasma Interfaces 0.15 to 0.08 ms; an 8 by 6 Score Screen 0.054 to 0.035 ms; the whole frame 480 to 730 fps with these in view. 1,145 GameTests passed.
 
-## Render performance, part 3: detail by distance and in shader shadows (2026-12-23, unreleased)
+## Render performance, part 3: detail by distance and in shader shadows (2026-12-23, 1.34.0)
 - [ ] Stand 10 blocks from a Coin Factory row with Motivators and a Magnetic Centrifuge at work: everything moves as before (belts, press, rollers, gears, coins, drums, ribs). Walk back slowly: at about 24 blocks the inside goes still and plain (belts dark bands, the press frame only, no coins), the outside, screen, lit strips, glass and Motivators stay. Walk in again: the workings come back at 24 blocks.
 - [ ] `config/bsp_core-client.toml` `[render] machineDetailDistance = 64`: the full workings show to 64 blocks; `= 8`: only up close.
 - [ ] With a shader pack (BSL or Complementary): the machines and their shadows look right near and far; a factory's shadow has the shape of the machine.
@@ -5296,7 +5296,7 @@ Measured in the scratch dev client (Embeddium and Entity Culling), the same scen
 
 Measured in the scratch dev client (Embeddium and Entity Culling), 8 factories and a 6-layer centrifuge at 40 blocks: factories 59,392 vertices and 0.87 ms a frame in full, 14,592 and 0.27 ms as their outside; centrifuge 30,360 to 9,336; the frame 416 to 717 fps; no change near. Under Oculus with BSL the shadow pass drew the outside only (14,592 vertices for the 8 factories, 1.1 ms, against about 67,800 and 4 ms in full). 1,145 GameTests passed.
 
-## Relocation, part 53: held places, saves and screens (2026-12-23, unreleased)
+## Relocation, part 53: held places, saves and screens (2026-12-23, 1.34.0)
 In parts 53 to 59 a ticked step is checked by the GameTests named below it (2026-12-24); the open ones need a look in game.
 
 - [x] While a stopped move waits for a restore, aim a dispenser with an empty bucket at a waterlogged stair and at powder snow in a held place: both stay as they are and the bucket stays empty.
@@ -5311,14 +5311,14 @@ The kill step was checked on 2026-12-24 by ending a test server at five moments 
 
 GameTests: in `relocation_harness` `relocation_a_held_waterlogged_block_and_powder_snow_give_nothing_up`, `relocation_a_carried_entity_killed_while_the_move_runs_is_not_made_again`; in `relocation_menus` `relocation_a_move_closes_screens_that_reach_from_afar`; in `relocation_crash` `relocation_a_finished_move_says_done_only_once_saved`, `relocation_a_restore_that_fails_partway_keeps_the_landings_block_events` (also its scheduled ticks), `relocation_a_loaded_chunk_that_does_not_tick_yet_is_waited_for`; in `relocation_exact_mods` (`-PwithPipes`) `relocation_a_hose_pulley_takes_and_pours_nothing_in_a_held_place`, `relocation_other_mods_machines_take_nothing_from_a_held_place` (Ranged Pumps and RFTools Builder only when loaded with `-PwithMore`).
 
-## Relocation, part 54: mobs and frames during the lift (2026-12-23, unreleased)
+## Relocation, part 54: mobs and frames during the lift (2026-12-23, 1.34.0)
 - [x] Jump a big base (10,000 blocks or more) with a villager at its workstation, an item frame on a chest and an armour stand on a barrel: at the landing the villager keeps its work, the frame hangs, the stand stands on its barrel.
 - [ ] Stand on a barrel in the region as the base jumps: you arrive on top of it, not inside.
 - [x] Jump a base with item frames to the Nether: each frame hangs on its own block.
 
 GameTests: `relocation_mobs_and_frames_wait_while_the_blocks_are_lifted`, `relocation_a_player_is_not_left_inside_a_landed_block`, `relocation_frames_move_once_to_overlapping_coordinates_in_another_world`; with pipes `relocation_ender_io_light_nodes_alone_in_their_section_are_taken`.
 
-## Relocation, part 55: the rules of a jump (2026-12-23, unreleased)
+## Relocation, part 55: the rules of a jump (2026-12-23, 1.34.0)
 - [x] Place another team's totem right beside the region, more than 48 blocks from the landing: the jump goes ahead and the totem stays. Within 48 blocks of the landing, or placed inside the region: refused. Carried by a player standing in the region (hand or inventory): the jump goes ahead.
 - [x] A zone that blocks teleporting out over part of the region: START is refused. A zone that forbids placing totems over the landing: refused.
 - [x] A Landing Beacon close to the world border with the region reaching past it: refused.
@@ -5329,7 +5329,7 @@ GameTests: `relocation_mobs_and_frames_wait_while_the_blocks_are_lifted`, `reloc
 
 GameTests (`relocation_run`, `relocation_landing`, `relocation_region`, `relocation_screen`): `relocation_a_teammates_core_waits_out_the_teams_cooldown`, `relocation_a_landed_base_cools_down_whoevers_core_it_is`, `relocation_starting_and_cancelling_over_and_over_is_held_to_one_a_second`, `relocation_a_level_left_on_fires_nothing_after_a_restart`, `relocation_a_charging_core_carried_off_gets_half_back`, `relocation_another_players_totem_beside_the_region_is_no_problem`, `relocation_a_totem_a_player_carries_refuses_nothing`, `relocation_a_zone_keeping_teleports_in_holds_the_base`, `relocation_overwrite_never_replaces_what_nothing_can_break`, `relocation_a_landing_past_the_world_border_refuses`, `relocation_a_zone_keeping_a_block_out_keeps_the_base_out`.
 
-## Relocation, part 56: the machine's parts and their owners (2026-12-23, unreleased)
+## Relocation, part 56: the machine's parts and their owners (2026-12-23, 1.34.0)
 - [x] Place a cell touching another team's machine: their core does not show it, and it joins your own core.
 - [x] As a stranger, right-click an Upgrade Bay with an empty hand and with a chip: nothing changes and you are told it is not yours. As its owner it works.
 - [x] Fill an Energy Cell and a Plasma Reservoir, break them: the items' tooltips say what they hold, and placed again they hold it. Empty ones stack with new ones.
@@ -5344,7 +5344,7 @@ GameTests (`relocation_screen`, `relocation_run`): `relocation_a_core_with_no_ow
 
 GameTests (`relocation_machine`, `relocation_machine_walks`, `relocation_machine_share`, `relocation_region`, `relocation_jump_waits`): `relocation_a_conduit_replaced_mid_charge_does_not_stop_the_jump`, `relocation_parts_stay_put_and_their_items_say_what_they_hold`, `relocation_parts_join_only_their_own_teams_cores`, `relocation_a_placed_part_knows_its_placer`, `relocation_an_upgrade_bays_chips_are_its_teams`, `relocation_a_machine_changed_all_the_time_still_finishes_its_walks`, `relocation_a_long_walk_does_not_hold_up_another_cores`, `relocation_a_walk_goes_on_when_a_chunk_loads`, `relocation_a_broken_cell_or_reservoir_keeps_what_it_holds`, `relocation_the_core_drops_for_the_right_tool_from_either_half`, `relocation_a_strangers_part_outside_the_region_is_no_problem`, `relocation_a_jump_waits_for_the_machines_walk`.
 
-## Relocation, part 57: what follows a base (2026-12-23, unreleased)
+## Relocation, part 57: what follows a base (2026-12-23, 1.34.0)
 - [x] Fill a Plasma Tank, take one casing out so it is no longer formed, and jump with all of it in the region: at the landing, put the casing back; the plasma is there.
 - [x] A Plasma Tank half inside the region: START is refused and names the tank.
 - [x] A sphere region with a chest, a shop stall or a tank in the box's corner outside the sphere: they stay and hold up nothing.
@@ -5353,7 +5353,7 @@ GameTests (`relocation_machine`, `relocation_machine_walks`, `relocation_machine
 
 GameTests (`relocation_follow`, `relocation_follow_fail`, `relocation_follow_shape`, `relocation_bsp`, `relocation_exact_vanilla`): `relocation_an_unformed_tank_goes_whole_with_its_plasma`, `relocation_a_shape_leaving_a_tanks_side_out_refuses`, `relocation_tracker_tags_follow_to_another_world`, `relocation_a_ledger_that_fails_leaves_the_others_following`, `relocation_blocks_beside_the_shape_refuse_nothing`, `relocation_a_restore_moves_only_positions_in_the_shape`, `relocation_a_forgotten_moves_chunk_tickets_are_dropped`.
 
-## Relocation, part 58: other mods' machines and networks (2026-12-23, unreleased)
+## Relocation, part 58: other mods' machines and networks (2026-12-23, 1.34.0)
 - [x] A Refined Storage network with a cable crossing the region's edge: START is refused and names the network. All inside: the jump goes, and a crafting job under way goes on at the landing.
 - [x] A Network Transmitter outside the region linked to a receiver inside: after the jump the remote part still works.
 - [ ] Link a wireless grid (and a wireless crafting monitor) to the base's network and put it in a chest far away, jump the base, take it out and use it: it opens the base's network without linking again. The same after a restore, and with a player who was offline during the jump.
@@ -5376,7 +5376,7 @@ GameTests (`relocation_follow`, `relocation_follow_fail`, `relocation_follow_sha
 
 GameTests (`relocation_edge`, `relocation_cm`, `relocation_landing`): `relocation_create_belt_cut_by_the_edge_refuses`, `relocation_nuclear_science_teleporters_lead_where_they_should`, `relocation_a_ballistix_silo_is_found_at_the_landing`, `relocation_a_silo_in_another_world_stays_on_ballistixs_list`, `mffs_answers_off_the_server_thread_without_waiting` (`-PwithMore`), `relocation_scheduled_ticks_are_saved_after_a_save_just_before`, `relocation_a_mod_whose_handler_cannot_start_stays`, `relocation_a_handler_that_fails_to_look_refuses`, `relocation_refined_storage_network_cut_by_the_edge_refuses`, `relocation_refined_storage_crafting_task_goes_with_its_items`, `relocation_wireless_grids_and_cards_find_the_base`, `relocation_ae2_wireless_terminals_find_the_base`, `relocation_thermal_ducts_keep_what_is_in_them`, `relocation_thermal_ducts_of_a_stopped_move_keep_what_is_in_them`, `relocation_thermal_ducts_cut_by_the_edge_share_what_is_in_them`, `relocation_a_finished_ranged_pump_begins_again`, `relocation_a_network_card_left_outside_follows_the_receiver`, `relocation_create_shafts_cut_by_the_edge_refuse`, `relocation_create_tank_cut_by_the_edge_refuses`, `relocation_create_chain_and_engine_cut_by_the_edge_refuse`, `relocation_create_engine_place_is_not_rewritten`, `relocation_mekanism_machine_cut_by_the_edge_refuses`, `relocation_mekanism_multiblock_cut_by_the_edge_refuses`, `relocation_xnet_router_keeps_its_network`, `relocation_xnet_network_cut_by_the_edge_refuses`, `relocation_integrated_dynamics_network_cut_by_the_edge_refuses`, `relocation_sophisticated_storage_cut_by_the_edge_refuses`, `relocation_functional_storage_cut_by_the_edge_refuses`, `relocation_land_let_go_a_moment_ago_is_made_land` (the mods' need `-PwithPipes` or `-PwithStorage`). Also `relocation_an_items_size_is_not_rewritten` (`relocation_edge`) and, in `relocation_exact_mods` with `-PwithPipes`, `relocation_integrated_dynamics_network_to_the_nether_and_back`, `relocation_integrated_dynamics_network_to_the_nether_stopped_once_the_entities_went`, `relocation_integrated_dynamics_network_to_the_nether_stopped_partway_through_place`.
 
-## Relocation, part 59: entities of other mods (2026-12-23, unreleased)
+## Relocation, part 59: entities of other mods (2026-12-23, 1.34.0)
 - [ ] Glue two blocks together with Create's super glue, jump, and pull them with a piston contraption at the landing: they move as one.
 - [ ] Sit on a Create seat (or a Quark stool) in the region as the base jumps: you arrive still sitting.
 - [ ] A Botania pool with a spark, and a chest with a PneumaticCraft logistics frame: both arrive with them on, and the frame keeps its filters.
@@ -5390,7 +5390,7 @@ GameTests (`relocation_edge`, `relocation_cm`, `relocation_landing`): `relocatio
 
 GameTests (`relocation_mod_entities`, `relocation_harness`): `relocation_glue_seats_sparks_and_frames_go_with_the_base`, `relocation_glue_seats_sparks_and_frames_come_back_from_a_stop` (`-PwithPipes`), `relocation_a_balloon_a_stool_and_an_aircraft_go_with_the_base`, `relocation_a_totem_of_holding_goes_with_the_base` (`-PwithPipes -PwithMore`), `relocation_a_landmine_goes_with_the_base` (`-PwithPipes`), `relocation_the_exact_copy_reads_positions_however_a_mod_writes_them`, `relocation_harvest_waits_for_a_held_place_and_grows_after`, `relocation_a_radioactive_block_takes_its_radiation_along` (`-PwithPipes`), `relocation_a_nuclear_science_loader_keeps_its_chunks` (`-PwithPipes -PwithMore`). The every-block sweep covers more of the pack with `./gradlew runGameTestServer -PwithPipes=<mods folder> -PwithMore=<mods folder> -PmoreMods=<jar names without versions, separated by commas>`.
 
-## Render performance, part 4: shops and storage (2026-12-23, unreleased)
+## Render performance, part 4: shops and storage (2026-12-23, 1.34.0)
 - [ ] A Bounty Board with four or more bounties: each poster shows WANTED, the face with its hat layer, the name, the reward, the time bar, the time left and who placed it, BONUS where one runs; the pages turn; a new bounty shows at once; a board with none shows the dim scan line. Text is never behind a panel, near or far.
 - [ ] Vendor Posts with different mobs: each shows its own mob, facing front, its head following you within six blocks. Change a post's mob: the new one shows.
 - [ ] Put a Vendor Post on the top block of a chunk section (F3: the third "Chunk" number 15) and look up at its mob from close by, so the post itself is off screen: the mob stays. The same for a 3 by 3 by 3 Coin Vault with only its upper part in view.
@@ -5399,14 +5399,14 @@ GameTests (`relocation_mod_entities`, `relocation_harness`): `relocation_glue_se
 
 Checked in the scratch dev client (Embeddium and Entity Culling) with a stocked market: 4 full Bounty Boards 0.78 to 0.16 ms a frame (152 to 16 changes of drawing type), a close-up of a board the same before and after; from above a chunk border a Vendor Post's mob and a joined vault were not drawn before and are now; nothing any of these blocks drew was outside its render box. Bounties, stock, mobs and icons were set on the test client; a Demo Totem was checked with a hat, not with a full look.
 
-## Render performance, part 5: detail by distance on the other machines (2026-12-23, unreleased)
+## Render performance, part 5: detail by distance on the other machines (2026-12-23, 1.34.0)
 - [ ] Walk back from each of these at work, past 24 blocks and in again: Plasma Accelerator (delivering), Plasma Decelerator, Illyrium Crucible, Illyrium Refinery, Totem Forge (mid-pour), a 3 by 3 by 3 Coin Vault, Tetrium Crucible, Combination Forge, Bounty Board with bounties, Compass Tuner at work. Up close they are as before. Past 24 blocks they keep their shape, colours, screens, tank levels and big moving parts; rivets, small lamps, vault keyholes, poster small print and the tuner's countdown go. The change at 24 blocks does not catch the eye.
 - [ ] The Accelerator's and Decelerator's blue glow shows near and far.
 - [ ] With a shader pack: these machines' shadows have the right shape.
 
 Measured in the scratch dev client (Embeddium and Entity Culling), one of each at 30 to 38 blocks: 27,362 vertices in full, 15,660 as their outside only; the same vertex counts in full as before the change. With Oculus and BSL every one of them drew its outside only in the shadow pass.
 
-## Render performance, part 6: Coin Factory still parts kept ready (2026-12-23, unreleased)
+## Render performance, part 6: Coin Factory still parts kept ready (2026-12-23, 1.34.0)
 - [ ] **In the full pack first** (it has ImmediatelyFast, which cannot load in a dev client): Coin Factories, single and in joined rows, in all four facings, at work, switched off and with Motivators. Every part is there, in place, lit like the blocks round it, and nothing flickers.
 - [ ] The lit strips pulse together as before; belts, press, rollers, pumps, coins and Motivators move.
 - [ ] Join and part slices, add and remove Motivators, switch a factory off and on, put a torch beside it and take it away: the machine follows at once.
@@ -5416,14 +5416,14 @@ Measured in the scratch dev client (Embeddium and Entity Culling), one of each a
 
 Measured in the scratch dev client (Embeddium and Entity Culling), 12 slices, the stored parts switched on and off in turn in one run: 1.68 to 0.82 ms a frame at 10 blocks, 0.61 to 0.38 ms at 40; vertices sent 86,520 to 29,280 and 21,144 to 3,696. Pictures before and after with the animation held still differ only in the glass. After a resource reload the factories looked the same. Under Oculus with BSL the vertex counts are as before.
 
-## Render performance, part 7: still parts kept ready on five more machines (2026-12-23, unreleased)
+## Render performance, part 7: still parts kept ready on five more machines (2026-12-23, 1.34.0)
 - [ ] **In the full pack** (ImmediatelyFast, with part 6): a Magnetic Centrifuge of 6 layers, a 3 by 3 by 3 Coin Vault, an Illyrium Crucible, an Illyrium Refinery and a Totem Forge, in different facings, idle and at work: every part in place, lit like the blocks round it, nothing flickers.
 - [ ] They move as before: the drums turn against each other, the crucible's cross and rings, the refinery's agitator and ring, the forge's wheels, dial and pour; lamps, screens, tank levels and progress bars follow.
 - [ ] Fit an RF upgrade, change a port's side setting, put in a filter, add a centrifuge layer: the machine shows it at once.
 
 Measured in the scratch dev client (Embeddium and Entity Culling), the stored parts switched on and off in turn in one run, at 10 blocks: centrifuge 0.64 to 0.24 ms a frame and 29,878 to 744 vertices sent; all five together about 0.95 to 0.49 ms. A sharper picture check (part 8) found the clear cover of the Totem Forge's pour button missing and a Refinery lamp flush with a pipe band; both are put right. With it running, 18 meshes were made in 8 seconds (at changes of state), not one a frame. Under Oculus with BSL everything is drawn as before.
 
-## Render performance, part 8: still parts kept ready on the rest of the machines (2026-12-23, unreleased)
+## Render performance, part 8: still parts kept ready on the rest of the machines (2026-12-23, 1.34.0)
 - [ ] **In the full pack** (ImmediatelyFast, with parts 6 and 7): several Accelerators, Decelerators, Bounty Boards, Tetrium Crucibles and Combination Forges in one place, in different facings, idle and at work: every part in place, lit like the blocks round it, nothing flickers.
 - [ ] The metal of the Accelerator and Decelerator is shaded the same from every side as you walk round it, and in the Nether.
 - [ ] A bounty posted, raised or run out shows on every board at once; the time bars and the lantern still move.
@@ -5432,7 +5432,7 @@ Measured in the scratch dev client (Embeddium and Entity Culling), the stored pa
 
 Measured in the scratch dev client (Embeddium and Entity Culling), 6 Accelerators, 6 Decelerators, 12 Bounty Boards, 16 Tetrium Crucibles and 16 Combination Forges in one view, the stored parts switched on and off in turn: whole frame 5.01 to 3.70 ms near, 3.58 to 2.54 ms far. Picture check: three shots each way with the animation held still, counting only pixels that differ the same way in all of them. What is left is edges one pixel wide, and the faces on the Bounty Board, which are now lit evenly. Under Oculus with BSL everything is sent in full, as before.
 
-## Render performance, part 9: aura cubes with the grid near you (2026-12-23, unreleased)
+## Render performance, part 9: aura cubes with the grid near you (2026-12-23, 1.34.0)
 - [ ] Walk up to the wall of a Fortify cube from outside: from afar only the edges and the faint sides show; the one-block grid fades in from about 6 blocks and is clear at 2 or 3. Nothing pops in or cuts off hard as you walk along the wall, past a corner and through it.
 - [ ] Inside a big cube (radius 15), away from every wall: edges and faint sides, no grid. In a corner: the grid on both walls.
 - [ ] The grid lines sit on block borders, so you can count blocks along the wall and build up to it.
@@ -5443,7 +5443,7 @@ Measured in the scratch dev client (Embeddium and Entity Culling), 6 Accelerator
 
 Measured in the scratch dev client (Embeddium and Entity Culling), the old and the new cube switched in turn, six totems with Fortify and Healing Aura at the top level: whole frame 5.4 to 1.2 ms; under Oculus with BSL, 56 to 5.8 ms. A Projector sending both at level 5: 15,288 to about 1,280 corners a frame beside its wall.
 
-## Render performance, part 10: the Base Teleporter's blocks (2026-12-24, unreleased)
+## Render performance, part 10: the Base Teleporter's blocks (2026-12-24, 1.34.0)
 - [ ] **In the full pack** (ImmediatelyFast, with parts 6 to 8; shaders off): a teleporter with Energy Cells, Plasma Reservoirs at different fills, Warp Coils, Stability Anchors, an Upgrade Bay with chips, Teleport Pylons and joined and single Landing Beacons. Every moving piece is there, in place, and nothing flickers: the cells' cores and rings, the anchors' gyros, the coils' pulse, the pylons' cap and beam, the core's rings, orb and arcs, the holograms.
 - [ ] The plasma in the reservoirs, the core's orb and the cells' cores keep moving on their skin, also with only cells or only the core in view.
 - [ ] Fill and drain a reservoir, put in and take out a chip, join and part reservoirs and landing pads, stack a pylon: the block follows at once.
@@ -5455,7 +5455,7 @@ Measured in the scratch dev client (Embeddium and Entity Culling), the old and t
 - [ ] With a shader pack: the machine looks as before; its shadow is that of the frames, without the workings inside.
 - [ ] F3+T with the machine in view: it comes back with the right textures.
 
-## Relocation, part 60: the Relocation Input Port (2026-12-24, unreleased)
+## Relocation, part 60: the Relocation Input Port (2026-12-24, 1.34.0)
 - [ ] Craft one in the pack: 1 Tetrium Ingot in the middle, 4 steel ingots in the corners, 4 bronze ingots on the sides, from any mod. JEI and EMI show the recipe and an information page.
 - [ ] A new port: black sockets, the dial on top points at neither sign, Jade says it is not set, and no cable fills the machine through it.
 - [ ] Right-click it: the screen shows cable, port and machine. ENERGY turns the sockets and the glass orange, PLASMA blue; the dial turns to the bolt or the drop. The screen follows at once, and a second player sees the block change.
@@ -5471,7 +5471,7 @@ Seen in a scratch dev client (no shaders, without the full pack): the three stat
 
 GameTests (class `RelocationPortGameTests`, batches `relocation_port` and `relocation_port_far`): what a port joins and does not; the only way in, and nothing out; even shares with nothing made or lost; far cells last; who may set it, how near, and only to a real type; the screens' numbers and the mirrored bonus; a Mekanism cable laid before the port was set; a Plasma Cable run into two reservoirs. Each of the eight fails with a fault put in on purpose.
 
-## Plasma network, part 1: figures and shares (2026-12-25, unreleased)
+## Plasma network, part 1: figures and shares (2026-12-25, 1.34.0)
 - [ ] Your line of 18 coin factories: with Jade, every cable that feeds a factory shows its mB/t, and the Plasma Interface's map gives every injector the same figure (a factory with two injectors gets two shares; one behind a Plasma Repeater gets a tenth less per repeater).
 - [ ] Put a second Plasma Interface, with no extractor, on the same line: the figures stay.
 - [ ] Break the first interface: every cable says "No plasma flowing" at once, and repeaters and valves go dark.
@@ -5481,7 +5481,7 @@ GameTests (class `RelocationPortGameTests`, batches `relocation_port` and `reloc
 
 GameTests (class `PlasmaNetworkGameTests`, batch `plasma_network`): fourteen, with part 2; the two 18-machine layouts are a split into branches (even before the fix) and a loop.
 
-## Plasma network, part 2: the map and the scanner (2026-12-25, unreleased)
+## Plasma network, part 2: the map and the scanner (2026-12-25, 1.34.0)
 - [ ] Craft the Plasma Network Scanner and look at it in the hand, in the inventory and in JEI.
 - [ ] Right-click with it: a cable, repeater, valve, interface, extractor, injector, charger, Tank Port, tank block, projector and its base, and a Coin Factory with an injector on it. Each opens the same map. Sneak + right-click uses the block as usual.
 - [ ] On your line of 18 coin factories: red cables and "x/500" on the factories while plasma is short; take factories off until it is enough: blue, then violet with "…spare".

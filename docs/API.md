@@ -18,7 +18,7 @@ Package `com.mrgregles.bsp_core.api`. Compile against the BSP-Core jar; keep eve
 | `BspLottery` | (Since 1.16.0, BSP-Server Utilities request SU-BC1.) `summary(server, then)` as `Summary(pot, entrants, phase, lastWins)` with `Win(name, pieces, atMs)`; `entrants(server, then)` the names in; `phase()` `IDLE`, `COUNTING` or `DRAWING`; `connected()`; `draw(server, by, then)` as `/bsp lottery draw`. Server thread only. See "`BspMarket` and `BspLottery`" below. |
 | `BspBounties` | (Since 1.19.0.) Bounties for a staff web page: `open`, `find`, `on`, `placedBy`, `huntedBy` as `Info` (notes included), `history` as `Closed`, `players(server, search, then)`, `targetRefusal`, `rules`; staff actions `add` (paid by the server), `remove` (with or without a refund), `extend`, `blankNotes`. Server thread only, no permission check. See "Bounties (`BspBounties`)" below. |
 | `BspRiftChest` | (Since 1.33.0, `VERSION` 1, task EC-11.) The teams' Rift Chest stores for a staff panel: `stores(server, then)` as `Summary`, `store(server, team, then)` as `Detail` (every slot, tanks, upgrade tiers, log), and changes named by the store's stamp: `put`, `take` (to a player's items owed, or deleted), `setTank`, `setUpgrades`. Server thread only, no permission check. See "Rift Chest stores (`BspRiftChest`)" below. |
-| `BspPlasma` | (Unreleased, `VERSION` 1, BSP-Weapons request WP-R7.) The Wave Plasma in Power Cells and Plasma Batteries, as items: `isContainer`, `stored`, `capacity`, `drain`, `fill`, `containers`. See "Plasma in cells and batteries (`BspPlasma`)" below. |
+| `BspPlasma` | (Since 1.34.0, `VERSION` 1, BSP-Weapons request WP-R7.) The Wave Plasma in Power Cells and Plasma Batteries, as items: `isContainer`, `stored`, `capacity`, `drain`, `fill`, `containers`. See "Plasma in cells and batteries (`BspPlasma`)" below. |
 
 ## Events
 
@@ -28,7 +28,7 @@ Package `com.mrgregles.bsp_core.api.event`, posted on `MinecraftForge.EVENT_BUS`
 |---|---|
 | `TotemEvent.Placed` | a totem with an owner now stands (placed, or claimed where none stood); `getOwner`, `getWhere` |
 | `TotemEvent.Removed` | the totem is gone (picked up, mined, reissued, wiped); `getOwner` is who owned it |
-| `TotemEvent.Moved` | (unreleased) the totem was carried with the blocks round it by a base move or by putting one back; `getFrom` is where it stood, `getWhere` where it stands now, `getOwner` its owner. No `Placed` or `Removed` is posted for it |
+| `TotemEvent.Moved` | (since 1.34.0) the totem was carried with the blocks round it by a base move or by putting one back; `getFrom` is where it stood, `getWhere` where it stands now, `getOwner` its owner. No `Placed` or `Removed` is posted for it |
 | `TotemEvent.OwnerChanged` | the owner changed while it stood (a completed steal or an operator); `getPrevious`, `getOwner` (null = unclaimed) |
 | `TotemEvent.StealStarted` | a steal began; `getThief`, `getThiefName`, `getSeconds`. Not fired for an attempt the steal-back rule refuses (since 1.12.0: a totem stolen from the thief or a teammate, within `kit.stealBackHours` of a kit handing them a totem); nothing starts then. Also fired for the steal of a set totem in a Totem Forge (`getWhere` is the forge's controller, `getOwner` the pourer), as is `StealEnded`, so the network's `steals` table and the raid rules cover it; `BspTotems.thiefAt` and this server's own `stealsAnywhere` entries look at placed totems only |
 | `TotemEvent.StealEnded` | the steal ended; `isSuccess` (an `OwnerChanged` follows), or `getReasonKey` for why it failed |
@@ -62,7 +62,7 @@ Upgrade names for `BspTotems.upgrade` are the constants of `TotemUpgrades.Buff` 
 
 Two upgrades exist only for a teleport mod to read; BSP-Core sells them on the tree (Home spoke, Carried prices at half XP, three levels each) and does nothing with them itself: `EXTRA_HOMES` (meant as one more home slot per level) and `SWIFT_TRAVEL` (meant as 25 % off the teleport cooldown per level). Read them with `BspTotems.highestLevel`.
 
-## Base relocation (`BspRelocation`, `RelocationEvent`; unreleased, owner's Q78)
+## Base relocation (`BspRelocation`, `RelocationEvent`; since 1.34.0, owner's Q78)
 A relocation moves a box of blocks by an offset within one world, copying each block and its block entity data as they stand. No block's own `onPlace`, `setPlacedBy` or `onRemove` runs; `setRemoved` runs at the old place and `onLoad` at the landing. A mod that keeps data about its blocks by position outside the blocks moves it from these events.
 
 | Event | When |
@@ -551,7 +551,7 @@ if (why != null) { player.displayClientMessage(why, true); return; }   // "A War
 
 ## Plasma in cells and batteries (`BspPlasma`, BSP-Weapons request WP-R7)
 
-(Unreleased, `VERSION` 1.) Reads a Power Cell or Plasma Battery as an item and takes plasma out of it, for a machine or recipe in another mod that runs on Wave Plasma. It covers the items only: not placed batteries, tanks, cables or the network, and not the powers an item carries. Plasma stays closed to fluid pipes.
+(Since 1.34.0, `VERSION` 1.) Reads a Power Cell or Plasma Battery as an item and takes plasma out of it, for a machine or recipe in another mod that runs on Wave Plasma. It covers the items only: not placed batteries, tanks, cables or the network, and not the powers an item carries. Plasma stays closed to fluid pipes.
 
 ```java
 if (BspPlasma.drain(cell, 8000, true) == 8000) {   // all of it or nothing
@@ -572,7 +572,7 @@ if (BspPlasma.drain(cell, 8000, true) == 8000) {   // all of it or nothing
 - `drain` and `fill` change the stack passed in. Call them without `simulate` only on the side that owns the stack (the server, for a real inventory), and tell the inventory it changed.
 - Both return 0 and change nothing for an amount of 0 or less, a stack that is no container, the empty stack and a stack of more than one.
 - If the config's capacity was lowered below what an item holds, `stored` answers the capacity, and the plasma above it is lost at the next `drain`, as when the Wave Emitter or a placed battery draws from it.
-- Match a container by its item, never by its tag: one drained to 0 keeps a tag that a new one lacks, and BSP-Core's own charge bar can leave an empty tag on one it draws.
+- Match a container by its item, never by its tag: one drained to 0 keeps a tag that a new one lacks.
 - Guard the calls (`NoClassDefFoundError`) to keep working with an older BSP-Core.
 
 ## Coin stamps (since 1.15.0)
