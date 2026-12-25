@@ -1,20 +1,16 @@
 package com.mrgregles.bsp_core.relocation.machine;
 
 import com.mrgregles.bsp_core.BSPConfig;
-import com.mrgregles.bsp_core.plasma.PlasmaAccess;
-import com.mrgregles.bsp_core.plasma.PlasmaReceiver;
 import com.mrgregles.bsp_core.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 
-import javax.annotation.Nullable;
-
 /**
- * A Relocation Plasma Reservoir: Wave Plasma filled by plasma cables, like any receiver an interface feeds (Q33:
- * {@code relocation.reservoirMB}, 100,000 by default). Plasma powers do not matter here: a move burns the plasma.
+ * A Relocation Plasma Reservoir: it holds Wave Plasma (Q33: {@code relocation.reservoirMB}, 100,000 by default), brought in through a
+ * joined Input Port ({@link InputPortBlockEntity}). Plasma powers do not matter here: a move burns the plasma.
  */
-public class PlasmaReservoirBlockEntity extends PartBlockEntity implements PlasmaReceiver {
+public class PlasmaReservoirBlockEntity extends PartBlockEntity {
     private int stored;
     /** The fill clients last saw, in 64ths (RL-13b2: the plasma body's height); a change of a 64th sends an update. */
     private int shown = -1;
@@ -51,17 +47,6 @@ public class PlasmaReservoirBlockEntity extends PartBlockEntity implements Plasm
             show();
         }
         return out;
-    }
-
-    @Override
-    public int wanted() {
-        return Math.max(0, capacity() - stored);
-    }
-
-    @Override
-    public void feed(BlockPos master, int[] offeredByOrdinal, int repeaters, int pressurePerTick, int movedMB, PlasmaAccess access,
-                     @Nullable com.mrgregles.bsp_core.plasma.Anchor anchor) {
-        fill(movedMB);
     }
 
     /** How full it is, 0 to 1: on a client, as the server last sent it. */

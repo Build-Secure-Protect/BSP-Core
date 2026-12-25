@@ -73,6 +73,14 @@ public final class MovingParts {
         g.ring('y', 0, 0, 0, 5.2f, .8f, far ? 14 : 28, new Tex("glow", 0xE6D2FF, true, true));
     }
 
+    /** A see-through bright band over the one on an input port's pipe, in the frame of {@link PartShapes#toFace}: its alpha makes the pulse. */
+    public static void portPulse(Geo g, net.minecraft.core.Direction side, boolean energy, boolean far) {
+        g.push();
+        PartShapes.toFace(g, side);
+        g.ring('z', 0, 0, -2.4f, 1.9f, .5f, far ? 8 : 16, new Tex("glow", energy ? 0xFFD0A8 : 0xC8EAFF, true, true));
+        g.pop();
+    }
+
     /** The pylon's floating cap: a stretched crystal and a gold ring. */
     public static void pylonCap(Geo g, boolean far) {
         g.octa(0, 0, 0, 2, 1.6f, TQ);

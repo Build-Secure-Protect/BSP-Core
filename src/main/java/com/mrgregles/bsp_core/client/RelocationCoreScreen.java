@@ -236,6 +236,10 @@ public class RelocationCoreScreen extends Screen {
         yy = line(g, tr("plasma"), num(v.getLong("MB")) + " / " + num(v.getLong("MBNeed")) + " mB", x, yy + 8, w, v.getLong("MB") >= v.getLong("MBNeed") ? OK : BAD);
         bar(g, x, yy, w, v.getLong("MB"), v.getLong("MBNeed"), ION);
         yy += 8;
+        boolean noFE = v.getInt("PortsFE") == 0, noMB = v.getInt("PortsMB") == 0;
+        if (noFE || noMB) { // nothing else lets cables into the machine
+            yy += CashMachine.wrap(g, font, tr(noFE && noMB ? "no_ports" : noFE ? "no_port.energy" : "no_port.plasma"), x, yy, w, GOLD & 0xFFFFFF) + 3;
+        }
         double anchors = v.getDouble("Anchors");
         yy = line(g, tr("anchors"), (anchors == Math.floor(anchors) ? String.valueOf((long) anchors) : String.valueOf(anchors)) + " / " + v.getInt("AnchorsNeed"), x, yy, w,
                 anchors >= v.getInt("AnchorsNeed") ? OK : BAD);

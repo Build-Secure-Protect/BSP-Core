@@ -169,6 +169,8 @@ def load_recipes(tags):
     recipes = defaultdict(list)
     for f in sorted(RECIPES.rglob("*.json")):
         d = json.loads(f.read_text())
+        if d["type"] == "forge:conditional":  # several ways by what other mods bring: the first is the pack's
+            d = d["recipes"][0]["recipe"]
         t = d["type"]
         inputs = defaultdict(float)
         if t == "minecraft:crafting_shaped":

@@ -1,0 +1,447 @@
+package com.mrgregles.bsp_core.gametest;
+
+import com.mrgregles.bsp_core.BSPCore;
+import com.mrgregles.bsp_core.plasma.PlasmaInjectorBlock;
+import com.mrgregles.bsp_core.plasma.PlasmaInjectorBlockEntity;
+import com.mrgregles.bsp_core.plasma.PlasmaValveBlockEntity;
+import com.mrgregles.bsp_core.projector.PlasmaCableBlockEntity;
+import com.mrgregles.bsp_core.projector.TotemCableBlock.Kind;
+import com.mrgregles.bsp_core.registry.ModBlocks;
+import com.mrgregles.bsp_core.totem.ShatterTotemBlockEntity;
+import com.mrgregles.bsp_core.totem.TotemOwner;
+import com.mrgregles.bsp_core.totem.TotemUpgrades;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** GameTests for how a plasma network shares its supply and what its cables, valves and receivers say they carry. */
+@GameTestHolder(BSPCore.MODID)
+@PrefixGameTestTemplate(false)
+public class PlasmaNetworkGameTests {
+    private static final String EMPTY = "empty", BATCH = "plasma_network";
+
+    private static void check(boolean ok, String what) {
+        if (!ok) {
+            throw new GameTestAssertException(what);
+        }
+    }
+
+    private static Block cable(Kind kind) {
+        return ModBlocks.TOTEM_CABLES.get(kind).get();
+    }
+
+    /** An owned totem on an extractor at {@code at}, and an interface on side {@code out} of it. */
+    private static void source(GameTestHelper h, BlockPos at, Direction out, int output, String owner) {
+        h.setBlock(at, ModBlocks.PLASMA_EXTRACTOR.get());
+        h.setBlock(at.above(), ModBlocks.SHATTER_TOTEM.get());
+        ShatterTotemBlockEntity totem = (ShatterTotemBlockEntity) h.getBlockEntity(at.above());
+        totem.setOwner(new TotemOwner(UUID.nameUUIDFromBytes(owner.getBytes()), owner));
+        totem.setUpgradeLevel(TotemUpgrades.Buff.OUTPUT, output);
+        h.setBlock(at.relative(out), ModBlocks.PLASMA_INTERFACE.get());
+    }
+
+    /** An injector under the cable at {@code cable}. */
+    private static BlockPos under(GameTestHelper h, BlockPos cable) {
+        h.setBlock(cable.below(), ModBlocks.PLASMA_INJECTOR.get().defaultBlockState().setValue(PlasmaInjectorBlock.FACING, Direction.DOWN));
+        return cable.below();
+    }
+
+    private static int rate(GameTestHelper h, BlockPos injector) {
+        return h.getBlockEntity(injector) instanceof PlasmaInjectorBlockEntity be ? be.rate() : 0;
+    }
+
+    private static int flow(GameTestHelper h, BlockPos cable) {
+        return ((PlasmaCableBlockEntity) h.getBlockEntity(cable)).flow();
+    }
+
+    private static List<Integer> rates(GameTestHelper h, List<BlockPos> injectors) {
+        return injectors.stream().map(p -> rate(h, p)).toList();
+    }
+
+    private static void line(GameTestHelper h, Kind kind, BlockPos from, Direction d, int n) {
+        for (int i = 0; i < n; i++) {
+            h.setBlock(from.relative(d, i), cable(kind));
+        }
+    }
+
+    /** An interface with nothing to give on the same run (put there to look at the map) must not make the run read as empty, every second or in between. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void plasma_cable_reads_its_flow_beside_an_idle_interface(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 3, 4), first = start.east(2), end = first.east(5);
+        source(h, start, Direction.EAST, 0, "flow");
+        line(h, Kind.TETRIUM, first, Direction.EAST, 6);
+        BlockPos injector = under(h, first.east(2));
+        h.setBlock(end.east(), ModBlocks.PLASMA_INTERFACE.get());
+        h.setBlock(first.north(), ModBlocks.PLASMA_INTERFACE.get()); // one on each side of the working one in place order
+        h.startSequence()
+                .thenWaitUntil(() -> check(rate(h, injector) == 100, "the injector gets the totem's 100 mB/t: " + rate(h, injector)))
+                .thenIdle(25)
+                .thenExecuteFor(45, () -> {
+                    for (int i = 0; i <= 2; i++) {
+                        check(flow(h, first.east(i)) == 100, "cable " + i + " carries 100 mB/t and says " + flow(h, first.east(i)));
+                    }
+                    check(flow(h, end) == 0, "past the injector nothing flows: " + flow(h, end));
+                })
+                .thenSucceed();
+    }
+
+    /** Broken off its source, a cable says nothing flows within a few seconds, all along the run. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void plasma_cable_stops_reading_a_flow_when_its_source_goes(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 3, 4), first = start.east(2);
+        source(h, start, Direction.EAST, 0, "gone");
+        line(h, Kind.TETRIUM, first, Direction.EAST, 6);
+        under(h, first.east(5));
+        h.startSequence()
+                .thenWaitUntil(() -> check(flow(h, first.east(4)) == 100, "it flows"))
+                .thenExecute(() -> h.setBlock(start.east(), Blocks.AIR))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    for (int i = 0; i < 6; i++) {
+                        check(flow(h, first.east(i)) == 0, "cable " + i + " has no source and still says " + flow(h, first.east(i)));
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** Two totems on one run: what both send adds up, on the cable and in the machine. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void plasma_from_two_sources_adds_up(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 3, 4), first = start.east(2), other = first.east(6);
+        source(h, start, Direction.EAST, 0, "one");
+        line(h, Kind.TETRIUM, first, Direction.EAST, 5);
+        source(h, other, Direction.WEST, 0, "two");
+        BlockPos injector = under(h, first.east(2));
+        h.startSequence()
+                .thenWaitUntil(() -> check(rate(h, injector) == 200, "100 mB/t from each side is 200: " + rate(h, injector)))
+                .thenIdle(25)
+                .thenExecuteFor(45, () -> {
+                    check(rate(h, injector) == 200, "the machine runs on both: " + rate(h, injector));
+                    check(flow(h, first) == 100 && flow(h, first.east(4)) == 100 && flow(h, first.east(2)) == 200,
+                            "100 on each side and 200 over the injector: " + flow(h, first) + ", " + flow(h, first.east(4)) + ", " + flow(h, first.east(2)));
+                })
+                .thenSucceed();
+    }
+
+    /** Two sources worth more than the injector can use: it takes what it can use and no more. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void plasma_injector_takes_no_more_than_it_can_use(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 3, 4), first = start.east(2), other = first.east(6);
+        source(h, start, Direction.EAST, 3, "one");
+        line(h, Kind.ILLYRIUM, first, Direction.EAST, 5);
+        source(h, other, Direction.WEST, 3, "two");
+        BlockPos injector = under(h, first.east(2));
+        int top = com.mrgregles.bsp_core.plasma.PlasmaBoost.topRate();
+        int[] had = new int[1];
+        h.startSequence()
+                .thenWaitUntil(() -> check(rate(h, injector) >= top, "fed in full"))
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    check(rate(h, injector) == top, "it runs at the top of its curve, " + top + ": " + rate(h, injector));
+                    had[0] = tank(h, start) + tank(h, other);
+                })
+                .thenIdle(40)
+                .thenExecute(() -> check(tank(h, start) + tank(h, other) >= had[0], "with 1,000 mB/t coming in and " + top + " used, the extractors do not run down: "
+                        + had[0] + " to " + (tank(h, start) + tank(h, other))))
+                .thenExecute(() -> check(Math.max(tank(h, start), tank(h, other)) == com.mrgregles.bsp_core.plasma.PlasmaExtractorBlockEntity.reserve() + 10_000,
+                        "the one that is not needed stays full: " + tank(h, start) + ", " + tank(h, other)))
+                .thenSucceed();
+    }
+
+    private static int tank(GameTestHelper h, BlockPos extractor) {
+        return ((com.mrgregles.bsp_core.plasma.PlasmaExtractorBlockEntity) h.getBlockEntity(extractor)).tank();
+    }
+
+    /** One cable that splits to 18 machines, no two at the same distance: every one gets the same. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void plasma_is_shared_evenly_between_18_machines_on_branches(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 4, 7), join = start.east(3);
+        source(h, start, Direction.EAST, 5, "tree");
+        line(h, Kind.ILLYRIUM, start.east(2), Direction.EAST, 2);
+        List<BlockPos> injectors = new ArrayList<>();
+        line(h, Kind.ILLYRIUM, join.north(), Direction.NORTH, 3);
+        line(h, Kind.ILLYRIUM, join.north(3), Direction.EAST, 10);
+        line(h, Kind.ILLYRIUM, join.south(), Direction.SOUTH, 3);
+        line(h, Kind.ILLYRIUM, join.south(3), Direction.EAST, 10);
+        for (int i = 0; i < 10; i++) {
+            injectors.add(under(h, join.north(3).east(i)));
+        }
+        for (int i = 0; i < 8; i++) {
+            injectors.add(under(h, join.south(3).east(i)));
+        }
+        even(h, injectors, 55);
+    }
+
+    /** One strong cable into a ring of weaker cable with 12 machines on one half and 6 on the other: both ways round are used, so all 18 get the same. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void plasma_is_shared_evenly_between_18_machines_on_a_ring(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 4, 7), join = start.east(3);
+        source(h, start, Direction.EAST, 5, "ring");
+        line(h, Kind.ILLYRIUM, start.east(2), Direction.EAST, 2);
+        line(h, Kind.MAGNATITE, join.north(), Direction.NORTH, 3);
+        line(h, Kind.MAGNATITE, join.north(3).east(), Direction.EAST, 8);
+        line(h, Kind.MAGNATITE, join.south(), Direction.SOUTH, 3);
+        line(h, Kind.MAGNATITE, join.south(3).east(), Direction.EAST, 8);
+        line(h, Kind.MAGNATITE, join.north(2).east(8), Direction.SOUTH, 5);
+        List<BlockPos> injectors = new ArrayList<>();
+        for (int i = 1; i <= 3; i++) {
+            injectors.add(under(h, join.north(i)));
+        }
+        for (int i = 1; i <= 8; i++) {
+            injectors.add(under(h, join.north(3).east(i)));
+        }
+        injectors.add(under(h, join.north(2).east(8)));
+        for (int i = 1; i <= 3; i++) {
+            injectors.add(under(h, join.south(i)));
+        }
+        for (int i = 1; i <= 3; i++) {
+            injectors.add(under(h, join.south(3).east(i)));
+        }
+        even(h, injectors, 55);
+    }
+
+    private static void even(GameTestHelper h, List<BlockPos> injectors, int each) {
+        check(injectors.size() == 18, "18 machines");
+        h.startSequence()
+                .thenWaitUntil(() -> check(rates(h, injectors).stream().allMatch(r -> r > 0), "every machine is fed: " + rates(h, injectors)))
+                .thenIdle(45)
+                .thenExecute(() -> check(rates(h, injectors).stream().allMatch(r -> r == each), "each of the 18 gets " + each + " mB/t: " + rates(h, injectors)))
+                .thenSucceed();
+    }
+
+    /** A valve on a run with an idle interface at its far end shows what passes it, and stays its own team's. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void plasma_valve_keeps_its_figures_and_team_beside_an_idle_interface(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 3, 4), first = start.east(2), valve = first.east(1);
+        source(h, start, Direction.EAST, 0, "valve");
+        line(h, Kind.TETRIUM, first, Direction.EAST, 6);
+        h.setBlock(valve, ModBlocks.PLASMA_VALVE.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, Direction.Axis.X));
+        BlockPos injector = under(h, first.east(3));
+        h.setBlock(first.east(6), ModBlocks.PLASMA_INTERFACE.get());
+        h.setBlock(first.north(), ModBlocks.PLASMA_INTERFACE.get());
+        var stranger = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        h.startSequence()
+                .thenWaitUntil(() -> check(rate(h, injector) == 100, "fed through the valve: " + rate(h, injector)))
+                .thenIdle(25)
+                .thenExecuteFor(45, () -> {
+                    PlasmaValveBlockEntity v = (PlasmaValveBlockEntity) h.getBlockEntity(valve);
+                    check(v.in() == 100 && v.out() == 100 && v.inlet() == Direction.WEST, "in 100, out 100, from the west: " + v.in() + ", " + v.out() + ", " + v.inlet());
+                    check(!v.mayUse(stranger), "a stranger may not open it");
+                })
+                .thenSucceed();
+    }
+
+    /** On the ring, a valve on one half still holds that half's machines back: they are not led round it. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void plasma_valve_on_a_ring_still_holds_its_side_back(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 4, 7), join = start.east(3), valve = join.north();
+        source(h, start, Direction.EAST, 5, "held");
+        line(h, Kind.ILLYRIUM, start.east(2), Direction.EAST, 2);
+        line(h, Kind.MAGNATITE, join.north(2), Direction.NORTH, 2);
+        line(h, Kind.MAGNATITE, join.north(3).east(), Direction.EAST, 8);
+        line(h, Kind.MAGNATITE, join.south(), Direction.SOUTH, 3);
+        line(h, Kind.MAGNATITE, join.south(3).east(), Direction.EAST, 8);
+        line(h, Kind.MAGNATITE, join.north(2).east(8), Direction.SOUTH, 5);
+        h.setBlock(valve, ModBlocks.PLASMA_VALVE.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, Direction.Axis.Z));
+        ((PlasmaValveBlockEntity) h.getBlockEntity(valve)).set(100, true);
+        List<BlockPos> behind = new ArrayList<>(), free = new ArrayList<>();
+        for (int i = 1; i <= 4; i++) {
+            behind.add(under(h, join.north(3).east(i)));
+            free.add(under(h, join.south(3).east(i)));
+        }
+        h.startSequence()
+                .thenWaitUntil(() -> check(rates(h, behind).stream().allMatch(r -> r > 0) && rates(h, free).stream().allMatch(r -> r > 0), "every machine is fed"))
+                .thenIdle(45)
+                .thenExecute(() -> check(rates(h, behind).stream().allMatch(r -> r == 25) && rates(h, free).stream().allMatch(r -> r == 125),
+                        "100 mB/t through the valve for four, the other side's 500 for the other four: " + rates(h, behind) + ", " + rates(h, free)))
+                .thenSucceed();
+    }
+
+    /** A source with nothing to give beside one that feeds a charger does not take away what the charger shows or its powers. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void plasma_charger_keeps_its_powers_beside_an_idle_source(GameTestHelper h) {
+        BlockPos at = new BlockPos(3, 2, 3);
+        h.setBlock(at, ModBlocks.BATTERY_CHARGER.get());
+        var charger = (com.mrgregles.bsp_core.plasma.BatteryChargerBlockEntity) h.getBlockEntity(at);
+        int fortify = TotemUpgrades.Buff.FORTIFY.ordinal();
+        int[] powers = new int[TotemUpgrades.Buff.values().length], none = powers.clone();
+        powers[fortify] = 3;
+        charger.feed(h.absolutePos(new BlockPos(1, 2, 1)), powers, 0, 100, 0, new com.mrgregles.bsp_core.plasma.PlasmaAccess(), null);
+        charger.feed(h.absolutePos(new BlockPos(9, 2, 9)), none, 0, 0, 0, new com.mrgregles.bsp_core.plasma.PlasmaAccess(), null);
+        var tag = charger.saveWithoutMetadata();
+        check(tag.getInt("Delivered") == 100 && tag.getIntArray("Offered")[fortify] == 3, "100 mB/t and Fortify III still: " + tag);
+        charger.feed(h.absolutePos(new BlockPos(9, 2, 9)), powers, 0, 50, 0, new com.mrgregles.bsp_core.plasma.PlasmaAccess(), null);
+        check(charger.saveWithoutMetadata().getInt("Delivered") == 150, "two that feed it add up: " + charger.saveWithoutMetadata());
+        h.succeed();
+    }
+
+    /** What a full projector base leaves goes to the injectors that want more, and the base's projector reads the same pressure as before. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void plasma_a_full_base_leaves_its_spare_to_the_machines(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 4, 4), first = start.east(2);
+        source(h, start, Direction.EAST, 5, "spare");
+        line(h, Kind.ILLYRIUM, first, Direction.EAST, 6);
+        BlockPos base = first.east(5).east(), a = under(h, first.east(2));
+        h.setBlock(base, ModBlocks.PROJECTOR_BASE.get());
+        h.setBlock(base.above(), ModBlocks.TOTEM_PROJECTOR.get());
+        BlockPos b = under(h, first.east(3));
+        var be = (com.mrgregles.bsp_core.plasma.ProjectorBaseBlockEntity) h.getBlockEntity(base);
+        int top = com.mrgregles.bsp_core.plasma.PlasmaBoost.topRate();
+        h.startSequence()
+                .thenWaitUntil(() -> check(be.wanted() <= 20 * 100 && be.tank() > 0, "the base is full: " + be.tank()))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    int burn = com.mrgregles.bsp_core.BSPConfig.PROJECTOR_USE.get(), each = Math.min(top, (1000 - burn) / 2);
+                    check(rate(h, a) >= each - 1 && rate(h, b) >= each - 1, "the base burns " + burn + " of 1000, the injectors share the rest, " + each + " each: " + rate(h, a) + ", " + rate(h, b));
+                    check(be.saveWithoutMetadata().getInt("Delivered") >= 333, "its projector still reads its share of the pressure: " + be.saveWithoutMetadata().getInt("Delivered"));
+                })
+                .thenSucceed();
+    }
+
+    /** Shares by need: small needs are met in full, the rest is split evenly between those that want more, and what nobody needs stays on the runs. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void plasma_shares_meet_each_need_first(GameTestHelper h) {
+        BlockPos trunk = new BlockPos(0, 0, 0);
+        List<List<BlockPos>> paths = new ArrayList<>();
+        for (int i = 1; i <= 3; i++) {
+            paths.add(List.of(new BlockPos(i, 0, 0), trunk));
+        }
+        var caps = java.util.Map.of(trunk, 1000);
+        same(new double[]{100, 450, 450}, com.mrgregles.bsp_core.plasma.PlasmaNetwork.allocate(5000, paths, caps, null, new double[]{100, 900, 900}), "one needs little");
+        same(new double[]{100, 200, 300}, com.mrgregles.bsp_core.plasma.PlasmaNetwork.allocate(600, paths, caps, null, new double[]{100, 200, 300}), "just enough for all");
+        same(new double[]{200, 200, 200}, com.mrgregles.bsp_core.plasma.PlasmaNetwork.allocate(600, paths, caps, null, new double[]{500, 500, 500}), "too little for all: even");
+        same(new double[]{200, 300, 100}, com.mrgregles.bsp_core.plasma.PlasmaNetwork.allocate(600, paths, caps, null, new double[]{100, 200, 0}), "100 spare each on top");
+        same(new double[]{250, 250, 100}, com.mrgregles.bsp_core.plasma.PlasmaNetwork.allocate(600, paths, caps, new double[]{250, 250, 0}, new double[]{250, 250, 9000}), "storage gets what the machines leave");
+        same(new double[]{300, 300, 0}, com.mrgregles.bsp_core.plasma.PlasmaNetwork.allocate(600, paths, caps, new double[]{500, 500, 0}, new double[]{500, 500, 9000}), "and nothing while they are short");
+        h.succeed();
+    }
+
+    private static void same(double[] want, double[] got, String what) {
+        for (int i = 0; i < want.length; i++) {
+            check(Math.abs(want[i] - got[i]) < 1e-3, what + ": " + java.util.Arrays.toString(want) + " expected, got " + java.util.Arrays.toString(got));
+        }
+    }
+
+    /** A tank on the line with two injectors: they are fed first, and it fills with what they leave. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void plasma_machines_are_fed_before_a_tank(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 5, 4), first = start.east(2), port = first.east(5);
+        source(h, start, Direction.EAST, 3, "tank");
+        line(h, Kind.ILLYRIUM, first, Direction.EAST, 5);
+        BlockPos a = under(h, first), b = under(h, first.east(1));
+        BlockPos corner = port.below().north();
+        for (int x = 0; x < 3; x++) {
+            for (int y = 0; y < 3; y++) {
+                for (int z = 0; z < 3; z++) {
+                    if (x != 1 || y != 1 || z != 1) {
+                        h.setBlock(corner.offset(x, y, z), ModBlocks.TANK_CASING.get());
+                    }
+                }
+            }
+        }
+        h.setBlock(port, ModBlocks.TANK_PORT.get());
+        var be = (com.mrgregles.bsp_core.tank.TankPortBlockEntity) h.getBlockEntity(port);
+        int supply = 500;
+        h.startSequence()
+                .thenWaitUntil(() -> check(be.masterEntity() != null && be.accepts(port, h.getBlockState(port), Direction.EAST) && rate(h, a) > 0, "the tank stands and plasma flows"))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    check(rate(h, a) == supply / 2 && rate(h, b) == supply / 2, "both injectors want 500 and share all " + supply + ": " + rate(h, a) + ", " + rate(h, b));
+                    h.setBlock(b, Blocks.AIR);
+                    h.setBlock(a, Blocks.AIR);
+                })
+                .thenWaitUntil(() -> check(be.in() == supply, "with the machines gone the tank takes it all: " + be.in()))
+                .thenSucceed();
+    }
+
+    private static com.mrgregles.bsp_core.network.InterfaceViewPacket scan(GameTestHelper h, net.minecraft.server.level.ServerPlayer player, BlockPos at, com.mrgregles.bsp_core.plasma.PlasmaLines.Found want) {
+        var view = new com.mrgregles.bsp_core.network.InterfaceViewPacket[1];
+        var found = com.mrgregles.bsp_core.plasma.PlasmaLines.scan(h.getLevel(), player, h.absolutePos(at), true, view);
+        check(found == want, "a scan of " + h.getBlockState(at).getBlock() + " gives " + want + ": " + found);
+        return view[0];
+    }
+
+    private static com.mrgregles.bsp_core.network.InterfaceViewPacket.Entry entry(GameTestHelper h, com.mrgregles.bsp_core.network.InterfaceViewPacket v, BlockPos at) {
+        return v.blocks().stream().filter(e -> e.pos().equals(h.absolutePos(at))).findFirst().orElseThrow(() -> new GameTestAssertException("not on the map: " + h.getBlockState(at)));
+    }
+
+    /** The scanner's map, from every kind of block it works on: what passes, what is spare, what is missing, over both sources of a line; and only for those who may use it. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void plasma_scanner_maps_the_whole_line(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 4, 4), first = start.east(2), other = first.east(6);
+        source(h, start, Direction.EAST, 3, "map");
+        line(h, Kind.ILLYRIUM, first, Direction.EAST, 5);
+        source(h, other, Direction.WEST, 0, "map");
+        BlockPos injector = under(h, first.east(2)), machine = injector.below(), alone = new BlockPos(1, 2, 12);
+        h.setBlock(machine, Blocks.FURNACE);
+        h.setBlock(alone, Blocks.STONE);
+        var owner = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        var stranger = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        for (BlockPos s : List.of(start, other)) {
+            ((ShatterTotemBlockEntity) h.getBlockEntity(s.above())).setOwner(new TotemOwner(owner.getUUID(), "map"));
+        }
+        BlockPos[] second = new BlockPos[1];
+        var shown = com.mrgregles.bsp_core.plasma.PlasmaLines.Found.SHOWN;
+        h.startSequence()
+                .thenWaitUntil(() -> check(rate(h, injector) == 500, "fed in full: " + rate(h, injector)))
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    second[0] = first.east(1).below(); // named first: a failed check must not leave the next step without it
+                    for (BlockPos at : List.of(first, start, start.above(), start.east(), injector, machine, other)) {
+                        var v = scan(h, owner, at, shown);
+                        check(v.supply() == 600 && v.sources() == 2 && v.needed() == 500 && v.spare() == 100 && v.shortBy() == 0,
+                                "600 from two sources, 500 needed, 100 spare: " + v.supply() + ", " + v.sources() + ", " + v.needed() + ", " + v.spare() + ", " + v.shortBy());
+                        var e = entry(h, v, first.east(2));
+                        check(e.flow() == 600 && e.spare() == 100 && e.missing() == 0, "the cable over the injector: 600, 100 spare: " + e);
+                        check(entry(h, v, injector).flow() == 500 && entry(h, v, injector).need() == 500, "the injector gets 500 of 500: " + entry(h, v, injector));
+                    }
+                    scan(h, stranger, first, com.mrgregles.bsp_core.plasma.PlasmaLines.Found.NOT_YOURS);
+                    scan(h, stranger, machine, com.mrgregles.bsp_core.plasma.PlasmaLines.Found.NOT_YOURS);
+                    scan(h, owner, alone, com.mrgregles.bsp_core.plasma.PlasmaLines.Found.NONE);
+                    under(h, first.east(1));
+                })
+                .thenWaitUntil(() -> check(rate(h, second[0]) > 0 && rate(h, injector) + rate(h, second[0]) == 600, "the second one is fed: " + rate(h, injector) + ", " + rate(h, second[0])))
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    var v = scan(h, owner, first, shown);
+                    check(v.needed() == 1000 && v.shortBy() == 400 && v.spare() == 0, "1000 needed, 400 short: " + v.needed() + ", " + v.shortBy() + ", " + v.spare());
+                    var a = entry(h, v, injector);
+                    var b = entry(h, v, second[0]);
+                    check(a.missing() + b.missing() == 400 && a.missing() == 500 - a.flow(), "what each lacks: " + a + ", " + b);
+                    check(entry(h, v, first).missing() == 400, "the first cable leads to both: " + entry(h, v, first));
+                    h.setBlock(start.east(), Blocks.AIR);
+                    h.setBlock(other.west(), Blocks.AIR);
+                    scan(h, owner, first, com.mrgregles.bsp_core.plasma.PlasmaLines.Found.NONE);
+                })
+                .thenSucceed();
+    }
+
+    /** A stranger's own interface on somebody's line is no way to read that line's map. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void plasma_scanner_is_not_let_in_by_an_idle_interface(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 3, 4), first = start.east(2);
+        source(h, start, Direction.EAST, 0, "private");
+        line(h, Kind.TETRIUM, first, Direction.EAST, 4);
+        h.setBlock(first.east(4), ModBlocks.PLASMA_INTERFACE.get());
+        var stranger = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        h.startSequence()
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    scan(h, stranger, first, com.mrgregles.bsp_core.plasma.PlasmaLines.Found.NOT_YOURS);
+                    scan(h, stranger, first.east(4), com.mrgregles.bsp_core.plasma.PlasmaLines.Found.NOT_YOURS);
+                    check(h.getLevel().getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation(BSPCore.MODID, "plasma_network_scanner")).isPresent(), "the scanner can be crafted");
+                })
+                .thenSucceed();
+    }
+}

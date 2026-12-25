@@ -1,51 +1,85 @@
 package com.mrgregles.bsp_core.client;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.mrgregles.bsp_core.network.BSPNetwork;
 import com.mrgregles.bsp_core.network.ChunkActionPacket;
 import com.mrgregles.bsp_core.network.InterfaceViewPacket;
+import com.mrgregles.bsp_core.network.InterfaceViewPacket.Entry;
+import com.mrgregles.bsp_core.plasma.PlasmaInjectorBlock;
 import com.mrgregles.bsp_core.plasma.PlasmaInterfaceBlockEntity;
+import com.mrgregles.bsp_core.projector.TotemCableBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 import javax.annotation.Nullable;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
- * The Plasma Interface's screen: the group drawn in 3D as it stands, with the extractors it draws from, the
- * cables and repeaters leaving it and the projector bases and chargers they reach, each labelled with
- * the mB/t passing it, so a player can see where the flow splits and where it stops. Drag to turn.
+ * The plasma network map, opened at a Plasma Interface or with the Plasma Network Scanner: the whole line in 3D as it stands, its
+ * cables coloured by whether they bring enough (blue), more than is used (violet) or too little (red). Drag to turn; click a block
+ * for its figures.
  */
 public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
-    private static final int BG = 0xF010151C, TQ = 0xFF19D3B0, SLOT_BG = 0xFF0C0E12, DIM = 0xFF2A2F3A, MUTED = 0x9AA3B5, TEXT = 0xE6EAF2, GOLD = 0xFFFFD23A, BAD = 0xFF6B5C, ION = 0xFF4FB8FF;
-    private static final int W = 380, H = 214, VIEW_X = 10, VIEW_Y = 22, VIEW_W = 200, VIEW_H = 164, LIST_X = 218, COL_W = W - LIST_X - 10, RESET_W = 64;
+    private static final int BG = 0xF010151C, TQ = 0xFF19D3B0, SLOT_BG = 0xFF0C0E12, DIM = 0xFF2A2F3A, MUTED = 0x9AA3B5, TEXT = 0xE6EAF2, GOLD = 0xFFFFD23A;
+    private static final int BAD = 0xFF6B5C, OK = 0x4FB8FF, SPARE = 0xC79BFF, FED = 0x19D3B0, IDLE = 0x5B6474;
+    private static final int W = 380, H = 214, VIEW_X = 10, VIEW_Y = 22, VIEW_W = 210, VIEW_H = 164, LIST_X = 230, COL_W = W - LIST_X - 10, RESET_W = 64;
+    private static final int BOX_Y = 80, BOX_H = 58;
     @Nullable
     private static InterfaceViewPacket view;
     private final BlockPos pos;
+    private final boolean scan;
     private float yaw = -32, pitch = 28, zoom = 1f, panX, panY;
     private int ticks;
-    private final List<float[]> labels = new ArrayList<>();
+    private double dragged;
+    @Nullable
+    private BlockPos picked;
+    /** Where each block's middle was drawn last, and how near the viewer: what a click is matched against. */
+    private final List<Spot> spots = new ArrayList<>();
+    private float blockSize = 1;
 
-    public InterfaceScreen(BlockPos pos) {
-        super(Component.translatable("block.bsp_core.plasma_interface"));
+    private record Spot(BlockPos pos, float x, float y, float depth) {
+    }
+
+    /** {@code rank}: which goes first where two would cover each other, the lowest. */
+    private record Label(float x, float y, String text, int colour, int rank) {
+    }
+
+    public InterfaceScreen(BlockPos pos, boolean scan) {
+        super(tr("title"));
         this.pos = pos;
+        this.scan = scan;
     }
 
     public static void receive(InterfaceViewPacket msg) {
-        view = msg;
         Minecraft mc = Minecraft.getInstance();
-        if (!(mc.screen instanceof InterfaceScreen)) {
-            mc.setScreen(new InterfaceScreen(msg.pos()));
+        if (mc.screen instanceof InterfaceScreen s && s.pos.equals(msg.pos()) && s.scan == msg.scan()) {
+            view = msg;
+            if (msg.blocks().isEmpty()) {
+                s.onClose(); // nothing runs there any more
+            }
+        } else if (msg.open()) { // a refresh that comes in after the map was closed does not open it again
+            view = msg;
+            mc.setScreen(new InterfaceScreen(msg.pos(), msg.scan()));
         }
     }
 
@@ -56,16 +90,19 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
 
     @Override
     public void tick() {
-        if (minecraft == null || minecraft.level == null || !(minecraft.level.getBlockEntity(pos) instanceof PlasmaInterfaceBlockEntity)) {
+        if (minecraft == null || minecraft.level == null || (scan ? minecraft.level.getBlockState(pos).isAir() : !(minecraft.level.getBlockEntity(pos) instanceof PlasmaInterfaceBlockEntity))) {
             onClose();
         } else if (++ticks % 20 == 0) {
-            BSPNetwork.CHANNEL.sendToServer(new ChunkActionPacket(pos, ChunkActionPacket.VIEW, 0, 0));
+            BSPNetwork.CHANNEL.sendToServer(new ChunkActionPacket(pos, scan ? ChunkActionPacket.SCAN : ChunkActionPacket.VIEW, 0, 0));
         }
     }
 
-    /** Left-drag turns, right-drag (or shift-drag) pans, the wheel zooms, the button under the view puts it back. */
+    // ------------------------------------------------------------------ the mouse
+
+    /** Left-drag turns, right-drag (or shift-drag) pans, the wheel zooms, a click picks a block, the button under the view puts it back. */
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        dragged += Math.abs(dx) + Math.abs(dy);
         if (button == 1 || hasShiftDown()) {
             panX += (float) dx;
             panY += (float) dy;
@@ -87,8 +124,14 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
         return mx >= x && mx < x + RESET_W && my >= y && my < y + 12;
     }
 
+    private boolean overView(double mx, double my) {
+        int x = left() + VIEW_X, y = top() + VIEW_Y;
+        return mx >= x && mx < x + VIEW_W && my >= y && my < y + VIEW_H;
+    }
+
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        dragged = 0;
         if (overReset(mx, my)) {
             zoom = 1f;
             panX = 0;
@@ -99,6 +142,30 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
         }
         return super.mouseClicked(mx, my, button);
     }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (button == 0 && dragged < 3 && overView(mx, my)) {
+            picked = under(mx, my);
+            return true;
+        }
+        return super.mouseReleased(mx, my, button);
+    }
+
+    /** The block drawn under the mouse: of those whose middle is near it, the one closest to the viewer. */
+    @Nullable
+    private BlockPos under(double mx, double my) {
+        float reach = Math.max(4f, blockSize * 0.6f);
+        Spot best = null;
+        for (Spot s : spots) {
+            if (Mth.square(s.x - mx) + Mth.square(s.y - my) <= reach * reach && (best == null || s.depth > best.depth)) {
+                best = s;
+            }
+        }
+        return best == null ? null : best.pos;
+    }
+
+    // ------------------------------------------------------------------ text
 
     private int left() {
         return (width - W) / 2;
@@ -116,71 +183,141 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
         g.pose().popPose();
     }
 
+    /** Small text on one line, squeezed to {@code w} where a long block name or language needs it. */
+    private void fitted(GuiGraphics g, Component text, int x, int y, int w, int colour) {
+        float s = Math.min(0.75f, w / (float) Math.max(1, font.width(text)));
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(s, s, 1f);
+        g.drawString(font, text, 0, 0, colour, false);
+        g.pose().popPose();
+    }
+
     private static Component tr(String key, Object... args) {
         return Component.translatable("gui.bsp_core.interface." + key, args);
     }
 
-    /**
-     * Cables that touch and carry the same figure form one run; each run is labelled once, on the cable nearest its middle.
-     * Runs with different figures that touch still get their own labels, side by side, which is where the figure changes.
-     */
+    private static int colour(Entry e) {
+        return e.missing() > 0 ? BAD : e.spare() > 0 ? SPARE : e.flow() > 0 ? OK : IDLE;
+    }
+
+    /** "600, 100 spare", "300, 200 short", "500", or a dash for a cable that carries nothing. */
+    private static String figure(Entry e) {
+        if (e.missing() > 0) {
+            return tr("label.short", e.flow(), e.missing()).getString();
+        }
+        return e.flow() <= 0 ? "-" : e.spare() > 0 ? tr("label.spare", e.flow(), e.spare()).getString() : String.valueOf(e.flow());
+    }
+
+    // ------------------------------------------------------------------ the 3D view
+
+    /** The cables that carry a label: one for each stretch between two forks, on the cable that brings the most into it. */
     @Nullable
     private InterfaceViewPacket speakersFor;
-    private java.util.Set<BlockPos> speakers = java.util.Set.of();
+    private Set<BlockPos> speakers = Set.of();
+    private Map<BlockPos, Entry> byPos = Map.of();
 
-    private static java.util.Set<BlockPos> runSpeakers(InterfaceViewPacket v) {
-        java.util.Map<BlockPos, Integer> cables = new java.util.HashMap<>();
-        for (InterfaceViewPacket.Entry e : v.blocks()) {
+    private static Set<BlockPos> stretches(InterfaceViewPacket v) {
+        Map<BlockPos, Entry> cables = new HashMap<>();
+        for (Entry e : v.blocks()) {
             if (e.kind() == InterfaceViewPacket.CABLE) {
-                cables.put(e.pos(), e.flow());
+                cables.put(e.pos(), e);
             }
         }
-        java.util.Set<BlockPos> seen = new java.util.HashSet<>(), speakers = new java.util.HashSet<>();
+        Set<BlockPos> forks = new HashSet<>();
+        for (BlockPos p : cables.keySet()) {
+            int n = 0;
+            for (Direction d : Direction.values()) {
+                n += cables.containsKey(p.relative(d)) ? 1 : 0;
+            }
+            if (n > 2) {
+                forks.add(p);
+            }
+        }
+        Set<BlockPos> seen = new HashSet<>(forks), out = new HashSet<>();
         for (BlockPos start : cables.keySet()) {
             if (!seen.add(start)) {
                 continue;
             }
-            int flow = cables.get(start);
-            List<BlockPos> run = new ArrayList<>();
-            java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>(List.of(start));
+            int most = -1;
+            List<BlockPos> best = new ArrayList<>();
+            ArrayDeque<BlockPos> queue = new ArrayDeque<>(List.of(start));
             while (!queue.isEmpty()) {
                 BlockPos p = queue.poll();
-                run.add(p);
-                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                int f = cables.get(p).flow();
+                if (f > most) {
+                    most = f;
+                    best.clear();
+                }
+                if (f == most) {
+                    best.add(p);
+                }
+                for (Direction d : Direction.values()) {
                     BlockPos n = p.relative(d);
-                    if (cables.containsKey(n) && cables.get(n) == flow && seen.add(n)) {
+                    if (cables.containsKey(n) && seen.add(n)) {
                         queue.add(n);
                     }
                 }
             }
+            // of the cables that bring the most, the one nearest their middle
             double cx = 0, cy = 0, cz = 0;
-            for (BlockPos p : run) {
-                cx += p.getX();
-                cy += p.getY();
-                cz += p.getZ();
+            for (BlockPos p : best) {
+                cx += p.getX() / (double) best.size();
+                cy += p.getY() / (double) best.size();
+                cz += p.getZ() / (double) best.size();
             }
-            cx /= run.size();
-            cy /= run.size();
-            cz /= run.size();
-            BlockPos best = run.get(0);
-            double bestD = Double.MAX_VALUE;
-            for (BlockPos p : run) {
+            BlockPos at = best.get(0);
+            double near = Double.MAX_VALUE;
+            for (BlockPos p : best) {
                 double d = Mth.square(p.getX() - cx) + Mth.square(p.getY() - cy) + Mth.square(p.getZ() - cz);
-                if (d < bestD) {
-                    bestD = d;
-                    best = p;
+                if (d < near) {
+                    near = d;
+                    at = p;
                 }
             }
-            speakers.add(best);
+            out.add(at);
         }
-        return speakers;
+        return out;
+    }
+
+    /** A box in one colour, each side lit a little differently so it reads as solid. */
+    private static void box(VertexConsumer vc, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int c) {
+        quad(vc, m, c, 1f, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0);
+        quad(vc, m, c, 0.5f, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
+        quad(vc, m, c, 0.8f, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0);
+        quad(vc, m, c, 0.8f, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
+        quad(vc, m, c, 0.65f, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0);
+        quad(vc, m, c, 0.65f, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1);
+    }
+
+    private static void quad(VertexConsumer vc, Matrix4f m, int c, float k, float... p) {
+        int r = (int) ((c >> 16 & 255) * k), g = (int) ((c >> 8 & 255) * k), b = (int) ((c & 255) * k);
+        for (int i = 0; i < 12; i += 3) {
+            vc.vertex(m, p[i], p[i + 1], p[i + 2]).color(r, g, b, 255).endVertex();
+        }
+    }
+
+    /** A cable as a plain pipe in the colour of what it carries, with an arm on every side it joins. */
+    private static void cable(VertexConsumer vc, Matrix4f m, BlockState state, int c) {
+        float a = 5 / 16f, b = 11 / 16f;
+        box(vc, m, a, a, a, b, b, b, c);
+        for (Direction d : Direction.values()) {
+            var side = TotemCableBlock.SIDES[d.get3DDataValue()];
+            if (!state.hasProperty(side) || !state.getValue(side)) {
+                continue;
+            }
+            float t = 6 / 16f, u = 10 / 16f;
+            box(vc, m, d.getStepX() == 0 ? t : d.getStepX() < 0 ? 0 : b, d.getStepY() == 0 ? t : d.getStepY() < 0 ? 0 : b, d.getStepZ() == 0 ? t : d.getStepZ() < 0 ? 0 : b,
+                    d.getStepX() == 0 ? u : d.getStepX() < 0 ? a : 1, d.getStepY() == 0 ? u : d.getStepY() < 0 ? a : 1, d.getStepZ() == 0 ? u : d.getStepZ() < 0 ? a : 1, c);
+        }
     }
 
     private void structure(GuiGraphics g, InterfaceViewPacket v, float partialTick) {
-        labels.clear();
+        List<Label> labels = new ArrayList<>();
+        spots.clear();
         int x = left() + VIEW_X, y = top() + VIEW_Y;
-        float minX = 0, maxX = 1, minY = 0, maxY = 1, minZ = 0, maxZ = 1;
-        for (InterfaceViewPacket.Entry e : v.blocks()) {
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minY = minX, maxY = maxX, minZ = minX, maxZ = maxX;
+        for (Entry e : v.blocks()) {
             BlockPos r = e.pos().subtract(v.pos());
             minX = Math.min(minX, r.getX());
             maxX = Math.max(maxX, r.getX() + 1);
@@ -189,27 +326,35 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
             minZ = Math.min(minZ, r.getZ());
             maxZ = Math.max(maxZ, r.getZ() + 1);
         }
-        float cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
+        float cx = (minX + maxX) / 2f, cy = (minY + maxY) / 2f, cz = (minZ + maxZ) / 2f;
         float span = Math.max(1f, Math.max(maxY - minY, Mth.sqrt(Mth.square(maxX - minX) + Mth.square(maxZ - minZ))));
-        float scale = Math.min(VIEW_W, VIEW_H) / (span * 1.2f) * zoom;
+        // as large as the view takes from where it is first looked at, with a margin for the labels
+        float s = Mth.sin(32 * Mth.DEG_TO_RAD), c = Mth.cos(32 * Mth.DEG_TO_RAD), up = Mth.sin(28 * Mth.DEG_TO_RAD), flat = Mth.cos(28 * Mth.DEG_TO_RAD);
+        float wide = (maxX - minX) * c + (maxZ - minZ) * s, high = ((maxX - minX) * s + (maxZ - minZ) * c) * up + (maxY - minY) * flat;
+        float scale = Math.min((VIEW_W - 24) / wide, (VIEW_H - 24) / high) * zoom;
+        blockSize = scale;
         var blocks = Minecraft.getInstance().getBlockRenderer();
         ScreenFit.scissor(g, x, y, x + VIEW_W, y + VIEW_H);
         var pose = g.pose();
         pose.pushPose();
         pose.translate(x + VIEW_W / 2f + panX, y + VIEW_H / 2f + panY, 300);
-        pose.scale(scale, -scale, scale);
+        pose.scale(scale, -scale, Math.min(scale, 250f / span)); // flattened toward the viewer, so a long line stays between the near and far planes
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
         pose.mulPose(Axis.YP.rotationDegrees(yaw));
         pose.translate(-cx, -cy, -cz);
         float pulse = 0.9f + 0.1f * Mth.sin((ticks + partialTick) * 0.35f);
         if (v != speakersFor) { // worked out once per view the server sends, not every frame
             speakersFor = v;
-            speakers = runSpeakers(v);
+            speakers = stretches(v);
+            Map<BlockPos, Entry> by = new HashMap<>();
+            v.blocks().forEach(e -> by.put(e.pos(), e));
+            byPos = by;
         }
-        for (InterfaceViewPacket.Entry e : v.blocks()) {
+        for (Entry e : v.blocks()) {
             BlockPos r = e.pos().subtract(v.pos());
             BlockState state = minecraft.level == null ? null : minecraft.level.getBlockState(e.pos());
-            if (state == null || state.isAir()) {
+            boolean pipe = e.kind() == InterfaceViewPacket.CABLE;
+            if (state == null || (state.isAir() && !pipe)) {
                 continue;
             }
             pose.pushPose();
@@ -217,36 +362,139 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
             float size = e.kind() == InterfaceViewPacket.REFUSED ? pulse : 1f;
             pose.scale(size, size, size);
             pose.translate(-0.5, -0.5, -0.5);
-            blocks.renderSingleBlock(state, pose, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-            pose.popPose();
-            if (e.kind() == InterfaceViewPacket.CABLE && !speakers.contains(e.pos())) {
-                continue; // one label per run of cables carrying the same figure, on the cable nearest its middle
+            if (pipe) {
+                cable(g.bufferSource().getBuffer(RenderType.debugQuads()), pose.last().pose(), state, colour(e));
+            } else {
+                blocks.renderSingleBlock(state, pose, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             }
-            // where the block's top centre lands on screen, for its label
-            Vector4f p = new Vector4f(r.getX() + 0.5f, r.getY() + 1.1f, r.getZ() + 0.5f, 1f);
-            p.mul(pose.last().pose());
-            labels.add(new float[]{p.x(), p.y(), e.kind(), e.flow(), e.repeaters()});
+            if (e.pos().equals(picked)) {
+                float in = pipe ? 0.25f : -0.03f;
+                LevelRenderer.renderLineBox(pose, g.bufferSource().getBuffer(RenderType.lines()), in, in, in, 1 - in, 1 - in, 1 - in, 1f, 1f, 1f, 1f);
+            }
+            pose.popPose();
+            Matrix4f m = pose.last().pose();
+            Vector4f mid = new Vector4f(r.getX() + 0.5f, r.getY() + 0.5f, r.getZ() + 0.5f, 1f).mul(m);
+            spots.add(new Spot(e.pos(), mid.x(), mid.y(), mid.z()));
+            String text = label(e);
+            if (text != null) {
+                Vector4f p = new Vector4f(r.getX() + 0.5f, r.getY() + 1.1f, r.getZ() + 0.5f, 1f).mul(m);
+                labels.add(new Label(p.x(), p.y(), text, labelColour(e), e.pos().equals(picked) ? 0 : e.kind() == InterfaceViewPacket.RECEIVER ? e.off() || e.missing() > 0 ? 3 : 4 : e.kind() == InterfaceViewPacket.CABLE ? 2 : 1));
+            }
         }
         g.flush();
         pose.popPose();
-        // labels drawn flat over the view: the flow through cables, extractors and receivers
-        for (float[] l : labels) {
-            int kind = (int) l[2], flow = (int) l[3];
-            if (kind == InterfaceViewPacket.INTERFACE) {
+        // a label that would cover another is left out: zoom in, or click the block, for the rest
+        labels.sort(java.util.Comparator.comparingInt(Label::rank));
+        List<Label> drawn = new ArrayList<>();
+        for (Label l : labels) {
+            float w = font.width(l.text) * 0.6f;
+            if (drawn.stream().anyMatch(o -> Math.abs(o.x - l.x) < (w + font.width(o.text) * 0.6f) / 2 + 2 && Math.abs(o.y - l.y) < 7)) {
                 continue;
             }
-            boolean shut = kind == InterfaceViewPacket.VALVE && (int) l[4] == 1;
-            String text = kind == InterfaceViewPacket.REFUSED ? tr("refused").getString() : shut ? tr("shut").getString() : flow > 0 ? flow + " mB/t" : "-";
-            int colour = kind == InterfaceViewPacket.REFUSED || shut ? BAD : flow > 0 ? (kind == InterfaceViewPacket.EXTRACTOR ? GOLD & 0xFFFFFF : ION & 0xFFFFFF) : MUTED;
-            float w = font.width(text) * 0.6f;
+            drawn.add(l);
             g.pose().pushPose();
-            g.pose().translate(l[0] - w / 2, l[1] - 4, 400);
+            g.pose().translate(l.x - w / 2, l.y - 4, 600);
             g.pose().scale(0.6f, 0.6f, 1f);
-            g.fill(-1, -1, font.width(text) + 1, 9, 0xA0101018);
-            g.drawString(font, text, 0, 0, colour, false);
+            g.fill(-1, -1, font.width(l.text) + 1, 9, 0xC0101018);
+            g.drawString(font, l.text, 0, 0, l.colour, false);
             g.pose().popPose();
         }
         g.disableScissor();
+    }
+
+    @Nullable
+    private String label(Entry e) {
+        return switch (e.kind()) {
+            case InterfaceViewPacket.INTERFACE -> null;
+            case InterfaceViewPacket.REFUSED -> tr("refused").getString();
+            case InterfaceViewPacket.CABLE -> speakers.contains(e.pos()) || e.pos().equals(picked) ? figure(e) : null;
+            case InterfaceViewPacket.RECEIVER -> e.off() ? tr("far").getString() : e.missing() > 0 ? e.flow() + "/" + e.need() : String.valueOf(e.flow());
+            case InterfaceViewPacket.EXTRACTOR -> String.valueOf(e.flow());
+            default -> e.off() ? tr("shut").getString() : figure(e);
+        };
+    }
+
+    private static int labelColour(Entry e) {
+        return switch (e.kind()) {
+            case InterfaceViewPacket.REFUSED -> BAD;
+            case InterfaceViewPacket.EXTRACTOR -> GOLD & 0xFFFFFF;
+            case InterfaceViewPacket.RECEIVER -> e.off() || e.missing() > 0 ? BAD : e.flow() > 0 ? FED : MUTED;
+            default -> e.off() ? BAD : e.flow() <= 0 && e.missing() <= 0 ? MUTED : colour(e);
+        };
+    }
+
+    // ------------------------------------------------------------------ the column on the right
+
+    private record Line(Component text, int colour) {
+    }
+
+    /** What the box says: the picked block's figures, or what the line is made of. */
+    private List<Line> about(InterfaceViewPacket v) {
+        List<Line> out = new ArrayList<>();
+        Entry e = picked == null ? null : byPos.get(picked);
+        if (e == null || minecraft == null || minecraft.level == null) {
+            int cables = 0, repeaters = 0, machines = 0;
+            for (Entry b : v.blocks()) {
+                switch (b.kind()) {
+                    case InterfaceViewPacket.CABLE, InterfaceViewPacket.VALVE -> cables++;
+                    case InterfaceViewPacket.REPEATER -> repeaters++;
+                    case InterfaceViewPacket.RECEIVER -> machines++;
+                    default -> { }
+                }
+            }
+            out.add(new Line(tr("line"), TEXT));
+            out.add(new Line(tr("cables", cables, repeaters), MUTED));
+            out.add(new Line(tr("receivers", machines), MUTED));
+            if (v.max() > 0) {
+                out.add(new Line(tr("members", v.members(), v.max()), v.members() >= v.max() ? BAD : MUTED));
+            }
+            out.add(new Line(tr("pick"), TEXT));
+            return out;
+        }
+        BlockState state = minecraft.level.getBlockState(e.pos());
+        out.add(new Line(state.getBlock().getName(), TEXT));
+        switch (e.kind()) {
+            case InterfaceViewPacket.INTERFACE -> {
+                if (v.max() > 0) {
+                    out.add(new Line(tr("members", v.members(), v.max()), v.members() >= v.max() ? BAD : MUTED));
+                }
+            }
+            case InterfaceViewPacket.REFUSED -> out.add(new Line(tr("legend.refused"), BAD));
+            case InterfaceViewPacket.EXTRACTOR -> out.add(new Line(tr("gives", e.flow()), GOLD & 0xFFFFFF));
+            case InterfaceViewPacket.RECEIVER -> {
+                if (state.hasProperty(PlasmaInjectorBlock.FACING) && state.getBlock() instanceof PlasmaInjectorBlock) {
+                    BlockState on = minecraft.level.getBlockState(e.pos().relative(state.getValue(PlasmaInjectorBlock.FACING)));
+                    if (!on.isAir()) {
+                        out.add(new Line(tr("on", on.getBlock().getName()), MUTED));
+                    }
+                }
+                if (e.off()) {
+                    out.add(new Line(tr("far.help"), BAD));
+                } else if (e.need() < 0) {
+                    out.add(new Line(tr("takes", e.flow()), e.flow() > 0 ? FED : MUTED));
+                } else {
+                    out.add(new Line(tr("gets", e.flow(), e.need()), TEXT));
+                    out.add(e.missing() > 0 ? new Line(tr("short", e.missing()), BAD) : new Line(tr("full"), FED));
+                }
+            }
+            default -> {
+                if (e.off()) {
+                    out.add(new Line(tr("shut"), BAD));
+                    break;
+                }
+                out.add(new Line(tr("passes", e.flow()), TEXT));
+                if (e.missing() > 0) {
+                    out.add(new Line(tr("short", e.missing()), BAD));
+                }
+                if (e.spare() > 0) {
+                    out.add(new Line(tr("spare", e.spare()), SPARE));
+                }
+                if (e.missing() <= 0 && e.spare() <= 0 && e.flow() > 0) {
+                    out.add(new Line(tr("enough"), OK));
+                }
+            }
+        }
+        return out;
     }
 
     @Override
@@ -259,47 +507,43 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
         g.fill(x + VIEW_X - 1, y + VIEW_Y - 1, x + VIEW_X + VIEW_W + 1, y + VIEW_Y + VIEW_H + 1, DIM);
         g.fill(x + VIEW_X, y + VIEW_Y, x + VIEW_X + VIEW_W, y + VIEW_Y + VIEW_H, SLOT_BG);
         InterfaceViewPacket v = view != null && view.pos().equals(pos) ? view : null;
-        if (v == null) {
+        if (v == null || v.blocks().isEmpty()) {
             super.render(g, mouseX, mouseY, partialTick);
             return;
         }
         structure(g, v, partialTick);
-        int extractors = 0, cables = 0, repeaters = 0, receivers = 0, refused = 0, delivered = 0;
-        for (InterfaceViewPacket.Entry e : v.blocks()) {
-            switch (e.kind()) {
-                case InterfaceViewPacket.EXTRACTOR -> extractors++;
-                case InterfaceViewPacket.CABLE, InterfaceViewPacket.VALVE -> cables++;
-                case InterfaceViewPacket.REPEATER -> repeaters++;
-                case InterfaceViewPacket.RECEIVER -> { receivers++; delivered += e.flow(); }
-                case InterfaceViewPacket.REFUSED -> refused++;
-                default -> { }
-            }
-        }
-        int ly = y + VIEW_Y, cx = x + LIST_X;
-        g.drawString(font, tr("supply", v.supply()), cx, ly, GOLD & 0xFFFFFF, false);
-        small(g, tr("supply_from"), cx, ly + 11, MUTED);
-        int row = ly + 20;
-        if (v.cloak() > 0) { // the totem makes more than the extractors get: Cloaking takes its share first
-            small(g, tr("cloak", v.supply() + v.cloak(), v.cloak()), cx, row, MUTED);
-            row += 9;
-        }
-        small(g, tr("members", v.members(), v.max()), cx, row, v.members() >= v.max() ? BAD : TEXT);
+        int cx = x + LIST_X, row = y + VIEW_Y;
+        g.drawString(font, tr("supply", v.supply()), cx, row, GOLD & 0xFFFFFF, false);
+        fitted(g, v.cloak() > 0 ? tr("cloak", v.supply() + v.cloak(), v.cloak()) : tr("sources", v.sources()), cx, row + 11, COL_W, MUTED); // Cloaking takes its share before the extractors
+        row += 22;
+        fitted(g, tr("needed", v.needed()), cx, row, COL_W, TEXT);
         row += 9;
-        if (refused > 0) {
-            small(g, tr("refused_n", refused), cx, row, BAD);
+        if (v.stored() > 0) {
+            fitted(g, tr("stored", v.stored()), cx, row, COL_W, TEXT);
             row += 9;
         }
-        row += 4;
-        small(g, tr("extractors", extractors), cx, row, TEXT);
-        small(g, tr("cables", cables, repeaters), cx, row + 9, TEXT);
-        small(g, tr("receivers", receivers), cx, row + 18, TEXT);
-        small(g, tr("delivered", delivered), cx, row + 27, delivered < v.supply() && receivers > 0 ? TEXT : MUTED);
-        row += 36;
-        if (v.supply() > 0 && receivers > 0 && delivered < v.supply()) {
-            small(g, tr("spare", v.supply() - delivered), cx, row, MUTED);
+        if (v.shortBy() > 0) {
+            fitted(g, tr("short", v.shortBy()), cx, row, COL_W, BAD);
             row += 9;
         }
-        row += 6;
+        if (v.spare() > 0) {
+            fitted(g, tr("spare", v.spare()), cx, row, COL_W, SPARE);
+        }
+        // the box
+        Entry on = picked == null ? null : byPos.get(picked);
+        int edge = on == null ? DIM : 0xFF000000 | labelColour(on), by = y + BOX_Y + 4;
+        g.fill(cx - 1, by - 1, cx + COL_W + 1, by + BOX_H + 1, edge);
+        g.fill(cx, by, cx + COL_W, by + BOX_H, SLOT_BG);
+        int ly = by + 5;
+        for (Line l : about(v)) {
+            fitted(g, l.text, cx + 5, ly, COL_W - 10, l.colour);
+            ly += 10;
+        }
+        row = by + BOX_H + 7;
+        fitted(g, tr("legend.ok"), cx, row, COL_W, OK);
+        fitted(g, tr("legend.spare"), cx, row + 9, COL_W, SPARE);
+        fitted(g, tr("legend.short"), cx, row + 18, COL_W, BAD);
+        row += 31;
         for (var line : CashMachine.lines(font, tr("help"), Math.round(COL_W / 0.75f))) { // wrapped to the column, so nothing runs past the edge
             g.pose().pushPose();
             g.pose().translate(cx, row, 0);
@@ -308,21 +552,14 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
             g.pose().popPose();
             row += 8;
         }
-        row += 4;
-        small(g, tr("legend.extractor"), cx, row, GOLD & 0xFFFFFF);
-        small(g, tr("legend.cable"), cx, row + 9, ION & 0xFFFFFF);
-        small(g, tr("legend.refused"), cx, row + 18, BAD);
         // the reset button under the view
-        int bx = x + VIEW_X, by = y + VIEW_Y + VIEW_H + 4;
+        int bx = x + VIEW_X, bt = y + VIEW_Y + VIEW_H + 4;
         boolean hover = overReset(mouseX, mouseY);
-        g.fill(bx, by, bx + RESET_W, by + 12, SLOT_BG);
-        g.fill(bx, by, bx + RESET_W, by + 1, hover ? TQ : DIM);
-        g.fill(bx, by + 11, bx + RESET_W, by + 12, hover ? TQ : DIM);
-        g.fill(bx, by, bx + 1, by + 12, hover ? TQ : DIM);
-        g.fill(bx + RESET_W - 1, by, bx + RESET_W, by + 12, hover ? TQ : DIM);
+        g.fill(bx, bt, bx + RESET_W, bt + 12, hover ? TQ : DIM);
+        g.fill(bx + 1, bt + 1, bx + RESET_W - 1, bt + 11, SLOT_BG);
         String reset = tr("reset").getString();
-        small(g, Component.literal(reset), bx + RESET_W / 2 - Math.round(font.width(reset) * 0.375f), by + 3, hover ? TQ & 0xFFFFFF : TEXT);
-        small(g, tr("zoom", Math.round(zoom * 100)), bx + RESET_W + 6, by + 3, MUTED);
+        small(g, Component.literal(reset), bx + RESET_W / 2 - Math.round(font.width(reset) * 0.375f), bt + 3, hover ? TQ & 0xFFFFFF : TEXT);
+        small(g, tr("zoom", Math.round(zoom * 100)), bx + RESET_W + 6, bt + 3, MUTED);
         super.render(g, mouseX, mouseY, partialTick);
     }
 

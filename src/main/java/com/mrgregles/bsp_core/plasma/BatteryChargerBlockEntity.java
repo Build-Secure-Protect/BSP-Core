@@ -48,6 +48,8 @@ public class BatteryChargerBlockEntity extends BlockEntity implements PlasmaRece
     @Nullable
     private net.minecraft.world.item.Item shownItem;
     private int tank, delivered;
+    /** mB/t each network brings; {@link #delivered} is what they add up to. */
+    private final SourceSums feeds = new SourceSums();
     private final int[] offered = new int[Buff.values().length];
     private PlasmaAccess access = new PlasmaAccess();
     @Nullable
@@ -174,12 +176,17 @@ public class BatteryChargerBlockEntity extends BlockEntity implements PlasmaRece
 
     @Override
     public void feed(BlockPos master, int[] offeredByOrdinal, int repeaters, int deliveredPerTick, int movedMB, PlasmaAccess access, @Nullable Anchor anchor) {
+        long now = level == null ? 0 : level.getGameTime();
+        feeds.put(master, deliveredPerTick, now);
+        if (deliveredPerTick <= 0 && movedMB <= 0 && feeds.sum(now) > 0) {
+            return; // a network with nothing to give, beside one that feeds the charger: it does not take the charger's powers away
+        }
         source = master.immutable();
         System.arraycopy(offeredByOrdinal, 0, offered, 0, offered.length);
-        delivered = deliveredPerTick;
+        delivered = feeds.sum(now);
         this.access = access;
         tank = Math.min(capacity(), tank + movedMB);
-        fedAt = level == null ? 0 : level.getGameTime();
+        fedAt = now;
         setChanged();
     }
 

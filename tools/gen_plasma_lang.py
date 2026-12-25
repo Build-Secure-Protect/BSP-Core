@@ -143,7 +143,7 @@ KEYS = {
     "guide.bsp_core.plasma.step.7": "The Projector on the base",
     "guide.bsp_core.plasma.tip.7": "Right-click it to choose the powers it receives. It runs on the plasma in its base: 100 mB/t arriving and it projects.",
     "guide.bsp_core.plasma.step.8": "A second run south",
-    "guide.bsp_core.plasma.tip.8": "The interface shares its plasma equally between the runs leaving it. A run that needs less leaves the rest to the others.",
+    "guide.bsp_core.plasma.tip.8": "The interface feeds each machine what it can use. Too little for all: they get equal amounts, and what one does not need goes to the others.",
     "guide.bsp_core.plasma.step.9": "A Battery Charger, cable into its back",
     "guide.bsp_core.plasma.tip.9": "Fills the battery or cell standing in it and stamps powers into it. It only takes a cable at its back; place it facing you.",
     "block.bsp_core.tank_casing": "Tank Casing",

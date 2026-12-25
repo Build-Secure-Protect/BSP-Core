@@ -270,6 +270,11 @@ public class RiftChestBlockEntity extends BlockEntity implements com.mrgregles.b
     }
 
     @Override
+    public boolean storesPlasma() {
+        return true;
+    }
+
+    @Override
     public int wanted() {
         if (!(level instanceof ServerLevel sl) || team == null || !plasmaPort()) {
             return 0;

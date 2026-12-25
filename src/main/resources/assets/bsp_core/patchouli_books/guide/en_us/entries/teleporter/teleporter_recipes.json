@@ -15,6 +15,11 @@
     },
     {
       "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_input_port",
+      "text": "Steel and bronze from any mod will do."
+    },
+    {
+      "type": "patchouli:crafting",
       "recipe": "bsp_core:stability_anchor",
       "recipe2": "bsp_core:warp_coil"
     },

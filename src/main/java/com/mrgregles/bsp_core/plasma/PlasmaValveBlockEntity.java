@@ -29,7 +29,11 @@ public class PlasmaValveBlockEntity extends BlockEntity {
     @Nullable
     private Direction inlet;
     private final Set<UUID> users = new HashSet<>();
-    private long reportedAt = -1000;
+    private record Users(Set<UUID> ids, long at) {
+    }
+
+    private final SourceSums ins = new SourceSums(), outs = new SourceSums();
+    private final java.util.Map<BlockPos, Users> usersBy = new java.util.HashMap<>();
 
     public PlasmaValveBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.PLASMA_VALVE.get(), pos, state);
@@ -83,15 +87,25 @@ public class PlasmaValveBlockEntity extends BlockEntity {
         sync();
     }
 
-    /** The interface's report each second: the pressure offered at the inlet, what passes out, and which side the plasma comes from. */
-    public void report(int in, int out, @Nullable Direction inlet, @Nullable PlasmaAccess access) {
-        if (level != null) {
-            reportedAt = level.getGameTime();
+    /**
+     * A network's report each second, with the block that owns it: the pressure offered at the inlet, what passes out, and which side the
+     * plasma comes from. What several networks send adds up, and their users together may open it. One that offers nothing and knows
+     * nobody (an interface with no extractor) says nothing about the valve.
+     */
+    public void report(net.minecraft.core.BlockPos source, int offered, int passed, @Nullable Direction side, @Nullable PlasmaAccess access) {
+        long now = level == null ? 0 : level.getGameTime();
+        ins.put(source, offered, now);
+        outs.put(source, passed, now);
+        usersBy.values().removeIf(u -> now - u.at > SourceSums.FRESH);
+        if (access != null && !access.users.isEmpty()) {
+            usersBy.put(source.immutable(), new Users(Set.copyOf(access.users), now));
         }
-        if (access != null) {
+        if (!usersBy.isEmpty() || offered > 0) { // with no network left that knows anyone, the last ones known stay
             users.clear();
-            users.addAll(access.users);
+            usersBy.values().forEach(u -> users.addAll(u.ids));
         }
+        int in = ins.sum(now), out = outs.sum(now);
+        Direction inlet = in == 0 && usersBy.containsKey(source) || offered > 0 && offered >= ins.largest(now) ? side : this.inlet;
         if (this.in == in && this.out == out && this.inlet == inlet) {
             return;
         }

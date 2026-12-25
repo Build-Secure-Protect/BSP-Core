@@ -133,6 +133,7 @@ public class TankExtractorBlockEntity extends BlockEntity implements PlasmaNetwo
             network.tick(sl);
             out = network.lastDeliveredTotal();
         } else {
+            network.silence(sl);
             out = 0;
         }
     }

@@ -40,6 +40,8 @@ public class PlasmaCableBlockEntity extends BlockEntity {
     public static final String TAG_ENDS = "Ends";
     private final byte[] ends = new byte[6];
     private int flow;
+    /** Each network's flow through this cable; {@link #flow} is what they add up to. */
+    private final com.mrgregles.bsp_core.plasma.SourceSums flows = new com.mrgregles.bsp_core.plasma.SourceSums();
     @Nullable
     private Direction in, out;
     /** Game time of the last report (synced about every two seconds while flowing): a cable nobody reports to any more drains on the client. */
@@ -51,8 +53,9 @@ public class PlasmaCableBlockEntity extends BlockEntity {
         super(ModBlockEntities.PLASMA_CABLE.get(), pos, state);
     }
 
+    /** mB per tick through this cable, from every network on it. On the server 0 once nobody has reported for a while; a client drains it by {@link #age}. */
     public int flow() {
-        return flow;
+        return level != null && !level.isClientSide && age() > com.mrgregles.bsp_core.plasma.SourceSums.FRESH ? 0 : flow;
     }
 
     public End end(Direction d) {
@@ -106,9 +109,25 @@ public class PlasmaCableBlockEntity extends BlockEntity {
         return out;
     }
 
-    /** Server: called by the interface once a second; syncs only on a change. */
-    public void report(int flow, @Nullable Direction in, @Nullable Direction out) {
+    /**
+     * Server: called once a second by every network whose walk comes through here, with the block that owns it; syncs only on a change.
+     * The way the plasma runs is the largest network's. One that sends nothing through (an interface with no extractor) changes nothing.
+     */
+    public void report(BlockPos source, int flow, @Nullable Direction in, @Nullable Direction out) {
         long now = level == null ? 0 : level.getGameTime();
+        flows.put(source, flow, now);
+        int sum = flows.sum(now);
+        boolean leads = sum == 0 || (flow > 0 && flow >= flows.largest(now) && (flow * 2L > sum || this.in == null || this.flow == 0));
+        show(sum, leads ? in : this.in, leads ? out : this.out, now);
+    }
+
+    /** Server: empties the cable at once (a neighbour on its run was broken); the networks still on it fill it again within a second. */
+    public void clear() {
+        flows.clear();
+        show(0, null, null, level == null ? 0 : level.getGameTime());
+    }
+
+    private void show(int flow, @Nullable Direction in, @Nullable Direction out, long now) {
         boolean changed = this.flow != flow || this.in != in || this.out != out;
         this.flow = flow;
         this.in = in;

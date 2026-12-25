@@ -493,6 +493,10 @@ public class RelocationExactBspGameTests {
         ((LandingBeaconBlockEntity) be(h, 7, 2, 7)).set("Inside", owner);
         BeaconLedger.get(level.getServer()).put(level.dimension(), h.absolutePos(new BlockPos(7, 2, 7)), "Inside", owner);
         coreBe.target = GlobalPos.of(level.dimension(), h.absolutePos(new BlockPos(7, 2, 7)));
+        var port = ModBlocks.RELOCATION_INPUT_PORT.get().defaultBlockState();
+        h.setBlock(new BlockPos(4, 3, 3), port.setValue(com.mrgregles.bsp_core.relocation.machine.InputPortBlock.TYPE, com.mrgregles.bsp_core.relocation.machine.InputPortBlock.Type.ENERGY));
+        h.setBlock(new BlockPos(3, 3, 4), port.setValue(com.mrgregles.bsp_core.relocation.machine.InputPortBlock.TYPE, com.mrgregles.bsp_core.relocation.machine.InputPortBlock.Type.PLASMA));
+        ((com.mrgregles.bsp_core.relocation.machine.InputPortBlockEntity) be(h, 4, 3, 3)).setPlacer(owner);
         ((net.minecraftforge.energy.IEnergyStorage) be(h, 4, 2, 3)).receiveEnergy(1_000_000, false);
         ((com.mrgregles.bsp_core.relocation.machine.PlasmaReservoirBlockEntity) be(h, 4, 2, 5)).fill(10_000);
         go(h, p, stop, 20, null, 0, null, () -> BeaconLedger.get(level.getServer()).remove(level.dimension(), h.absolutePos(new BlockPos(7, 2, 7))));

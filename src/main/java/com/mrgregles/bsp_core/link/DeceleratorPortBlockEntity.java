@@ -109,6 +109,7 @@ public class DeceleratorPortBlockEntity extends LinkPartBlockEntity implements P
             network.tick(sl);
             out = network.lastDeliveredTotal();
         } else {
+            network.silence(sl);
             out = 0;
         }
         if (out != was) {

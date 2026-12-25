@@ -3674,6 +3674,27 @@
     "tetrium_slag": 0.5
    }
   },
+  "plasma_network_scanner": {
+   "ore": {
+    "tetrium": 3.0
+   },
+   "machine_seconds": {
+    "Tetrium Crucible": 42.857142857142854
+   },
+   "latency_s": 14.285714285714285,
+   "wall_s": 21.428571428571427,
+   "mining_h": 0.0037878787878787876,
+   "vanilla": {
+    "copper_ingot": 2.0,
+    "redstone": 1.0,
+    "glass_pane": 1.0
+   },
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 3.0
+   }
+  },
   "plasma_repeater": {
    "ore": {
     "illyrium": 1.3333333333333333,
@@ -4647,6 +4668,26 @@
    "surplus": {
     "tetrium_nugget": 3.5,
     "tetrium_slag": 2.0
+   }
+  },
+  "relocation_input_port": {
+   "ore": {
+    "tetrium": 3.0
+   },
+   "machine_seconds": {
+    "Tetrium Crucible": 42.857142857142854
+   },
+   "latency_s": 14.285714285714285,
+   "wall_s": 21.428571428571427,
+   "mining_h": 0.0037878787878787876,
+   "vanilla": {
+    "#forge:ingots/steel": 4.0,
+    "#forge:ingots/bronze": 4.0
+   },
+   "extra": {},
+   "surplus": {
+    "tetrium_nugget": 3.0,
+    "tetrium_slag": 3.0
    }
   },
   "relocation_plasma_reservoir": {

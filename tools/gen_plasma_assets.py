@@ -320,6 +320,30 @@ def wrench(x, y):
     return CLEAR
 
 
+SCANNER = ["............c...",
+           "............c...",
+           "...........kck..",
+           "..kkkkkkkkkkbk..",
+           "..kwllllllllgk..",
+           "..klssssssssgk..",
+           "..klssttsssvgk..",
+           "..klstsstsvsgk..",
+           "..kltsssstssgk..",
+           "..klssssssssgk..",
+           "..kllllllllggk..",
+           "..klkrklktklgk..",
+           "..kllllllllggk..",
+           "..klccccccccgk..",
+           "..kggggggggggk..",
+           "..kkkkkkkkkkkk.."]
+SCANNER_COLOURS = {"k": "#15181F", "g": "#5B6474", "l": "#8D97A8", "w": "#D5DBE6", "t": "#19D3B0", "c": "#C87A3C", "b": "#8A4F22", "v": "#C79BFF", "r": "#FF6B5C", "s": "#0C1A1E"}
+
+
+def scanner(x, y):
+    """The Plasma Network Scanner: a steel box with a dark screen, a plasma trace on it, three keys, a copper foot and a copper aerial."""
+    return hexc(SCANNER_COLOURS[SCANNER[y][x]]) if SCANNER[y][x] in SCANNER_COLOURS else CLEAR
+
+
 def projector_base():
     """A full block whose middle is a glass tank: solid plates top and bottom, four corner posts, window frames on every face with the glass behind them,
     a cable nozzle in the middle of each face at cable height, and a collar on top for the projector. The cavity behind the glass is lined dark so an
@@ -390,6 +414,8 @@ def main():
     loot("projector_base")
     write_png(ASSETS / "textures/item/wrench.png", 16, 16, wrench)
     item_model("wrench")
+    write_png(ASSETS / "textures/item/plasma_network_scanner.png", 16, 16, scanner)
+    item_model("plasma_network_scanner")
     em = model(emitter(), PLASMA)
     em["display"] = {"gui": {"rotation": [20, 200, 0], "translation": [0, -1, 0], "scale": [0.7, 0.7, 0.7]},
                      "thirdperson_righthand": {"rotation": [60, 0, 0], "translation": [0, 2, 1], "scale": [0.5, 0.5, 0.5]}, "thirdperson_lefthand": {"rotation": [60, 0, 0], "translation": [0, 2, 1], "scale": [0.5, 0.5, 0.5]},
@@ -487,6 +513,7 @@ def main():
     shaped("power_cell_2", ["MRM", "MBM", "MQM"], {"M": "magnatite_ingot", "R": R, "B": "power_cell_1", "Q": "minecraft:quartz"})
     shaped("power_cell_3", ["IRI", "IBI", "IEI"], {"I": I, "R": R, "B": "power_cell_2", "E": "minecraft:ender_pearl"})
     shaped("wrench", ["T T", " I ", " S "], {"T": "tetrium_ingot", "I": "tetrium_ingot", "S": "minecraft:stick"})
+    shaped("plasma_network_scanner", [" C ", "CTR", " G "], {"C": "minecraft:copper_ingot", "T": "tetrium_ingot", "R": "minecraft:redstone", "G": "minecraft:glass_pane"})
     shaped("wave_emitter", ["PXP", "ZKZ", "DCD"], {"P": "tetrium_plate", "X": X, "Z": "minecraft:blaze_rod", "K": "illyrium_processor", "D": D, "C": C})
     print("plasma assets written")
 

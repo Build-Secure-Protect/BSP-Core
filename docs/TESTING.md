@@ -4868,7 +4868,7 @@ GameTests (class `RelocationRestGameTests`, batch `relocation_rest`, with `-Pwit
 - [ ] Place a Relocation Core: it stands two blocks high and needs the space above; breaking either half breaks both and drops one core.
 - [ ] Every part (Core, Energy Cell, Plasma Reservoir, Stability Anchor, Warp Coil, Trigger, Upgrade Bay, Display Panel, Conduit, Frame, and the six chips) shows its name and tooltip, and has a texture (no purple and black). Pickaxe mines them.
 - [ ] Upgrade Bay: right-click with a Range Upgrade puts it in; a second Range Upgrade does not go in; an Overwrite Upgrade goes in beside it; right-click with an empty hand takes the last one out; breaking the bay drops its chips.
-- [ ] An Energy Cell takes energy from a cable or generator of another mod (Mekanism, Thermal, Powah) on any side; a Plasma Reservoir fills from a plasma cable run like a projector.
+- [ ] Energy and plasma come in through a Relocation Input Port only: see part 60.
 - [ ] Move a base with a core and its parts (`/bsp relocation test`): the parts still join the core at the landing (no visible sign yet: check with the GameTests' rules, or after RL-11 on the core's screen).
 
 GameTests (class `RelocationMultiblockGameTests`, batches `relocation_machine` and `relocation_machine_far`): cells joined through a conduit count and a lone cell does not; cells touching each other bank up; coils count only touching the core (either half); a mirrored layout gets the bonus and an extra part breaks it; anchors on all four sides; breaking a conduit drops the parts behind it; of two cores the nearer owns a part and a tie owns it for neither; cells and reservoirs store and the core sees it; the bay holds one chip of each kind; far parts count half. 910/910 twice. Not covered: models and textures in a real client (the test server loads none), a chunk edge cutting a machine, and a machine of thousands of parts (the walk's per-tick share).
@@ -5454,3 +5454,39 @@ Measured in the scratch dev client (Embeddium and Entity Culling), the old and t
 - [ ] A pylon in front of a wide screen: its beam shows in front of the screen, with shaders on and off.
 - [ ] With a shader pack: the machine looks as before; its shadow is that of the frames, without the workings inside.
 - [ ] F3+T with the machine in view: it comes back with the right textures.
+
+## Relocation, part 60: the Relocation Input Port (2026-12-24, unreleased)
+- [ ] Craft one in the pack: 1 Tetrium Ingot in the middle, 4 steel ingots in the corners, 4 bronze ingots on the sides, from any mod. JEI and EMI show the recipe and an information page.
+- [ ] A new port: black sockets, the dial on top points at neither sign, Jade says it is not set, and no cable fills the machine through it.
+- [ ] Right-click it: the screen shows cable, port and machine. ENERGY turns the sockets and the glass orange, PLASMA blue; the dial turns to the bolt or the drop. The screen follows at once, and a second player sees the block change.
+- [ ] Set to energy, with a cable of Mekanism, Thermal, Powah and Flux Networks in turn: the Energy Cells fill, all by the same share; the screen and Jade show about the FE/t the cable brings.
+- [ ] Set to plasma, at the end of a Plasma Cable run: the cable reaches into the port and the Plasma Reservoirs fill together. Set it back to energy: the cable lets go.
+- [ ] A cable straight on an Energy Cell or a Plasma Reservoir fills nothing.
+- [ ] The core's NEEDS view: a gold line while there is no port, or none for energy or for plasma; no line with one of each.
+- [ ] A player who may not use the core right-clicks the port: a refusal, no screen.
+- [ ] Jump a base with both ports and their cables: at the landing they are set as before and still fill the machine.
+- [ ] With a shader pack, and in the full pack: the glass, the glowing sockets and the pulsing rings look right and do not flicker.
+
+Seen in a scratch dev client (no shaders, without the full pack): the three states alone, joined to a machine with a Mekanism cable and a Plasma Cable, the port's screen in each state, and the NEEDS line.
+
+GameTests (class `RelocationPortGameTests`, batches `relocation_port` and `relocation_port_far`): what a port joins and does not; the only way in, and nothing out; even shares with nothing made or lost; far cells last; who may set it, how near, and only to a real type; the screens' numbers and the mirrored bonus; a Mekanism cable laid before the port was set; a Plasma Cable run into two reservoirs. Each of the eight fails with a fault put in on purpose.
+
+## Plasma network, part 1: figures and shares (2026-12-25, unreleased)
+- [ ] Your line of 18 coin factories: with Jade, every cable that feeds a factory shows its mB/t, and the Plasma Interface's map gives every injector the same figure (a factory with two injectors gets two shares; one behind a Plasma Repeater gets a tenth less per repeater).
+- [ ] Put a second Plasma Interface, with no extractor, on the same line: the figures stay.
+- [ ] Break the first interface: every cable says "No plasma flowing" at once, and repeaters and valves go dark.
+- [ ] Two totems on one line: the cable between both and a machine shows the sum.
+- [ ] A projector with a full base and injectors on one line: the injectors get nearly all of the plasma, and the projector's powers stay on.
+- [ ] A Plasma Tank on the same line as machines: the machines are fed first, and the tank fills with what they leave.
+
+GameTests (class `PlasmaNetworkGameTests`, batch `plasma_network`): fourteen, with part 2; the two 18-machine layouts are a split into branches (even before the fix) and a loop.
+
+## Plasma network, part 2: the map and the scanner (2026-12-25, unreleased)
+- [ ] Craft the Plasma Network Scanner and look at it in the hand, in the inventory and in JEI.
+- [ ] Right-click with it: a cable, repeater, valve, interface, extractor, injector, charger, Tank Port, tank block, projector and its base, and a Coin Factory with an injector on it. Each opens the same map. Sneak + right-click uses the block as usual.
+- [ ] On your line of 18 coin factories: red cables and "x/500" on the factories while plasma is short; take factories off until it is enough: blue, then violet with "…spare".
+- [ ] Click a cable, a machine and an extractor on the map: the box on the right gives its name and figures. Labels that would cover each other are left out; zooming in shows more.
+- [ ] A line fed by two totems shows both and the sum. A line fed by a tank shows the tank as its source.
+- [ ] A player who may not use the totem gets "Only players who may use this network can see its map"; a block with no plasma gets "No plasma network runs here".
+- [ ] A long line (200 cables or more): the map stays smooth while turning it.
+- [ ] Read the map at GUI scale 2, 3 and 4.

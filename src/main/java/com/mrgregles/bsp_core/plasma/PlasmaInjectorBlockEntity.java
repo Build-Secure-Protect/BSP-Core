@@ -35,12 +35,16 @@ public class PlasmaInjectorBlockEntity extends BlockEntity implements PlasmaRece
     private static boolean accelerating;
 
     private int rate, syncedRate = -1;
+    /** mB each network moved in with its last feed, and the level of Overclock that came with it: several on one run add up. */
+    private final SourceSums fed = new SourceSums(), overclocks = new SourceSums();
     private long fedAt = -1000;
     /** Overclock level of the totem whose plasma arrives here (the network hands every receiver the feeding totem's power levels). */
     private int overclockLevel;
     private double carry;
     @Nullable
     private BlockPos source;
+    /** Set at the first feed since the block was loaded: until then the saved rate counts. */
+    private boolean spoken;
 
     public PlasmaInjectorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.PLASMA_INJECTOR.get(), pos, state);
@@ -54,6 +58,9 @@ public class PlasmaInjectorBlockEntity extends BlockEntity implements PlasmaRece
 
     /** mB/t arriving now, or 0 when the feed has stopped. */
     public int rate() {
+        if (level != null && !level.isClientSide && spoken) {
+            return fed.sum(level.getGameTime()) / 20;
+        }
         return level != null && level.getGameTime() - fedAt <= FEED_TICKS ? rate : 0;
     }
 
@@ -73,16 +80,28 @@ public class PlasmaInjectorBlockEntity extends BlockEntity implements PlasmaRece
     }
 
     @Override
+    public int steadyNeed() {
+        return PlasmaBoost.topRate();
+    }
+
+    @Override
     public int wanted() {
-        return PlasmaBoost.topRate() * 20; // a second's worth of the most the curve rewards
+        // a second's worth of the most the curve rewards, less what another network on the run has just brought
+        return Math.max(0, PlasmaBoost.topRate() * 20 - (level == null ? 0 : fed.saidAt(level.getGameTime())));
     }
 
     @Override
     public void feed(BlockPos master, int[] offeredByOrdinal, int repeaters, int pressurePerTick, int movedMB, PlasmaAccess access, @Nullable Anchor anchor) {
-        source = master.immutable();
-        rate = movedMB / 20;
-        overclockLevel = offeredByOrdinal[com.mrgregles.bsp_core.totem.TotemUpgrades.Buff.OVERCLOCK.ordinal()];
-        fedAt = level == null ? 0 : level.getGameTime();
+        long now = level == null ? 0 : level.getGameTime();
+        fed.put(master, movedMB, now);
+        overclocks.put(master, movedMB > 0 ? offeredByOrdinal[com.mrgregles.bsp_core.totem.TotemUpgrades.Buff.OVERCLOCK.ordinal()] : 0, now);
+        spoken = true;
+        if (movedMB > 0 || source == null) {
+            source = master.immutable();
+        }
+        rate = fed.sum(now) / 20;
+        overclockLevel = overclocks.largest(now); // the best Overclock among the totems feeding it
+        fedAt = now;
         setChanged();
     }
 

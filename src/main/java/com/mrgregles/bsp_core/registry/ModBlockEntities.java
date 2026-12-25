@@ -216,6 +216,9 @@ public final class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.relocation.machine.PlasmaReservoirBlockEntity>> RELOCATION_PLASMA_RESERVOIR =
             BLOCK_ENTITIES.register("relocation_plasma_reservoir", () -> BlockEntityType.Builder.of(com.mrgregles.bsp_core.relocation.machine.PlasmaReservoirBlockEntity::new, ModBlocks.RELOCATION_PLASMA_RESERVOIR.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.relocation.machine.InputPortBlockEntity>> RELOCATION_INPUT_PORT =
+            BLOCK_ENTITIES.register("relocation_input_port", () -> BlockEntityType.Builder.of(com.mrgregles.bsp_core.relocation.machine.InputPortBlockEntity::new, ModBlocks.RELOCATION_INPUT_PORT.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.relocation.machine.UpgradeBayBlockEntity>> UPGRADE_BAY =
             BLOCK_ENTITIES.register("upgrade_bay", () -> BlockEntityType.Builder.of(com.mrgregles.bsp_core.relocation.machine.UpgradeBayBlockEntity::new, ModBlocks.UPGRADE_BAY.get()).build(null));
 

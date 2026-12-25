@@ -16,6 +16,7 @@ public final class RelocationShapes {
         m.put(ModBlocks.RELOCATION_CORE.get(), PartShapes::core);
         m.put(ModBlocks.RELOCATION_ENERGY_CELL.get(), PartShapes::cell);
         m.put(ModBlocks.RELOCATION_PLASMA_RESERVOIR.get(), PartShapes::reservoir);
+        m.put(ModBlocks.RELOCATION_INPUT_PORT.get(), PartShapes::port);
         m.put(ModBlocks.STABILITY_ANCHOR.get(), PartShapes::anchor);
         m.put(ModBlocks.WARP_COIL.get(), PartShapes::coil);
         m.put(ModBlocks.RELOCATION_TRIGGER.get(), PartShapes::trigger);

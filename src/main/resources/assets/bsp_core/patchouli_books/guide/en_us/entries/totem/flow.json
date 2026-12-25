@@ -20,7 +20,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "An interface shares what its extractors give $(l)equally$() between the runs leaving it. A run that can take less than its share, because a valve caps it or its end is full, leaves the rest to the others.$(br2)So two bases on one totem get 50 mB/t each; cap one at 20 and the other gets 80. The cables leaving the interface always add up to the supply.",
+      "text": "An interface feeds every machine $(l)as much as it can use$(). With too little for all they get equal amounts, and what one does not need, or a valve holds back, goes to those that want more.$(br2)So with 900 mB/t, three injectors get 300 each; if one can only use 100, the other two get 400. Each run gives no more than its weakest cable carries. Tanks and Rift Chests fill with what the machines leave.",
       "title": "Sharing"
     },
     {
@@ -37,6 +37,11 @@
       "type": "patchouli:text",
       "text": "The valve's hand wheel turns as far as the limit is set. Its windows show plasma arriving on one side and leaving on the other at the limited rate; the lamp by the gauge is blue while open and red while shut.$(br2)Each extractor also keeps a reserve of 4,000 mB. Take the totem away and the runs keep drinking from it for a short while, then stop.",
       "title": "What you see"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:plasma_network_scanner",
+      "text": "The $(item)Plasma Network Scanner$() opens the network map from any cable or machine on the line, or from a machine with an injector on it, so you need not walk back to the interface. Only players who may use the network can read it."
     },
     {
       "type": "patchouli:crafting",

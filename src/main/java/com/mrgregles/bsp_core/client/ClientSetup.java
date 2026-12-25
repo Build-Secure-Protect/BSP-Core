@@ -165,6 +165,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.RELOCATION_CORE.get(), RelocationCoreRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RELOCATION_ENERGY_CELL.get(), com.mrgregles.bsp_core.client.relocation.PartRenderers.Cell::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RELOCATION_PLASMA_RESERVOIR.get(), com.mrgregles.bsp_core.client.relocation.PartRenderers.Reservoir::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RELOCATION_INPUT_PORT.get(), com.mrgregles.bsp_core.client.relocation.PartRenderers.Port::new);
         event.registerBlockEntityRenderer(ModBlockEntities.UPGRADE_BAY.get(), com.mrgregles.bsp_core.client.relocation.PartRenderers.Bay::new);
         event.registerBlockEntityRenderer(ModBlockEntities.LANDING_BEACON.get(), com.mrgregles.bsp_core.client.relocation.PartRenderers.Beacon::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RELOCATION_PART.get(), com.mrgregles.bsp_core.client.relocation.PartRenderers.Part::new);

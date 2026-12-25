@@ -84,11 +84,13 @@ public final class CoreView {
             t.putLong("MBRoom", s.plasmaCapacity(level));
             t.putDouble("Anchors", s.anchors(level));
             t.putInt("Coils", s.coils(level));
+            t.putInt("PortsFE", s.ports(level, com.mrgregles.bsp_core.relocation.machine.InputPortBlock.Type.ENERGY));
+            t.putInt("PortsMB", s.ports(level, com.mrgregles.bsp_core.relocation.machine.InputPortBlock.Type.PLASMA));
             t.putBoolean("Mirrored", s.mirrored(level));
             t.putBoolean("AllSides", s.anchorsAllSides(level));
             int far = 0;
             for (Map.Entry<BlockPos, CoreStructure.Node> e : s.nodes().entrySet()) {
-                if (e.getValue().kind() != PartKind.CORE && e.getValue().kind() != PartKind.CONDUIT && s.weight(e.getKey()) < 1) {
+                if (e.getValue().kind() != PartKind.CORE && e.getValue().kind() != PartKind.CONDUIT && e.getValue().kind() != PartKind.PORT && s.weight(e.getKey()) < 1) {
                     far++;
                 }
             }

@@ -230,6 +230,7 @@ public final class ModItems {
         }
         PROJECTOR_ITEMS.add(ITEMS.register("wave_emitter", com.mrgregles.bsp_core.plasma.WaveEmitterItem::new));
         PROJECTOR_ITEMS.add(ITEMS.register("wrench", com.mrgregles.bsp_core.plasma.WrenchItem::new));
+        PROJECTOR_ITEMS.add(ITEMS.register("plasma_network_scanner", com.mrgregles.bsp_core.plasma.PlasmaScannerItem::new));
         for (var block : List.of(ModBlocks.ACCELERATOR_INTAKE, ModBlocks.ACCELERATOR_FRAME, ModBlocks.DECELERATOR_CORE, ModBlocks.DECELERATOR_PORT)) {
             PROJECTOR_ITEMS.add(ITEMS.register(block.getId().getPath(), () -> new net.minecraft.world.item.BlockItem(block.get(), new Item.Properties())));
         }

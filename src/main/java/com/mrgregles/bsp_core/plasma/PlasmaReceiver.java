@@ -15,6 +15,24 @@ public interface PlasmaReceiver {
         return wanted();
     }
 
+    /**
+     * Whether the figure this block is told is the pressure it stands under (its even share of the supply) and not what is sent for it:
+     * a projector works by pressure, however little its full base takes, and what it leaves goes to the others all the same.
+     */
+    default boolean readsPressure() {
+        return false;
+    }
+
+    /** Whether this block only stores plasma (a tank, a Rift Chest): it gets what the machines on the run leave. */
+    default boolean storesPlasma() {
+        return false;
+    }
+
+    /** mB/t this block uses while it runs, for the network map; -1 when it only fills a tank of its own, so that it is never "short". */
+    default int steadyNeed() {
+        return -1;
+    }
+
     /** Whether plasma may enter from a cable or interface that reaches this block by moving in direction {@code d}. */
     default boolean accepts(BlockPos from, BlockState state, net.minecraft.core.Direction d) {
         return true;

@@ -5,6 +5,7 @@ import com.mrgregles.bsp_core.BSPCore;
 import com.mrgregles.bsp_core.api.BspPlasma;
 import com.mrgregles.bsp_core.api.BspRaidKits;
 import com.mrgregles.bsp_core.plasma.PlasmaItems;
+import com.mrgregles.bsp_core.plasma.WaveEmitterItem;
 import com.mrgregles.bsp_core.raid.RaidMark;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -75,6 +76,41 @@ public class PlasmaApiGameTests {
         h.assertTrue(!BspPlasma.isContainer(none) && BspPlasma.stored(none) == 0 && BspPlasma.capacity(none) == 0, "the empty stack is no container");
         h.assertTrue(BspPlasma.fill(none, 100, false) == 0 && BspPlasma.drain(none, 100, false) == 0, "the empty stack gives and takes nothing");
         h.assertTrue(none.isEmpty() && Objects.equals(was, none.getTag()), "the empty stack is as it was, got " + none.getTag());
+        h.succeed();
+    }
+
+    /** Asking what a cell or battery holds writes nothing on it, nor on the one empty stack the whole game shares (a Wave Emitter on with no cell). */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void plasma_items_reading_leaves_no_tag(GameTestHelper h) {
+        List<String> marked = new ArrayList<>();
+        for (ItemStack s : BspPlasma.containers()) {
+            String name = ForgeRegistries.ITEMS.getKey(s.getItem()).getPath();
+            h.assertTrue(PlasmaItems.stored(s) == 0 && PlasmaItems.powerCount(s) == 0 && PlasmaItems.read(s).isEmpty(), name + " reads as empty");
+            PlasmaItems.tooltip(s, new ArrayList<>());
+            s.getBarWidth();
+            if (s.getTag() != null) {
+                marked.add(name + " " + s.getTag());
+            }
+            CompoundTag other = new CompoundTag();
+            other.putString("Other", "kept");
+            s.setTag(other.copy());
+            PlasmaItems.stored(s);
+            PlasmaItems.powers(s);
+            h.assertTrue(other.equals(s.getTag()), name + " with a tag of something else keeps just that: " + s.getTag());
+            PlasmaItems.setStored(s, 900);
+            PlasmaItems.setPower(s, PlasmaItems.allowed(s)[0], 2);
+            CompoundTag full = s.getTag().copy();
+            h.assertTrue(PlasmaItems.stored(s) == 900 && PlasmaItems.powers(s)[PlasmaItems.allowed(s)[0].ordinal()] == 2 && full.equals(s.getTag()) && full.getString("Other").equals("kept"),
+                    name + " still takes a charge and a power: " + full);
+        }
+        ItemStack.EMPTY.setTag(null); // whatever ran before
+        ItemStack emitter = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(BSPCore.MODID, "wave_emitter")));
+        h.assertTrue(emitter.getItem() instanceof WaveEmitterItem, "a Wave Emitter");
+        WaveEmitterItem.setOn(emitter, true);
+        h.assertTrue(!WaveEmitterItem.running(emitter), "an emitter with no cell does not run");
+        CompoundTag shared = ItemStack.EMPTY.getTag();
+        ItemStack.EMPTY.setTag(null);
+        h.assertTrue(marked.isEmpty() && shared == null, "reading left tags on " + marked + ", on the shared empty stack " + shared);
         h.succeed();
     }
 

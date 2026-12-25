@@ -77,6 +77,17 @@ def hexes(x, y):
     return hexc(TRIM) if cx == 1 and y % 3 == 1 else shade(PLATE if cx else HULL2, x, y, 3)
 
 
+def port(x, y):
+    """The input port's particles: a bolted square flange round a dark socket, the glass chamber's bright bars above and below."""
+    if 4 <= x <= 11 and 4 <= y <= 11:
+        if (x, y) in ((4, 4), (11, 4), (4, 11), (11, 11)):
+            return hexc(TRIM)
+        return hexc(DARK) if 6 <= x <= 9 and 6 <= y <= 9 else shade(HULL2, x, y, 13)
+    if x in (6, 9) and (y in (2, 3, 12)):
+        return hexc(COPPER)
+    return casing(x, y, 13)
+
+
 def anchor(x, y):
     if 2 <= x <= 13 and 6 <= y <= 8:
         return hexc(TQ) if x % 3 == 0 else shade("#C4C9D2", x, y, 5)
@@ -261,7 +272,7 @@ def main():
     (ASSETS / "textures/block/relocation").mkdir(parents=True, exist_ok=True)
     for name, fn in {"panel": panel, "brushed": brushed, "glass": glass, "glow": glow}.items():
         write_png(ASSETS / f"textures/block/relocation/{name}.png", 16, 16, fn)
-    tex = {"relocation_casing": casing, "relocation_energy_cell": window(energy), "relocation_plasma_reservoir": hexes,
+    tex = {"relocation_casing": casing, "relocation_energy_cell": window(energy), "relocation_plasma_reservoir": hexes, "relocation_input_port": port,
            "stability_anchor": anchor, "warp_coil": coil, "relocation_trigger": trigger, "upgrade_bay_top": bay_top,
            "upgrade_bay_back": bay_back, "display_panel": display, "relocation_conduit": conduit,
            "relocation_frame": frame, "teleport_pylon": pylon, "landing_beacon_top": pad_top, "relocation_core_lower": window(lambda x, y: hexc(GOLD) if (x + y) % 4 == 0 else shade(STEEL, x, y, 2)),
@@ -270,6 +281,7 @@ def main():
         write_png(ASSETS / f"textures/block/{name}.png", 16, 16, fn)
     simple("relocation_energy_cell", top="relocation_casing")
     simple("relocation_plasma_reservoir", render="minecraft:cutout", top="relocation_casing")
+    simple("relocation_input_port", top="relocation_casing")
     simple("stability_anchor", top="relocation_casing")
     simple("warp_coil", top="relocation_casing")
     simple("relocation_trigger", top="relocation_casing")
@@ -320,7 +332,7 @@ def main():
         write_png(ASSETS / f"textures/item/{name}.png", 16, 16, chip(colour, glyph))
         write(ASSETS / f"models/item/{name}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"bsp_core:item/{name}"}})
     blocks = ["relocation_core", "relocation_energy_cell", "relocation_plasma_reservoir", "stability_anchor", "warp_coil", "relocation_trigger",
-              "upgrade_bay", "display_panel", "relocation_conduit", "relocation_frame", "relocation_armour", "teleport_pylon", "landing_beacon"]
+              "upgrade_bay", "display_panel", "relocation_conduit", "relocation_frame", "relocation_armour", "teleport_pylon", "landing_beacon", "relocation_input_port"]
     for tag in ("mineable/pickaxe", "needs_iron_tool"):
         path = DATA / f"minecraft/tags/blocks/{tag}.json"
         data = json.loads(path.read_text())
@@ -354,6 +366,11 @@ SHAPED = {
     "relocation_armour": (["T  ", "BT ", "BBT"], {}, 8),
 }
 
+# The input port (owner, 2026-12-24): Tetrium is the only BSP-Core part, the rest metals from other mods. Where no mod brings steel and
+# bronze, iron and copper stand in, so a machine can always be filled.
+PORT_PATTERN = ["SBS", "BTB", "SBS"]
+PORT_METALS = [("forge:ingots/steel", "forge:ingots/bronze"), ("forge:ingots/iron", "forge:ingots/copper")]
+
 CHIP_BASE = ["bsp_core:illyrium_glass", "bsp_core:circuit_substrate", "bsp_core:illyrium_processor"]
 SHAPELESS = {
     "range_upgrade": CHIP_BASE + ["minecraft:ender_eye", "bsp_core:charged_resonance_crystal"],
@@ -380,6 +397,12 @@ def recipes():
     for name, items in SHAPELESS.items():
         write(DATA / f"bsp_core/recipes/{name}.json", {"type": "minecraft:crafting_shapeless", "category": "misc",
                                                         "ingredients": [ingredient(i) for i in items], "result": {"item": f"bsp_core:{name}"}})
+    ways = []
+    for steel, bronze in PORT_METALS:
+        conditions = [] if steel == PORT_METALS[-1][0] else [{"type": "forge:not", "value": {"type": "forge:tag_empty", "tag": t}} for t in (steel, bronze)]
+        ways.append({"conditions": conditions, "recipe": {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": PORT_PATTERN,
+                     "key": {"S": {"tag": steel}, "B": {"tag": bronze}, "T": {"item": "bsp_core:tetrium_ingot"}}, "result": {"item": "bsp_core:relocation_input_port"}}})
+    write(DATA / "bsp_core/recipes/relocation_input_port.json", {"type": "forge:conditional", "recipes": ways})
 
 
 if __name__ == "__main__":

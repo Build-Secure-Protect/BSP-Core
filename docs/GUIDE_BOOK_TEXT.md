@@ -354,9 +354,9 @@ Touching interfaces become one body: the faces between them vanish and the frame
 
 **Page 7: Seeing the flow**
 
-Right-click any interface for its **flow view**: the group and every cable, valve, repeater, extractor, base and charger it reaches in 3D, labelled with the mB/t passing. Drag to turn, right-drag to pan, scroll to zoom.
+Right-click any interface for the **network map**: the whole line in 3D. **Blue** cables bring enough, **violet** ones more than is used, **red** ones too little; "600, 100 spare" means the machines behind take 500. Click a block for its figures.
 
-Jade shows the same figures block by block: an extractor's draw, a cable's flow, a valve's limit, a base's tank.
+Jade shows a cable's flow, a valve's limit and a base's tank block by block.
 
 **Page 8**  `[recipe] projector_base`
 
@@ -403,9 +403,9 @@ A mixed run goes as far, and carries as much, as its weakest cable.
 
 **Page 4: Sharing**
 
-An interface shares what its extractors give **equally** between the runs leaving it. A run that can take less than its share, because a valve caps it or its end is full, leaves the rest to the others.
+An interface feeds every machine **as much as it can use**. With too little for all they get equal amounts, and what one does not need, or a valve holds back, goes to those that want more.
 
-So two bases on one totem get 50 mB/t each; cap one at 20 and the other gets 80. The cables leaving the interface always add up to the supply.
+So with 900 mB/t, three injectors get 300 each; if one can only use 100, the other two get 400. Each run gives no more than its weakest cable carries. Tanks and Rift Chests fill with what the machines leave.
 
 **Page 5**  `[recipe] plasma_repeater`
 
@@ -421,15 +421,19 @@ The valve's hand wheel turns as far as the limit is set. Its windows show plasma
 
 Each extractor also keeps a reserve of 4,000 mB. Take the totem away and the runs keep drinking from it for a short while, then stop.
 
-**Page 8**  `[recipe] wrench`
+**Page 8**  `[recipe] plasma_network_scanner`
+
+The *Plasma Network Scanner* opens the network map from any cable or machine on the line, or from a machine with an injector on it, so you need not walk back to the interface. Only players who may use the network can read it.
+
+**Page 9**  `[recipe] wrench`
 
 The *Wrench* turns blocks in place: repeaters, valves, chargers, batteries and placed totems. Sneak and right-click turns the other way, or turns a repeater round.
 
-**Page 9**  `[recipe] blue_illyrium_core_cable`
+**Page 10**  `[recipe] blue_illyrium_core_cable`
 
 Magnatite, Illyrium and Charged Illyrium cables take any of the sixteen dyes: eight cables round a dye, and a coloured cable can be dyed again. A coloured cable joins only cables of its own colour, a plain one only plain ones, so two runs can cross without mixing. Machines take any colour.
 
-**Page 10: Cable ends**
+**Page 11: Cable ends**
 
 Point the wrench at an end of a cable and right-click to set what that end does:
 
@@ -440,7 +444,7 @@ Point the wrench at an end of a cable and right-click to set what that end does:
 
 Where another colour meets the end, the first click **Links** them. Sneak and right-click puts an end back to Normal.
 
-**Page 11: What you see**
+**Page 12: What you see**
 
 While you hold the wrench a line above the crosshair names the end you point at and its setting. Output ends wear a copper collar with an arrow pointing out, Input ends an arrow pointing in, Off ends a dark plate, and Links a copper and white collar.
 
@@ -1886,25 +1890,29 @@ The *Relocation Core* stands two blocks high, with the machine built round it. R
 
 *Energy Cells* hold the energy and *Plasma Reservoirs* the Wave Plasma a jump burns. *Stability Anchors* hold the base steady: one for so many blocks. *Warp Coils* shorten the charge. *Upgrade Bays* hold upgrade chips. A *Relocation Trigger* starts a jump from redstone.
 
-Cells and reservoirs keep what they hold when broken. Cables fill a cell but take nothing out.
+Cells and reservoirs keep what they hold when broken.
 
-**Page 3: Joining up**
+**Page 3**  `[item shown] relocation_input_port`
 
-Cells, reservoirs, anchors and bays join when they touch the core, a *Relocation Conduit* line that reaches it, or a joined part of their own kind, so they bank up. Coils and triggers must touch the core. A part joins only cores of the team that placed it. Parts far down a long conduit line count half.
+A *Relocation Input Port* lets cables fill the machine. Right-click it and choose energy or plasma, then put a cable of that kind on any free side. A machine needs one for each. It fills every joined cell or reservoir evenly, near ones first, and gives nothing back.
+
+**Page 4: Joining up**
+
+Cells, reservoirs, anchors and bays join when they touch the core, a *Relocation Conduit* line that reaches it, or a joined part of their own kind, so they bank up. Input ports join like them, and also onto a joined cell or reservoir. Coils and triggers must touch the core. A part joins only cores of the team that placed it. Parts far down a long conduit line count half.
 
 *Display Panels* beside the core make its screen bigger. A *Relocation Frame* is structure and joins nothing.
 
-**Page 4: One machine**
+**Page 5: One machine**
 
 Parts placed together share one casing, so the machine reads as one unit.
 
 *Relocation Armour* shapes itself against the parts beside it: a slope against one, a corner where two meet or on a diagonal. On the ground it is a low skirt; on top of parts, a full ramp. It joins nothing.
 
-**Page 5: Bonuses**
+**Page 6: Bonuses**
 
 Mirror every part round the core, left to right and front to back, and the charge runs 15% faster. A Stability Anchor on each of the core's four sides cuts the damage from falling pylons by a further quarter. The core's NEEDS view shows which bonuses are on.
 
-**Page 6**  `[3D structure] Both bonuses`
+**Page 7**  `[3D structure] Both bonuses`
 
 Anchors on all four sides at the core's foot; coils and cells mirrored round its top.
 
@@ -1998,19 +2006,23 @@ An *Upgrade Bay* has four slots, one for each kind of chip. Right-click with a c
 
 **Page 2**  `[recipe] relocation_energy_cell, relocation_plasma_reservoir`
 
-**Page 3**  `[recipe] stability_anchor, warp_coil`
+**Page 3**  `[recipe] relocation_input_port`
 
-**Page 4**  `[recipe] relocation_trigger, upgrade_bay`
+Steel and bronze from any mod will do.
 
-**Page 5**  `[recipe] display_panel, relocation_conduit`
+**Page 4**  `[recipe] stability_anchor, warp_coil`
 
-**Page 6**  `[recipe] relocation_frame, relocation_armour`
+**Page 5**  `[recipe] relocation_trigger, upgrade_bay`
 
-**Page 7**  `[recipe] teleport_pylon, landing_beacon`
+**Page 6**  `[recipe] display_panel, relocation_conduit`
 
-**Page 8**  `[recipe] range_upgrade, overwrite_upgrade`
+**Page 7**  `[recipe] relocation_frame, relocation_armour`
 
-**Page 9**  `[recipe] allegiance_filter, shock_dampener_1`
+**Page 8**  `[recipe] teleport_pylon, landing_beacon`
 
-**Page 10**  `[recipe] shock_dampener_2, shock_dampener_3`
+**Page 9**  `[recipe] range_upgrade, overwrite_upgrade`
+
+**Page 10**  `[recipe] allegiance_filter, shock_dampener_1`
+
+**Page 11**  `[recipe] shock_dampener_2, shock_dampener_3`
 

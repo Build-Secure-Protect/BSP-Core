@@ -34,8 +34,7 @@ public final class BspPlasma {
 
     /** mB of Wave Plasma in it; 0 for anything else. Changes nothing. */
     public static int stored(ItemStack stack) {
-        // PlasmaItems.stored puts an empty tag on a stack that has none, so it is only asked about a stack with a tag
-        return isContainer(stack) && stack.hasTag() ? Math.max(0, PlasmaItems.stored(stack)) : 0;
+        return isContainer(stack) ? Math.max(0, PlasmaItems.stored(stack)) : 0;
     }
 
     /** mB it can hold, by the server's config (which clients are sent); 0 for anything else. */

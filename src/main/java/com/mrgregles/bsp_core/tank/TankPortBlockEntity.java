@@ -32,6 +32,8 @@ public class TankPortBlockEntity extends TankPartBlockEntity implements PlasmaRe
     private static final int FED_TICKS = 45;
     private Mode mode = Mode.BOTH;
     private int in, out;
+    /** mB/t each network brings in; {@link #in} is what they add up to. */
+    private final com.mrgregles.bsp_core.plasma.SourceSums feeds = new com.mrgregles.bsp_core.plasma.SourceSums();
     private long fedAt = -1000;
     private final PlasmaNetwork network = new PlasmaNetwork(this, this);
 
@@ -62,6 +64,11 @@ public class TankPortBlockEntity extends TankPartBlockEntity implements PlasmaRe
     }
 
     // ---- as a receiver, fed by an interface's run
+
+    @Override
+    public boolean storesPlasma() {
+        return true;
+    }
 
     @Override
     public int wanted() {
@@ -106,8 +113,9 @@ public class TankPortBlockEntity extends TankPartBlockEntity implements PlasmaRe
                 m.addAnchor(anchorTotem, access); // and so does the totem its Anchor belongs to, when the tank trusts who fed it
             }
         }
-        in = pressurePerTick;
         fedAt = level == null ? 0 : level.getGameTime();
+        feeds.put(source, pressurePerTick, fedAt);
+        in = feeds.sum(fedAt);
         m.portReport(worldPosition, mode.ordinal(), in, out);
     }
 
@@ -192,6 +200,7 @@ public class TankPortBlockEntity extends TankPartBlockEntity implements PlasmaRe
             network.tick(sl);
             out = network.lastDeliveredTotal();
         } else {
+            network.silence(sl);
             out = 0;
         }
         m.portReport(worldPosition, mode.ordinal(), in, out);

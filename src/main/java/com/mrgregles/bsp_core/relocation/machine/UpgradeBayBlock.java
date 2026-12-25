@@ -41,8 +41,8 @@ public class UpgradeBayBlock extends RelocationPartEntityBlock {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
-    /** Whether {@code player} may change the bay's chips. */
-    public static boolean may(net.minecraft.server.level.ServerPlayer player, UpgradeBayBlockEntity bay) {
+    /** Whether {@code player} may change the part {@code bay} (a bay's chips, an input port's type). */
+    public static boolean may(net.minecraft.server.level.ServerPlayer player, PartBlockEntity bay) {
         BlockPos core = CoreStructures.owner(player.level(), bay.getBlockPos());
         if (core != null && player.level().getBlockEntity(core) instanceof RelocationCoreBlockEntity be) {
             return com.mrgregles.bsp_core.relocation.run.RelocationRun.mayOperate(player.server, player, be.owner());

@@ -416,6 +416,14 @@ public final class BSPNetwork {
         CHANNEL.messageBuilder(TeamMapRosterPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(TeamMapRosterPacket::encode).decoder(TeamMapRosterPacket::decode)
                 .consumerMainThread(TeamMapRosterPacket::handle).add();
+
+        // The Relocation Input Port's screen.
+        CHANNEL.messageBuilder(InputPortViewPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(InputPortViewPacket::encode).decoder(InputPortViewPacket::decode)
+                .consumerMainThread(InputPortViewPacket::handle).add();
+        CHANNEL.messageBuilder(InputPortSetPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(InputPortSetPacket::encode).decoder(InputPortSetPacket::decode)
+                .consumerMainThread(InputPortSetPacket::handle).add();
     }
 
     public static void sendTo(ServerPlayer player, Object packet) {

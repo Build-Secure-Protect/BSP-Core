@@ -140,6 +140,7 @@
     "bsp_core:relocation_frame",
     "bsp_core:teleport_pylon",
     "bsp_core:landing_beacon",
-    "bsp_core:relocation_armour"
+    "bsp_core:relocation_armour",
+    "bsp_core:relocation_input_port"
   ]
 }

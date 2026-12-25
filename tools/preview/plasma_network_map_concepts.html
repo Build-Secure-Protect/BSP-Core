@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plasma Network Map Concepts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Three looks for the network map (spare and short plasma) and for the scanner that opens it. One set of figures drives all three. */
+:root{--bg:#0f1115;--line:#2a2f3a;--fg:#e8eaf0;--muted:#9aa3b5;--tq:#19d3b0;--disp:"Silkscreen","Courier New",monospace;color-scheme:dark}
+:root[data-theme=light]{--bg:#f3f1ea;--line:#d0cabb;--fg:#1a1b20;--muted:#555a68;--tq:#0a7a67;color-scheme:light}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f3f1ea;--line:#d0cabb;--fg:#1a1b20;--muted:#555a68;--tq:#0a7a67;color-scheme:light}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1140px;margin:0 auto;padding:28px 16px 56px}
+h1{font:700 clamp(24px,4vw,36px)/1.1 var(--disp);margin:0 0 8px}
+h2{font:700 20px/1.2 var(--disp);color:var(--tq);margin:0}
+p{margin:0;max-width:72ch}
+.muted{color:var(--muted)}
+.keys{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);margin-top:14px}
+button{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 14px;background:none;color:var(--fg);border:1px solid var(--line);border-radius:4px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--tq);box-shadow:inset 0 0 0 1px var(--tq)}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--tq);outline-offset:1px}
+section{padding:30px 0;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:22px;margin-top:14px;align-items:start}
+.scroll{overflow-x:auto}.scroll svg{display:block;width:100%;min-width:620px}
+.item{display:grid;gap:8px}.item svg{width:150px;height:150px;background:#1c212b;border-radius:4px;padding:11px}
+.item b{font:700 14px var(--disp)}
+.hit{cursor:pointer}
+@media(max-width:800px){.row{grid-template-columns:minmax(0,1fr)}.item{grid-template-columns:110px minmax(0,1fr);align-items:center}.item svg{width:110px;height:110px;grid-row:span 2}}
+</style>
+</head>
+<body>
+<main>
+<h1>Plasma network map and scanner</h1>
+<p>Ten machines that can use 50 mB/t each, 500 in all, on one line that splits. Choose how much comes down it, then click any cable or machine on a map.</p>
+<div class="keys" id="keys"></div>
+<div id="out"></div>
+<p class="muted" style="margin-top:24px">Any map goes with any scanner. In game the 3D views turn, pan and zoom as they do today. Figures here are examples.</p>
+</main>
+<script>
+{
+const BLUE='#4fb8ff',SPARE='#c79bff',BAD='#ff6b5c',GOLD='#ffd23a',TQ='#19d3b0',TXT='#e6eaf2',MUT='#9aa3b5',NEED=50;
+let supply=600,sel={t:'c',i:1};
+// the line: cables with the machines behind them; 6 machines on the back branch, 4 on the front one
+const cables=[],mach=[];
+const all=[0,1,2,3,4,5,6,7,8,9],back=all.slice(0,6),front=all.slice(6);
+const C=(x,z,b)=>cables.push({x,z,b});
+C(2,3,all);C(3,3,all);C(4,3,all);C(4,2,back);C(4,1,back);
+for(let i=0;i<6;i++){C(5+i,1,back.slice(i));mach.push({x:5+i,z:0})}
+C(4,4,front);C(4,5,front);
+for(let i=0;i<4;i++){C(5+i,5,front.slice(i));mach.push({x:5+i,z:6})}
+const each=()=>supply/10,flow=c=>Math.round(c.b.length*each()),need=c=>c.b.length*NEED;
+const state=(f,n)=>f>n?'spare':f<n?'short':'ok',col={spare:SPARE,short:BAD,ok:BLUE};
+const extra=(f,n)=>f>n?`, ${f-n} spare`:f<n?`, ${n-f} short`:'';
+const T=(x,y,s,c=TXT,size=15,a='start')=>`<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="${a}" font-family="Silkscreen,monospace">${s}</text>`;
+const R=(x,y,w,h,f,s='none')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${s}"/>`;
+const hit=(t,i,s,label)=>`<g class="hit" tabindex="0" role="button" aria-label="${label}" data-t="${t}" data-i="${i}">${s}</g>`;
+const frame=(title,s)=>`<svg viewBox="0 0 760 428" role="group" aria-label="${title}">${R(1,1,758,426,'#10151c',TQ)}${T(20,32,title,TQ,17)}${s}</svg>`;
+function shade(h,k){const n=parseInt(h.slice(1),16);return'#'+[n>>16,n>>8&255,n&255].map(v=>Math.min(255,Math.round(v*k)).toString(16).padStart(2,'0')).join('')}
+// 3D look
+function world(s,ox,oy,labels){
+ const P=(x,y,z)=>[ox+(x-z)*s*.86,oy+(x+z)*s*.46-y*s],q=a=>a.map(p=>p.map(v=>v.toFixed(1)).join()).join(' ');
+ const box=(x,y,z,w,h,d,c)=>`<polygon points="${q([P(x,y+h,z),P(x+w,y+h,z),P(x+w,y+h,z+d),P(x,y+h,z+d)])}" fill="${shade(c,1.2)}"/><polygon points="${q([P(x,y,z+d),P(x+w,y,z+d),P(x+w,y+h,z+d),P(x,y+h,z+d)])}" fill="${shade(c,.85)}"/><polygon points="${q([P(x+w,y,z),P(x+w,y,z+d),P(x+w,y+h,z+d),P(x+w,y+h,z)])}" fill="${shade(c,.6)}"/>`;
+ const L=[],lab=[];
+ const at=new Set(cables.map(c=>c.x+','+c.z));at.add('1,3');mach.forEach(m=>at.add(m.x+','+m.z));
+ L.push([3,box(0,0,3,1,1,1,'#6d5a2c')+box(.25,1,3.25,.5,1.3,.5,GOLD)]);L.push([4,box(1,0,3,1,1,1,'#1c6f66')]);
+ cables.forEach((c,i)=>{const f=flow(c),k=col[state(f,need(c))],on=sel.t=='c'&&sel.i==i;let g='';
+  for(const[dx,dz]of[[-1,0],[0,-1]])if(at.has(c.x+dx+','+(c.z+dz)))g+=box(c.x+(dx?0:.36),.36,c.z+(dz?0:.36),dx?.4:.28,.28,dz?.4:.28,k);
+  g+=box(c.x+.32,.32,c.z+.32,.36,.36,.36,on?'#ffffff':k);
+  for(const[dx,dz]of[[1,0],[0,1]])if(at.has(c.x+dx+','+(c.z+dz)))g+=box(c.x+(dx?.64:.36),.36,c.z+(dz?.64:.36),dx?.36:.28,.28,dz?.36:.28,k);
+  L.push([c.x+c.z,hit('c',i,g,`Cable, ${f} mB/t${extra(f,need(c))}`)]);
+  const off={1:[50,-62],8:[34,74],12:[-46,-16]}[i];if(labels&&off)lab.push([...P(c.x+.5,.6,c.z+.5),f+extra(f,need(c)),k,off])});
+ mach.forEach((m,i)=>{const e=each(),k=e<NEED?BAD:TQ,on=sel.t=='m'&&sel.i==i;
+  L.push([m.x+m.z,hit('m',i,box(m.x+.04,0,m.z+.04,.92,.92,.92,on?'#8d95a8':'#474e5e')+box(m.x+.3,.92,m.z+.3,.4,.12,.4,k),`Machine ${i+1}, ${Math.min(e,NEED)} of ${NEED}`)]);
+  if(labels&&e<NEED)lab.push([...P(m.x+.5,1.3,m.z+.5),`${e}/${NEED}`,BAD])});
+ return L.sort((a,b)=>a[0]-b[0]).map(l=>l[1]).join('')+lab.map(([x0,y0,t,c,o])=>{const w=t.length*8.6+8,x=x0+(o?o[0]:0),y=y0+(o?o[1]:0);return(o?`<path d="M${x0} ${y0}L${x} ${y-4}" stroke="${c}"/>`:'')+R(x-w/2,y-13,w,17,'#0c0e12dd')+T(x,y,t,c,12,'middle')}).join('');
+}
+const picked=()=>{if(sel.t=='c'){const c=cables[sel.i],f=flow(c),n=need(c);return['Cable',`${f} mB/t passing`,`${n} needed`,f>n?`${f-n} spare`:f<n?`${n-f} short`:'just enough',col[state(f,n)]]}
+ const e=each();return['Machine '+(sel.i+1),`gets ${Math.min(e,NEED)} of ${NEED}`,sel.i<6?'back branch':'front branch',e<NEED?`${NEED-e} short`:'fed in full',e<NEED?BAD:TQ]};
+const total=()=>supply>500?[`${supply-500} spare`,SPARE]:supply<500?[`${500-supply} short`,BAD]:['just enough',TQ];
+function mapA(){const[a,b,c,d,k]=picked(),[t,tk]=total();
+ return frame('PLASMA NETWORK',R(20,44,420,364,'#0c0e12','#2a2f3a')+`<svg x="20" y="44" width="420" height="364" viewBox="20 44 420 364">${world(31,146,150,true)}</svg>`+
+ T(460,62,supply+' mB/t',GOLD,20)+T(460,82,'from 1 totem',MUT,13)+T(460,112,'500 needed',TXT)+T(460,134,t,tk)+
+ R(460,156,280,124,'#0c0e12',k)+T(474,180,a,k)+T(474,206,b)+T(474,230,c)+T(474,256,d,k)+
+ T(460,314,'Blue: enough',BLUE,13)+T(460,336,'Violet: more than needed',SPARE,13)+T(460,358,'Red: too little',BAD,13)+T(460,392,'Click a cable or machine',MUT,13))}
+function mapB(){const[a,b,c,d,k]=picked(),[t,tk]=total();let s='';
+ const pipe=(i,x1,y1,x2,y2)=>{const c=cables[i],f=flow(c),kk=col[state(f,need(c))],on=sel.t=='c'&&sel.i==i;return hit('c',i,`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${on?'#fff':'#2a2f3a'}" stroke-width="${8+f/28}" stroke-linecap="square"/><path d="M${x1} ${y1}L${x2} ${y2}" stroke="${kk}" stroke-width="${3+f/28}" stroke-linecap="square"/>`,`Cable, ${f} mB/t`)};
+ s+=pipe(1,120,200,215,200)+pipe(3,215,200,215,120)+pipe(11,215,200,215,280);
+ for(let i=0;i<6;i++)s+=pipe(5+i,i?245+(i-1)*76:215,120,245+i*76,120);
+ for(let i=0;i<4;i++)s+=pipe(13+i,i?245+(i-1)*76:215,280,245+i*76,280);
+ const e=each();
+ mach.forEach((m,i)=>{const up=i<6,x=245+(up?i:i-6)*76,y=up?58:306,w=60,g=e<NEED?BAD:TQ,on=sel.t=='m'&&sel.i==i;
+  s+=`<path d="M${x} ${up?98:280}V${up?120:306}" stroke="${g}" stroke-width="4"/>`+hit('m',i,R(x-30,y,w,40,'#1c212b',on?'#fff':'#3a4150')+R(x-26,y+28,52,7,'#0c0e12')+R(x-26,y+28,52*Math.min(1,e/NEED),7,g)+T(x,y+20,Math.min(e,NEED)+'/'+NEED,g,12,'middle'),`Machine ${i+1}`)});
+ s+=R(24,170,96,60,'#1c212b',GOLD)+T(72,196,'TOTEM',GOLD,13,'middle')+T(72,216,supply,GOLD,15,'middle');
+ const tag=(x,y,c)=>{const f=flow(c),n=need(c),q=f+extra(f,n),w=q.length*8.6+8;return R(x,y-13,w,17,'#0c0e12')+T(x+4,y,q,col[state(f,n)],12)};
+ s+=tag(236,166,cables[4])+tag(236,246,cables[12])+tag(24,256,cables[1]);
+ return frame('PLASMA NETWORK',s+R(20,364,720,46,'#0c0e12',k)+T(34,393,`${a}: ${b}, ${d}`,k)+T(740,32,`${supply} in, 500 needed, ${t}`,tk,13,'end'))}
+function mapC(){const[a,b,c,d,k]=picked(),[t,tk]=total(),e=each();let s=R(20,44,340,300,'#0c0e12','#2a2f3a')+`<svg x="20" y="44" width="340" height="300" viewBox="20 44 340 300">${world(25,125,130,false)}</svg>`+R(20,354,340,54,'#0c0e12',k)+T(32,376,a+': '+b,k,13)+T(32,397,d,k,13);
+ s+=T(380,60,supply+' in',GOLD)+T(500,60,'500 needed',TXT,13)+T(740,60,t,tk,13,'end');
+ mach.forEach((m,i)=>{const y=74+i*33,g=e<NEED?BAD:TQ,on=sel.t=='m'&&sel.i==i;
+  s+=hit('m',i,R(380,y,360,28,on?'#222a37':'#171c25',on?'#fff':'#2a2f3a')+T(390,y+19,'Machine '+(i+1),TXT,13)+R(500,y+10,130,8,'#0c0e12')+R(500,y+10,130*Math.min(1,e/NEED),8,g)+T(732,y+19,Math.min(e,NEED)+' of '+NEED,g,12,'end'),`Machine ${i+1}`)});
+ return frame('PLASMA NETWORK',s)}
+// 16 x 16 item pictures
+const pal={'.':0,k:'#15181f',g:'#5b6474',l:'#8d97a8',w:'#d5dbe6',t:'#19d3b0',d:'#0b5f55',c:'#c87a3c',b:'#8a4f22',v:'#c79bff',r:'#ff6b5c',s:'#0c1a1e'};
+const items=[["............c...","............c...","...........kck..","..kkkkkkkkkkbk..","..kwllllllllgk..","..klssssssssgk..","..klssttsssvgk..","..klstsstsvsgk..","..kltsssstssgk..","..klssssssssgk..","..kllllllllggk..","..klkrklktklgk..","..kllllllllggk..","..klccccccccgk..","..kggggggggggk..","..kkkkkkkkkkkk.."],
+["..........kk.kk.","..........kt.kt.","..........kt.ktk",".........kkt.ktk",".........kcttttk",".........kcctkk.","........kccckk..",".......klkkk....","......klgk......",".....kwgk.......","....klgk........","...kwgk.........","..kbbk..........",".kbck...........",".kkk............","................"],
+["................",".kkkkkkkkkkkkkk.",".kcccccccccccck.",".kcssssssssssck.",".kcstssssssvsck.",".kcstssssssvsck.",".kcsttttttvvsck.",".kcsstssssvssck.",".kcsstssssvssck.",".kcssttdddvssck.",".kcssssssrsssck.",".kcssssssssssck.",".kcccccccccccck.",".kbbbbwwbbbbbbk.",".kkkkkkkkkkkkkk.","................"]];
+const pic=i=>`<svg viewBox="0 0 16 16" shape-rendering="crispEdges" role="img" aria-label="Scanner picture">${items[i].map((r,y)=>[...r].map((c,x)=>pal[c]?`<rect x="${x}" y="${y}" width="1" height="1" fill="${pal[c]}"/>`:'').join('')).join('')}</svg>`;
+const con=[['A. Coloured 3D map','The map you know, with every cable coloured by whether it brings enough. Labels sit on the blocks, and a click fills the box on the right.',mapA,'Handheld scanner','A steel box with a small screen and a copper aerial.'],
+['B. Line plan','A flat plan in place of the 3D view. The thicker the line, the more plasma. Easiest to read on a big network, but it does not show where things stand.',mapB,'Tuning fork','A copper and steel rod with two glowing prongs.'],
+['C. 3D map and machine list','A smaller 3D view beside a list of every machine with its bar, the worst fed first. Click a machine in the list to find it on the map.',mapC,'Copper slate','A framed tablet that shows a tiny map of a line.']];
+function draw(){const f=document.activeElement?.dataset?.t&&[document.activeElement.closest('section')?.id,document.activeElement.dataset.t,document.activeElement.dataset.i],sc=[...document.querySelectorAll('.scroll')].map(e=>e.scrollLeft);
+ document.getElementById('keys').innerHTML='<span>Coming down the line:</span>'+[[600,'600, more than needed'],[500,'500, just enough'],[300,'300, too little']].map(([v,t])=>`<button data-s="${v}" aria-pressed="${v==supply}">${t}</button>`).join('');
+ document.getElementById('out').innerHTML=con.map(([h,p,m,n,q],i)=>`<section id="map-${'abc'[i]}"><h2>${h}</h2><p style="margin-top:6px">${p}</p><div class="row"><div class="scroll">${m()}</div><div class="item">${pic(i)}<b>${n}</b><span class="muted">${q}</span></div></div></section>`).join('');
+ document.querySelectorAll('.scroll').forEach((e,i)=>e.scrollLeft=sc[i]||0);
+ if(f)document.querySelector(`#${f[0]} [data-t="${f[1]}"][data-i="${f[2]}"]`)?.focus({preventScroll:true})}
+const act=e=>{const s=e.target.closest('[data-s]'),h=e.target.closest('[data-t]');if(s){supply=+s.dataset.s;draw();document.querySelector(`[data-s="${supply}"]`).focus()}else if(h){sel={t:h.dataset.t,i:+h.dataset.i};draw()}};
+document.addEventListener('click',act);document.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.closest('[data-t]')){e.preventDefault();act(e)}});
+draw();
+}
+</script>
+</body>
+</html>

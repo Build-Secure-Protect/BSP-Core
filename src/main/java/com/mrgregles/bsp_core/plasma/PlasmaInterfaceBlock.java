@@ -95,18 +95,27 @@ public class PlasmaInterfaceBlock extends BaseEntityBlock {
     @Override
     public net.minecraft.world.InteractionResult use(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
         if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
-            sendView(sp, pos);
+            sendView(sp, pos, true);
         }
         return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    /** Sends the player the view of the group the interface at {@code pos} belongs to, worked out by its master. */
-    public static void sendView(net.minecraft.server.level.ServerPlayer player, BlockPos pos) {
+    /** Sends the player the map of the line the interface at {@code pos} is on; {@code open} opens the screen, else it only refreshes one that is open. */
+    public static void sendView(net.minecraft.server.level.ServerPlayer player, BlockPos pos, boolean open) {
         if (player.level().getBlockEntity(pos) instanceof PlasmaInterfaceBlockEntity be) {
             BlockPos master = be.master() == null ? pos : be.master();
             PlasmaInterfaceBlockEntity owner = player.level().getBlockEntity(master) instanceof PlasmaInterfaceBlockEntity m ? m : be;
-            com.mrgregles.bsp_core.network.BSPNetwork.sendTo(player, owner.network().view(player.serverLevel()));
+            com.mrgregles.bsp_core.network.BSPNetwork.sendTo(player, PlasmaLines.at(player.serverLevel(), player, owner.network(), pos, open));
         }
+    }
+
+    /** Broken: the cables it fed say so at once instead of showing its last figure. */
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel sl && level.getBlockEntity(pos) instanceof PlasmaInterfaceBlockEntity be) {
+            be.network().silence(sl);
+        }
+        super.onRemove(state, level, pos, newState, moving);
     }
 
     @Override

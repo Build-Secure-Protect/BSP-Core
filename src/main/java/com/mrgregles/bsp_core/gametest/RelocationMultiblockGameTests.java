@@ -2,7 +2,6 @@ package com.mrgregles.bsp_core.gametest;
 
 import com.mrgregles.bsp_core.BSPConfig;
 import com.mrgregles.bsp_core.BSPCore;
-import com.mrgregles.bsp_core.plasma.PlasmaAccess;
 import com.mrgregles.bsp_core.registry.ModBlocks;
 import com.mrgregles.bsp_core.registry.ModItems;
 import com.mrgregles.bsp_core.relocation.machine.CoreStructure;
@@ -184,11 +183,10 @@ public class RelocationMultiblockGameTests {
         core(h, c);
         h.setBlock(new BlockPos(3, 2, 2), ModBlocks.RELOCATION_ENERGY_CELL.get());
         h.setBlock(new BlockPos(1, 2, 2), ModBlocks.RELOCATION_PLASMA_RESERVOIR.get());
-        IEnergyStorage cell = h.getBlockEntity(new BlockPos(3, 2, 2)).getCapability(ForgeCapabilities.ENERGY, Direction.UP).orElseThrow(IllegalStateException::new);
-        check(cell.receiveEnergy(2_500_000, false) == 2_500_000, "the cell takes FE from any side");
+        IEnergyStorage cell = (IEnergyStorage) h.getBlockEntity(new BlockPos(3, 2, 2));
+        check(cell.receiveEnergy(2_500_000, false) == 2_500_000, "the cell stores FE");
         PlasmaReservoirBlockEntity res = (PlasmaReservoirBlockEntity) h.getBlockEntity(new BlockPos(1, 2, 2));
-        check(res.wanted() == 100_000, "an empty reservoir wants its whole room");
-        res.feed(h.absolutePos(new BlockPos(0, 2, 2)), new int[64], 0, 0, 30_000, new PlasmaAccess(), null);
+        check(res.capacity() == 100_000 && res.fill(30_000) == 30_000, "the reservoir stores plasma");
         h.succeedWhen(() -> {
             CoreStructure s = walked(h, c);
             check(s.energy(h.getLevel()) == 2_500_000L, "the core sees the cell's FE: " + s.energy(h.getLevel()));
@@ -576,7 +574,7 @@ public class RelocationMultiblockGameTests {
             if (h.getBlockEntity(at) instanceof PlasmaReservoirBlockEntity r) {
                 r.fill(4_321);
             } else {
-                h.getBlockEntity(at).getCapability(ForgeCapabilities.ENERGY, Direction.UP).orElseThrow(IllegalStateException::new).receiveEnergy(4_321, false);
+                ((IEnergyStorage) h.getBlockEntity(at)).receiveEnergy(4_321, false);
             }
             var full = Block.getDrops(h.getBlockState(at), h.getLevel(), h.absolutePos(at), h.getBlockEntity(at)).get(0).getTooltipLines(null, net.minecraft.world.item.TooltipFlag.NORMAL);
             check(full.size() == lines + 1 && full.stream().anyMatch(l -> l.toString().contains("4,321") || l.toString().contains("4321")), "a full one says what it holds: " + full);
@@ -594,9 +592,8 @@ public class RelocationMultiblockGameTests {
             var plain = Block.getDrops(h.getBlockState(p), h.getLevel(), h.absolutePos(p), h.getBlockEntity(p));
             check(plain.size() == 1 && !plain.get(0).hasTag(), "an empty one drops a plain item: " + plain);
         }
-        IEnergyStorage side = h.getBlockEntity(cell).getCapability(ForgeCapabilities.ENERGY, Direction.UP).orElseThrow(IllegalStateException::new);
-        side.receiveEnergy(1_234_567, false);
-        check(!side.canExtract() && side.extractEnergy(1_000, false) == 0 && side.getEnergyStored() == 1_234_567, "a cable takes nothing out");
+        ((IEnergyStorage) h.getBlockEntity(cell)).receiveEnergy(1_234_567, false);
+        check(!h.getBlockEntity(cell).getCapability(ForgeCapabilities.ENERGY, Direction.UP).isPresent(), "a cable finds nothing to take out");
         ((PlasmaReservoirBlockEntity) h.getBlockEntity(res)).fill(4_321);
         BlockPos cell2 = new BlockPos(3, 2, 5), res2 = new BlockPos(5, 2, 5);
         for (BlockPos[] p : new BlockPos[][]{{cell, cell2}, {res, res2}}) {

@@ -242,6 +242,106 @@ public final class PartShapes {
         }
     }
 
+    /** The sides an input port has a flange on when nothing machine-like is there (up has the dial instead). */
+    static final Direction[] PORT_SIDES = {N, S, W, E, D};
+    private static final int[] PORT_COLOURS = {0x4A5160, 0xFF7A2A, 0x4FB8FF};
+    /** Energy is a plain glow: the plasma skin is blue, and tinted orange it turns olive. */
+    private static final Tex[] PORT_FILLS = {null, Tex.glow(0xFF7A2A), new Tex(MovingParts.PLASMA.texture(), 0xFFFFFF, true, false)};
+
+    /** Moves the frame to the middle of a face, x to the right and y up as seen from outside, z out of it, 0 at the block's edge. */
+    static void toFace(Geo g, Direction face) {
+        switch (face) {
+            case UP -> g.translate(8, 16, 8).rotate((float) (-Math.PI / 2), 1, 0, 0);
+            case DOWN -> g.translate(8, 0, 8).rotate((float) (Math.PI / 2), 1, 0, 0);
+            default -> {
+                g.orientToFace(face);
+                g.translate(8, 8, 0);
+            }
+        }
+    }
+
+    /**
+     * Glass Manifold (input port C): bolted square flanges on the outer sides, each with a copper pipe to a glass chamber in the middle
+     * that fills with energy or plasma, and a dial on top whose pointer turns to the type set ({@code extra}: 0 none, 1 energy, 2 plasma).
+     */
+    public static void port(Geo g, Joins n) {
+        int type = Math.min(n.extra(), 2);
+        Tex band = type == 0 ? Tex.of("panel").tint(PORT_COLOURS[0]) : Tex.glow(PORT_COLOURS[type]), fill = PORT_FILLS[type];
+        skin(g, n, 16);
+        for (float[] c : new float[][]{{3, 3}, {13, 3}, {3, 13}, {13, 13}}) {
+            g.cyl(c[0], 2.2f, c[1], .6f, 11.6f, 8, STEEL);
+        }
+        g.box(1.6f, 2.2f, 1.6f, 14.4f, 3.2f, 14.4f, PLATE);
+        g.box(1.6f, 13, 1.6f, 14.4f, 14.2f, 14.4f, PLATE);
+        g.cyl(8, 3.2f, 8, 4.2f, 1, 20, HULL2);
+        g.cyl(8, 12, 8, 4.2f, 1, 20, HULL2);
+        if (fill != null) {
+            g.cyl(8, 4.2f, 8, 3, 7.8f, 20, fill);
+        }
+        g.cyl(8, 4.2f, 8, 3.5f, 7.8f, 20, GLASS);
+        for (float y : new float[]{5.6f, 10.6f}) {
+            g.ring('y', 8, y, 8, 3.6f, .3f, 20, STEEL);
+        }
+        for (Direction face : PORT_SIDES) {
+            if (n.n(face)) {
+                continue;
+            }
+            g.push();
+            toFace(g, face);
+            g.box(-3.2f, -3.2f, -1.6f, 3.2f, 3.2f, -.2f, HULL2);
+            g.box(-2.4f, -2.4f, -.2f, 2.4f, 2.4f, -.05f, DARK);
+            if (fill != null) {
+                g.box(-1.8f, -1.8f, -.06f, 1.8f, 1.8f, type == 1 ? -.02f : 0, fill);
+                if (type == 1) { // a bright middle
+                    g.box(-1.1f, -1.1f, -.03f, 1.1f, 1.1f, 0, Tex.glow(0xFFB070));
+                }
+            }
+            for (float x : new float[]{-2.7f, 2.7f}) {
+                for (float y : new float[]{-2.7f, 2.7f}) {
+                    bolt(g, x, y, -.1f, 'z');
+                }
+            }
+            g.cylAlong('z', 0, 0, -3.1f, 1.6f, 3.2f, 14, COPPER);
+            g.ring('z', 0, 0, -2.4f, 1.9f, .35f, 16, band);
+            g.pop();
+        }
+        if (!n.n(U)) {
+            g.push();
+            toFace(g, U);
+            g.cylAlong('z', 0, 0, -.9f, 5, 1.4f, 24, HULL2);
+            g.cylAlong('z', 0, 0, -.1f, 4.4f, .3f, 24, DARK);
+            Tex off = Tex.of("panel").tint(0x5D6474);
+            boltSign(g, -2.4f, 1.6f, .1f, .5f, type == 1 ? Tex.glow(PORT_COLOURS[1]) : off);
+            dropSign(g, 2.4f, 1.6f, .1f, .5f, type == 2 ? Tex.glow(PORT_COLOURS[2]) : off);
+            g.push().translate(0, 0, .3f).rotate(type == 1 ? .95f : type == 2 ? -.95f : 0, 0, 0, 1);
+            g.box(-.45f, -.6f, 0, .45f, 1.9f, .5f, IRON);
+            g.cylAlong('z', 0, 0, .2f, 1.1f, .7f, 14, STEEL);
+            g.pop();
+            g.pop();
+        }
+    }
+
+    private static void sign(Geo g, float x, float y, float z, float k, Tex t, float[][] p, int[][] quads) {
+        for (int[] q : quads) {
+            float[][] v = new float[4][];
+            for (int i = 0; i < 4; i++) {
+                v[i] = new float[]{x + p[q[i]][0] * k, y + p[q[i]][1] * k, z};
+            }
+            g.face(v[0], v[1], v[2], v[3], t);
+        }
+    }
+
+    /** A flat lightning bolt, seen from +z. */
+    private static void boltSign(Geo g, float x, float y, float z, float k, Tex t) {
+        sign(g, x, y, z, k, t, new float[][]{{.6f, 3}, {-1.7f, -.3f}, {-.2f, -.3f}, {-.8f, -3}, {1.7f, .5f}, {.2f, .5f}}, new int[][]{{0, 1, 2, 5}, {2, 3, 4, 5}});
+    }
+
+    /** A flat drop, seen from +z. */
+    private static void dropSign(Geo g, float x, float y, float z, float k, Tex t) {
+        sign(g, x, y, z, k, t, new float[][]{{0, 3}, {-1.2f, 1}, {-1.9f, -.9f}, {-1.2f, -2.3f}, {0, -2.8f}, {1.2f, -2.3f}, {1.9f, -.9f}, {1.2f, 1}},
+                new int[][]{{0, 1, 2, 3}, {0, 3, 4, 5}, {0, 5, 6, 7}});
+    }
+
     /** Carved Conductor (trigger C) in the machine casing: a wire notch at the foot of each outer side, channels up to a lamp. */
     public static void trigger(Geo g, Joins n) {
         int rows = (n.extra() + 2) / 3;

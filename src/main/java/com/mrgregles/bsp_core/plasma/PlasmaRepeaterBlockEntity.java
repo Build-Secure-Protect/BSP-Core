@@ -14,6 +14,7 @@ import javax.annotation.Nullable;
 /** The repeater's block entity: only how much is passing through, so its rings pump on the client while it works. */
 public class PlasmaRepeaterBlockEntity extends BlockEntity {
     private int flow;
+    private final SourceSums flows = new SourceSums();
 
     public PlasmaRepeaterBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.PLASMA_REPEATER.get(), pos, state);
@@ -23,7 +24,11 @@ public class PlasmaRepeaterBlockEntity extends BlockEntity {
         return flow;
     }
 
-    public void report(int flow) {
+    /** Server: called once a second by every network whose walk comes through here, with the block that owns it. */
+    public void report(net.minecraft.core.BlockPos source, int through) {
+        long now = level == null ? 0 : level.getGameTime();
+        flows.put(source, through, now);
+        int flow = flows.sum(now);
         if (this.flow == flow) {
             return;
         }

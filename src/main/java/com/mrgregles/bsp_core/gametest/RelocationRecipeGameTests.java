@@ -38,6 +38,7 @@ public class RelocationRecipeGameTests {
         WANT.put("relocation_core", "1; charged_magnatite_ingot x2, teleport_core x1, illyrium_processor x2, machine_chassis x1, reinforced_casing x2, magnet_core x1");
         WANT.put("relocation_energy_cell", "1; tetrium_plate x4, minecraft:redstone_block x2, copper_tetrium_coil x2, machine_chassis x1");
         WANT.put("relocation_plasma_reservoir", "1; tetrium_plate x4, illyrium_glass x4, tank_casing x1");
+        WANT.put("relocation_input_port", "1; tetrium_ingot x1, #forge:ingots/steel x4, #forge:ingots/bronze x4"); // or, with no such metals about, iron and copper
         WANT.put("stability_anchor", "1; tetrium_plate x2, magnet_core x1, charged_magnatite_ingot x2, machine_chassis x1, minecraft:obsidian x3");
         WANT.put("warp_coil", "1; copper_tetrium_coil x4, charged_resonance_crystal x2, minecraft:ender_pearl x2, machine_chassis x1");
         WANT.put("relocation_trigger", "1; tetrium_plate x4, minecraft:redstone x3, basic_control_circuit x1, minecraft:comparator x1");
@@ -61,6 +62,16 @@ public class RelocationRecipeGameTests {
         return s.contains(":") ? new ResourceLocation(s) : new ResourceLocation(BSPCore.MODID, s);
     }
 
+    /** The items of an item tag. */
+    private static ItemStack[] tagged(String tag) {
+        return net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.tags.ItemTags.create(new ResourceLocation(tag))).getItems().clone();
+    }
+
+    private static boolean same(ItemStack[] a, ItemStack[] b) {
+        java.util.function.Function<ItemStack[], java.util.Set<Item>> items = s -> java.util.Arrays.stream(s).map(ItemStack::getItem).collect(java.util.stream.Collectors.toSet());
+        return items.apply(a).equals(items.apply(b));
+    }
+
     private static TransientCraftingContainer grid() {
         AbstractContainerMenu menu = new AbstractContainerMenu(null, -1) {
             @Override
@@ -80,9 +91,10 @@ public class RelocationRecipeGameTests {
     public static void relocation_every_part_and_chip_crafts_from_its_agreed_recipe(GameTestHelper h) {
         var level = h.getLevel();
         var manager = level.getRecipeManager();
+        boolean metals = java.util.stream.Stream.of("steel", "bronze").allMatch(m -> BuiltInRegistries.ITEM.getTag(net.minecraft.tags.ItemTags.create(new ResourceLocation("forge:ingots/" + m))).filter(t -> t.size() > 0).isPresent());
         for (var e : WANT.entrySet()) {
             String name = e.getKey();
-            String[] spec = e.getValue().split(";\\s*", 2);
+            String[] spec = (metals ? e.getValue() : e.getValue().replace("ingots/steel", "ingots/iron").replace("ingots/bronze", "ingots/copper")).split(";\\s*", 2);
             var recipe = manager.byKey(id(name)).orElse(null);
             h.assertTrue(recipe instanceof CraftingRecipe, "the " + name + " recipe loads as a crafting recipe");
             ItemStack out = recipe.getResultItem(level.registryAccess());
@@ -98,7 +110,8 @@ public class RelocationRecipeGameTests {
                     continue;
                 }
                 ItemStack[] options = ing.getItems();
-                String key = options.length == 1 ? BuiltInRegistries.ITEM.getKey(options[0].getItem()).toString() : "#minecraft:banners";
+                String key = want.keySet().stream().filter(k -> k.startsWith("#") && same(tagged(k.substring(1)), options)).findFirst()
+                        .orElse(BuiltInRegistries.ITEM.getKey(options[0].getItem()).toString());
                 got.merge(key, 1, Integer::sum);
             }
             h.assertTrue(got.equals(want), name + " takes " + want + ", got " + got);

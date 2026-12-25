@@ -187,6 +187,16 @@ public class ProjectorBaseBlockEntity extends BlockEntity implements PlasmaRecei
         return given;
     }
 
+    @Override
+    public int steadyNeed() {
+        return BSPConfig.getOr(BSPConfig.PROJECTOR_USE, 20);
+    }
+
+    @Override
+    public boolean readsPressure() {
+        return true;
+    }
+
     /** Room for plain and totem plasma: the mob powers' plasma has its own. */
     @Override
     public int wanted() {

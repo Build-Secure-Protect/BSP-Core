@@ -81,8 +81,10 @@ public final class PlasmaItems {
         return isCell(stack) ? CELL_POWERS : BATTERY_POWERS;
     }
 
+    /** The stack's plasma tag, or a new loose one: reading writes nothing on the stack, which may be the shared {@link ItemStack#EMPTY}. */
     private static CompoundTag tag(ItemStack stack) {
-        return stack.getOrCreateTag().getCompound(TAG);
+        CompoundTag t = stack.getTagElement(TAG);
+        return t == null ? new CompoundTag() : t;
     }
 
     private static void put(ItemStack stack, CompoundTag tag) {

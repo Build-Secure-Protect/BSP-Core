@@ -56,6 +56,7 @@ public class BspJadePlugin implements IWailaPlugin {
         registration.registerBlockDataProvider(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.RelocationCoreBlockEntity.class);
         registration.registerBlockDataProvider(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.EnergyCellBlockEntity.class);
         registration.registerBlockDataProvider(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.PlasmaReservoirBlockEntity.class);
+        registration.registerBlockDataProvider(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.InputPortBlockEntity.class);
         registration.registerBlockDataProvider(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.UpgradeBayBlockEntity.class);
         registration.registerBlockDataProvider(RelocationLine.INSTANCE, com.mrgregles.bsp_core.relocation.machine.RelocationPartBlockEntity.class); // anchors, coils (RL-16 U9)
     }
@@ -174,6 +175,14 @@ public class BspJadePlugin implements IWailaPlugin {
             } else if (be instanceof com.mrgregles.bsp_core.relocation.machine.PlasmaReservoirBlockEntity r) {
                 data.putLong("RM", r.stored());
                 data.putLong("RMC", r.capacity());
+            } else if (be instanceof com.mrgregles.bsp_core.relocation.machine.InputPortBlockEntity port) {
+                var view = port.view(false);
+                boolean fe = port.type() == com.mrgregles.bsp_core.relocation.machine.InputPortBlock.Type.ENERGY;
+                data.putInt("RI", view.getInt("Rate"));
+                if (view.getInt("Count") > 0) { // the machine's own, not the port's
+                    data.putLong(fe ? "RE" : "RM", view.getLong("Have"));
+                    data.putLong(fe ? "REC" : "RMC", view.getLong("Room"));
+                }
             }
         }
 
@@ -209,6 +218,12 @@ public class BspJadePlugin implements IWailaPlugin {
                 tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.relocation.joined", p.getX(), p.getY(), p.getZ()).withStyle(gray));
             } else {
                 tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.relocation.loose").withStyle(gray));
+            }
+            if (accessor.getBlock() instanceof com.mrgregles.bsp_core.relocation.machine.InputPortBlock) {
+                tooltip.remove(snownee.jade.api.Identifiers.UNIVERSAL_ENERGY_STORAGE); // it holds nothing itself
+                var type = com.mrgregles.bsp_core.relocation.machine.InputPortBlock.type(accessor.getBlockState());
+                tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.relocation.port." + type.getSerializedName(), n(d.getInt("RI")))
+                        .withStyle(type == com.mrgregles.bsp_core.relocation.machine.InputPortBlock.Type.NONE ? net.minecraft.ChatFormatting.YELLOW : net.minecraft.ChatFormatting.AQUA));
             }
             if (d.contains("RE")) {
                 tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.relocation.fe", n(d.getLong("RE")), n(d.getLong("REC"))).withStyle(gray));

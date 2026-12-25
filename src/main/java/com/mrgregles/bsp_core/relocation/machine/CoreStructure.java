@@ -101,18 +101,18 @@ public final class CoreStructure {
                         spreads = true;
                     } else {
                         nd = 0;
-                        spreads = k.banks() || k == PartKind.DISPLAY;
+                        spreads = k.banks() || k == PartKind.DISPLAY || k == PartKind.PORT;
                     }
                 } else if (s.kind == PartKind.CONDUIT) {
                     if (k == PartKind.CONDUIT) {
                         nd = s.dist + 1;
-                    } else if (k.banks()) {
+                    } else if (k.banks() || k == PartKind.PORT) {
                         nd = s.dist;
                     } else {
                         continue;
                     }
                     spreads = true;
-                } else if (k == s.kind && (k.banks() || k == PartKind.DISPLAY)) {
+                } else if (s.kind.joinsOnto(k)) {
                     nd = s.dist;
                     spreads = true;
                 } else {
@@ -218,6 +218,17 @@ public final class CoreStructure {
         return sum;
     }
 
+    /** How many of the core's input ports are set to {@code type}. */
+    public int ports(ServerLevel level, InputPortBlock.Type type) {
+        int n = 0;
+        for (BlockPos p : parts(level, PartKind.PORT)) {
+            if (InputPortBlock.type(level.getBlockState(p)) == type) {
+                n++;
+            }
+        }
+        return n;
+    }
+
     /** Stability anchors, a far one counted as half. */
     public double anchors(ServerLevel level) {
         double sum = 0;
@@ -255,7 +266,7 @@ public final class CoreStructure {
 
     /**
      * Q38: the parts (cells, reservoirs, anchors, bays, coils, triggers) are mirrored left-right and front-back around the core: for
-     * each, the same kind stands at the mirrored place both ways. A core with no parts is not.
+     * each, the same kind stands at the mirrored place both ways. Input ports do not count. A core with no parts is not.
      */
     public boolean mirrored(ServerLevel level) {
         Set<String> set = new HashSet<>();

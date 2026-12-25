@@ -202,6 +202,7 @@ public final class ModBlocks {
             () -> new com.mrgregles.bsp_core.relocation.machine.RelocationPartEntityBlock(com.mrgregles.bsp_core.relocation.machine.PartKind.CELL, ModBlockEntities.RELOCATION_ENERGY_CELL));
     public static final RegistryObject<Block> RELOCATION_PLASMA_RESERVOIR = BLOCKS.register("relocation_plasma_reservoir",
             () -> new com.mrgregles.bsp_core.relocation.machine.RelocationPartEntityBlock(com.mrgregles.bsp_core.relocation.machine.PartKind.RESERVOIR, ModBlockEntities.RELOCATION_PLASMA_RESERVOIR));
+    public static final RegistryObject<Block> RELOCATION_INPUT_PORT = BLOCKS.register("relocation_input_port", com.mrgregles.bsp_core.relocation.machine.InputPortBlock::new);
     public static final RegistryObject<Block> STABILITY_ANCHOR = BLOCKS.register("stability_anchor", () -> new com.mrgregles.bsp_core.relocation.machine.RelocationPartEntityBlock(com.mrgregles.bsp_core.relocation.machine.PartKind.ANCHOR, ModBlockEntities.RELOCATION_PART));
     public static final RegistryObject<Block> WARP_COIL = BLOCKS.register("warp_coil", () -> new com.mrgregles.bsp_core.relocation.machine.RelocationPartEntityBlock(com.mrgregles.bsp_core.relocation.machine.PartKind.COIL, ModBlockEntities.RELOCATION_PART));
     public static final RegistryObject<Block> RELOCATION_TRIGGER = BLOCKS.register("relocation_trigger", com.mrgregles.bsp_core.relocation.machine.TriggerBlock::new);
@@ -214,7 +215,7 @@ public final class ModBlocks {
     public static final RegistryObject<Block> LANDING_BEACON = BLOCKS.register("landing_beacon", com.mrgregles.bsp_core.relocation.landing.LandingBeaconBlock::new);
     /** The Base Teleporter's parts in creative-tab order. */
     public static final java.util.List<RegistryObject<Block>> RELOCATION_BLOCKS = java.util.List.of(RELOCATION_CORE, RELOCATION_ENERGY_CELL,
-            RELOCATION_PLASMA_RESERVOIR, STABILITY_ANCHOR, WARP_COIL, RELOCATION_TRIGGER, UPGRADE_BAY, DISPLAY_PANEL, RELOCATION_CONDUIT, RELOCATION_FRAME, RELOCATION_ARMOUR, TELEPORT_PYLON, LANDING_BEACON);
+            RELOCATION_PLASMA_RESERVOIR, RELOCATION_INPUT_PORT, STABILITY_ANCHOR, WARP_COIL, RELOCATION_TRIGGER, UPGRADE_BAY, DISPLAY_PANEL, RELOCATION_CONDUIT, RELOCATION_FRAME, RELOCATION_ARMOUR, TELEPORT_PYLON, LANDING_BEACON);
 
     /** The storage blocks in creative-tab order. */
     public static final java.util.List<RegistryObject<Block>> STORAGE_BLOCKS = java.util.List.of(TETRIUM_BLOCK, ILLYRIUM_BLOCK, MAGNATITE_BLOCK,

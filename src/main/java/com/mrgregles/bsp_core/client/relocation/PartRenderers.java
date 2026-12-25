@@ -149,6 +149,31 @@ public final class PartRenderers {
         }
     }
 
+    /** An input port that is set: the bands on its pipes pulse, one side after another. The rest of it is its block model. */
+    public static class Port extends Piece<com.mrgregles.bsp_core.relocation.machine.InputPortBlockEntity> {
+        private static final Map<Integer, Mesh.Pair> PULSES = new HashMap<>();
+
+        public Port(BlockEntityRendererProvider.Context ctx) {}
+
+        @Override
+        public void render(com.mrgregles.bsp_core.relocation.machine.InputPortBlockEntity be, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+            var type = be.type();
+            if (type == com.mrgregles.bsp_core.relocation.machine.InputPortBlock.Type.NONE || be.getLevel() == null) {
+                return;
+            }
+            boolean full = Detail.full(be), energy = type == com.mrgregles.bsp_core.relocation.machine.InputPortBlock.Type.ENERGY;
+            int j = joins(be), i = 0;
+            float t = seconds(partial);
+            for (Direction d : PartShapes.PORT_SIDES) {
+                if (PartJoins.joined(j, d)) {
+                    continue;
+                }
+                float k = .5f + .5f * (float) Math.sin(t * 4.5 - 3 * i++);
+                PULSES.computeIfAbsent(d.ordinal() * 2 + (energy ? 1 : 0), x -> Mesh.Pair.of((g, far) -> MovingParts.portPulse(g, d, energy, far))).at(full).draw(pose, buffers, light, k * k * .9f);
+            }
+        }
+    }
+
     public static class Bay extends Piece<UpgradeBayBlockEntity> {
         public Bay(BlockEntityRendererProvider.Context ctx) {}
 

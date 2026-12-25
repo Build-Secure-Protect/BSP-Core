@@ -70,13 +70,16 @@ public class RelocationPartModel extends BakedModelWrapper<BakedModel> {
         return data.derive().with(JOINS, PartJoins.of(level, pos)).build();
     }
 
-    /** What else the shape needs from the state: a trigger's signal, the armour's shape (ordinal times two, plus one when low). */
+    /** What else the shape needs from the state: a trigger's signal, an input port's type, the armour's shape (ordinal times two, plus one when low). */
     private static int extra(@Nullable BlockState state) {
         if (state == null) {
             return 0;
         }
         if (state.hasProperty(BlockStateProperties.POWER)) {
             return state.getValue(BlockStateProperties.POWER);
+        }
+        if (state.hasProperty(com.mrgregles.bsp_core.relocation.machine.InputPortBlock.TYPE)) {
+            return state.getValue(com.mrgregles.bsp_core.relocation.machine.InputPortBlock.TYPE).ordinal();
         }
         if (state.hasProperty(com.mrgregles.bsp_core.relocation.machine.RelocationArmourBlock.SHAPE)) {
             return state.getValue(com.mrgregles.bsp_core.relocation.machine.RelocationArmourBlock.SHAPE).ordinal() * 2

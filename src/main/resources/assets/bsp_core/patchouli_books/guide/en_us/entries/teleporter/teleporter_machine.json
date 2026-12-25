@@ -11,12 +11,17 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(item)Energy Cells$() hold the energy and $(item)Plasma Reservoirs$() the Wave Plasma a jump burns. $(item)Stability Anchors$() hold the base steady: one for so many blocks. $(item)Warp Coils$() shorten the charge. $(item)Upgrade Bays$() hold upgrade chips. A $(item)Relocation Trigger$() starts a jump from redstone.$(br2)Cells and reservoirs keep what they hold when broken. Cables fill a cell but take nothing out.",
+      "text": "$(item)Energy Cells$() hold the energy and $(item)Plasma Reservoirs$() the Wave Plasma a jump burns. $(item)Stability Anchors$() hold the base steady: one for so many blocks. $(item)Warp Coils$() shorten the charge. $(item)Upgrade Bays$() hold upgrade chips. A $(item)Relocation Trigger$() starts a jump from redstone.$(br2)Cells and reservoirs keep what they hold when broken.",
       "title": "The parts"
     },
     {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:relocation_input_port",
+      "text": "A $(item)Relocation Input Port$() lets cables fill the machine. Right-click it and choose energy or plasma, then put a cable of that kind on any free side. A machine needs one for each. It fills every joined cell or reservoir evenly, near ones first, and gives nothing back."
+    },
+    {
       "type": "patchouli:text",
-      "text": "Cells, reservoirs, anchors and bays join when they touch the core, a $(item)Relocation Conduit$() line that reaches it, or a joined part of their own kind, so they bank up. Coils and triggers must touch the core. A part joins only cores of the team that placed it. Parts far down a long conduit line count half.$(br2)$(item)Display Panels$() beside the core make its screen bigger. A $(item)Relocation Frame$() is structure and joins nothing.",
+      "text": "Cells, reservoirs, anchors and bays join when they touch the core, a $(item)Relocation Conduit$() line that reaches it, or a joined part of their own kind, so they bank up. Input ports join like them, and also onto a joined cell or reservoir. Coils and triggers must touch the core. A part joins only cores of the team that placed it. Parts far down a long conduit line count half.$(br2)$(item)Display Panels$() beside the core make its screen bigger. A $(item)Relocation Frame$() is structure and joins nothing.",
       "title": "Joining up"
     },
     {
