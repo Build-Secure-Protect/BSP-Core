@@ -23,7 +23,10 @@ import java.util.stream.Stream;
  */
 public final class WaystonesHandler implements RelocationHandler {
     private final Method manager, waystones, dimension, pos, setPos;
-    private final Class<?> mutable;
+    private final Class<?> mutable, block;
+    private final Method byId, uid, add, remove, read, write, standsFor, sync;
+    private final java.lang.reflect.Field held, heldId;
+    private final java.lang.reflect.Constructor<?> proxy;
 
     public WaystonesHandler() {
         try {
@@ -35,6 +38,19 @@ public final class WaystonesHandler implements RelocationHandler {
             dimension = waystone.getMethod("getDimension");
             pos = waystone.getMethod("getPos");
             setPos = mutable.getMethod("setPos", BlockPos.class);
+            byId = m.getMethod("getWaystoneById", java.util.UUID.class);
+            uid = waystone.getMethod("getWaystoneUid");
+            add = m.getMethod("addWaystone", waystone);
+            remove = m.getMethod("removeWaystone", waystone);
+            Class<?> record = Class.forName("net.blay09.mods.waystones.core.Waystone");
+            read = record.getMethod("read", net.minecraft.nbt.CompoundTag.class);
+            write = record.getMethod("write", waystone, net.minecraft.nbt.CompoundTag.class);
+            block = Class.forName("net.blay09.mods.waystones.block.entity.WaystoneBlockEntityBase");
+            standsFor = block.getMethod("getWaystone");
+            sync = block.getMethod("sync");
+            held = Reflect.field(block, "waystone");
+            heldId = Reflect.field(block, "waystoneUid");
+            proxy = Class.forName("net.blay09.mods.waystones.core.WaystoneProxy").getConstructor(MinecraftServer.class, java.util.UUID.class);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Waystones is not the version BSP-Core's relocation knows (14.1)", e);
         }
@@ -72,6 +88,54 @@ public final class WaystonesHandler implements RelocationHandler {
         }
         if (changed && records instanceof SavedData data) {
             data.setDirty();
+        }
+    }
+
+    private List<?> here(Object records, ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside) {
+        return ((Stream<?>) call(waystones, records)).filter(w -> level.dimension().equals(call(dimension, w))
+                && Reflect.in(box, inside, (BlockPos) call(pos, w))).toList();
+    }
+
+    /** FR-7: a waystone broken at the landing has no record any more, and its block made a nameless new one as it was put back. */
+    @Override
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, List<net.minecraft.nbt.Tag> data) {
+        net.minecraft.nbt.ListTag rows = new net.minecraft.nbt.ListTag(), blocks = new net.minecraft.nbt.ListTag();
+        for (Object w : here(call(manager, null, level.getServer()), level, box, inside)) {
+            rows.add((net.minecraft.nbt.CompoundTag) call(write, null, w, new net.minecraft.nbt.CompoundTag()));
+        }
+        for (var be : Reflect.standing(level, box, inside)) {
+            Object id = block.isInstance(be) ? call(uid, call(standsFor, be)) : null;
+            if (id != null) {
+                net.minecraft.nbt.CompoundTag t = Reflect.at(be.getBlockPos());
+                t.putUUID("Waystone", (java.util.UUID) id);
+                blocks.add(t);
+            }
+        }
+        net.minecraft.nbt.CompoundTag out = Reflect.rows(rows);
+        out.put("Blocks", blocks);
+        return out;
+    }
+
+    @Override
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        Object records = call(manager, null, level.getServer());
+        here(records, level, box, inside).forEach(w -> call(remove, records, w));
+        Reflect.rows(saved).forEach(t -> call(add, records, call(read, null, t)));
+        for (net.minecraft.nbt.Tag raw : saved.getList("Blocks", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            net.minecraft.nbt.CompoundTag t = (net.minecraft.nbt.CompoundTag) raw;
+            java.util.UUID id = t.getUUID("Waystone");
+            var be = level.getBlockEntity(Reflect.at(t));
+            if (block.isInstance(be) && ((java.util.Optional<?>) call(byId, records, id)).isPresent()) {
+                try {
+                    held.set(be, proxy.newInstance(level.getServer(), id));
+                    heldId.set(be, id);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+                be.setChanged();
+                call(sync, be);
+            }
         }
     }
 }

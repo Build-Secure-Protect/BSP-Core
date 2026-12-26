@@ -480,6 +480,10 @@ final class ExactMoves {
         static final Stop PARTWAY_THROUGH_CLEAR = new Stop(BlockMover.Phase.CLEAR, 200, false);
         /** The old place is cleared, the neighbours not yet woken. */
         static final Stop ONCE_CLEARED = new Stop(BlockMover.Phase.WAKE, 0, false);
+        /** FR-7: not stopped at all: the base lands, is raided there ({@link #raid}), rolled back from the backup alone, and that is undone. */
+        static final Stop ROLLED_BACK = new Stop(BlockMover.Phase.DONE, 0, false), ROLLED_BACK_THE_OTHER_HALF = new Stop(BlockMover.Phase.DONE, 1, false);
+        /** FR-9: a plain restore brings the base home first, and it is raided and rolled back there. */
+        static final Stop ROLLED_BACK_AT_HOME = new Stop(BlockMover.Phase.DONE, 2, false);
         /** The move threw partway through placing (an error, not a dead server). */
         static final Stop AN_ERROR_PARTWAY_THROUGH_PLACE = new Stop(BlockMover.Phase.PLACE, 200, true);
     }
@@ -512,6 +516,10 @@ final class ExactMoves {
      */
     static void stopAndRestore(net.minecraft.gametest.framework.GameTestHelper h, Plan plan, int idle, @Nullable Runnable justBefore, int budget,
                                Stop stop, @Nullable Runnable afterRestore) {
+        if (stop.phase() == BlockMover.Phase.DONE) {
+            raidAndRollBack(h, plan, idle, justBefore, budget, stop.positions(), afterRestore);
+            return;
+        }
         Move[] m = new Move[1];
         Restore[] r = new Restore[1];
         h.startSequence()
@@ -547,6 +555,205 @@ final class ExactMoves {
                     r[0].assertBack();
                 })
                 .thenExecute(() -> {
+                    if (afterRestore != null) {
+                        afterRestore.run();
+                    }
+                    m[0].forget();
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * FR-7: what a raid leaves of a base at its landing: every other block gone ({@code half} says which), the containers that stand
+     * emptied, every other mob dead, dirt put down in between. A totem, or a forge with a pour in it, is let be: there is only ever one,
+     * so a rollback brings neither back once it is taken (their own tests); a leash knot too: the game never saves one, its mob makes
+     * another. Returns the places of the totems and forges, which come home as they stand.
+     */
+    static java.util.Set<String> raid(Plan p, int half) {
+        return half == 2 ? raid(p.level, p.from, p.fromIn, 0) : raid(p.toLevel, p.to, p.toIn, half);
+    }
+
+    private static java.util.Set<String> raid(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, @Nullable java.util.function.Predicate<BlockPos> in, int half) {
+        java.util.Set<String> asTheyStand = new java.util.HashSet<>();
+        int k = 0;
+        for (BlockPos q : BlockPos.betweenClosed(box.min(), box.max())) {
+            BlockPos at = q.immutable();
+            if (in != null && !in.test(at)) {
+                continue;
+            }
+            var s = level.getBlockState(at);
+            var be = level.getBlockEntity(at);
+            if (com.mrgregles.bsp_core.api.BspTotems.isTotem(s) || be instanceof com.mrgregles.bsp_core.machine.TotemForgeBlockEntity) {
+                BlockPos r = at.subtract(box.min());
+                asTheyStand.add("be @(" + r.getX() + "," + r.getY() + "," + r.getZ() + ")");
+                continue;
+            }
+            boolean out = Math.floorMod(at.getX() - box.min().getX() + at.getY() - box.min().getY() + at.getZ() - box.min().getZ(), 2) == half;
+            if (s.isAir() && be == null) {
+                if (++k % 11 == 0) {
+                    level.setBlock(at, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2 | 16);
+                }
+            } else if (out) {
+                level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16 | 32); // as broken: its mod hears of it
+            } else if (be instanceof net.minecraft.world.Container c) {
+                c.clearContent();
+            }
+        }
+        List<net.minecraft.world.entity.Entity> all = level.getEntities((net.minecraft.world.entity.Entity) null, box.aabb().inflate(1),
+                e -> !(e instanceof net.minecraft.world.entity.player.Player));
+        all.sort(java.util.Comparator.comparing(net.minecraft.world.entity.Entity::getUUID));
+        for (int i = 0; i < all.size(); i++) {
+            var e = all.get(i);
+            if (e instanceof net.minecraft.world.entity.decoration.LeashFenceKnotEntity) {
+                continue;
+            }
+            if (ExactCopy.staysByRule(e) || i % 2 == half && !e.isPassenger() && !e.isVehicle()) {
+                e.discard();
+            }
+        }
+        return asTheyStand;
+    }
+
+    /** {@code lines} less those of blocks that come home as they stand. */
+    private static List<String> less(List<String> lines, java.util.Set<String> asTheyStand) {
+        lines.removeIf(l -> asTheyStand.stream().anyMatch(l::contains));
+        return lines;
+    }
+
+    /**
+     * {@code lines} of an undo less a block's handlers where nothing of the block itself differs: the raid's breaks told no neighbour,
+     * so half a double chest went on offering 54 slots until it was loaded again.
+     */
+    private static List<String> lessStale(List<String> lines) {
+        lines.removeIf(l -> {
+            var m = java.util.regex.Pattern.compile("cap (@\\([^)]*\\))").matcher(l);
+            return m.find() && lines.stream().noneMatch(o -> !o.contains("cap @(") && o.contains(m.group(1)));
+        });
+        return lines;
+    }
+
+    /** {@code lines} less when a cable was last fed: what the raid left at home works on for the few ticks until its copy is taken. */
+    private static List<String> lessFed(List<String> lines) {
+        lines.removeIf(l -> l.matches("changed: be @\\([^)]*\\)\\.At: \\d+L -> \\d+L"));
+        return lines;
+    }
+
+    /**
+     * FR-7: the base moves, is raided at the landing, and a full rollback must put the old place back exactly as the base was and the
+     * landing exactly as it was before the move. Undoing it must put both back exactly as the raid left them.
+     */
+    static void raidAndRollBack(net.minecraft.gametest.framework.GameTestHelper h, Plan plan, int idle, @Nullable Runnable justBefore, int budget, int half,
+                                @Nullable Runnable afterRestore) {
+        Move[] m = new Move[1];
+        Restorer[] r = new Restorer[1];
+        java.util.Set<String> standing = new java.util.HashSet<>();
+        ExactCopy.Snapshot[] raided = new ExactCopy.Snapshot[2], now = new ExactCopy.Snapshot[2];
+        java.util.Set<java.util.UUID> loose = new java.util.HashSet<>();
+        GameTestAssertException[] first = new GameTestAssertException[1]; // a step that fails lets the next one run, whose failure would hide it
+        long[] since = new long[1];
+        var server = plan.level.getServer();
+        java.util.function.Consumer<Restorer> done = x -> {
+            if (x.phase() == Restorer.Phase.DONE) {
+                now[0] = plan.from();
+                now[1] = plan.to();
+            }
+        };
+        java.util.function.Consumer<Boolean> start = undo -> {
+            now[0] = null;
+            loose.addAll(plan.loose().keySet());
+            since[0] = plan.level.getGameTime();
+            try {
+                r[0] = undo ? Restorer.undo(server, m[0].mover.id, Math.max(1, budget), "gametest exact", half == 2, done)
+                        : Restorer.rollback(server, m[0].mover.id, Math.max(1, budget), "gametest exact", half == 2, done); // at home the dirt needs "replace"
+            } catch (java.io.IOException | RuntimeException e) {
+                throw new GameTestAssertException((undo ? "the undo" : "the rollback") + " did not start: " + e.getMessage());
+            }
+            if (budget <= 0) {
+                r[0].allAtOnce(null);
+            }
+        };
+        java.util.function.Consumer<String> ran = what -> {
+            if (first[0] != null) {
+                throw first[0];
+            }
+            if (r[0] == null || !r[0].finished()) {
+                throw new GameTestAssertException(what + " is still running");
+            }
+            if (r[0].phase() != Restorer.Phase.DONE || now[0] == null || !r[0].handlerErrors().isEmpty()) {
+                throw new GameTestAssertException(what + " did not finish: " + r[0].phase() + " " + r[0].gaveUp() + " " + r[0].handlerErrors());
+            }
+        };
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    if (!plan.ready()) {
+                        throw new GameTestAssertException("loading both places");
+                    }
+                })
+                .thenExecute(plan::settleLanding)
+                .thenIdle(Math.max(1, idle))
+                .thenExecute(() -> {
+                    if (justBefore != null) {
+                        justBefore.run();
+                    }
+                    try {
+                        m[0] = budget <= 0 ? plan.move() : plan.moveNormally(budget);
+                    } catch (RuntimeException e) {
+                        throw new GameTestAssertException("the move did not start: " + e.getMessage());
+                    }
+                })
+                .thenWaitUntil(() -> {
+                    if (m[0] == null) {
+                        throw new GameTestAssertException("the move never started");
+                    }
+                    m[0].assertExact();
+                })
+                .thenExecute(() -> {
+                    if (half == 2) {
+                        try {
+                            r[0] = Restorer.start(server, m[0].mover.id, Math.max(1, budget), "gametest exact", done);
+                            if (budget <= 0) {
+                                r[0].allAtOnce(null);
+                            }
+                        } catch (java.io.IOException | RuntimeException e) {
+                            throw new GameTestAssertException("the restore did not start: " + e.getMessage());
+                        }
+                    }
+                })
+                .thenWaitUntil(() -> {
+                    if (half == 2) {
+                        ran.accept("the restore");
+                    }
+                })
+                .thenExecute(() -> standing.addAll(raid(plan, half)))
+                .thenIdle(21) // what mods do about a broken block a tick later, and machines that look at their frame once a second
+                .thenExecute(() -> {
+                    raided[0] = plan.from();
+                    raided[1] = plan.to();
+                    raided[half == 2 ? 0 : 1].entries.forEach((k, v) -> {
+                        if (k.endsWith(" type") && v.equals("minecraft:leash_knot")) {
+                            standing.add(k.substring(0, k.length() - 5)); // undone, the mob makes itself another
+                        }
+                    });
+                    start.accept(false);
+                })
+                .thenWaitUntil(() -> ran.accept("the rollback"))
+                .thenExecute(() -> {
+                    try {
+                    check("rolled back, the old place differs from the base", withWhereabouts(server, less(ExactCopy.diff(m[0].base, now[0]), standing)));
+                    check("rolled back, the landing differs from before the move", withWhereabouts(server, ExactCopy.diff(m[0].landingBefore, now[1])));
+                    check("the rollback dropped items or experience", plan.dropped(loose, since[0]));
+                    check("the rollback changed saved data without marking it to be saved", plan.unsaved());
+                    } catch (GameTestAssertException e) {
+                        first[0] = e;
+                        throw e;
+                    }
+                    start.accept(true);
+                })
+                .thenWaitUntil(() -> ran.accept("the undo"))
+                .thenExecute(() -> {
+                    check("undone, the landing differs from what the raid left", withWhereabouts(server, less(lessStale(ExactCopy.diff(raided[1], now[1])), standing)));
+                    check("undone, the old place differs from what the raid left", withWhereabouts(server, half == 2 ? lessFed(less(lessStale(ExactCopy.diff(raided[0], now[0])), standing)) : lessStale(ExactCopy.diff(raided[0], now[0]))));
+                    check("the undo dropped items or experience", plan.dropped(loose, since[0]));
                     if (afterRestore != null) {
                         afterRestore.run();
                     }

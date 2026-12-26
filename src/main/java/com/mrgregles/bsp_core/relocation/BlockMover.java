@@ -65,6 +65,8 @@ public final class BlockMover {
 
     /** Ticks a move waits for its chunks to load before it gives up (nothing has changed by then). */
     static final int MAX_WAIT_TICKS = 600;
+    @Nullable
+    private FarPlaces places;
 
     private static final List<BlockMover> RUNNING = new ArrayList<>();
 
@@ -374,7 +376,22 @@ public final class BlockMover {
         return m;
     }
 
+    /** FR-6g: whether the rooms either place leads to are in too; asked again as each comes in, and in the tick the move reads. */
+    private boolean rooms() {
+        if (!FarPlaces.any()) {
+            return true;
+        }
+        if (places == null) {
+            places = new FarPlaces(level.getServer());
+        }
+        return places.ready() && places.want(level, from, mask == null ? null : mask::test, null)
+                && places.want(toLevel, to, mask == null ? null : p -> mask.test(p.subtract(offset)), null);
+    }
+
     private void letGo() {
+        if (places != null) {
+            places.release();
+        }
         chunks.release();
         toChunks.release();
         if (!waitsForRestore && !halted) {
@@ -411,7 +428,7 @@ public final class BlockMover {
 
     /** One tick of work. */
     void tick() {
-        if (phase == Phase.READ && !(chunks.ready() && toChunks.ready())) {
+        if (phase == Phase.READ && !(chunks.ready() && toChunks.ready() && rooms())) {
             if (++stats.waitTicks > MAX_WAIT_TICKS) {
                 BSPCore.LOGGER.error("BSP-Core relocation: the chunks of {} and its landing did not load in {} ticks; nothing was moved", from, MAX_WAIT_TICKS);
                 phase = Phase.FAILED;
@@ -590,9 +607,12 @@ public final class BlockMover {
             }
             var dir = Backups.dir(server, id);
             var spoil = SPOIL_FOR_TEST.remove(who);
+            CompoundTag mobs = copies(level, from, mask == null ? null : mask::test, allegiance);
             stats.backupBytes = Backups.writeNbt(dir.resolve(Backups.ORIGIN), Backups.encode(capture), spoil)
                     + Backups.writeNbt(dir.resolve(Backups.LANDING), Backups.encode(landing), spoil)
-                    + Backups.writeNbt(dir.resolve(Backups.MOBS), copies(level, from, mask == null ? null : mask::test, allegiance), spoil);
+                    + Backups.writeNbt(dir.resolve(Backups.MOBS), mobs, spoil)
+                    + Backups.writeNbt(dir.resolve(Backups.OUTSIDE), Outside.both(Outside.take(level, from, mask == null ? null : mask::test, capture, mobs),
+                            Outside.take(toLevel, to, mask == null ? null : p -> mask.test(p.subtract(offset)), landing, null)), spoil);
             j.step(RelocationJournal.State.CAPTURED, null);
             Backups.writeJournal(server, j);
             Backups.force(dir.resolve(Backups.JOURNAL));
@@ -847,6 +867,8 @@ public final class BlockMover {
                 unstick(p, toLevel, at.add(offset.getX(), offset.getY(), offset.getZ()));
             }
         });
+        AwayLedger.get(level.getServer()).shift(from, this::goes, offset, toLevel, allegiance == null ? null
+                : u -> u.equals(allegiance) || com.mrgregles.bsp_core.api.BspTeams.sameTeam(level.getServer(), allegiance, u)); // FR-8
         if (journal != null) {
             journal.entityIds = record.ids.stream().map(java.util.UUID::toString).toList();
             try { // the copies are on disk in this tick, before any chunk is saved with the entities gone

@@ -690,6 +690,13 @@ public class RelocationExactVanillaGameTests {
         }, () -> {
             // after the restore, a join takes them home again
             SpawnPoints.atLogin(away);
+            if (stop != null && stop.phase() == BlockMover.Phase.DONE) { // FR-7: rolled back and undone: the base is at the landing
+                BlockPos want = level.getBlockState(head.offset(EAST)).getBlock() instanceof BedBlock ? head.offset(EAST) : head; // no bed, nowhere to go
+                if (!want.equals(away.getRespawnPosition())) {
+                    throw new GameTestAssertException("after the undo the spawn point is not at the landing: " + away.getRespawnPosition());
+                }
+                return;
+            }
             if (!head.equals(away.getRespawnPosition())) {
                 throw new GameTestAssertException("after the restore the spawn point did not come home: " + away.getRespawnPosition());
             }
@@ -744,16 +751,59 @@ public class RelocationExactVanillaGameTests {
         ExactMoves.Move[] m = new ExactMoves.Move[1];
         if (stop != null) {
             ExactMoves.Restore[] r = new ExactMoves.Restore[1];
+            boolean raided = stop.phase() == BlockMover.Phase.DONE; // FR-7: raided at the landing and rolled back
+            com.mrgregles.bsp_core.relocation.Restorer[] back = new com.mrgregles.bsp_core.relocation.Restorer[1];
             h.startSequence()
                     .thenIdle(20)
                     .thenExecute(() -> {
                         before[0] = light(level, p.from);
-                        m[0] = p.moveStopped(ExactMoves.STOPPED_BUDGET, stop.phase(), stop.positions(), stop.throwsInstead());
+                        m[0] = raided ? p.move() : p.moveStopped(ExactMoves.STOPPED_BUDGET, stop.phase(), stop.positions(), stop.throwsInstead());
                     })
-                    .thenWaitUntil(() -> m[0].assertStopped())
-                    .thenIdle(20)
-                    .thenExecute(() -> r[0] = m[0].restartAndRestore())
                     .thenWaitUntil(() -> {
+                        if (raided) {
+                            m[0].assertExact();
+                        } else {
+                            m[0].assertStopped();
+                        }
+                    })
+                    .thenIdle(20)
+                    .thenExecute(() -> {
+                        if (!raided) {
+                            r[0] = m[0].restartAndRestore();
+                            return;
+                        }
+                        if (stop.positions() == 2) { // FR-9: home by a restore first
+                            try {
+                                r[0] = null;
+                                back[0] = com.mrgregles.bsp_core.relocation.Restorer.start(level.getServer(), m[0].mover.id, 64, "gametest exact", null);
+                            } catch (java.io.IOException e) {
+                                throw new GameTestAssertException("the restore did not start: " + e);
+                            }
+                        }
+                    })
+                    .thenWaitUntil(() -> {
+                        if (raided && stop.positions() == 2 && back[0].phase() != com.mrgregles.bsp_core.relocation.Restorer.Phase.DONE) {
+                            throw new GameTestAssertException("still restoring");
+                        }
+                    })
+                    .thenExecute(() -> {
+                        if (!raided) {
+                            return;
+                        }
+                        ExactMoves.raid(p, stop.positions());
+                        try {
+                            back[0] = com.mrgregles.bsp_core.relocation.Restorer.rollback(level.getServer(), m[0].mover.id, 64, "gametest exact", stop.positions() == 2, null);
+                        } catch (java.io.IOException e) {
+                            throw new GameTestAssertException("the rollback did not start: " + e);
+                        }
+                    })
+                    .thenWaitUntil(() -> {
+                        if (raided) {
+                            if (back[0] == null || back[0].phase() != com.mrgregles.bsp_core.relocation.Restorer.Phase.DONE) {
+                                throw new GameTestAssertException("still rolling back");
+                            }
+                            return;
+                        }
                         if (r[0] == null) {
                             throw new GameTestAssertException("the restore never started");
                         }
@@ -1096,7 +1146,7 @@ public class RelocationExactVanillaGameTests {
         ServerLevel level = h.getLevel();
         for (String id : new String[]{"minecraft:command_block", "minecraft:chain_command_block", "minecraft:repeating_command_block",
                 "minecraft:structure_block", "minecraft:jigsaw", "lootr:lootr_chest", "mffs:projector", "wormhole:portal_stabilizer",
-                "createteleporters:teleporter", "allthemodium:teleport_pad", "bsp_core:admin_rack"}) {
+                "createteleporters:teleporter", "allthemodium:teleport_pad", "bsp_core:admin_rack", "xycraft_machines:valve"}) {
             if (!RelocationHandlers.neverMoved(new ResourceLocation(id))) {
                 throw new GameTestAssertException(id + " is not on the never-moved list");
             }
@@ -1192,5 +1242,172 @@ public class RelocationExactVanillaGameTests {
             h.getLevel().scheduleTick(h.absolutePos(new BlockPos(6, 3, 2)).offset(EAST), Blocks.SAND, 5);
             h.getLevel().scheduleTick(h.absolutePos(new BlockPos(7, 3, 3)).offset(EAST), net.minecraft.world.level.material.Fluids.LAVA, 30);
         }, 0, null);
+    }
+
+    // ---- FR-7: the same bases, raided at the landing, rolled back from the backup alone, and that undone
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_storage_and_looks_rolled_back(GameTestHelper h) {
+        relocation_exact_vanilla_storage_and_looks(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_storage_and_looks_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_vanilla_storage_and_looks(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_storage_and_looks_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_vanilla_storage_and_looks(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_redstone_rolled_back(GameTestHelper h) {
+        relocation_exact_vanilla_redstone(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_redstone_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_vanilla_redstone(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_redstone_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_vanilla_redstone(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_parts_and_levels_rolled_back(GameTestHelper h) {
+        relocation_exact_vanilla_parts_and_levels(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_parts_and_levels_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_vanilla_parts_and_levels(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_parts_and_levels_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_vanilla_parts_and_levels(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_mobs_remember_their_places_rolled_back(GameTestHelper h) {
+        relocation_exact_vanilla_mobs_remember_their_places(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_mobs_remember_their_places_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_vanilla_mobs_remember_their_places(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_mobs_remember_their_places_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_vanilla_mobs_remember_their_places(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_entities_rolled_back(GameTestHelper h) {
+        relocation_exact_vanilla_entities(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_entities_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_vanilla_entities(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_entities_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_vanilla_entities(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_compasses_follow_their_lodestone_rolled_back(GameTestHelper h) {
+        relocation_exact_vanilla_compasses_follow_their_lodestone(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_compasses_follow_their_lodestone_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_vanilla_compasses_follow_their_lodestone(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_compasses_follow_their_lodestone_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_vanilla_compasses_follow_their_lodestone(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_spawn_points_follow_the_bed_rolled_back(GameTestHelper h) {
+        relocation_exact_vanilla_spawn_points_follow_the_bed(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_spawn_points_follow_the_bed_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_vanilla_spawn_points_follow_the_bed(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_spawn_points_follow_the_bed_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_vanilla_spawn_points_follow_the_bed(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_light_and_heightmaps_rolled_back(GameTestHelper h) {
+        light_and_heightmaps(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_light_and_heightmaps_rolled_back_at_home(GameTestHelper h) {
+        light_and_heightmaps(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_light_and_heightmaps_rolled_back_the_other_half(GameTestHelper h) {
+        light_and_heightmaps(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_to_the_nether_and_back_rolled_back(GameTestHelper h) {
+        relocation_exact_vanilla_to_the_nether_and_back(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_to_the_nether_and_back_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_vanilla_to_the_nether_and_back(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_to_the_nether_and_back_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_vanilla_to_the_nether_and_back(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_a_sphere_moves_its_cells_only_rolled_back(GameTestHelper h) {
+        relocation_exact_vanilla_a_sphere_moves_its_cells_only(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_a_sphere_moves_its_cells_only_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_vanilla_a_sphere_moves_its_cells_only(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_a_sphere_moves_its_cells_only_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_vanilla_a_sphere_moves_its_cells_only(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_rails_portal_and_the_rest_rolled_back(GameTestHelper h) {
+        relocation_exact_vanilla_rails_portal_and_the_rest(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_rails_portal_and_the_rest_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_vanilla_rails_portal_and_the_rest(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_vanilla_rails_portal_and_the_rest_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_vanilla_rails_portal_and_the_rest(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
     }
 }

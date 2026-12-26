@@ -131,6 +131,15 @@ final class RelocationTestTeams {
         }
     }
 
+    /** A barrier roof over the whole test space (y 9), as in RelocationMoveGameTests: under the world's ground, gravel above falls into a place a test clears. */
+    static void roof(GameTestHelper h) {
+        for (int x = 0; x <= 23; x++) {
+            for (int z = 0; z <= 23; z++) {
+                h.setBlock(new net.minecraft.core.BlockPos(x, 9, z), net.minecraft.world.level.block.Blocks.BARRIER);
+            }
+        }
+    }
+
     static void disband(ServerPlayer leader) {
         if (Teams.teamOf(leader.server, leader.getUUID()) != null) {
             Teams.disband(leader);

@@ -113,7 +113,18 @@ public class ChunkLedger extends SavedData {
         return tag;
     }
 
-    private static ChunkLedger load(CompoundTag tag) {
+    /** The rows of the projectors {@code in} names, for {@link #load}. */
+    CompoundTag projectorsAt(java.util.function.Predicate<GlobalPos> in) {
+        ChunkLedger part = new ChunkLedger();
+        projectors.forEach((pos, p) -> {
+            if (in.test(pos)) {
+                part.projectors.put(pos, p);
+            }
+        });
+        return part.save(new CompoundTag());
+    }
+
+    static ChunkLedger load(CompoundTag tag) {
         ChunkLedger ledger = new ChunkLedger();
         for (Tag raw : tag.getList("Totems", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) raw;

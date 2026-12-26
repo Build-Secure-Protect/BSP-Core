@@ -78,6 +78,8 @@ public final class Backups {
     public static final String UNDO_ORIGIN = "undo-origin.nbt.gz", UNDO_LANDING = "undo-landing.nbt.gz", UNDO_ENTITIES = "undo-entities.nbt.gz";
     /** FR-4: both places as they stood when the undo of a rollback began, so nothing it replaces is lost. */
     public static final String REDO_ORIGIN = "redo-origin.nbt.gz", REDO_LANDING = "redo-landing.nbt.gz", REDO_ENTITIES = "redo-entities.nbt.gz";
+    /** FR-6: what mods keep of the two places outside their blocks ({@link Outside}), with each pair of copies. */
+    public static final String OUTSIDE = "outside.nbt.gz", UNDO_OUTSIDE = "undo-outside.nbt.gz", REDO_OUTSIDE = "redo-outside.nbt.gz";
     private static final DateTimeFormatter ID = DateTimeFormatter.ofPattern("yyMMdd-HHmmss");
 
     private Backups() {}
@@ -641,7 +643,7 @@ public final class Backups {
     }
 
     /** Whether a move or a restore of {@code id} is running now. */
-    static boolean active(String id) {
+    public static boolean active(String id) {
         return BlockMover.runningId(id) != null || Restorer.runningId(id) != null;
     }
 

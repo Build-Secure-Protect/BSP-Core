@@ -456,7 +456,9 @@ public class BspGameTests {
                 var chunk = h.getLevel().getChunkSource().getChunkNow(c.x, c.z);
                 if (chunk != null) {
                     java.util.List.copyOf(chunk.getBlockEntities().values()).forEach(e -> {
-                        if (e instanceof ShatterTotemBlockEntity t && t.getUpgradeLevel(TotemUpgrades.Buff.HARVEST) > 0) {
+                        BlockPos at = h.relativePos(e.getBlockPos());
+                        boolean own = at.getX() >= 0 && at.getX() <= 24 && at.getZ() >= 0 && at.getZ() <= 24; // the chunk may hold the next test's too
+                        if (own && e instanceof ShatterTotemBlockEntity t && t.getUpgradeLevel(TotemUpgrades.Buff.HARVEST) > 0) {
                             t.setUpgradeLevel(TotemUpgrades.Buff.HARVEST, 0);
                         }
                     });

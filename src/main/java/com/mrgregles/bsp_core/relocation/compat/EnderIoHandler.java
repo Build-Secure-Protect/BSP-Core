@@ -111,4 +111,34 @@ public final class EnderIoHandler implements RelocationHandler {
             call(removeTarget, data, level, from);
         }
     }
+
+    private List<Object> here(Object data, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside) {
+        List<Object> out = new ArrayList<>();
+        for (Object t : (Collection<?>) call(targets, data)) {
+            if (Reflect.in(box, inside, (BlockPos) call(targetPos, t))) {
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
+    /** FR-7: an anchor broken at the landing lost its name, icon and visibility: they are in no block. */
+    @Override
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, List<net.minecraft.nbt.Tag> data) {
+        net.minecraft.nbt.ListTag rows = new net.minecraft.nbt.ListTag();
+        for (Object t : here(call(travelData, null, level), box, inside)) {
+            rows.add((CompoundTag) call(serialize, null, t));
+        }
+        return Reflect.rows(rows);
+    }
+
+    @Override
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        Object data = call(travelData, null, level);
+        here(data, box, inside).forEach(t -> call(removeTarget, data, level, call(targetPos, t)));
+        for (CompoundTag t : Reflect.rows(saved)) {
+            ((Optional<?>) call(deserialize, null, t)).ifPresent(x -> call(addTarget, data, level, x));
+        }
+    }
 }

@@ -216,6 +216,10 @@ public final class ThermalHandler implements RelocationHandler {
                 }
             }
         }
+        join(level, grids, landed);
+    }
+
+    private void join(ServerLevel level, Object grids, java.util.List<BlockEntity> landed) {
         if (landed.isEmpty()) {
             return;
         }
@@ -239,6 +243,76 @@ public final class ThermalHandler implements RelocationHandler {
         }
         for (BlockEntity be : landed) {
             call(neighborChanged, grids, be); // its machines and cells
+        }
+    }
+
+    /** The ducts in the place, by the grid they are in. */
+    private Map<Object, java.util.List<BlockPos>> byGrid(ServerLevel level, Box box, java.util.function.Predicate<BlockPos> inside) {
+        Map<Object, java.util.List<BlockPos>> out = new java.util.IdentityHashMap<>();
+        for (BlockEntity be : Reflect.standing(level, box, inside)) {
+            Object grid = duct.isInstance(be) ? call(getGrid, be) : null;
+            if (grid != null) {
+                out.computeIfAbsent(grid, g -> new java.util.ArrayList<>()).add(be.getBlockPos().immutable());
+            }
+        }
+        return out;
+    }
+
+    /** FR-7: what is in the ducts (of a grid that reaches out of the place, the share of those in it): it is in no block. */
+    @Override
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, java.util.List<net.minecraft.nbt.Tag> data) {
+        if (Reflect.standing(level, box, inside).stream().noneMatch(duct::isInstance)) {
+            return null;
+        }
+        ListTag rows = new ListTag();
+        byGrid(level, box, inside).forEach((grid, at) -> {
+            long all = Math.max(at.size(), ducts(grid));
+            CompoundTag t = Reflect.at(at.get(0));
+            if (energyGrid.isInstance(grid)) {
+                t.putLong("Energy", part((Long) call(energy, grid), at.size(), all));
+            } else if (fluidGrid.isInstance(grid)) {
+                FluidStack f = (FluidStack) call(fluid, grid);
+                int n = (int) part(f.getAmount(), at.size(), all);
+                if (!f.isEmpty() && n > 0) {
+                    t.put("Fluid", new FluidStack(f, n).writeToNBT(new CompoundTag()));
+                }
+            }
+            rows.add(t);
+        });
+        return Reflect.rows(rows);
+    }
+
+    private static long part(long amount, long in, long all) {
+        return in >= all ? amount : (long) ((double) amount * in / all);
+    }
+
+    @Override
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        Object grids = call(container, null, level);
+        if (grids == null) {
+            return;
+        }
+        java.util.List<BlockEntity> loose = new java.util.ArrayList<>();
+        for (BlockEntity be : Reflect.standing(level, box, inside)) {
+            if (duct.isInstance(be) && !(Boolean) call(hasGrid, be) && call(getGrid, be) == null) {
+                loose.add(be);
+            }
+        }
+        join(level, grids, loose);
+        byGrid(level, box, inside).forEach((grid, at) -> { // only what is outside the place stays in it
+            long all = Math.max(at.size(), ducts(grid));
+            if (energyGrid.isInstance(grid)) {
+                long has = (Long) call(energy, grid);
+                call(setEnergy, grid, has - part(has, at.size(), all));
+            } else if (fluidGrid.isInstance(grid)) {
+                FluidStack f = (FluidStack) call(fluid, grid);
+                int left = f.getAmount() - (int) part(f.getAmount(), at.size(), all);
+                call(setFluid, grid, left <= 0 ? FluidStack.EMPTY : new FluidStack(f, left));
+            }
+        });
+        for (CompoundTag t : Reflect.rows(saved)) {
+            give(level, Reflect.at(t), new Share(t.getLong("Energy"), FluidStack.loadFluidStackFromNBT(t.getCompound("Fluid"))));
         }
     }
 }

@@ -34,6 +34,8 @@ public final class XNetHandler implements RelocationHandler {
     private final Method blobData, worldBlob, saveTopology;
     private final Method colorAt, consumerAt, providerPosition, removeSegment, createSegment, createConsumer, createProvider;
     private final Method networksAt;
+    /** Of a colour, a consumer id and a network id, each a record of one number ({@code id}). */
+    private final java.lang.reflect.Constructor<?>[] ids;
     @Nullable
     private final Block wirelessRouter;
 
@@ -55,6 +57,7 @@ public final class XNetHandler implements RelocationHandler {
             createConsumer = blob.getMethod("createNetworkConsumer", BlockPos.class, color, consumer);
             createProvider = blob.getMethod("createNetworkProvider", BlockPos.class, color, network);
             networksAt = blob.getMethod("getNetworksAt", BlockPos.class);
+            ids = new java.lang.reflect.Constructor<?>[] {color.getConstructor(int.class), consumer.getConstructor(int.class), network.getConstructor(int.class)};
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("XNet is not the version BSP-Core's relocation knows (6.1)", e);
         }
@@ -127,13 +130,7 @@ public final class XNetHandler implements RelocationHandler {
             if (color == null) {
                 continue; // nothing kept at the old place (a restore of a move stopped before this ran: it never left)
             }
-            Object network = null; // the network this block makes: a controller's, or a router's (RL-A9j, review A4.5)
-            for (Object id : (java.util.Collection<?>) call(networksAt, blob, from)) {
-                if (from.equals(call(providerPosition, blob, id))) {
-                    network = id;
-                }
-            }
-            entries.add(new Entry(from, to, color, call(consumerAt, blob, from), network));
+            entries.add(new Entry(from, to, color, call(consumerAt, blob, from), made(blob, from)));
         }
         if (entries.isEmpty()) {
             return;
@@ -141,6 +138,23 @@ public final class XNetHandler implements RelocationHandler {
         for (Entry e : entries) {
             call(removeSegment, blob, e.from());
         }
+        put(blob, entries);
+        call(saveTopology, data, level);
+    }
+
+    /** The network the block at {@code at} makes: a controller's, or a router's (RL-A9j, review A4.5). */
+    @Nullable
+    private Object made(Object blob, BlockPos at) {
+        Object network = null;
+        for (Object id : (java.util.Collection<?>) call(networksAt, blob, at)) {
+            if (at.equals(call(providerPosition, blob, id))) {
+                network = id;
+            }
+        }
+        return network;
+    }
+
+    private void put(Object blob, List<Entry> entries) {
         for (Entry e : entries) {
             if (e.network() != null) {
                 call(createProvider, blob, e.to(), e.color(), e.network());
@@ -150,11 +164,69 @@ public final class XNetHandler implements RelocationHandler {
                 call(createSegment, blob, e.to(), e.color());
             }
         }
-        call(saveTopology, data, level);
     }
 
     private static boolean isXNet(Block b) {
         var key = ForgeRegistries.BLOCKS.getKey(b);
         return key != null && key.getNamespace().equals("xnet");
+    }
+
+    private static void number(net.minecraft.nbt.CompoundTag t, String key, @Nullable Object id) {
+        if (id != null) {
+            try {
+                t.putInt(key, (Integer) id.getClass().getMethod("id").invoke(id));
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
+    @Nullable
+    private Object id(net.minecraft.nbt.CompoundTag t, String key, int kind) {
+        try {
+            return t.contains(key) ? ids[kind].newInstance(t.getInt(key)) : null;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** FR-7: the colour, consumer and network of cables broken at the landing: a controller's channels name connectors by them. */
+    @Override
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, List<net.minecraft.nbt.Tag> data) {
+        List<BlockPos> all = BoxScan.all(level, box, s -> isXNet(s.getBlock()));
+        if (all.isEmpty()) {
+            return null;
+        }
+        Object blob = call(worldBlob, call(blobData, null, level), level);
+        net.minecraft.nbt.ListTag rows = new net.minecraft.nbt.ListTag();
+        for (BlockPos p : all) {
+            Object color = inside.test(p) ? call(colorAt, blob, p) : null;
+            if (color != null) {
+                net.minecraft.nbt.CompoundTag t = Reflect.at(p);
+                number(t, "Color", color);
+                number(t, "Consumer", call(consumerAt, blob, p));
+                number(t, "Network", made(blob, p));
+                rows.add(t);
+            }
+        }
+        return Reflect.rows(rows);
+    }
+
+    @Override
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        Object data = call(blobData, null, level), blob = call(worldBlob, data, level);
+        List<Entry> entries = new ArrayList<>();
+        for (net.minecraft.nbt.CompoundTag t : Reflect.rows(saved)) {
+            BlockPos p = Reflect.at(t);
+            if (isXNet(level.getBlockState(p).getBlock())) {
+                entries.add(new Entry(p, p, id(t, "Color", 0), id(t, "Consumer", 1), id(t, "Network", 2)));
+                if (call(colorAt, blob, p) != null) {
+                    call(removeSegment, blob, p);
+                }
+            }
+        }
+        put(blob, entries);
+        call(saveTopology, data, level);
     }
 }

@@ -6,6 +6,7 @@ import com.mrgregles.bsp_core.relocation.Edges;
 import com.mrgregles.bsp_core.relocation.RelocationHandler;
 import com.mrgregles.bsp_core.relocation.RelocationHandlers;
 import com.mrgregles.bsp_core.relocation.MovedLinks;
+import com.mrgregles.bsp_core.relocation.Outside;
 import com.mrgregles.bsp_core.relocation.Shift;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -23,6 +24,9 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Refined Storage in a relocation (RL-5a), reached by reflection so BSP-Core needs nothing of it to build or run.
@@ -52,6 +56,9 @@ public final class RefinedStorageHandler implements RelocationHandler {
     private final Class<?> baseBlockEntity;
     private final Field unloaded;
     // RL-A9j
+    // FR-6a
+    private final Method diskManagerOf, diskRegistry, diskFactory, diskFromNbt, diskGet, diskSet, diskRemove, disksSave, diskWrite, diskType;
+    private final Class<?> portable;
     private final Method nodeNetwork, disconnectAll, craftingOf, transmitterCard;
     private final Class<?> craftingManager, transmitter, receiver;
     private final Field tasksToRead;
@@ -104,6 +111,18 @@ public final class RefinedStorageHandler implements RelocationHandler {
             transmitter = cls("apiimpl.network.node.NetworkTransmitterNetworkNode");
             receiver = cls("apiimpl.network.node.NetworkReceiverNetworkNode");
             transmitterCard = transmitter.getMethod("getNetworkCard");
+            Class<?> disks = cls("api.storage.disk.IStorageDiskManager"), disk = cls("api.storage.disk.IStorageDisk");
+            diskManagerOf = rsApi.getMethod("getStorageDiskManager", ServerLevel.class);
+            diskRegistry = rsApi.getMethod("getStorageDiskRegistry");
+            diskFactory = cls("api.storage.disk.IStorageDiskRegistry").getMethod("get", ResourceLocation.class);
+            diskFromNbt = cls("api.storage.disk.IStorageDiskFactory").getMethod("createFromNbt", ServerLevel.class, CompoundTag.class);
+            diskGet = disks.getMethod("get", UUID.class);
+            diskSet = disks.getMethod("set", UUID.class, disk);
+            diskRemove = disks.getMethod("remove", UUID.class);
+            disksSave = disks.getMethod("markForSaving");
+            diskWrite = disk.getMethod("writeToNbt");
+            diskType = disk.getMethod("getFactoryId");
+            portable = cls("blockentity.grid.portable.PortableGridBlockEntity");
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Refined Storage is not the version BSP-Core's relocation knows (1.12)", e);
         }
@@ -218,13 +237,13 @@ public final class RefinedStorageHandler implements RelocationHandler {
                 } catch (ReflectiveOperationException e) {
                     throw new IllegalStateException(e);
                 }
-                CompoundTag data = (CompoundTag) call(netWrite, net, new CompoundTag());
-                Object crafting = call(craftingOf, net);
-                if (craftingManager.isInstance(crafting) && Reflect.get(tasksToRead, crafting) instanceof ListTag waiting && !waiting.isEmpty()) {
-                    data.put("Tasks", waiting.copy()); // read from disk and not begun again yet (the network has not run since)
-                }
+                CompoundTag data = written(net);
                 containers(data, shift); // RL-A9j (review A4.1): each task's pattern names its crafter, or the task is dropped with its items
                 made = call(netRead, made, data); // energy, redstone mode, crafting tasks, trackers
+                Object fresh = call(netGet, networks, to);
+                if (fresh != null) { // else Refined Storage drops what is still joined to it (a block that did not come from there) as a conflict
+                    call(disconnectAll, call(netGraph, fresh));
+                }
                 call(netSet, networks, to, made);
             }
             call(disconnectAll, call(netGraph, net)); // RL-A9j: nothing left behind keeps working on the old network
@@ -237,6 +256,158 @@ public final class RefinedStorageHandler implements RelocationHandler {
         }
         for (Object net : List.copyOf((Collection<?>) call(netsAll, networks))) {
             call(invalidate, call(netGraph, net), perform, level, call(netPos, net)); // every network finds its nodes again
+        }
+    }
+
+    /** A network's saved data, with crafting tasks read from disk and not begun again yet (it has not run since). */
+    private CompoundTag written(Object net) {
+        CompoundTag data = (CompoundTag) call(netWrite, net, new CompoundTag());
+        Object crafting = call(craftingOf, net);
+        if (craftingManager.isInstance(crafting) && Reflect.get(tasksToRead, crafting) instanceof ListTag waiting && !waiting.isEmpty()) {
+            data.put("Tasks", waiting.copy());
+        }
+        return data;
+    }
+
+    @Override
+    public List<String> outsideMods() {
+        return List.of("refinedstorage", "extrastorage", "cabletiers");
+    }
+
+    /**
+     * FR-6a: the nodes and networks standing in the place, and the contents of every disk they, a block or a mob there hold (kept by id in
+     * one list for the whole server, {@code IStorageDiskManager}).
+     */
+    @Override
+    public CompoundTag outside(ServerLevel level, Box box, Predicate<BlockPos> inside, List<Tag> data) {
+        Object api = call(instance, null);
+        ListTag nodes = new ListTag(), nets = new ListTag(), stores = new ListTag();
+        for (Object node : (Collection<?>) call(nodesAll, call(nodeManagerOf, api, level))) {
+            BlockPos at = (BlockPos) call(nodePos, node);
+            if (box.contains(at) && inside.test(at)) {
+                CompoundTag t = new CompoundTag();
+                t.putLong("Pos", at.asLong());
+                t.putString("Type", call(nodeId, node).toString());
+                t.put("Data", (CompoundTag) call(nodeWrite, node, new CompoundTag()));
+                nodes.add(t);
+            }
+        }
+        for (Object net : (Collection<?>) call(netsAll, call(networkManagerOf, api, level))) {
+            BlockPos at = (BlockPos) call(netPos, net);
+            if (box.contains(at) && inside.test(at)) {
+                CompoundTag t = new CompoundTag();
+                t.putLong("Pos", at.asLong());
+                t.putString("Type", ((Enum<?>) call(netType, net)).name());
+                t.put("Data", written(net));
+                nets.add(t);
+            }
+        }
+        Object disks = call(diskManagerOf, api, level);
+        Set<UUID> seen = new java.util.HashSet<>();
+        java.util.function.Consumer<UUID> found = u -> {
+            Object disk = seen.add(u) ? call(diskGet, disks, u) : null;
+            if (disk != null) {
+                CompoundTag t = new CompoundTag();
+                t.putUUID("Id", u);
+                t.putString("Type", call(diskType, disk).toString());
+                t.put("Data", (CompoundTag) call(diskWrite, disk));
+                stores.add(t);
+            }
+        };
+        data.forEach(t -> Outside.ids(t, found));
+        Outside.ids(nodes, found);
+        CompoundTag out = new CompoundTag();
+        out.put("Stores", stores);
+        out.put("Nodes", nodes);
+        out.put("Networks", nets);
+        return out.copy(); // a stack's own tag may be in it
+    }
+
+    @Override
+    public void outsideBack(ServerLevel level, Box box, Predicate<BlockPos> inside, CompoundTag saved, @javax.annotation.Nullable Shift shift) {
+        Object api = call(instance, null);
+        Object disks = call(diskManagerOf, api, level), types = call(diskRegistry, api);
+        ListTag stores = saved.getList("Stores", Tag.TAG_COMPOUND);
+        for (int i = 0; i < stores.size(); i++) {
+            CompoundTag t = stores.getCompound(i);
+            Object factory = call(diskFactory, types, new ResourceLocation(t.getString("Type")));
+            if (factory == null) {
+                throw new IllegalStateException("Refined Storage knows no disk of type " + t.getString("Type"));
+            }
+            Object made = call(diskFromNbt, factory, level.getServer().overworld(), t.getCompound("Data").copy());
+            call(diskRemove, disks, t.getUUID("Id")); // it refuses to replace one
+            call(diskSet, disks, t.getUUID("Id"), made);
+        }
+        call(disksSave, disks);
+
+        // the nodes read their disks from the list as they are made, so they come after it
+        Object nodes = call(nodeManagerOf, api, level), factories = call(registry, api), networks = call(networkManagerOf, api, level);
+        for (Object net : List.copyOf((Collection<?>) call(netsAll, networks))) {
+            BlockPos at = (BlockPos) call(netPos, net);
+            if (box.contains(at) && inside.test(at)) {
+                call(disconnectAll, call(netGraph, net));
+                call(netRemove, networks, at);
+            }
+        }
+        for (Object node : List.copyOf((Collection<?>) call(nodesAll, nodes))) {
+            BlockPos at = (BlockPos) call(nodePos, node);
+            if (box.contains(at) && inside.test(at)) {
+                call(nodeRemove, nodes, at);
+            }
+        }
+        List<BlockPos> linked = new ArrayList<>();
+        ListTag list = saved.getList("Nodes", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag t = list.getCompound(i);
+            BlockPos at = BlockPos.of(t.getLong("Pos"));
+            Object factory = call(factoryFor, factories, new ResourceLocation(t.getString("Type")));
+            if (factory == null) {
+                throw new IllegalStateException("Refined Storage has no node factory for " + t.getString("Type"));
+            }
+            Object made = call(create, factory, t.getCompound("Data").copy(), level, at);
+            call(nodeSet, nodes, at, made);
+            if (shift != null && receiver.isInstance(made) && shift.covers(at.subtract(shift.offset()))) {
+                linked.add(at.subtract(shift.offset()));
+            }
+        }
+        call(nodesSave, nodes);
+        list = saved.getList("Networks", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag t = list.getCompound(i);
+            BlockPos at = BlockPos.of(t.getLong("Pos"));
+            Object made = null;
+            for (Object type : netType.getReturnType().getEnumConstants()) {
+                if (((Enum<?>) type).name().equals(t.getString("Type"))) {
+                    try {
+                        made = newNetwork.newInstance(level, at, type);
+                    } catch (ReflectiveOperationException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }
+            }
+            if (made == null) {
+                throw new IllegalStateException("Refined Storage has no network of type " + t.getString("Type"));
+            }
+            call(netSet, networks, at, call(netRead, made, t.getCompound("Data").copy()));
+            if (shift != null && shift.covers(at.subtract(shift.offset()))) {
+                linked.add(at.subtract(shift.offset()));
+            }
+        }
+        call(netsSave, networks);
+        for (int x = box.min().getX() >> 4; x <= box.max().getX() >> 4; x++) {
+            for (int z = box.min().getZ() >> 4; z <= box.max().getZ() >> 4; z++) {
+                for (BlockEntity be : List.copyOf(level.getChunk(x, z).getBlockEntities().values())) {
+                    if (portable.isInstance(be) && box.contains(be.getBlockPos()) && inside.test(be.getBlockPos())) {
+                        be.onLoad(); // it holds its disk's contents itself since it loaded, and reads them again in this (its own method names client classes)
+                    }
+                }
+            }
+        }
+        if (shift != null && !linked.isEmpty()) { // broken where the base stood: wireless grids and Network Cards find them at home
+            MovedLinks.get(level.getServer()).note(linked, shift);
+        }
+        for (Object net : List.copyOf((Collection<?>) call(netsAll, networks))) {
+            call(invalidate, call(netGraph, net), perform, level, call(netPos, net));
         }
     }
 

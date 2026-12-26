@@ -47,9 +47,35 @@ public class RelocationSweepGameTests {
         sweep(h, com.mrgregles.bsp_core.relocation.BlockMover.Phase.CLEAR, 243, "relocation-sweep-stopped-clear.txt");
     }
 
+    /** FR-7: every block broken at the landing and brought back by a full rollback, from the backup alone. */
+    @GameTest(template = "empty", batch = "relocation_rest", timeoutTicks = 36000)
+    public static void relocation_every_loaded_mod_block_comes_back_by_a_rollback_once_broken(GameTestHelper h) {
+        sweep(h, com.mrgregles.bsp_core.relocation.BlockMover.Phase.DONE, 1, "relocation-sweep-rolled-back-broken.txt");
+    }
+
+    /** FR-7: the same with every block still standing at the landing. */
+    @GameTest(template = "empty", batch = "relocation_rest", timeoutTicks = 36000)
+    public static void relocation_every_loaded_mod_block_comes_back_by_a_rollback(GameTestHelper h) {
+        sweep(h, com.mrgregles.bsp_core.relocation.BlockMover.Phase.DONE, 0, "relocation-sweep-rolled-back.txt");
+    }
+
+    /** FR-9: every block brought home by a plain restore, broken there and put back by a full rollback. */
+    @GameTest(template = "empty", batch = "relocation_rest", timeoutTicks = 36000)
+    public static void relocation_every_loaded_mod_block_comes_back_by_a_rollback_once_broken_at_home(GameTestHelper h) {
+        sweep(h, com.mrgregles.bsp_core.relocation.BlockMover.Phase.DONE, 3, "relocation-sweep-rolled-back-home-broken.txt");
+    }
+
+    /** FR-9: the same with every block still standing. */
+    @GameTest(template = "empty", batch = "relocation_rest", timeoutTicks = 36000)
+    public static void relocation_every_loaded_mod_block_comes_back_by_a_rollback_at_home(GameTestHelper h) {
+        sweep(h, com.mrgregles.bsp_core.relocation.BlockMover.Phase.DONE, 2, "relocation-sweep-rolled-back-home.txt");
+    }
+
     /** The sweep, each round stopped in {@code halt} (null: moved whole) after {@code positions} of the box's 486, reported to {@code file}. */
     private static void sweep(GameTestHelper h, @javax.annotation.Nullable com.mrgregles.bsp_core.relocation.BlockMover.Phase halt, int positions, String file) {
-        String how = halt == null ? "" : " (each round stopped in " + halt + " and restored)";
+        String how = halt == null ? "" : halt == com.mrgregles.bsp_core.relocation.BlockMover.Phase.DONE
+                ? positions == 1 ? " (each round broken at the landing and rolled back)" : positions == 0 ? " (each round rolled back)"
+                : positions == 2 ? " (each round restored and rolled back at home)" : " (each round restored, broken at home and rolled back)" : " (each round stopped in " + halt + " and restored)";
         for (int x = 0; x <= 23; x++) {
             for (int z = 0; z <= 23; z++) {
                 h.setBlock(new BlockPos(x, 9, z), Blocks.BARRIER);

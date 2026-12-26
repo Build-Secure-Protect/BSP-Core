@@ -202,6 +202,23 @@ public class TankLedger extends SavedData {
         return n;
     }
 
+    /** FR-7: the dormant tanks with a block of their shell at a place {@code in} names, as saved data. */
+    public CompoundTag at(java.util.function.Predicate<BlockPos> in) {
+        TankLedger part = new TankLedger();
+        entries.stream().filter(e -> e.shell().stream().anyMatch(in)).forEach(part.entries::add);
+        return part.save(new CompoundTag());
+    }
+
+    /**
+     * FR-7: the dormant tanks at the places {@code in} names are those {@link #at} gave, and no others: a tank that stands formed again
+     * holds its plasma itself, so what was remembered as it came apart goes.
+     */
+    public void back(java.util.function.Predicate<BlockPos> in, CompoundTag saved) {
+        entries.removeIf(e -> e.shell().stream().anyMatch(in));
+        entries.addAll(load(saved).entries);
+        setDirty();
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag) {
         ListTag list = new ListTag();

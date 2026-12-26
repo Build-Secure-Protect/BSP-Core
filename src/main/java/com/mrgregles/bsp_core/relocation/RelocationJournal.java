@@ -179,11 +179,24 @@ public final class RelocationJournal {
         public long undoAt;
         /** The admin chose to replace what was built at the landing since the rollback. */
         public boolean undoReplace;
+        /**
+         * FR-9: the base was home already, by a plain restore: it is put right where it stands and the landing is left alone. The undo
+         * copy's two halves are both the base's own place then.
+         */
+        public boolean inPlace;
+        /** What that restore did: the journal says so again once this rollback is undone. */
+        @Nullable
+        public Restore before;
         /** The copy of both places from just before the undo is on disk and checked. */
         public boolean redoSaved;
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    /** Whether the base stands as a full rollback left it (else, when RESTORED, as a plain restore did). */
+    public boolean rolledBack() {
+        return state == State.RESTORED && rollback != null && !rollback.undoing;
+    }
 
     public Box from() {
         ResourceKey<net.minecraft.world.level.Level> dim = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(dimension));

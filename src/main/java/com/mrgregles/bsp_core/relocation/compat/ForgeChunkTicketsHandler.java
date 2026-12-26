@@ -206,4 +206,45 @@ public final class ForgeChunkTicketsHandler implements RelocationHandler {
             }
         }
     }
+
+    private List<Tickets> held(ServerLevel level, java.util.function.Predicate<BlockPos> which) {
+        List<Tickets> out = new ArrayList<>();
+        ForcedChunksSavedData data = level.getDataStorage().get(ForcedChunksSavedData::load, "chunks");
+        if (data != null) {
+            collect(level, data.getBlockForcedChunks().getChunks(), false, which, out);
+            collect(level, data.getBlockForcedChunks().getTickingChunks(), true, which, out);
+        }
+        return out;
+    }
+
+    /** FR-7: a loader broken at the landing let its tickets go; put back from the backup it does not always ask again by itself. */
+    @Override
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, List<net.minecraft.nbt.Tag> data) {
+        net.minecraft.nbt.ListTag rows = new net.minecraft.nbt.ListTag();
+        for (Tickets t : held(level, p -> Reflect.in(box, inside, p))) {
+            net.minecraft.nbt.CompoundTag c = Reflect.at(t.at());
+            c.putString("Mod", t.mod());
+            c.putLongArray("Chunks", t.chunks());
+            c.putBoolean("Ticking", t.ticking());
+            rows.add(c);
+        }
+        return Reflect.rows(rows);
+    }
+
+    @Override
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        for (Tickets t : held(level, p -> Reflect.in(box, inside, p))) {
+            for (long c : t.chunks()) {
+                ForgeChunkManager.forceChunk(level, t.mod(), t.at(), ChunkPos.getX(c), ChunkPos.getZ(c), false, t.ticking());
+            }
+        }
+        for (net.minecraft.nbt.CompoundTag c : Reflect.rows(saved)) {
+            BlockPos at = Reflect.at(c);
+            for (long ch : c.getLongArray("Chunks")) {
+                ForgeChunkManager.forceChunk(level, c.getString("Mod"), at, ChunkPos.getX(ch), ChunkPos.getZ(ch), true, c.getBoolean("Ticking"));
+                register(level, at, new ChunkPos(ch));
+            }
+        }
+    }
 }

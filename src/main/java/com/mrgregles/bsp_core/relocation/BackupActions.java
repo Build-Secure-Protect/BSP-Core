@@ -5,6 +5,7 @@ import net.minecraft.server.MinecraftServer;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -17,8 +18,8 @@ public final class BackupActions {
 
     private BackupActions() {}
 
-    /** Starts putting a move back; {@code done} hears the closing sentence when it ends (server thread). */
-    public static Result restore(MinecraftServer server, String id, String who, @Nullable Consumer<String> done) {
+    /** Starts putting a move back; {@code done} hears how it ended (server thread): ok when all of it is back, and the closing sentence. */
+    public static Result restore(MinecraftServer server, String id, String who, @Nullable Consumer<Result> done) {
         int budget = BSPConfig.getOr(BSPConfig.RELOCATION_BLOCKS_PER_TICK, 8192);
         try {
             Restorer.start(server, id, budget, who, r -> ended(r, done));
@@ -30,20 +31,30 @@ public final class BackupActions {
         return new Result(true, "Restoring " + id + "; both places are frozen until it ends.");
     }
 
-    private static void ended(Restorer r, @Nullable Consumer<String> done) {
+    /** FR-7: what a mod could not put back: the rest is done, so it ends as done, but whoever ran it must hear it. */
+    private static String notBack(Restorer r) {
+        List<String> all = r.handlerErrors();
+        if (all.isEmpty()) {
+            return "";
+        }
+        return " WARNING: " + all.size() + " part(s) could NOT be put back: " + String.join("; ", all.subList(0, Math.min(5, all.size()))) + (all.size() > 5 ? "; ..." : "")
+                + ". See the server log." + (r.isUndo() ? "" : r.isRollback() ? " To try again, undo this rollback and run it once more." : "");
+    }
+
+    private static void ended(Restorer r, @Nullable Consumer<Result> done) {
         if (done == null) {
             return;
         }
         RelocationJournal.Restore rep = r.report();
         String what = r.isUndo() ? "undo of the rollback" : r.isRollback() ? "rollback" : "restore";
         if (r.gaveUp() != null) {
-            done.accept("The " + what + " of " + r.id + " did not start and nothing was changed: " + r.gaveUp() + ".");
+            done.accept(new Result(false, "The " + what + " of " + r.id + " did not start and nothing was changed: " + r.gaveUp() + "."));
         } else if (r.phase() == Restorer.Phase.DONE) {
-            done.accept((r.isUndo() ? "Undid the rollback of " : r.isRollback() ? "Rolled back " : "Restored ") + r.id + ": " + rep.putBack
+            done.accept(new Result(r.handlerErrors().isEmpty(), (r.isUndo() ? "Undid the rollback of " : r.isRollback() ? "Rolled back " : "Restored ") + r.id + ": " + rep.putBack
                     + " put back from the backup, " + rep.movedBack + " moved back, " + rep.entities + " entities, " + rep.landingCleared + " "
-                    + (r.isUndo() ? "old-place" : "landing") + " positions given back, " + rep.kept + " left as they were" + keptList(rep) + ".");
+                    + (r.isUndo() ? "old-place" : "landing") + " positions given back, " + rep.kept + " left as they were" + keptList(rep) + "." + notBack(r)));
         } else {
-            done.accept("The " + what + " of " + r.id + " FAILED (see the server log); both places stay frozen. It can be run again.");
+            done.accept(new Result(false, "The " + what + " of " + r.id + " FAILED (see the server log); both places stay frozen. It can be run again."));
         }
     }
 
@@ -51,7 +62,7 @@ public final class BackupActions {
      * FR-5: starts a full rollback, or with {@code undo} the undoing of one. {@code replace}: what was built since where the base goes is
      * replaced (it is kept in the saved copy); without it such blocks stop it, which {@code done} hears.
      */
-    public static Result rollback(MinecraftServer server, String id, boolean undo, String who, boolean replace, @Nullable Consumer<String> done) {
+    public static Result rollback(MinecraftServer server, String id, boolean undo, String who, boolean replace, @Nullable Consumer<Result> done) {
         int budget = BSPConfig.getOr(BSPConfig.RELOCATION_BLOCKS_PER_TICK, 8192);
         Result r;
         try {
@@ -90,18 +101,26 @@ public final class BackupActions {
                 : "Unlocked the backup of " + id + ": it goes " + BSPConfig.getOr(BSPConfig.RELOCATION_KEEP_DAYS, 14) + " days after its last use.");
     }
 
-    /** Deletes a move's backup; a move that did not finish needs {@code confirm}, as forgetting it lets both places go as they are. */
-    public static Result forget(MinecraftServer server, String id, boolean confirm) {
-        RelocationJournal j = Backups.journal(server, id);
-        if (j == null) {
-            return new Result(false, "No backup called " + id + ".");
+    /** Why a backup can't be forgotten now, even with {@code confirm}; or null. */
+    @Nullable
+    public static String forgetRefusal(MinecraftServer server, String id) {
+        if (Backups.journal(server, id) == null) {
+            return "No backup called " + id + ".";
         }
         if (Backups.active(id)) {
-            return new Result(false, "The move " + id + " is running or being restored.");
+            return "The move " + id + " is running or being restored.";
         }
-        if (Backups.lockedBy(server, id) != null) {
-            return new Result(false, "The backup of " + id + " is locked by " + Backups.lockedBy(server, id) + ": unlock it first.");
+        String by = Backups.lockedBy(server, id);
+        return by == null ? null : "The backup of " + id + " is locked by " + by + ": unlock it first.";
+    }
+
+    /** Deletes a move's backup; a move that did not finish needs {@code confirm}, as forgetting it lets both places go as they are. */
+    public static Result forget(MinecraftServer server, String id, boolean confirm) {
+        String no = forgetRefusal(server, id);
+        if (no != null) {
+            return new Result(false, no);
         }
+        RelocationJournal j = Backups.journal(server, id);
         if (j.state.unfinished() && !confirm) {
             String copies = j.state == RelocationJournal.State.CAPTURED ? "" : " The landing was built, so blocks may now stand at both places"
                     + " (a copy at the landing and the original at the old place): restoring puts it right; forgetting keeps both.";

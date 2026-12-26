@@ -67,4 +67,32 @@ public final class BotaniaRelayHandler implements RelocationHandler {
             s.setDirty();
         }
     }
+
+    /** FR-7: what a relay broken at the landing was bound to: it is in no block. */
+    @Override
+    @SuppressWarnings("unchecked")
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, java.util.List<net.minecraft.nbt.Tag> data) {
+        net.minecraft.nbt.ListTag rows = new net.minecraft.nbt.ListTag();
+        ((Map<BlockPos, BlockPos>) get(mapping, call(this.data, null, level))).forEach((relay, bound) -> {
+            if (Reflect.in(box, inside, relay)) {
+                net.minecraft.nbt.CompoundTag t = Reflect.at(relay);
+                t.putLong("Bound", bound.asLong());
+                rows.add(t);
+            }
+        });
+        return Reflect.rows(rows);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        Object d = call(data, null, level);
+        Map<BlockPos, BlockPos> map = (Map<BlockPos, BlockPos>) get(mapping, d);
+        map.keySet().removeIf(p -> Reflect.in(box, inside, p));
+        Reflect.rows(saved).forEach(t -> map.put(Reflect.at(t), BlockPos.of(t.getLong("Bound"))));
+        if (d instanceof SavedData s) {
+            s.setDirty();
+        }
+    }
 }

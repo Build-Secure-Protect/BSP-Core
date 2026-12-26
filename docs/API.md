@@ -18,7 +18,7 @@ Package `com.mrgregles.bsp_core.api`. Compile against the BSP-Core jar; keep eve
 | `BspLottery` | (Since 1.16.0, BSP-Server Utilities request SU-BC1.) `summary(server, then)` as `Summary(pot, entrants, phase, lastWins)` with `Win(name, pieces, atMs)`; `entrants(server, then)` the names in; `phase()` `IDLE`, `COUNTING` or `DRAWING`; `connected()`; `draw(server, by, then)` as `/bsp lottery draw`. Server thread only. See "`BspMarket` and `BspLottery`" below. |
 | `BspBounties` | (Since 1.19.0.) Bounties for a staff web page: `open`, `find`, `on`, `placedBy`, `huntedBy` as `Info` (notes included), `history` as `Closed`, `players(server, search, then)`, `targetRefusal`, `rules`; staff actions `add` (paid by the server), `remove` (with or without a refund), `extend`, `blankNotes`. Server thread only, no permission check. See "Bounties (`BspBounties`)" below. |
 | `BspRiftChest` | (Since 1.33.0, `VERSION` 1, task EC-11.) The teams' Rift Chest stores for a staff panel: `stores(server, then)` as `Summary`, `store(server, team, then)` as `Detail` (every slot, tanks, upgrade tiers, log), and changes named by the store's stamp: `put`, `take` (to a player's items owed, or deleted), `setTank`, `setUpgrades`. Server thread only, no permission check. See "Rift Chest stores (`BspRiftChest`)" below. |
-| `BspPlasma` | (Since 1.34.0, `VERSION` 1, BSP-Weapons request WP-R7.) The Wave Plasma in Power Cells and Plasma Batteries, as items: `isContainer`, `stored`, `capacity`, `drain`, `fill`, `containers`. See "Plasma in cells and batteries (`BspPlasma`)" below. |
+| `BspPlasma` | (Since 1.34.0, BSP-Weapons request WP-R7; `VERSION` 2 is unreleased, WP-R10.) The Wave Plasma in Power Cells and Plasma Batteries, as items: `isContainer`, `stored`, `capacity`, `drain`, `fill`, `containers`; `VERSION` 2: `power`, `stamp`. See "Plasma in cells and batteries (`BspPlasma`)" below. |
 
 ## Events
 
@@ -95,11 +95,13 @@ Both carry `getServer`, `getDimension` (the world the blocks leave), `getToDimen
 | Call | What it does |
 |---|---|
 | `previewRollback(server, id, undo, done)` | what a rollback (`undo` true: undoing one) would do, changing nothing. `done` gets a `Preview` now or some ticks later (chunks may load first). It reads both places whole: on a button, not a timer |
-| `rollback(server, id, undo, replace, by, done)` | runs it for a staff member the caller has checked. `replace`: also over what was built since where the base goes. `Result` says whether it started; `done` hears how it ended, also when it then refused with nothing changed |
+| `actions(server, id)` | what can be done with one backup now: `restore`, `rollback`, `undo` and `forget`, each null when it can be asked for, else a sentence saying why not; `forgetNeedsConfirm`. For a screen's buttons, when a backup is picked. Null when there is no such backup |
+| `restoreThen(server, id, by, done)` | `restore`, whose `done` gets a `Result` as below |
+| `rollback(server, id, undo, replace, by, done)` | runs it for a staff member the caller has checked. `replace`: also over what was built since where the base goes. `Result` says whether it started; `done` gets a `Result` when it ends: `ok` when all of it is back; not `ok` also when it then refused with nothing changed, or when a mod's part could not be put back (the sentence says which) |
 | `setLocked(server, id, locked, by)` | a locked backup is never deleted, by age or by `forget` |
 | `rollback(player, id, undo, replace, done)`, `setLocked(player, id, locked)` | the same for an admin in the game: BSP-Core checks `mayManage(player)` |
 
-`Preview`: `possible` (when `builtInTheWay` is not 0, only with `replace`), `builtAt` (up to eight of those places), `blocksGone`/`blocksChanged`/`blocksAdded` (the base now against the copy), `itemsThatComeBack` and `itemsThatGo` (item id to count), `mobs`, `players`, `notCovered` (blocks whose mod keeps their contents outside the block: those contents are not in the backup), and `lines`: all of it as sentences for staff. Show the lines before asking to confirm. `Backup` also has `rolledBack` (a full rollback, which can be undone) and `lockedBy` (null when not locked).
+`Preview`: `possible` (when `builtInTheWay` is not 0, only with `replace`), `builtAt` (up to eight of those places), `blocksGone`/`blocksChanged`/`blocksAdded` (the base now against the copy), `itemsThatComeBack` and `itemsThatGo` (item id to count), `mobs`, `players`, `notCovered` (blocks whose mod keeps their contents outside the block: those contents are not in the backup), and `lines`: all of it as sentences for staff. Show the lines before asking to confirm. `Backup` also has `busy` (it, or a restore, rollback or undo of it, is running now: read again a little later), `rolledBack` (a full rollback, which can be undone) and `lockedBy` (null when not locked).
 
 - A mixed network: the Base Teleporter adds packets (the Landing Beacon's name screen), so every server needs this version together (network protocol 30).
 
@@ -560,9 +562,9 @@ if (why != null) { player.displayClientMessage(why, true); return; }   // "A War
 - Only projectors in loaded chunks count. A move to another server is not checked at the far end; ask there before the player lands.
 - Guard the calls (`NoClassDefFoundError`) to keep working with an older BSP-Core.
 
-## Plasma in cells and batteries (`BspPlasma`, BSP-Weapons request WP-R7)
+## Plasma in cells and batteries (`BspPlasma`, BSP-Weapons requests WP-R7 and WP-R10)
 
-(Since 1.34.0, `VERSION` 1.) Reads a Power Cell or Plasma Battery as an item and takes plasma out of it, for a machine or recipe in another mod that runs on Wave Plasma. It covers the items only: not placed batteries, tanks, cables or the network, and not the powers an item carries. Plasma stays closed to fluid pipes.
+(Since 1.34.0, `VERSION` 1; `power` and `stamp` need `VERSION` 2, unreleased.) Reads a Power Cell or Plasma Battery as an item, takes plasma out of it and tells the powers stamped into it, for a machine or recipe in another mod that runs on Wave Plasma. It covers the items only: not placed batteries, tanks, cables or the network. Plasma stays closed to fluid pipes.
 
 ```java
 if (BspPlasma.drain(cell, 8000, true) == 8000) {   // all of it or nothing
@@ -578,11 +580,14 @@ if (BspPlasma.drain(cell, 8000, true) == 8000) {   // all of it or nothing
 | `int drain(ItemStack, int mB, boolean simulate)` | Takes up to `mB` out and returns what came, never more than is stored. The powers stamped in and every other tag stay, also when the last mB goes. Raid kit gear (`BspRaidKits.isKitItem`) gives 0. |
 | `int fill(ItemStack, int mB, boolean simulate)` | Puts up to `mB` in and returns what fitted, never past the capacity. Stamps no power. For recipe pages and tests; it does not refuse raid kit gear. |
 | `List<ItemStack> containers()` | One empty stack of every container, cells first, by tier (seven). Fresh stacks each call. Call it once items are registered. |
+| `int power(ItemStack, TotemUpgrades.Buff)` | (`VERSION` 2.) The level of that power stamped in; 0 for a power it does not have, one that item may not hold, a null power, and anything that is no container. |
+| `boolean stamp(ItemStack, TotemUpgrades.Buff, int level)` | (`VERSION` 2.) Sets the level, 0 takes the power off, and says whether the item now has it. Costs no plasma. For recipe pages and tests; it does not refuse raid kit gear. `false`, and nothing changed, for a power that item may not hold, a level under 0 or over `Buff.maxLevel()`, one power more than it has room for (`plasma.cellPowers`, `plasma.batteryPowers`), a null power, no container, and a stack of more than one. |
 
-- `isContainer`, `stored`, `capacity` and simulated calls leave the stack exactly as it was: one without a tag still has none. They are safe on a client.
-- `drain` and `fill` change the stack passed in. Call them without `simulate` only on the side that owns the stack (the server, for a real inventory), and tell the inventory it changed.
-- Both return 0 and change nothing for an amount of 0 or less, a stack that is no container, the empty stack and a stack of more than one.
+- `isContainer`, `stored`, `capacity`, `power` and simulated calls leave the stack exactly as it was: one without a tag still has none. They are safe on a client.
+- `drain`, `fill` and `stamp` change the stack passed in. Call them (the first two without `simulate`) only on the side that owns the stack (the server, for a real inventory), and tell the inventory it changed.
+- `drain` and `fill` return 0 and change nothing for an amount of 0 or less, a stack that is no container, the empty stack and a stack of more than one.
 - If the config's capacity was lowered below what an item holds, `stored` answers the capacity, and the plasma above it is lost at the next `drain`, as when the Wave Emitter or a placed battery draws from it.
+- Cells hold Carried powers (Damage and the like), batteries the powers a projector receives. A Tier 1 battery has room for none.
 - Match a container by its item, never by its tag: one drained to 0 keeps a tag that a new one lacks.
 - Guard the calls (`NoClassDefFoundError`) to keep working with an older BSP-Core.
 

@@ -36,7 +36,8 @@ import static com.mrgregles.bsp_core.relocation.compat.Reflect.get;
 public final class RfToolsTeleporterHandler implements RelocationHandler {
     private final Method destinations, save, getName, setName, isPrivate, setPrivate, allowed, setAllowed;
     private final Field byPos, byId, idByPos;
-    private final Constructor<?> newDestination;
+    private final Constructor<?> newDestination, readDestination;
+    private final Method writeDestination, assignId;
 
     public RfToolsTeleporterHandler() {
         try {
@@ -48,6 +49,9 @@ public final class RfToolsTeleporterHandler implements RelocationHandler {
             byId = Reflect.field(all, "destinationById");
             idByPos = Reflect.field(all, "destinationIdByCoordinate");
             newDestination = one.getConstructor(BlockPos.class, ResourceKey.class);
+            readDestination = one.getConstructor(CompoundTag.class);
+            writeDestination = one.getMethod("writeToTag");
+            assignId = all.getMethod("assignId", GlobalPos.class, int.class);
             getName = one.getMethod("getName");
             setName = one.getMethod("setName", String.class);
             isPrivate = one.getMethod("isPrivateAccess");
@@ -130,5 +134,51 @@ public final class RfToolsTeleporterHandler implements RelocationHandler {
         if (!covered.isEmpty()) {
             call(save, data);
         }
+    }
+
+    /** FR-7: a receiver broken at the landing is off the list, with its name, its players and the id that transmitters dial. */
+    @Override
+    @SuppressWarnings("unchecked")
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, List<net.minecraft.nbt.Tag> data) {
+        Object all = call(destinations, null, level);
+        Map<GlobalPos, Integer> idOf = (Map<GlobalPos, Integer>) get(idByPos, all);
+        net.minecraft.nbt.ListTag rows = new net.minecraft.nbt.ListTag();
+        ((Map<GlobalPos, Object>) get(byPos, all)).forEach((p, d) -> {
+            if (p.dimension().equals(level.dimension()) && Reflect.in(box, inside, p.pos())) {
+                CompoundTag t = Reflect.at(p.pos());
+                t.put("Receiver", (CompoundTag) call(writeDestination, d));
+                if (idOf.get(p) != null) {
+                    t.putInt("Id", idOf.get(p));
+                }
+                rows.add(t);
+            }
+        });
+        return Reflect.rows(rows);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        Object all = call(destinations, null, level);
+        Map<GlobalPos, Object> pos = (Map<GlobalPos, Object>) get(byPos, all);
+        Map<Integer, GlobalPos> ids = (Map<Integer, GlobalPos>) get(byId, all);
+        Map<GlobalPos, Integer> idOf = (Map<GlobalPos, Integer>) get(idByPos, all);
+        java.util.function.Predicate<GlobalPos> here = p -> p.dimension().equals(level.dimension()) && Reflect.in(box, inside, p.pos());
+        pos.keySet().removeIf(here);
+        idOf.keySet().removeIf(here);
+        ids.values().removeIf(here);
+        for (CompoundTag t : Reflect.rows(saved)) {
+            GlobalPos p = GlobalPos.of(level.dimension(), Reflect.at(t));
+            try {
+                pos.put(p, readDestination.newInstance(t.getCompound("Receiver")));
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            if (t.contains("Id")) {
+                call(assignId, all, p, t.getInt("Id"));
+            }
+        }
+        call(save, all);
     }
 }

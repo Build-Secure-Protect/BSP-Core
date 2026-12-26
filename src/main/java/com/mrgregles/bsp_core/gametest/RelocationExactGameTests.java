@@ -402,4 +402,28 @@ public class RelocationExactGameTests {
     public static void relocation_exact_back_after_an_error_partway_through_place(GameTestHelper h) {
         stoppedAndBack(h, BlockMover.Phase.PLACE, 200, true);
     }
+
+    private static void rolledBack(GameTestHelper h, int budget, int half) {
+        roof(h);
+        ExactMoves.Plan plan = ExactMoves.plan(h.getLevel(), box(h, new BlockPos(1, 1, 1), new BlockPos(9, 6, 9)), EAST);
+        mixedBase(h);
+        ExactMoves.raidAndRollBack(h, plan, 30, () -> h.setBlock(new BlockPos(2, 2, 7), h.getBlockState(new BlockPos(2, 2, 7)).cycle(LeverBlock.POWERED)), budget, half, null);
+    }
+
+    /** FR-7: the mixed vanilla base raided at the landing, rolled back at a jump's pace and undone. */
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_back_after_a_raid_by_a_rollback(GameTestHelper h) {
+        rolledBack(h, 64, 0);
+    }
+
+    /** FR-9: home by a restore, raided there, rolled back there and undone. */
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_back_after_a_raid_at_home_by_a_rollback(GameTestHelper h) {
+        rolledBack(h, 64, 2);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_back_after_a_raid_by_a_rollback_the_other_half(GameTestHelper h) {
+        rolledBack(h, 64, 1);
+    }
 }

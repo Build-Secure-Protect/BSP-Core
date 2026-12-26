@@ -562,4 +562,51 @@ public class RelocationExactModsGameTests {
             com.mrgregles.bsp_core.relocation.Backups.forget(level.getServer(), m.id);
         });
     }
+
+    // ---- FR-7: the same bases, raided at the landing, rolled back from the backup alone, and that undone
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_integrated_dynamics_network_moves_exactly_rolled_back(GameTestHelper h) {
+        relocation_integrated_dynamics_network_moves_exactly(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_integrated_dynamics_network_moves_exactly_rolled_back_at_home(GameTestHelper h) {
+        relocation_integrated_dynamics_network_moves_exactly(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_integrated_dynamics_network_moves_exactly_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_integrated_dynamics_network_moves_exactly(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_integrated_dynamics_network_to_the_nether_and_back_rolled_back(GameTestHelper h) {
+        integratedToTheNether(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_integrated_dynamics_network_to_the_nether_and_back_rolled_back_at_home(GameTestHelper h) {
+        integratedToTheNether(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_integrated_dynamics_network_to_the_nether_and_back_rolled_back_the_other_half(GameTestHelper h) {
+        integratedToTheNether(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_rftools_bare_receiver_moves_exactly_rolled_back(GameTestHelper h) {
+        relocation_rftools_bare_receiver_moves_exactly(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_rftools_bare_receiver_moves_exactly_rolled_back_at_home(GameTestHelper h) {
+        relocation_rftools_bare_receiver_moves_exactly(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_rftools_bare_receiver_moves_exactly_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_rftools_bare_receiver_moves_exactly(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
 }

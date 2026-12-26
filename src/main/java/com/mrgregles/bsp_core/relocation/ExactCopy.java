@@ -162,6 +162,7 @@ public final class ExactCopy {
                         if (tag.getString("id").equals("pneumaticcraft:heat_sink")) {
                             tag.remove("airExchanger"); // the air's temperature where it stands: set anew each tick and as it loads
                         }
+                        air(tag);
                         n.flat(tag, "be " + where, level.dimension(), out);
                         caps(n, be, "cap " + where, level.dimension(), out);
                         // RL-A9b: whether the level ticks it (a moved machine whose ticker was never made reads exact otherwise)
@@ -200,6 +201,21 @@ public final class ExactCopy {
         return raw;
     }
 
+    /**
+     * How many of nothing a saved empty stack says: a mod that saves its empty slots (Titanium's locked filters) writes the count of the
+     * game's one shared empty stack, which any mod may have changed meanwhile. It holds nothing whatever the count says.
+     */
+    private static void air(net.minecraft.nbt.Tag t) {
+        if (t instanceof CompoundTag c) {
+            if (c.getString("id").equals("minecraft:air")) {
+                c.remove("Count");
+            }
+            c.getAllKeys().forEach(k -> air(c.get(k)));
+        } else if (t instanceof net.minecraft.nbt.ListTag l) {
+            l.forEach(ExactCopy::air);
+        }
+    }
+
     /** The differences between two records of the same base, one line each: an entry only in one, or set differently. */
     public static List<String> diff(Snapshot expected, Snapshot actual) {
         List<String> lines = new ArrayList<>();
@@ -217,6 +233,36 @@ public final class ExactCopy {
             }
         }
         return lines;
+    }
+
+    /**
+     * FR-7: {@code expected} with contents that came back under a new id by rule ({@link Restorer#renamed}) named by it. A record's key
+     * is made from what is in it, so a record of {@code actual} that says the same under the new id gives the key.
+     */
+    public static Snapshot renamed(Snapshot expected, Snapshot actual, java.util.Map<java.util.UUID, java.util.UUID> ids) {
+        Snapshot out = new Snapshot(expected.box);
+        java.util.Set<String> used = new java.util.HashSet<>();
+        expected.entries.forEach((k, v) -> {
+            String now = v;
+            for (var e : ids.entrySet()) {
+                now = now.replace(name(e.getKey()), name(e.getValue()));
+            }
+            String key = k;
+            if (!now.equals(v) && k.startsWith("record ")) {
+                for (var a : actual.entries.entrySet()) {
+                    if (a.getKey().startsWith("record ") && a.getValue().equals(now) && used.add(a.getKey())) {
+                        key = a.getKey();
+                        break;
+                    }
+                }
+            }
+            out.entries.put(key, now);
+        });
+        return out;
+    }
+
+    private static String name(java.util.UUID id) {
+        return java.util.Arrays.toString(net.minecraft.core.UUIDUtil.uuidToIntArray(id)).replace(" ", "");
     }
 
     /** Everything a place that should now be empty still holds (an old place after a move), one line each. */
@@ -390,6 +436,13 @@ public final class ExactCopy {
         entity.remove("Pos");
         entity.remove("Motion");
         entity.remove("FallDistance");
+        com.mrgregles.bsp_core.data.PlayerPersistent.dropRootKey(entity, AwayLedger.STAMP); // FR-8: which rollback made it again
+        if (entity.contains("Attributes", Tag.TAG_LIST)) { // kept in no order: it changes from one load to the next
+            ListTag sorted = new ListTag();
+            entity.getList("Attributes", Tag.TAG_COMPOUND).stream()
+                    .sorted(java.util.Comparator.comparing(a -> ((CompoundTag) a).getString("Name"))).forEach(sorted::add);
+            entity.put("Attributes", sorted);
+        }
         ListTag riders = entity.getList("Passengers", Tag.TAG_COMPOUND);
         for (int i = 0; i < riders.size(); i++) {
             strip(riders.getCompound(i));

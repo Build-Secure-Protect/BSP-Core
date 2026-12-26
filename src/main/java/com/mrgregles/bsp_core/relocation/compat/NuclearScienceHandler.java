@@ -67,4 +67,18 @@ public final class NuclearScienceHandler implements RelocationHandler {
             throw new IllegalStateException(e);
         }
     }
+
+    /** FR-7: a chunk loader put back from the backup asks for its chunks, as one that moved does. */
+    @Override
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, List<net.minecraft.nbt.Tag> data) {
+        return Reflect.standing(level, box, inside).stream().anyMatch(loader::isInstance) ? new net.minecraft.nbt.CompoundTag() : null;
+    }
+
+    @Override
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        if (shift != null) {
+            moved(level, shift);
+        }
+    }
 }

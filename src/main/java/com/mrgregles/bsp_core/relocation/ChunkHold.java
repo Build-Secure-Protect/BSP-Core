@@ -57,6 +57,17 @@ public final class ChunkHold {
         return true;
     }
 
+    /** As {@link #ready}, for the chunks of {@code box} whoever holds them. */
+    public static boolean ready(ServerLevel level, Box box) {
+        ChunkHold h = new ChunkHold(level);
+        for (int cx = box.minChunkX(); cx <= box.maxChunkX(); cx++) {
+            for (int cz = box.minChunkZ(); cz <= box.maxChunkZ(); cz++) {
+                h.held.add(new ChunkPos(cx, cz));
+            }
+        }
+        return h.ready(); // no ticket was taken: nothing to let go
+    }
+
     public void release() {
         for (ChunkPos cp : held) {
             level.getChunkSource().removeRegionTicket(TICKET, cp, 1, key);

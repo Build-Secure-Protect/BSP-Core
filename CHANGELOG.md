@@ -5,12 +5,29 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 ## [Unreleased]
 
 ### Added
+- **Plasma api, `VERSION` 2** (`BspPlasma`, for BSP-Weapons, request WP-R10; `docs/API.md`): another mod can read the powers stamped into a Power Cell or Plasma Battery (`power`), and stamp one for recipe pages and tests (`stamp`).
 - **Full rollback of a base jump, for admins.** `/bsp relocation rollback <id>` shows what it would do and changes nothing; adding `confirm` runs it. The base goes back to its old place exactly as its backup has it: blocks, contents, mobs, item frames, carts, spawn points and the jump's cooldown. If something was built at the old place since, it refuses and lists where; `confirm replace` replaces it. `/bsp relocation restore` still brings the base home as it is now.
 - **Undoing a rollback.** `/bsp relocation undo <id>` works the same way and puts the base back at the landing as it was just before the rollback.
 - **Locked backups.** `/bsp relocation lock <id>` keeps a backup until `/bsp relocation unlock <id>`; it is not deleted with age and can't be forgotten.
+- **Refined Storage in a full rollback.** Every base move's backup also holds the contents of the disks and storage blocks in the base, and its network with its settings, energy and crafting tasks. A rollback and its undo put them back.
+- **Sophisticated Storage in a full rollback.** Every base move's backup also holds the contents of packed barrels, chests and shulker boxes kept as items in the base, also one inside another. Linked storages come home linked, with their contents as they are now, and the preview counts them.
+- **Sophisticated Backpacks in a full rollback.** Every base move's backup also holds the contents of the backpacks in the base, placed or kept as items, also one inside another. Linked backpacks come home linked, with their contents as they are now, and the preview counts them.
+- **Mekanism in a full rollback.** Every base move's backup also holds what is in Mekanism's multiblocks (tanks, boilers, induction matrices, reactors and the rest, with those of Mekanism Generators and Evolved Mekanism) and in packed personal chests and barrels. What is on a Quantum Entangloporter's frequency stays as it is now, and the preview counts those blocks.
+- **Dank Storage in a full rollback.** Every base move's backup also holds what is in the danks of the base: docked, in a chest or in a backpack. A rollback puts that back by frequency, so every dank on the same frequency goes back too, and the preview lists the frequencies and says so. An open dank screen on one of them is closed.
+- **Compact Machines in a full rollback.** Every base move's backup also holds what is inside the rooms the base's Compact Machines lead to: blocks, contents, mobs and tunnels, and the rooms that machines in those rooms lead to. A rollback puts it all back and links each machine to its room again, also one broken since. The preview lists each room, and names any machine elsewhere that leads to it. Players in a room stay in it, at a safe spot.
+- **RFTools in a full rollback.** Every base move's backup also holds what is in RFTools storage modules, in a Modular Storage or loose, and the energy of Dimensional Cell networks. A rollback puts both back. A network that also has cells outside the base keeps the energy it has, and the preview names it. Power Cells come back with the energy they held.
+- **Dimensional Cells move with the base:** their network follows them to the landing, so it keeps its size and its range costs are right there.
+- **More mods in a full rollback.** Every base move's backup also holds what is on AE2 Things' disks, in Industrial Foregoing's Infinity Backpacks, in Deep Resonance's tanks and generators and in Thermal's ducts, and what other mods remember about a block by its place: a waystone's name, a Travel Anchor's or Ender IO anchor's name, a Matter Receiver's name, players and dial number, what a Force Relay is bound to, a Railcraft battery's charge, the ids XNet's channels use, Integrated Dynamics networks, the radiation of radioactive blocks and the chunks a chunk loader keeps. All of it comes back also when the block was broken at the landing.
+- **The rollback preview counts items in AE2 cells,** and names storage that is shared by channel and stays as it is now: Rift Chests, Ender Storage, Ender Tanks, Ender Drawers, Powah's Ender Cells and Gates, and Quantum Capacitors.
+- **AE2 spatial storage in a full rollback.** Every base move's backup also holds what is inside the base's spatial storage cells: blocks, contents and mobs, also of a cell kept inside one. A rollback puts it back, and the preview lists each cell by its number.
+- **A full rollback after a restore.** A base that `/bsp relocation restore` brought home can still be rolled back in full, and that undone. It is put right where it stands; the landing is left alone.
+- **Players who logged out in a base go with it.** After a jump, a restore, a rollback or an undo they join where the base is, at a safe spot, if they logged out inside it.
+- **One of each pet after a rollback.** A mob led off into chunks that were not loaded comes home with a rollback, and its old self goes when those chunks load. An undo puts that one back.
+- **A restore, a rollback or an undo says what could not be put back.** If a mod's part fails, the rest still goes back, and the closing message names the part.
 - For staff tools: `BspRelocation` version 5 has the preview, the rollback, its undo and the lock.
 
 ### Changed
+- **A base with a XyCraft tank in it can't jump:** the core says where its valve is. Empty the tank and take its valves away first.
 - **Every base move's backup is checked before anything moves.** The Base Teleporter puts the backup of both places, and of the mobs that go along, on the disk, reads it back and compares it. If it is damaged, cut short or not what was written, nothing moves.
 
 ### Fixed

@@ -51,4 +51,18 @@ public final class Ae2LinksHandler implements RelocationHandler {
         }
         MovedLinks.get(level.getServer()).note(went, shift);
     }
+
+    /** FR-7: an access point broken at the landing stands at home again: terminals that followed it find it there. */
+    @Override
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, List<net.minecraft.nbt.Tag> data) {
+        return Reflect.standing(level, box, inside).stream().anyMatch(accessPoint::isInstance) ? new net.minecraft.nbt.CompoundTag() : null;
+    }
+
+    @Override
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        if (shift != null) {
+            moved(level, shift);
+        }
+    }
 }

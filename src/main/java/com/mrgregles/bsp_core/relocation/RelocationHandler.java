@@ -62,6 +62,71 @@ public interface RelocationHandler {
     default void restoreNote(ServerLevel level, Box home, CompoundTag note) {
     }
 
+    /**
+     * FR-6: what this mod keeps of {@code box} (the positions {@code inside}) outside its blocks, for a full rollback; null when it keeps
+     * nothing there. {@code data} is the saved data of the place's block entities and mobs, which may name stores kept by id: those go in
+     * a list {@code Stores}, each a tag with its id at {@code Id} ({@link Outside}). Throw when it can't be read: the move is then called off.
+     */
+    @Nullable
+    default CompoundTag outside(ServerLevel level, Box box, java.util.function.Predicate<net.minecraft.core.BlockPos> inside, java.util.List<net.minecraft.nbt.Tag> data) {
+        return null;
+    }
+
+    /**
+     * FR-6: the blocks of {@code box} stand again as a copy has them; what {@link #outside} gave with that copy takes the place of what is
+     * kept now, and entries for blocks that are not there any more go. {@code shift} covers what did not come home with {@link #moved}
+     * and stands here from the copy alone; it is null at the place the base left. A store whose id was taken along by someone has a new id here already. Must be safe to call again.
+     */
+    default void outsideBack(ServerLevel level, Box box, java.util.function.Predicate<net.minecraft.core.BlockPos> inside, CompoundTag saved, @Nullable Shift shift) {
+    }
+
+    /**
+     * FR-6: whether the block entity of this saved data shares what is in it with blocks elsewhere (a linked storage). A rollback never
+     * takes such contents back: the block comes home as it stands.
+     */
+    default boolean shared(CompoundTag tag) {
+        return false;
+    }
+
+    /**
+     * FR-6e: what in {@code data} names contents this mod keeps by something else than an id (a dank's frequency). A dank may be in
+     * another mod's store, so {@link Outside#take} goes on while there is a new one.
+     */
+    default void outsideNames(net.minecraft.nbt.Tag data, java.util.function.Consumer<Object> found) {
+    }
+
+    /**
+     * FR-6e: saved data that names every contents {@link #outsideBack} would write over with {@code saved}, though nothing in the place
+     * may name them now; null when they all have ids. The copy an undo uses has to have those too.
+     */
+    @Nullable
+    default net.minecraft.nbt.Tag outsideOver(CompoundTag saved) {
+        return null;
+    }
+
+    /** FR-6e: what staff should know before {@code saved} is put back, a sentence for the preview; or null. */
+    @Nullable
+    default String outsideWarning(CompoundTag saved) {
+        return null;
+    }
+
+    /**
+     * FR-6g: whether blocks of this mod lead to places elsewhere that {@link #outside} reads whole (a machine's room). Such a place has to
+     * be in memory with its mobs: while {@code wanted} is given, {@link #outside} only adds those it comes across to it, and reads the
+     * ones that are in to find more.
+     */
+    default boolean hasPlaces() {
+        return false;
+    }
+
+    default void asking(@Nullable java.util.Set<Box> wanted) {
+    }
+
+    /** FR-6: the mods (their ids) whose blocks {@link #outside} covers. */
+    default java.util.List<String> outsideMods() {
+        return java.util.List.of();
+    }
+
     /** RL-A9i: an admin forgot a stopped move of {@code from}'s blocks: what {@link #note} would tell of them is dropped. */
     default void forgotten(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> world, Box from) {
     }

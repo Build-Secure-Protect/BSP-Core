@@ -140,6 +140,25 @@ public class RelocationBackupGameTests {
         return h.getLevel().getEntitiesOfClass(ItemEntity.class, area, e -> e.getAge() <= h.getTick());
     }
 
+    /** What the base of {@link #build} and a raid on it are made of and drop. */
+    private static final java.util.Set<net.minecraft.world.item.Item> OURS = java.util.Set.of(Items.STONE, Items.COBBLESTONE, Items.CHEST, Items.FURNACE, Items.OAK_DOOR,
+            Items.OAK_PLANKS, Items.GLOWSTONE, Items.GLOWSTONE_DUST, Items.DIRT, Items.GRASS, Items.WHEAT_SEEDS, Items.IRON_BLOCK, Items.DIAMOND, Items.IRON_INGOT,
+            Items.IRON_ORE, Items.RAW_IRON, Items.EMERALD);
+
+    /**
+     * {@link #newDrops} without what can't be this base's: the blocks other tests left at this place (a button, a dripleaf) may drop as
+     * the place is cleared for this one, and in a chunk that does not tick yet such an item passes for a new one. Those are logged.
+     */
+    private static List<ItemEntity> ourDrops(GameTestHelper h, AABB area) {
+        return newDrops(h, area).stream().filter(e -> {
+            if (!OURS.contains(e.getItem().getItem())) {
+                com.mrgregles.bsp_core.BSPCore.LOGGER.info("GameTest: a leftover {} lies at {} (age {}, there for {} ticks): not this test's", e.getItem(), e.blockPosition().toShortString(), e.getAge(), e.tickCount);
+                return false;
+            }
+            return true;
+        }).toList();
+    }
+
     /** Both places exactly as before the move, the chest and furnace full, one pig at the old place, nothing on the ground. */
     static void assertAsBefore(GameTestHelper h, Before b) {
         ServerLevel level = h.getLevel();
@@ -167,7 +186,7 @@ public class RelocationBackupGameTests {
             throw new GameTestAssertException(pigs.size() + " pigs, expected 1 at the old place: " + pigs.stream().map(p -> p.blockPosition().toShortString()
                     + " age " + p.tickCount + " id " + p.getUUID().toString().substring(0, 8)).toList() + ", old place " + b.from + ", test at " + h.absolutePos(BlockPos.ZERO).toShortString());
         }
-        List<ItemEntity> drops = newDrops(h, area(b));
+        List<ItemEntity> drops = ourDrops(h, area(b));
         if (!drops.isEmpty()) {
             throw new GameTestAssertException("items on the ground: " + drops.get(0).getItem() + " at " + drops.get(0).blockPosition().toShortString()
                     + " age " + drops.get(0).getAge() + ", old place " + b.from + ", test at " + h.absolutePos(BlockPos.ZERO).toShortString());
@@ -359,7 +378,7 @@ public class RelocationBackupGameTests {
                     if (r[0].report().kept != 2) { // the spot built over at the old place, and the block mined at the landing
                         throw new GameTestAssertException(r[0].report().kept + " positions kept, expected 2");
                     }
-                    List<ItemEntity> drops = newDrops(h, area(b));
+                    List<ItemEntity> drops = ourDrops(h, area(b));
                     if (!drops.isEmpty()) {
                         throw new GameTestAssertException("items on the ground: " + drops.get(0).getItem());
                     }

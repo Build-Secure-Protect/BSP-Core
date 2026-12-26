@@ -98,10 +98,19 @@ public final class Sweep {
     private final int haltPositions;
     private boolean stopped;
     static final int STOPPED_BUDGET = 64;
+    /**
+     * FR-7: {@code haltPhase} DONE: the round lands whole; then every block of it is broken there ({@code haltPositions} 1) or all stay
+     * (0), and a full rollback must make the old place the round as placed, from the backup alone, and the landing what it was.
+     */
+    private final boolean rollback;
+    private boolean raided;
+    /** FR-9: {@code haltPositions} 2 or 3 (as 0 and 1): a plain restore brings the round home first; it is broken and rolled back there. */
+    private boolean broughtHome;
 
     private Sweep(ServerLevel level, Box from, Vec3i offset, List<Block> blocks, Consumer<List<Result>> done, @Nullable BlockMover.Phase haltPhase,
                   int haltPositions) {
-        this.haltPhase = haltPhase;
+        this.rollback = haltPhase == BlockMover.Phase.DONE;
+        this.haltPhase = rollback ? null : haltPhase;
         this.haltPositions = haltPositions;
         this.level = level;
         this.from = from;
@@ -206,6 +215,23 @@ public final class Sweep {
             for (Entity e : level.getEntities((Entity) null, b.aabb().inflate(1), x -> !(x instanceof Player))) {
                 e.discard();
             }
+        }
+    }
+
+    /** Everything at the landing broken, but for its floor, as {@link #clear} breaks it; what it spills is taken. */
+    private void raid() {
+        Box to = haltPositions >= 2 ? from : this.to;
+        for (BlockPos p : BlockPos.betweenClosed(to.min().above(), to.max())) {
+            if (!level.getBlockState(p).isAir()) {
+                try {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                } catch (RuntimeException e) {
+                    RawBlocks.set(level, RawBlocks.chunk(level, p), p.immutable(), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        for (Entity e : level.getEntities((Entity) null, to.aabb().inflate(1), x -> !(x instanceof Player))) {
+            e.discard();
         }
     }
 
@@ -391,13 +417,33 @@ public final class Sweep {
                 step = Step.RESTORE;
             }
             case RESTORE -> {
+                if (rollback && haltPositions >= 2 && !broughtHome) {
+                    try {
+                        restorer = Restorer.start(level.getServer(), mover.id, 1, "relocation sweep", r -> {}).allAtOnce(null);
+                        step = Step.RESTORING;
+                    } catch (java.io.IOException | RuntimeException e) {
+                        all("restore did not start: " + e);
+                        step = Step.CLEAR;
+                    }
+                    return;
+                }
+                if (rollback && haltPositions % 2 == 1 && !raided) {
+                    raid();
+                    raided = true;
+                    wait = 5; // what mods do about a broken block a little later
+                    return;
+                }
+                raided = false;
                 try {
-                    restorer = Restorer.start(level.getServer(), mover.id, 1, "relocation sweep", r -> {
+                    Consumer<Restorer> after = r -> {
                         if (r.phase() == Restorer.Phase.DONE) {
                             home = ExactCopy.take(level, from).minusBaseline(baseFrom).minusBaseline(baseTo);
                             landingAfter = ExactCopy.take(level, to).minusBaseline(baseTo).minusBaseline(baseFrom);
                         }
-                    }).allAtOnce(r -> landingThen = ExactCopy.take(level, to).minusBaseline(baseTo).minusBaseline(baseFrom));
+                    };
+                    home = null;
+                    restorer = (rollback ? Restorer.rollback(level.getServer(), mover.id, 1, "relocation sweep", false, after)
+                            : Restorer.start(level.getServer(), mover.id, 1, "relocation sweep", after)).allAtOnce(r -> landingThen = ExactCopy.take(level, to).minusBaseline(baseTo).minusBaseline(baseFrom));
                     step = Step.RESTORING;
                 } catch (java.io.IOException | RuntimeException e) {
                     all("restore did not start: " + e);
@@ -408,8 +454,24 @@ public final class Sweep {
                 if (!restorer.finished()) {
                     return;
                 }
+                if (rollback && haltPositions >= 2 && !broughtHome) {
+                    broughtHome = true;
+                    step = Step.RESTORE;
+                    return;
+                }
+                broughtHome = false;
                 if (restorer.phase() != Restorer.Phase.DONE || home == null) {
-                    all("restore failed: " + restorer.phase());
+                    all("restore failed: " + restorer.phase() + " " + restorer.gaveUp());
+                } else if (rollback) {
+                    List<String> lines = new ArrayList<>(ExactCopy.diff(ExactCopy.renamed(base, home, restorer.renamed()), home));
+                    lines.addAll(drops(true));
+                    for (String l : ExactCopy.diff(landingBefore, landingAfter)) {
+                        lines.add("the landing after the rollback: " + l);
+                    }
+                    if (!restorer.handlerErrors().isEmpty()) {
+                        lines.add("handler errors: " + restorer.handlerErrors());
+                    }
+                    attribute(haltPositions % 2 == 1 ? "rollback of a broken base" : "rollback", lines);
                 } else if (stopped) {
                     // RL-A7e: a stopped move's restore: the old place is the round as it was read, the landing as it was before
                     List<String> lines = new ArrayList<>(ExactCopy.diff(ExactCopy.expectedAfterStoppedRestore(base, landingThen), home));

@@ -261,6 +261,7 @@ public class RelocationRollbackGameTests {
     /** One totem stays with the base and was upgraded since, one was taken: the first comes home as it is, the second is not made again. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
     public static void relocation_rollback_never_doubles_a_totem(GameTestHelper h) {
+        RelocationTestTeams.roof(h);
         UUID stays = UUID.randomUUID(), taken = UUID.randomUUID(), stranger = UUID.randomUUID();
         BlockPos a = new BlockPos(2, 2, 2), c = new BlockPos(5, 2, 5);
         totem(h, a, stays);
@@ -299,6 +300,7 @@ public class RelocationRollbackGameTests {
     /** A Coin Factory broken since is in our list again, and one placed since leaves it. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
     public static void relocation_rollback_keeps_our_lists_in_step(GameTestHelper h) {
+        RelocationTestTeams.roof(h);
         var owner = MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.SURVIVAL);
         BlockPos a = new BlockPos(2, 2, 2), added = new BlockPos(17, 2, 5);
         h.setBlock(a, ModBlocks.COIN_FACTORY.get());
@@ -324,6 +326,7 @@ public class RelocationRollbackGameTests {
 
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
     public static void relocation_rollback_from_another_world(GameTestHelper h) {
+        RelocationTestTeams.roof(h);
         ServerLevel level = h.getLevel(), nether = server(h).getLevel(Level.NETHER);
         BlockPos chest = new BlockPos(2, 2, 2);
         h.setBlock(chest, Blocks.CHEST);
@@ -666,6 +669,7 @@ public class RelocationRollbackGameTests {
     /** Undone, a totem goes along as it stands and one taken since is not made again; our lists follow, builds at the old place too. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 900)
     public static void relocation_undo_keeps_totems_and_lists_in_step(GameTestHelper h) {
+        RelocationTestTeams.roof(h);
         UUID stays = UUID.randomUUID(), taken = UUID.randomUUID();
         var owner = MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.SURVIVAL);
         BlockPos a = new BlockPos(2, 2, 2), c = new BlockPos(5, 2, 5), f = new BlockPos(2, 2, 5), built = new BlockPos(5, 2, 2);
@@ -706,6 +710,7 @@ public class RelocationRollbackGameTests {
     /** What the rollback took away is listed again; a vault whose coins its owner was given comes back empty, so there are not two of them. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 900)
     public static void relocation_undo_pays_no_vault_twice(GameTestHelper h) {
+        RelocationTestTeams.roof(h);
         var owner = MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.SURVIVAL);
         UUID id = owner.getUUID();
         BlockPos chest = new BlockPos(2, 2, 2), old = new BlockPos(4, 2, 2), near = new BlockPos(16, 2, 5), forge = new BlockPos(14, 2, 5), tuner = new BlockPos(18, 2, 2);
@@ -791,6 +796,7 @@ public class RelocationRollbackGameTests {
     /** Taken out or broken out at the landing, the totem is not in the forge again; a pour that was only lost, or is still in it, is. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 900)
     public static void relocation_rollback_never_doubles_a_forged_totem(GameTestHelper h) {
+        RelocationTestTeams.roof(h);
         var player = MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.SURVIVAL);
         UUID took = player.getUUID(), brokeSet = UUID.randomUUID(), brokeEarly = UUID.randomUUID(), still = UUID.randomUUID(), elsewhere = UUID.randomUUID();
         BlockPos a = new BlockPos(1, 2, 1), b = new BlockPos(6, 2, 1), c = new BlockPos(1, 2, 6), d = new BlockPos(6, 2, 6), e = new BlockPos(3, 4, 3);
@@ -928,8 +934,11 @@ public class RelocationRollbackGameTests {
         BlockMover m = move(h, b.from(), EAST);
         var player = MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.SURVIVAL);
         var seen = new com.mrgregles.bsp_core.api.BspRelocation.Preview[1];
-        String[] end = new String[1];
+        var end = new com.mrgregles.bsp_core.api.BspRelocation.Result[2];
         h.startSequence().thenWaitUntil(() -> moved(m)).thenExecute(() -> {
+            var may = com.mrgregles.bsp_core.api.BspRelocation.actions(server(h), m.id);
+            check(may.restore() == null && may.rollback() == null && may.undo().contains("nothing to undo") && may.forget() == null && !may.forgetNeedsConfirm(), "a finished jump: " + may);
+            check(com.mrgregles.bsp_core.api.BspRelocation.actions(server(h), "no-such-move") == null, "none without a backup");
             com.mrgregles.bsp_core.api.BspRelocation.previewRollback(server(h), m.id, true, p -> seen[0] = p);
             check(seen[0] != null && !seen[0].possible() && says(seen[0].lines(), "nothing to undo"), "no rollback to undo yet: " + seen[0]);
             seen[0] = null;
@@ -940,9 +949,21 @@ public class RelocationRollbackGameTests {
             check(!com.mrgregles.bsp_core.api.BspRelocation.rollback(player, m.id, false, false, null).ok() && Restorer.runningId(m.id) == null, "not for a player");
             check(!com.mrgregles.bsp_core.api.BspRelocation.setLocked(player, m.id, true).ok() && Backups.lockedBy(server(h), m.id) == null, "nor the lock");
             check(com.mrgregles.bsp_core.api.BspRelocation.rollback(server(h), m.id, false, false, "Tester (panel)", l -> end[0] = l).ok(), "it starts");
+            var may = com.mrgregles.bsp_core.api.BspRelocation.actions(server(h), m.id);
+            check(com.mrgregles.bsp_core.api.BspRelocation.backup(server(h), m.id).busy() && may.restore() != null && may.rollback() != null && may.undo() != null && may.forget() != null,
+                    "nothing else while it runs: " + may);
         }).thenWaitUntil(() -> check(end[0] != null, "it ends")).thenExecute(() -> {
-            check(end[0].startsWith("Rolled back"), "and says so: " + end[0]);
+            check(end[0].ok() && end[0].message().startsWith("Rolled back"), "and says so: " + end[0]);
             RelocationBackupGameTests.assertAsBefore(h, b);
+            var may = com.mrgregles.bsp_core.api.BspRelocation.actions(server(h), m.id);
+            check(!com.mrgregles.bsp_core.api.BspRelocation.backup(server(h), m.id).busy() && may.undo() == null && may.rollback() != null && may.restore() != null, "only the undo is left: " + may);
+            com.mrgregles.bsp_core.api.BspRelocation.setLocked(server(h), m.id, true, "Tester (panel)");
+            check(com.mrgregles.bsp_core.api.BspRelocation.actions(server(h), m.id).forget().contains("Tester (panel)"), "a locked one is not forgotten");
+            com.mrgregles.bsp_core.api.BspRelocation.setLocked(server(h), m.id, false, "Tester (panel)");
+            h.setBlock(FREE.offset(EAST), Blocks.GOLD_BLOCK); // in the way of the undo
+            com.mrgregles.bsp_core.api.BspRelocation.rollback(server(h), m.id, true, false, "Tester (panel)", l -> end[1] = l);
+        }).thenWaitUntil(() -> check(end[1] != null, "the undo ends")).thenExecute(() -> {
+            check(!end[1].ok() && end[1].message().contains("did not start"), "a refusal is not ok: " + end[1]);
             Backups.forget(server(h), m.id);
         }).thenSucceed();
     }
@@ -950,6 +971,7 @@ public class RelocationRollbackGameTests {
     /** A locked backup outlives its days and is not forgotten; unlocked, it goes. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
     public static void relocation_a_locked_backup_is_never_deleted(GameTestHelper h) {
+        RelocationTestTeams.roof(h);
         String id = "zz-lock-" + UUID.randomUUID().toString().substring(0, 8);
         long now = System.currentTimeMillis();
         try {
@@ -979,7 +1001,8 @@ public class RelocationRollbackGameTests {
     /** The preview names the blocks whose mod keeps their contents elsewhere (whichever of these mods run in this setup). */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 40)
     public static void relocation_preview_names_storage_kept_elsewhere(GameTestHelper h) {
-        for (String id : new String[] {"sophisticatedstorage:barrel", "sophisticatedstorage:shulker_box", "sophisticatedbackpacks:backpack", "refinedstorage:disk_drive",
+        RelocationTestTeams.roof(h);
+        for (String id : new String[] {"sophisticatedbackpacks:backpack", "refinedstorage:disk_drive",
                 "refinedstorage:1k_storage_block", "mekanism:dynamic_tank", "mekanism:personal_chest", "compactmachines:machine_tiny"}) {
             var key = new net.minecraft.resources.ResourceLocation(id);
             if (net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(key)) {
@@ -989,6 +1012,203 @@ public class RelocationRollbackGameTests {
             }
         }
         check(com.mrgregles.bsp_core.relocation.RollbackPreview.outside(Blocks.CHEST.defaultBlockState()) == null, "a chest keeps its own");
+        for (String id : new String[] {"sophisticatedstorage:barrel", "sophisticatedstorage:shulker_box"}) {
+            var b = net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(new net.minecraft.resources.ResourceLocation(id));
+            check(com.mrgregles.bsp_core.relocation.RollbackPreview.outside(b.defaultBlockState()) == null, id + " keeps its own, once placed");
+        }
         h.succeed();
+    }
+
+    /** FR-7: a part that could not go back is said to the admin, by name: the rest is back, and it can be undone and run again. */
+    @GameTest(template = EMPTY, batch = BATCH + "_tells", timeoutTicks = 600)
+    public static void relocation_rollback_tells_what_could_not_be_put_back(GameTestHelper h) {
+        Before b = RelocationBackupGameTests.build(h);
+        BlockMover m = move(h, b.from(), EAST);
+        String[] said = new String[2];
+        h.startSequence().thenWaitUntil(() -> moved(m)).thenExecute(() -> {
+            com.mrgregles.bsp_core.relocation.Outside.failForTest = "BSP-Core";
+            com.mrgregles.bsp_core.relocation.BackupActions.rollback(server(h), m.id, false, "gametest", false, x -> {
+                check(!x.ok(), "not ok: not all of it is back");
+                said[0] = x.message();
+            });
+        }).thenWaitUntil(() -> check(said[0] != null, "still running")).thenExecute(() -> {
+            com.mrgregles.bsp_core.relocation.Outside.failForTest = null;
+            check(said[0].contains("could NOT be put back") && said[0].contains("BSP-Core"), "the admin is told: " + said[0]);
+            com.mrgregles.bsp_core.relocation.BackupActions.rollback(server(h), m.id, true, "gametest", false, x -> said[1] = x.message());
+        }).thenWaitUntil(() -> check(said[1] != null, "still undoing")).thenExecute(() -> {
+            check(said[1].startsWith("Undid") && !said[1].contains("NOT"), "nothing to tell this time: " + said[1]);
+            Backups.forget(server(h), m.id);
+        }).thenSucceed();
+    }
+
+    // ------------------------------------------------------------------ FR-8: whoever could not be reached
+
+    private static void logsOut(net.minecraft.server.level.ServerPlayer p) {
+        com.mrgregles.bsp_core.relocation.AwayLedger.onLogout(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
+        p.discard();
+    }
+
+    /** The same player joins again, where the game saved them. */
+    private static net.minecraft.server.level.ServerPlayer joins(GameTestHelper h, net.minecraft.server.level.ServerPlayer was) {
+        var p = MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.SURVIVAL);
+        p.setUUID(was.getUUID());
+        h.getLevel().addNewPlayer(p);
+        p.teleportTo(h.getLevel(), was.getX(), was.getY(), was.getZ(), 0, 0);
+        com.mrgregles.bsp_core.relocation.AwayLedger.onLogin(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(p));
+        return p;
+    }
+
+    private static void at(GameTestHelper h, net.minecraft.server.level.ServerPlayer p, BlockPos where, String what) {
+        check(p.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(where))) < 2.5 && h.getLevel().noCollision(p, p.getBoundingBox()),
+                what + ": " + p.position().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(h.absolutePos(BlockPos.ZERO))));
+    }
+
+    private static net.minecraft.server.level.ServerPlayer stands(GameTestHelper h, BlockPos where) {
+        var p = MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.SURVIVAL);
+        h.getLevel().addNewPlayer(p);
+        var v = net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(where));
+        p.teleportTo(h.getLevel(), v.x, v.y, v.z, 0, 0);
+        return p;
+    }
+
+    /** A player who logged out in the base joins where it is: after a jump, a rollback, its undo and a restore; one outside stays where they were. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1200)
+    public static void relocation_a_player_away_follows_the_base(GameTestHelper h) {
+        Box box = small(h);
+        BlockPos spot = new BlockPos(3, 2, 3), out = new BlockPos(9, 2, 20);
+        var p = new net.minecraft.server.level.ServerPlayer[] {stands(h, spot)};
+        var stranger = new net.minecraft.server.level.ServerPlayer[] {stands(h, out)};
+        logsOut(p[0]);
+        logsOut(stranger[0]);
+        BlockMover m = move(h, box, EAST);
+        Restorer[] r = new Restorer[1];
+        h.startSequence().thenWaitUntil(() -> moved(m)).thenExecute(() -> {
+            p[0] = joins(h, p[0]);
+            at(h, p[0], spot.offset(EAST), "with the base after the jump");
+            stranger[0] = joins(h, stranger[0]);
+            at(h, stranger[0], out, "outside: where they were");
+            stranger[0].discard();
+            logsOut(p[0]);
+            r[0] = rollback(h, m.id, false);
+        }).thenWaitUntil(() -> rolledBack(r[0])).thenExecute(() -> {
+            p[0] = joins(h, p[0]);
+            at(h, p[0], spot, "home after the rollback");
+            logsOut(p[0]);
+            r[0] = undo(h, m.id, false);
+        }).thenWaitUntil(() -> rolledBack(r[0])).thenExecute(() -> {
+            p[0] = joins(h, p[0]);
+            at(h, p[0], spot.offset(EAST), "at the landing after the undo");
+            logsOut(p[0]);
+            try {
+                r[0] = Restorer.start(server(h), m.id, 64, "gametest", null);
+            } catch (IOException e) {
+                throw new GameTestAssertException("restore: " + e);
+            }
+        }).thenWaitUntil(() -> check(r[0].finished() && r[0].phase() == Restorer.Phase.DONE, "restoring")).thenExecute(() -> {
+            p[0] = joins(h, p[0]);
+            at(h, p[0], spot, "home after the restore");
+            p[0].discard();
+            Backups.forget(server(h), m.id);
+        }).thenSucceed();
+    }
+
+    /** A pet led off into chunks that were not loaded is home once: its old self goes when its chunk loads, and an undo puts it back there. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1200)
+    public static void relocation_rollback_leaves_one_of_a_pet_out_of_reach(GameTestHelper h) {
+        Box box = small(h);
+        String tag = "bsp_pet_" + UUID.randomUUID();
+        var dog = h.spawn(net.minecraft.world.entity.EntityType.WOLF, new BlockPos(3, 2, 3));
+        dog.setNoAi(true);
+        dog.addTag(tag);
+        BlockPos far = new BlockPos(20, 2, 20);
+        BlockMover m = move(h, box, EAST);
+        Restorer[] r = new Restorer[1];
+        net.minecraft.nbt.CompoundTag old = new net.minecraft.nbt.CompoundTag();
+        java.util.function.Supplier<net.minecraft.world.entity.Entity> loads = () ->
+                net.minecraft.world.entity.EntityType.loadEntityRecursive(old.copy(), h.getLevel(), e -> e);
+        h.startSequence().thenWaitUntil(() -> moved(m)).thenExecute(() -> {
+            var d = only(h, net.minecraft.world.entity.animal.Wolf.class, tag);
+            var v = net.minecraft.world.phys.Vec3.atBottomCenterOf(h.absolutePos(far));
+            d.teleportTo(v.x, v.y, v.z);
+            d.setHealth(3);
+            check(d.saveAsPassenger(old), "saved with its chunk");
+            d.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            r[0] = rollback(h, m.id, false);
+        }).thenWaitUntil(() -> rolledBack(r[0])).thenExecute(() -> {
+            var home = only(h, net.minecraft.world.entity.animal.Wolf.class, tag);
+            check(box.contains(home.blockPosition()), "home: " + home.blockPosition());
+            var saved = new net.minecraft.nbt.CompoundTag();
+            check(home.saveAsPassenger(saved), "saved with its chunk");
+            home.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK); // nobody near the base either
+            h.getLevel().addLegacyChunkEntities(java.util.stream.Stream.of(loads.get()));
+            check(h.getLevel().getEntity(home.getUUID()) == null, "the old one goes as its chunk loads");
+            h.getLevel().addLegacyChunkEntities(java.util.stream.Stream.of(net.minecraft.world.entity.EntityType.loadEntityRecursive(saved, h.getLevel(), e -> e)));
+            check(box.contains(only(h, net.minecraft.world.entity.animal.Wolf.class, tag).blockPosition()), "the one at home loads");
+            r[0] = undo(h, m.id, false);
+        }).thenWaitUntil(() -> rolledBack(r[0])).thenExecute(() -> {
+            var d = only(h, net.minecraft.world.entity.animal.Wolf.class, tag);
+            check(d.blockPosition().equals(h.absolutePos(far)) && d.getHealth() == 3, "undone: the old one is out there again: " + d.blockPosition());
+            d.discard();
+            Backups.forget(server(h), m.id);
+        }).thenSucceed();
+    }
+
+    private static Restorer restore(GameTestHelper h, String id) {
+        try {
+            return Restorer.start(server(h), id, BUDGET, "gametest", null);
+        } catch (IOException e) {
+            throw new GameTestAssertException("restore: " + e);
+        }
+    }
+
+    /**
+     * FR-9: emptied at the landing, brought home by a plain restore, built in there: a full rollback still puts the base right, where it
+     * stands, and leaves what was built at the landing since alone; what was put in the base since must be replaced on purpose. Undone, it
+     * is a restored base again, and can be rolled back once more.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1200)
+    public static void relocation_rollback_after_a_restore(GameTestHelper h) {
+        Before b = RelocationBackupGameTests.build(h);
+        BlockMover m = move(h, b.from(), EAST);
+        Restorer[] r = new Restorer[1];
+        com.mrgregles.bsp_core.relocation.RollbackPreview[] p = new com.mrgregles.bsp_core.relocation.RollbackPreview[1];
+        h.startSequence().thenWaitUntil(() -> moved(m)).thenExecute(() -> {
+            ((Container) h.getBlockEntity(CHEST.offset(EAST))).clearContent();
+            r[0] = restore(h, m.id);
+        }).thenWaitUntil(() -> rolledBack(r[0])).thenExecute(() -> {
+            check(((Container) h.getBlockEntity(CHEST)).isEmpty(), "a restore brings the chest home as it stood: empty");
+            check(!Backups.journal(server(h), m.id).rolledBack(), "restored, not rolled back");
+            h.setBlock(FREE.offset(EAST), Blocks.GOLD_BLOCK);
+            h.setBlock(FREE, Blocks.IRON_BLOCK);
+            com.mrgregles.bsp_core.relocation.RollbackPreview.start(server(h), m.id, false, x -> p[0] = x);
+        }).thenWaitUntil(() -> check(p[0] != null, "no preview yet")).thenExecute(() -> {
+            String said = String.join(" ", p[0].lines());
+            check(p[0].possible() && p[0].built == 1 && said.contains("home already") && said.contains("in the base since"), "the preview says so: " + said);
+            r[0] = rollback(h, m.id, false);
+        }).thenWaitUntil(() -> check(r[0].finished(), "still running")).thenExecute(() -> {
+            check(r[0].phase() == Restorer.Phase.FAILED && r[0].gaveUp().contains("put in the base"), "refused: " + r[0].phase() + " " + r[0].gaveUp());
+            check(((Container) h.getBlockEntity(CHEST)).isEmpty() && h.getBlockState(FREE).is(Blocks.IRON_BLOCK), "nothing changed");
+            r[0] = rollback(h, m.id, true);
+        }).thenWaitUntil(() -> rolledBack(r[0])).thenExecute(() -> {
+            check(!((Container) h.getBlockEntity(CHEST)).isEmpty() && h.getBlockState(FREE).isAir(), "as before the jump");
+            check(h.getBlockState(FREE.offset(EAST)).is(Blocks.GOLD_BLOCK), "the landing is left alone");
+            check(Backups.journal(server(h), m.id).rolledBack(), "rolled back");
+            String again = refused(h, m.id, false);
+            check(again != null && again.contains("already rolled back"), "not twice: " + again);
+            r[0] = undo(h, m.id, false);
+        }).thenWaitUntil(() -> rolledBack(r[0])).thenExecute(() -> {
+            check(((Container) h.getBlockEntity(CHEST)).isEmpty() && h.getBlockState(FREE).is(Blocks.IRON_BLOCK), "undone: as it was just before");
+            var j = Backups.journal(server(h), m.id);
+            check(j.state == com.mrgregles.bsp_core.relocation.RelocationJournal.State.RESTORED && !j.rolledBack() && j.restore != null, "a restored base again: " + j.state);
+            r[0] = rollback(h, m.id, true);
+        }).thenWaitUntil(() -> rolledBack(r[0])).thenExecute(() -> {
+            check(!((Container) h.getBlockEntity(CHEST)).isEmpty() && h.getBlockState(FREE).isAir(), "rolled back once more");
+            check(h.getBlockState(FREE.offset(EAST)).is(Blocks.GOLD_BLOCK), "the landing is still left alone");
+            Backups.forget(server(h), m.id);
+        }).thenSucceed();
+    }
+
+    private static String refused(GameTestHelper h, String id, boolean undo) {
+        return undo ? Restorer.undoRefusal(server(h), id) : Restorer.rollbackRefusal(server(h), id);
     }
 }

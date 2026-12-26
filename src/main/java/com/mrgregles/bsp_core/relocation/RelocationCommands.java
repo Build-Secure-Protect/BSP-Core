@@ -124,12 +124,12 @@ public final class RelocationCommands {
     }
 
     private static int rollback(CommandSourceStack src, String id, boolean undo, boolean replace) {
-        return answer(src, BackupActions.rollback(src.getServer(), id, undo, src.getTextName(), replace, line -> src.sendSuccess(() -> Component.literal(line), true)));
+        return answer(src, BackupActions.rollback(src.getServer(), id, undo, src.getTextName(), replace, end -> src.sendSuccess(() -> Component.literal(end.message()), true)));
     }
 
     /** The state in words: a full rollback and a plain restore both end RESTORED. */
     private static String state(CommandSourceStack src, RelocationJournal j) {
-        String s = j.state == RelocationJournal.State.RESTORED && j.rollback != null ? "ROLLED BACK" : String.valueOf(j.state);
+        String s = j.rolledBack() ? "ROLLED BACK" : String.valueOf(j.state);
         return s + (Backups.lockedBy(src.getServer(), j.id) != null ? " (locked)" : "");
     }
 
@@ -215,7 +215,7 @@ public final class RelocationCommands {
         }
         if (j.restore != null) {
             RelocationJournal.Restore r = j.restore;
-            lines.add((j.rollback != null ? "Rolled back in full by " : "Restored by ") + r.who + ": " + r.putBack + " put back, " + r.movedBack + " moved back, " + r.entities + " entities, "
+            lines.add((j.rolledBack() ? "Rolled back in full by " : "Restored by ") + r.who + ": " + r.putBack + " put back, " + r.movedBack + " moved back, " + r.entities + " entities, "
                     + r.landingCleared + " landing positions given back, " + r.kept + " left as they were" + keptList(r));
         }
         for (String line : lines) {
@@ -229,7 +229,7 @@ public final class RelocationCommands {
     }
 
     private static int restore(CommandSourceStack src, String id) {
-        BackupActions.Result r = BackupActions.restore(src.getServer(), id, src.getTextName(), line -> src.sendSuccess(() -> Component.literal(line), true));
+        BackupActions.Result r = BackupActions.restore(src.getServer(), id, src.getTextName(), end -> src.sendSuccess(() -> Component.literal(end.message()), true));
         if (!r.ok()) {
             src.sendFailure(Component.literal(r.message()));
             return 0;

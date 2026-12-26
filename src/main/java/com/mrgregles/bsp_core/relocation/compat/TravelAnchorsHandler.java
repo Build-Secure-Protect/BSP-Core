@@ -69,4 +69,34 @@ public final class TravelAnchorsHandler implements RelocationHandler {
             }
         }
     }
+
+    /** FR-7: the name and look of an anchor broken at the landing. */
+    @Override
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, List<net.minecraft.nbt.Tag> data) {
+        net.minecraft.nbt.ListTag rows = new net.minecraft.nbt.ListTag();
+        ((Map<?, ?>) get(anchors, call(list, null, level))).forEach((k, e) -> {
+            if (k instanceof BlockPos p && Reflect.in(box, inside, p) && get(entryName, e) != null && get(entryState, e) != null) {
+                net.minecraft.nbt.CompoundTag t = Reflect.at(p);
+                t.putString("Name", (String) get(entryName, e));
+                t.put("Look", net.minecraft.nbt.NbtUtils.writeBlockState((BlockState) get(entryState, e)));
+                rows.add(t);
+            }
+        });
+        return Reflect.rows(rows);
+    }
+
+    @Override
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        Object data = call(list, null, level);
+        for (Object k : List.copyOf(((Map<?, ?>) get(anchors, data)).keySet())) {
+            if (k instanceof BlockPos p && Reflect.in(box, inside, p)) {
+                call(setAnchor, data, level, p, null, null);
+            }
+        }
+        for (net.minecraft.nbt.CompoundTag t : Reflect.rows(saved)) {
+            call(setAnchor, data, level, Reflect.at(t), t.getString("Name"),
+                    net.minecraft.nbt.NbtUtils.readBlockState(level.holderLookup(net.minecraft.core.registries.Registries.BLOCK), t.getCompound("Look")));
+        }
+    }
 }

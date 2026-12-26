@@ -276,6 +276,47 @@ public final class BspCoreHandler implements RelocationHandler {
         }
     }
 
+    // ------------------------------------------------------------------ full rollback
+
+    /**
+     * FR-7: what our own lists keep of the place that its blocks do not: the chunks picked for a projector, when a Coin Factory was
+     * placed (the team limit pauses the newest first), and the plasma of tanks that came apart. Never null: what is listed there now
+     * has to go though the copy has nothing.
+     */
+    @Override
+    public CompoundTag outside(ServerLevel level, Box box, java.util.function.Predicate<BlockPos> inside, List<Tag> data) {
+        java.util.function.Predicate<BlockPos> in = p -> box.contains(p) && inside.test(p);
+        java.util.function.Predicate<GlobalPos> here = g -> g.dimension().equals(level.dimension()) && in.test(g.pos());
+        CompoundTag out = new CompoundTag();
+        out.put("Projectors", ChunkLoading.projectorsAt(level.getServer(), here));
+        out.put("Tanks", TankLedger.get(level).at(in));
+        net.minecraft.nbt.ListTag placed = new net.minecraft.nbt.ListTag();
+        FactoryLedger.get(level.getServer()).allWithTimes().forEach((owner, slices) -> slices.forEach((g, ms) -> {
+            if (here.test(g)) {
+                CompoundTag t = new CompoundTag();
+                t.putLong("Pos", g.pos().asLong());
+                t.putLong("Placed", ms);
+                placed.add(t);
+            }
+        }));
+        out.put("Factories", placed);
+        return out;
+    }
+
+    @Override
+    public void outsideBack(ServerLevel level, Box box, java.util.function.Predicate<BlockPos> inside, CompoundTag saved, @Nullable Shift shift) {
+        TankLedger.get(level).back(p -> box.contains(p) && inside.test(p), saved.getCompound("Tanks"));
+        ChunkLoading.projectorsBack(level.getServer(), saved.getCompound("Projectors"),
+                g -> level.getBlockEntity(g.pos()) instanceof com.mrgregles.bsp_core.projector.TotemProjectorBlockEntity);
+        for (Tag raw : saved.getList("Factories", Tag.TAG_COMPOUND)) {
+            CompoundTag t = (CompoundTag) raw;
+            BlockPos at = BlockPos.of(t.getLong("Pos"));
+            if (level.getBlockEntity(at) instanceof CoinFactoryBlockEntity f && f.getOwner() != null) {
+                FactoryLedger.get(level.getServer()).add(f.getOwner(), GlobalPos.of(level.dimension(), at), t.getLong("Placed"));
+            }
+        }
+    }
+
     /** FR-2: a block a full rollback put back from the backup is in our lists again, as it stands now. */
     public static void listAgain(ServerLevel level, BlockPos pos) {
         net.minecraft.core.GlobalPos at = net.minecraft.core.GlobalPos.of(level.dimension(), pos);

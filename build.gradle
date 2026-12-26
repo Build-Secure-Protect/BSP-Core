@@ -331,7 +331,7 @@ dependencies {
     }
 
     // Opt-in, dev runs only: `./gradlew runGameTestServer -PwithPipes=<the pack instance's mods folder>` loads the pack's pipes and
-    // networks from its own jars (Thermal Dynamics, Ender IO, AE2 with Extended AE, Refined Storage, XNet, Integrated Tunnels, Entangled, Create, Waystones, Thermal Expansion, Powah, Industrial Foregoing and Flux Networks; Mekanism
+    // networks from its own jars (Thermal Dynamics, Ender IO, AE2 with Extended AE, Refined Storage, XNet, RFTools, Integrated Tunnels, Entangled, Create, Waystones, Thermal Expansion, Powah, Industrial Foregoing and Flux Networks; Mekanism
     // is loaded in every dev run), so the Rift Chest GameTests check that none of them takes anything out of the chest or lists what
     // it holds. Without it those tests pass as skipped. BSP-Core never loads their classes.
     if (project.hasProperty('withPipes')) {
@@ -354,12 +354,14 @@ dependencies {
                      // base relocation checks (RL-5j): machines and their networks
                      'thermal_expansion', 'architectury', 'cloth-config', 'Powah', 'titanium', 'industrial-foregoing', 'FluxNetworks',
                      // (RL-5l1): blocks whose data the mod keeps by position
-                     'LibX', 'TravelAnchors', 'rftoolsutility', 'curios-forge', 'Botania', 'railcraft-reborn',
+                     'LibX', 'TravelAnchors', 'rftoolsutility', 'rftoolsstorage', 'rftoolspower', 'curios-forge', 'Botania', 'railcraft-reborn',
                      // (RL-5l2): blocks that save a link as an absolute position
                      'pneumaticcraft-repressurized', 'Voltaic', 'Electrodynamics',
                      // (RL-5l3): the remaining mods checked by a real move
                      'CommonCapabilities', 'CyclopsCore', 'IntegratedDynamics', 'ZeroCore2', 'ExtremeReactors2',
-                     'create_connected', 'createaddition', 'ritchiesprojectilelib', 'createbigcannons', 'deepresonance']
+                     'create_connected', 'createaddition', 'ritchiesprojectilelib', 'createbigcannons', 'deepresonance',
+                     // (FR-7): drives whose contents the mod keeps by id
+                     'AE2-Things']
                      // (not loaded: XyCraft, whose jar names have spaces this loader cannot map; Tinkers' Construct, which needs a newer JEI)
         pipeMods.each { runtimeOnly fg.deobf(pipeJar(it)) }
     }

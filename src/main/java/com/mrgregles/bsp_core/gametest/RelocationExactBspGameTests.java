@@ -246,7 +246,9 @@ public class RelocationExactBspGameTests {
             totemForge.fillTanks();
             totemForge.startPour(owner);
         }, 0, null, () -> {
-            TotemForgeBlockEntity home = be(h, 5, 2, 2);
+            BlockPos stands = h.absolutePos(new BlockPos(5, 2, 2)); // rolled back and undone (FR-7), it is at the landing
+            TotemForgeBlockEntity home = (TotemForgeBlockEntity) h.getLevel().getBlockEntity(stop != null
+                    && stop.phase() == com.mrgregles.bsp_core.relocation.BlockMover.Phase.DONE && stop.positions() != 2 ? stands.offset(EAST) : stands);
             home.onBroken(); // the pour's claim is freed: the test world is kept between runs
         });
     }
@@ -613,5 +615,97 @@ public class RelocationExactBspGameTests {
             beacons.remove(beacon.dimension(), shift.apply(beacon).pos());
         }
         h.succeed();
+    }
+
+    // ---- FR-7: the same bases, raided at the landing, rolled back from the backup alone, and that undone
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_machines_at_work_rolled_back(GameTestHelper h) {
+        relocation_exact_bsp_machines_at_work(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_machines_at_work_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_bsp_machines_at_work(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_machines_at_work_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_bsp_machines_at_work(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_factory_forge_and_refinery_rolled_back(GameTestHelper h) {
+        relocation_exact_bsp_factory_forge_and_refinery(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_factory_forge_and_refinery_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_bsp_factory_forge_and_refinery(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_factory_forge_and_refinery_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_bsp_factory_forge_and_refinery(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_plasma_line_tank_and_chamber_rolled_back(GameTestHelper h) {
+        relocation_exact_bsp_plasma_line_tank_and_chamber(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_plasma_line_tank_and_chamber_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_bsp_plasma_line_tank_and_chamber(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_plasma_line_tank_and_chamber_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_bsp_plasma_line_tank_and_chamber(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_totem_projector_ledgers_and_storage_rolled_back(GameTestHelper h) {
+        relocation_exact_bsp_totem_projector_ledgers_and_storage(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_totem_projector_ledgers_and_storage_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_bsp_totem_projector_ledgers_and_storage(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_totem_projector_ledgers_and_storage_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_bsp_totem_projector_ledgers_and_storage(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_accelerator_and_decelerator_rolled_back(GameTestHelper h) {
+        relocation_exact_bsp_accelerator_and_decelerator(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_accelerator_and_decelerator_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_bsp_accelerator_and_decelerator(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_accelerator_and_decelerator_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_bsp_accelerator_and_decelerator(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_base_teleporter_parts_rolled_back(GameTestHelper h) {
+        relocation_exact_bsp_base_teleporter_parts(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_base_teleporter_parts_rolled_back_at_home(GameTestHelper h) {
+        relocation_exact_bsp_base_teleporter_parts(h, ExactMoves.Stop.ROLLED_BACK_AT_HOME);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_rollback", timeoutTicks = 1200)
+    public static void relocation_exact_bsp_base_teleporter_parts_rolled_back_the_other_half(GameTestHelper h) {
+        relocation_exact_bsp_base_teleporter_parts(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
     }
 }

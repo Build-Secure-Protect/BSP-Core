@@ -170,10 +170,12 @@ public final class IntegratedDynamicsHandler implements RelocationHandler {
     @Override
     public void restoreNote(ServerLevel level, Box home, net.minecraft.nbt.CompoundTag note) {
         try {
-            for (long r : note.getLongArray("Roots")) {
-                BlockPos p = BlockPos.of(r);
+            long[] at = note.getLongArray("Roots");
+            int[] sides = note.getIntArray("Sides"); // FR-7: a rollback's copy only
+            for (int i = 0; i < at.length; i++) {
+                BlockPos p = BlockPos.of(at[i]);
                 if (home.contains(p)) {
-                    start(level, p);
+                    start(level, p, i < sides.length && sides[i] >= 0 ? Direction.from3DDataValue(sides[i]) : null);
                 }
             }
             for (int cx = home.minChunkX(); cx <= home.maxChunkX(); cx++) {
@@ -227,9 +229,13 @@ public final class IntegratedDynamicsHandler implements RelocationHandler {
 
     /** The network of the block at {@code p}, begun there unless it has one. */
     private void start(ServerLevel level, BlockPos p) throws ReflectiveOperationException {
+        start(level, p, null);
+    }
+
+    private void start(ServerLevel level, BlockPos p, @javax.annotation.Nullable Direction from) throws ReflectiveOperationException {
         Object carrier = ((LazyOptional<?>) carrierAt.invoke(null, level, p, null)).orElse(null);
         if (carrier != null && getNetwork.invoke(carrier) == null) {
-            initNetwork.invoke(null, level, p, null);
+            initNetwork.invoke(null, level, p, from);
         }
     }
 
@@ -252,6 +258,63 @@ public final class IntegratedDynamicsHandler implements RelocationHandler {
                 setNetwork.invoke(carrier, (Object) null);
                 removePath.invoke(network, path, null);
             }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** FR-7: where the networks of the place began, so that they are walked the same way once its blocks stand again. */
+    @Override
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, java.util.List<net.minecraft.nbt.Tag> data) {
+        try {
+            java.util.Set<Object> nets = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            java.util.List<Long> at = new java.util.ArrayList<>();
+            java.util.List<Integer> sides = new java.util.ArrayList<>();
+            boolean any = false;
+            for (BlockEntity be : Reflect.standing(level, box, inside)) {
+                Object net = integrated(be) ? networkAt(level, be.getBlockPos()) : null;
+                any |= integrated(be);
+                if (net == null || !nets.add(net) || !cluster.getDeclaringClass().isInstance(net)) {
+                    continue;
+                }
+                Object root = null; // what a break left over began at a side, the one the broken block was on
+                for (Object e : (java.util.Collection<?>) cluster.get(net)) {
+                    if (root == null || side.invoke(e) == null) {
+                        root = e;
+                    }
+                }
+                if (root != null) {
+                    Object dim = position.invoke(element.invoke(root));
+                    at.add(((BlockPos) dim.getClass().getMethod("getBlockPos").invoke(dim)).asLong());
+                    sides.add(side.invoke(root) instanceof Direction d ? d.get3DDataValue() : -1);
+                }
+            }
+            if (!any) {
+                return null;
+            }
+            net.minecraft.nbt.CompoundTag out = new net.minecraft.nbt.CompoundTag();
+            out.putLongArray("Roots", at);
+            out.putIntArray("Sides", sides);
+            return out;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The networks what came home from the landing formed are taken apart, and all are formed again, each begun where it began. */
+    @Override
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable com.mrgregles.bsp_core.relocation.Shift shift) {
+        try {
+            for (BlockEntity be : Reflect.standing(level, box, inside)) {
+                Object net = integrated(be) ? networkAt(level, be.getBlockPos()) : null;
+                Object path = net == null ? null : ((LazyOptional<?>) pathAt.invoke(null, level, be.getBlockPos(), null)).orElse(null);
+                if (path != null) {
+                    setNetwork.invoke(((LazyOptional<?>) carrierAt.invoke(null, level, be.getBlockPos(), null)).orElse(null), (Object) null);
+                    removePath.invoke(net, path, null);
+                }
+            }
+            restoreNote(level, box, saved);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

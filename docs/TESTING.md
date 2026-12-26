@@ -5516,7 +5516,115 @@ Try it on a copy of a real base in the full pack first. All as an admin; `/bsp r
 - [ ] Jump the base again after an earlier jump: rolling the older one back is refused, naming the newer one.
 - [ ] `/bsp relocation lock <id>`: `list` and `info` show it, `forget` is refused; after `unlock` it works.
 - [ ] A moderator who is not an admin can use `list` and `info` only.
-- [ ] A base with Refined Storage disks, Sophisticated Storage or a Mekanism multiblock: the preview names them as not covered.
+- [ ] A base with a Compact Machine: the preview lists its room (see part 72).
 - [ ] A large base: how long the server pauses for the preview and as the rollback starts.
 
 GameTests: `relocation_rollback_command_previews_then_runs`, `relocation_rollback_api_previews_then_runs`, `relocation_a_locked_backup_is_never_deleted`, `relocation_preview_names_storage_kept_elsewhere`.
+
+## Relocation, part 66: Refined Storage in a full rollback (2026-12-25, unreleased)
+On a copy of a real base in the full pack.
+- [ ] Jump a base with a controller, disk drives (item and fluid disks), storage blocks and autocrafting. At the landing take items out of the network, take one disk out of a drive and break a storage block. `/bsp relocation rollback <id>` counts the items and does not name Refined Storage as not covered.
+- [ ] Run it: the network runs at the old place with everything in it that was there before the jump, the settings and patterns too.
+- [ ] The disk you took and the broken storage block's item still hold what they held, and using them changes nothing in the base.
+- [ ] A wireless grid linked before the jump works again.
+- [ ] Undo it: the network at the landing is as you left it.
+- [ ] Extra Storage disks and Cable Tiers machines: the same. A portable grid with a disk in it, placed in the base: the same.
+
+GameTests (`-PwithPipes`): `relocation_rollback_brings_refined_storage_contents_back`, `relocation_rollback_reaches_portable_and_wireless_grids`, `relocation_rollback_of_refined_storage_goes_on_after_a_stop`, `relocation_preview_names_an_old_backup_without_stores`.
+
+## Relocation, part 67: Sophisticated Storage in a full rollback (2026-12-26, unreleased)
+On a copy of a real base in the full pack.
+- [ ] Jump a base with barrels, chests, shulker boxes, a storage controller, and a chest with a packed barrel and a full shulker box in it. At the landing take items out, break a shulker box and take the packed ones. `/bsp relocation rollback <id>` counts the items and does not name Sophisticated Storage as not covered.
+- [ ] Run it: every storage has at the old place what it had before the jump, with its upgrades and settings, and the controller reaches them. The packed ones in the chest open with what they held.
+- [ ] The ones you took still hold what they held, and using them changes nothing in the base.
+- [ ] Undo it: the storages at the landing are as you left them.
+- [ ] Link a barrel in the base with one outside it (Ender Linker), jump, take items out through the one outside, roll back: the preview says "1 linked storages", both barrels are still linked and show what is left.
+
+GameTests (`-PwithStorage`): `relocation_rollback_brings_sophisticated_storage_contents_back`, `relocation_rollback_reaches_a_box_in_a_packed_barrel`, `relocation_rollback_leaves_linked_storage_as_it_is`.
+
+## Relocation, part 68: Sophisticated Backpacks in a full rollback (2026-12-26, unreleased)
+On a copy of a real base in the full pack.
+- [ ] Jump a base with backpacks placed in it (one with upgrades, one next to a storage controller) and a chest with a full backpack that has another in it. At the landing take items out, pick a placed backpack up and take the one in the chest. `/bsp relocation rollback <id>` counts the items and does not name Sophisticated Backpacks as not covered.
+- [ ] Run it: every backpack has at the old place what it had before the jump, with its upgrades, settings and colours. Put items in and take some out, close it and open it again: it shows what you left.
+- [ ] The ones you took still hold what they held, and using them changes nothing in the base.
+- [ ] Undo it: the backpacks at the landing are as you left them.
+- [ ] Link a backpack in the base with one outside it (Ender Linker), jump, take items out through the one outside, roll back: the preview says "1 linked storages", both are still linked and show what is left.
+
+GameTests (`-PwithStorage`): `relocation_rollback_brings_backpack_contents_back`, `relocation_rollback_shares_no_unused_backpack`, `relocation_rollback_leaves_linked_backpacks_as_they_are`.
+
+## Relocation, part 69: Mekanism in a full rollback (2026-12-26, unreleased)
+On a copy of a real base in the full pack.
+- [ ] Jump a base with a filled Dynamic Tank, a charged Induction Matrix, a running boiler, turbine or reactor, a placed personal chest and a chest with a packed one in it. At the landing drain and discharge them, break one multiblock and take the packed chest. `/bsp relocation rollback <id>` does not name Mekanism as not covered.
+- [ ] Run it: every multiblock forms at the old place with what it held just before the jump, and works. The chests have their items.
+- [ ] The packed chest you took still holds what it held, and using it changes nothing in the base.
+- [ ] Undo it: the multiblocks and chests at the landing are as you left them.
+- [ ] A QIO drive array in the base: its drives have at the old place what they had before the jump.
+- [ ] A Quantum Entangloporter in the base with another outside it on the same frequency: the preview says "1 linked storages", and what is on the frequency is not changed.
+- [ ] A larger personal chest of Evolved Mekanism, packed: as the plain one.
+
+GameTests: `relocation_rollback_brings_mekanism_contents_back`, `relocation_rollback_rebuilds_a_broken_mekanism_tank`, `relocation_rollback_of_qio_drives_and_entangloporters`; `relocation_rollback_brings_a_larger_personal_chest_back` only with Evolved Mekanism loaded (skipped in every normal run).
+
+## Relocation, part 70: Dank Storage in a full rollback (2026-12-26, unreleased)
+On a copy of a real base in the full pack.
+- [ ] Jump a base with a filled dank in a dock, one in a chest and one in a backpack. At the landing take items out of all three and put others in. `/bsp relocation rollback <id>` lists the frequency of each and says that other danks on it go back too. It does not name Dank Storage as not covered.
+- [ ] Run it: all three hold what they held just before the jump, also stacks far over 64.
+- [ ] A dank on the same frequency in a player's pocket shows the same items as the one in the base.
+- [ ] With that player's dank screen open while the rollback runs: the screen closes, and opened again it shows the items that came back.
+- [ ] A dank upgraded to a higher tier at the landing: it comes back as the tier it was, with what it held.
+- [ ] Undo it: the danks hold what they held just before the rollback.
+
+GameTests (`-PwithStorage`): `relocation_rollback_brings_dank_contents_back`, `relocation_rollback_of_a_shared_and_an_unused_dank`.
+
+## Relocation, part 71: RFTools in a full rollback (2026-12-26, unreleased)
+On a copy of a real base in the full pack.
+- [ ] Jump a base with a Modular Storage with items in its module, and a filled storage module in a chest. At the landing take items out of both and put others in. `/bsp relocation rollback <id>` counts the items and names no RFTools block as not covered. Run it: both hold what they held just before the jump.
+- [ ] A storage module a player took since the jump keeps what is in it; the one that comes back has its own items, and changing one leaves the other alone.
+- [ ] With a player's Modular Storage or Storage Scanner screen open while the rollback runs: the screen closes, and opened again it shows the items that came back.
+- [ ] A Dimensional Cell network with every cell in the base: after a jump its screen still shows all its cells and energy. Drain it at the landing and roll back: the energy is back.
+- [ ] A Dimensional Cell network with one cell in the base and one elsewhere: the preview names it, and a rollback leaves its energy as it is.
+- [ ] A bank of Power Cells drained at the landing holds its old energy after a rollback.
+- [ ] Undo it: modules and cells hold what they held just before the rollback.
+
+GameTests (`-PwithPipes`): `relocation_rollback_brings_rftools_modules_back`, `relocation_rollback_brings_rftools_energy_back`.
+
+## Relocation, part 72: Compact Machines in a full rollback (2026-12-26, unreleased)
+On a copy of a real base in the full pack.
+- [ ] Jump a base with a Compact Machine whose room holds chests, machines at work, an animal and tunnels. At the landing go in through the machine: empty a chest, break a wall of blocks, put others down, kill the animal, take a tunnel off. `/bsp relocation rollback <id>` lists the room and counts the items. Run it: the room is as it was just before the jump, and the tunnels carry items again.
+- [ ] Break the machine at the landing, then roll back: the machine at home opens into the same room.
+- [ ] A machine in the room, leading to a second room: that one is listed and goes back too.
+- [ ] A Compact Machine item in a chest of the base: its room is listed and goes back too.
+- [ ] A second machine outside the base that leads to the same room: the preview says where it is, and it still opens into the room after the rollback.
+- [ ] Stand in the room, where a block that was mined comes back, while the rollback runs: you are moved to a free spot in the room.
+- [ ] A Refined Storage or Mekanism setup in the room: its contents are as before the jump.
+- [ ] Undo it: base and rooms are as they were just before the rollback.
+- [ ] Watch the server's tick time while a base with several large rooms jumps and is rolled back.
+
+GameTests (`-PwithCm`): `relocation_rollback_brings_compact_rooms_back`, `relocation_rollback_of_a_compact_room_doubles_nothing`, `relocation_rollback_brings_other_mods_storage_in_a_compact_room_back`.
+
+## Relocation, part 73: every kind of block in a full rollback (2026-12-26, unreleased)
+On a copy of a real base in the full pack. Jump it, break the blocks named below at the landing, then `/bsp relocation rollback <id> confirm`.
+- [ ] A named waystone is back under its name, and is in the list of a player who had not visited it since. (Breaking it makes players forget it: whoever knew it may have to click it once more.)
+- [ ] A Travel Anchor and an Ender IO Travel Anchor are back under their names, and you can travel to them.
+- [ ] A Matter Transmitter that dialled the base's Matter Receiver still reaches it, by the same name.
+- [ ] An XNet controller with several channels goes on moving items through the same connectors.
+- [ ] An Integrated Dynamics network, Thermal ducts with energy and fluid in them, and Railcraft batteries work and hold what they held.
+- [ ] An AE2 Things disk in an ME Drive shows its old items in a terminal. One a player took keeps its own, and the two share nothing.
+- [ ] An Infinity Backpack in a chest holds what it held; a Deep Resonance tank has its liquid and a generator its energy.
+- [ ] An AE2 Spatial Anchor keeps its chunks loaded.
+- [ ] A backpack or shulker box nobody had used before the jump, filled at the landing and left in the base, is empty again.
+- [ ] The preview counts the items in AE2 cells.
+- [ ] Watch the server's tick time in the preview and the rollback of your biggest base (in the dev server: 262,144 positions with 8,192 filled chests, about 0.2 s and 0.4 s at worst).
+
+GameTests: every `_rolled_back` and `_rolled_back_the_other_half` test, the two rollback sweeps `relocation_every_loaded_mod_block_comes_back_by_a_rollback` and `..._once_broken` (reports `relocation-sweep-rolled-back.txt` and `relocation-sweep-rolled-back-broken.txt` in the world folder), `relocation_rollback_tells_what_could_not_be_put_back`; `-PwithPipes`: `RelocationRecordsRollbackGameTests`; `-PwithStorage`: `relocation_rollback_empties_a_backpack_first_used_since`, `relocation_rollback_empties_a_packed_storage_first_used_since`.
+
+## Relocation, part 74: XyCraft, shared storage, away players, pets, spatial cells, rollback after a restore (2026-12-26, unreleased)
+On a copy of a real base in the full pack.
+- [ ] XyCraft (it can't load in the test server, so only this checks it): with a formed XyCraft tank in the region the core refuses and names its valve's place. Empty it and take the valves away: the base jumps.
+- [ ] Ender Storage chest and tank, Ender Drawer, Powah Ender Cell, Rift Chest, vanilla Ender Chest: after the jump each opens the same shared storage. Put something in, break one at the landing, roll back: it is home on the same colours or channel, with what is in the storage now. The preview counts them as linked storages.
+- [ ] Log out inside the base, let someone jump it, log in: you stand in the base at the landing. The same after a restore, a rollback and an undo. Log out outside the region: you join where you were.
+- [ ] Take a pet from the landing far away, go home without it, roll back: it is at home. Go to where you left it: it is not there too.
+- [ ] A spatial storage cell with a build, a full chest and an animal in it, in a chest or a Spatial IO Port of the base: jump, let the build out at the landing and put something else in, roll back. The preview lists the cell by its SP number, and the cell holds its first build again. Undo it.
+- [ ] `/bsp relocation restore <id>` first, take things out of the base at home, then `/bsp relocation rollback <id>`: the preview says the base is home already. Run it: the base is as it was just before the jump. Undo it: it is as it was just before the rollback.
+- [ ] Watch the server's tick time as a base with several 128-block spatial cells jumps (in the dev server: one of them, half full, about 0.2 s at worst, for the jump and for the rollback).
+
+GameTests: `relocation_a_player_away_follows_the_base`, `relocation_rollback_leaves_one_of_a_pet_out_of_reach`, `relocation_rollback_after_a_restore`, `relocation_operator_blocks_and_the_never_list_refuse`, every `_rolled_back_at_home` test, `relocation_exact_back_after_a_raid_at_home_by_a_rollback`, the sweeps `relocation_every_loaded_mod_block_comes_back_by_a_rollback_at_home` and `..._once_broken_at_home` (reports `relocation-sweep-rolled-back-home.txt` and `relocation-sweep-rolled-back-home-broken.txt`); `-PwithPipes`: `relocation_rollback_brings_spatial_cells_back`; `RelocationSharedRollbackGameTests` (Ender Drawer with `-PwithStorage`, Ender Cell with `-PwithPipes`, Ender Storage with `-PwithPipes -PwithMore=<mods folder> -PmoreMods=CodeChickenLib,EnderStorage`).

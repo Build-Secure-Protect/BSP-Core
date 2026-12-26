@@ -124,4 +124,59 @@ public final class VoltaicRadiationHandler implements RelocationHandler {
             }
         }
     }
+
+    /** The permanent sources in the place. */
+    private List<Object> here(Object on, ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside)
+            throws ReflectiveOperationException {
+        List<Object> out = new ArrayList<>();
+        for (Object s : (List<?>) permanent.invoke(on, level)) {
+            if (Reflect.in(box, inside, (BlockPos) location.invoke(s))) {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    /** FR-7: a radioactive block broken at the landing took its source with it. Sources that run out are left as they are. */
+    @Override
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, List<net.minecraft.nbt.Tag> data) {
+        try {
+            net.minecraft.nbt.ListTag rows = new net.minecraft.nbt.ListTag();
+            Object on = level.getCapability(manager).orElse(null);
+            for (Object s : on == null ? List.of() : here(on, level, box, inside)) {
+                net.minecraft.nbt.CompoundTag t = Reflect.at((BlockPos) location.invoke(s));
+                t.putDouble("Amount", (Double) amount.invoke(s));
+                t.putDouble("Strength", (Double) strength.invoke(s));
+                t.putInt("Distance", (Integer) distance.invoke(s));
+                t.putBoolean("Temporary", (Boolean) temporary.invoke(s));
+                t.putInt("Ticks", (Integer) ticks.invoke(s));
+                t.putBoolean("Linger", (Boolean) linger.invoke(s));
+                t.putBoolean("Combine", (Boolean) combine.invoke(s));
+                rows.add(t);
+            }
+            return Reflect.rows(rows);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Override
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        try {
+            Object on = level.getCapability(manager).orElse(null);
+            if (on == null) {
+                return;
+            }
+            for (Object s : here(on, level, box, inside)) {
+                remove.invoke(on, location.invoke(s), false, level);
+            }
+            for (net.minecraft.nbt.CompoundTag t : Reflect.rows(saved)) {
+                add.invoke(on, source.newInstance(t.getDouble("Amount"), t.getDouble("Strength"), t.getInt("Distance"), t.getBoolean("Temporary"),
+                        t.getInt("Ticks"), Reflect.at(t), t.getBoolean("Linger"), t.getBoolean("Combine")), level);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 }

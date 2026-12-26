@@ -7,6 +7,7 @@ import com.mrgregles.bsp_core.api.BspRaidKits;
 import com.mrgregles.bsp_core.plasma.PlasmaItems;
 import com.mrgregles.bsp_core.plasma.WaveEmitterItem;
 import com.mrgregles.bsp_core.raid.RaidMark;
+import com.mrgregles.bsp_core.totem.TotemUpgrades.Buff;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -24,7 +25,8 @@ import java.util.Objects;
 
 /**
  * GameTests for {@link BspPlasma} (BSP-Weapons request WP-R7): the seven containers filled and drained, reads and simulated calls that
- * leave a stack as it was, the amounts and stacks refused, the powers and name kept, raid kit gear, and the configured capacity followed.
+ * leave a stack as it was, the amounts and stacks refused, the powers and name kept, raid kit gear, and the configured capacity followed; and
+ * (WP-R10) the powers read, stamped, taken off and refused.
  */
 @GameTestHolder(BSPCore.MODID)
 @PrefixGameTestTemplate(false)
@@ -182,5 +184,73 @@ public class PlasmaApiGameTests {
             BSPConfig.CELL_CAPACITY.set(cells);
         }
         h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void plasma_api_power_reads_what_is_stamped_and_changes_nothing(GameTestHelper h) {
+        ItemStack s = cell(3);
+        Buff[] may = PlasmaItems.CELL_POWERS;
+        Buff mayNot = PlasmaItems.BATTERY_POWERS[0];
+        h.assertTrue(BspPlasma.VERSION == 2, "VERSION 2 has power and stamp");
+        for (Buff b : Buff.values()) {
+            h.assertTrue(BspPlasma.power(s, b) == 0, "a new cell has no " + b);
+        }
+        h.assertTrue(BspPlasma.power(s, null) == 0 && !s.hasTag(), "a null power is 0, and reading added no tag");
+        PlasmaItems.setPower(s, may[0], 2);
+        PlasmaItems.setPower(s, may[1], 1);
+        PlasmaItems.setPower(s, mayNot, 3); // never stamped by the game, but a tag can hold anything
+        CompoundTag before = s.getTag().copy();
+        h.assertTrue(BspPlasma.power(s, may[0]) == 2 && BspPlasma.power(s, may[1]) == 1 && BspPlasma.power(s, may[2]) == 0, "each power's own level");
+        h.assertTrue(BspPlasma.power(s, mayNot) == 0, "a power a cell may not hold is 0");
+        h.assertTrue(before.equals(s.getTag()), "reading changed nothing");
+        ItemStack stone = new ItemStack(Items.STONE);
+        PlasmaItems.setPower(stone, mayNot, 3);
+        h.assertTrue(BspPlasma.power(stone, mayNot) == 0 && BspPlasma.power(ItemStack.EMPTY, may[0]) == 0 && ItemStack.EMPTY.getTag() == null, "nothing else has powers");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void plasma_api_stamps_and_takes_off_a_power(GameTestHelper h) {
+        for (ItemStack s : BspPlasma.containers()) {
+            Buff b = PlasmaItems.allowed(s)[0];
+            h.assertTrue(BspPlasma.stamp(s, b, 0) && !s.hasTag(), s + ": taking off a power it has not adds no tag");
+            if (PlasmaItems.maxPowers(s) == 0) {
+                h.assertTrue(!BspPlasma.stamp(s, b, 1) && !s.hasTag(), s + " has room for none");
+                continue;
+            }
+            BspPlasma.fill(s, 1000, false);
+            h.assertTrue(BspPlasma.stamp(s, b, 1) && BspPlasma.power(s, b) == 1, s + " is stamped");
+            h.assertTrue(BspPlasma.stamp(s, b, b.maxLevel()) && BspPlasma.power(s, b) == b.maxLevel() && PlasmaItems.powerCount(s) == 1, s + " goes to the top level");
+            h.assertTrue(BspPlasma.stamp(s, b, 0) && BspPlasma.power(s, b) == 0 && PlasmaItems.powerCount(s) == 0, s + ": 0 takes it off");
+            h.assertTrue(BspPlasma.stored(s) == 1000, s + " keeps its plasma");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void plasma_api_stamp_refuses_and_changes_nothing(GameTestHelper h) {
+        Buff[] may = PlasmaItems.CELL_POWERS;
+        ItemStack s = cell(1);
+        refused(h, s, PlasmaItems.BATTERY_POWERS[0], 1, "a power a cell may not hold");
+        refused(h, s, null, 1, "no power");
+        refused(h, s, may[0], -1, "a level under 0");
+        refused(h, s, may[0], may[0].maxLevel() + 1, "a level over the top");
+        ItemStack two = cell(1);
+        two.setCount(2);
+        refused(h, two, may[0], 1, "a stack of two");
+        refused(h, new ItemStack(Items.STONE), PlasmaItems.BATTERY_POWERS[0], 1, "a stone");
+        refused(h, ItemStack.EMPTY, PlasmaItems.BATTERY_POWERS[0], 1, "nothing");
+        for (int i = 0; i < PlasmaItems.maxPowers(s); i++) {
+            h.assertTrue(BspPlasma.stamp(s, may[i], 1), "power " + (i + 1) + " fits");
+        }
+        refused(h, s, may[PlasmaItems.maxPowers(s)], 1, "one power too many");
+        h.assertTrue(BspPlasma.stamp(s, may[0], 2) && BspPlasma.power(s, may[0]) == 2, "a power it has can still change when it is full");
+        h.succeed();
+    }
+
+    private static void refused(GameTestHelper h, ItemStack s, Buff buff, int level, String what) {
+        CompoundTag before = s.getTag() == null ? null : s.getTag().copy();
+        h.assertTrue(!BspPlasma.stamp(s, buff, level), what + " is refused");
+        h.assertTrue(Objects.equals(before, s.getTag()), what + " changes nothing");
     }
 }

@@ -200,14 +200,14 @@ public class RelocationRsGameTests {
     }
 
     /** Where a wireless grid finds its network when it is used; null when it finds none. */
-    private static BlockPos finds(GameTestHelper h, ItemStack grid) {
+    static BlockPos finds(GameTestHelper h, ItemStack grid) {
         BlockPos[] at = new BlockPos[1];
         java.util.function.Consumer<Object> found = net -> at[0] = (BlockPos) R.call(net, "getPosition"), none = why -> { };
         R.call(grid.getItem(), "applyNetwork", h.getLevel().getServer(), grid, found, none);
         return at[0];
     }
 
-    private static ItemStack link(ServerPlayer p, String item, BlockPos to) {
+    static ItemStack link(ServerPlayer p, String item, BlockPos to) {
         ItemStack stack = new ItemStack(RiftPipeGameTests.item(item));
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
         stack.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND,

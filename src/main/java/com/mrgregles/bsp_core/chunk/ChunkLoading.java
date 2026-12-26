@@ -572,6 +572,32 @@ public final class ChunkLoading {
 
     /** When each projector was last reported as fed, in overworld game time. Not saved: after a restart every projector gets a fresh allowance of time. */
     private static final Map<GlobalPos, Long> FED = new HashMap<>();
+    /** FR-7: the projectors at the places {@code in} names, with the chunks picked for them, as saved data. */
+    public static net.minecraft.nbt.CompoundTag projectorsAt(MinecraftServer server, java.util.function.Predicate<GlobalPos> in) {
+        return ChunkLedger.get(server).projectorsAt(in);
+    }
+
+    /**
+     * FR-7: puts back what {@link #projectorsAt} gave for the projectors that stand again ({@code stands}) and whose totem is in the
+     * ledger; one a totem no longer has the chunks for gives them up as usual.
+     */
+    public static void projectorsBack(MinecraftServer server, net.minecraft.nbt.CompoundTag saved, java.util.function.Predicate<GlobalPos> stands) {
+        ChunkLedger ledger = ChunkLedger.get(server);
+        Set<UUID> owners = new HashSet<>();
+        ChunkLedger.load(saved).projectors.forEach((pos, p) -> {
+            ChunkLedger.Totem source = ledger.totems.get(p.totem);
+            if (source != null && stands.test(pos)) {
+                ledger.projectors.put(pos, p);
+                owners.add(source.owner);
+            }
+        });
+        if (!owners.isEmpty()) {
+            owners.forEach(o -> tidy(ledger, o));
+            ledger.setDirty();
+            apply(server, null);
+        }
+    }
+
     /** How long a projector may go unreported before its hold is switched off: 45 s, well past the second its feed comes in. */
     private static final long HOLD_UNFED_TICKS = 45 * 20L;
 

@@ -270,4 +270,13 @@ public final class PlayerPersistent {
             return server.getLevel(dimension);
         }
     }
+
+    /** Takes {@code key} out of the root of a saved entity's own data, and that root too when nothing is left in it. */
+    public static void dropRootKey(CompoundTag savedEntity, String key) {
+        CompoundTag root = savedEntity.getCompound("ForgeData");
+        root.remove(key);
+        if (root.isEmpty()) {
+            savedEntity.remove("ForgeData");
+        }
+    }
 }

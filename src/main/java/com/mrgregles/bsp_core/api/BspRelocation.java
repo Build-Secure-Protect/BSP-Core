@@ -17,7 +17,7 @@ import javax.annotation.Nullable;
  */
 public final class BspRelocation {
     /** Raised when this api changes. 3: the staff panel's backups ({@link #backups}, {@link #restore}, {@link #forget}; RL-15b).
-     * 5: the full rollback ({@link #previewRollback}, {@link #rollback}, {@link #setLocked}). */
+     * 5: the full rollback ({@link #previewRollback}, {@link #rollback}, {@link #setLocked}), {@link #actions} and {@link #restoreThen}. */
     public static final int VERSION = 5;
 
     private BspRelocation() {}
@@ -43,13 +43,14 @@ public final class BspRelocation {
      * are the old place and the landing, each in its world; {@code owner} is the base's owner (null for an admin's test move or a backup
      * made before VERSION 3), {@code ownerName} as this server last saw it and {@code team} their team now (both null when unknown).
      * {@code rolledBack} (VERSION 5): that was a full rollback, which can be undone; {@code lockedBy}: who locked it (never deleted), or null.
+     * {@code busy} (VERSION 5): the move, or a restore, rollback or undo of it, is running now: read it again a little later.
      * {@code topBlocks}: the ten commonest blocks, most first. {@code error}: what stopped it, if anything did.
      */
     public record Backup(String id, String state, boolean unfinished, boolean restored, long started, long updated, String by,
                          @Nullable java.util.UUID owner, @Nullable String ownerName, @Nullable String team,
                          String fromWorld, BlockPos fromMin, BlockPos fromMax, String toWorld, BlockPos toMin, BlockPos toMax,
                          int positions, int blocks, int blockEntities, int entities, java.util.Map<String, Integer> topBlocks, @Nullable String error,
-                         boolean rolledBack, @Nullable String lockedBy) {}
+                         boolean rolledBack, @Nullable String lockedBy, boolean busy) {}
 
     /** Every move's backup kept on this server, newest first. Reads the world folder: call it when the panel opens, not every tick. */
     public static java.util.List<Backup> backups(net.minecraft.server.MinecraftServer server) {
@@ -85,8 +86,24 @@ public final class BspRelocation {
         return new Backup(j.id, String.valueOf(j.state), j.state != null && j.state.unfinished(), j.restore != null, j.started, j.updated, j.who,
                 owner, ownerName, team, from.dimension().location().toString(), from.min(), from.max(), to.dimension().location().toString(), to.min(), to.max(),
                 j.positions, j.blocks, j.blockEntities, j.entities, java.util.Map.copyOf(j.topBlocks), j.error,
-                j.state == com.mrgregles.bsp_core.relocation.RelocationJournal.State.RESTORED && j.rollback != null,
-                com.mrgregles.bsp_core.relocation.Backups.lockedBy(server, j.id));
+                j.rolledBack(),
+                com.mrgregles.bsp_core.relocation.Backups.lockedBy(server, j.id), com.mrgregles.bsp_core.relocation.Backups.active(j.id));
+    }
+
+    /**
+     * What staff can do with one backup now (VERSION 5): for each action null when it can be asked for, else a sentence saying why not.
+     * {@code forgetNeedsConfirm}: the move did not finish, so forgetting it lets both places go as they are. A rollback or undo can still
+     * refuse when it runs (something was built since): the preview tells.
+     */
+    public record Actions(@Nullable String restore, @Nullable String rollback, @Nullable String undo, @Nullable String forget, boolean forgetNeedsConfirm) {}
+
+    /** What can be done with a backup now, for the buttons of a screen; null when there is no such backup. When a backup is picked, not for a whole list. */
+    @Nullable
+    public static Actions actions(net.minecraft.server.MinecraftServer server, String id) {
+        var j = com.mrgregles.bsp_core.relocation.Backups.journal(server, id);
+        return j == null ? null : new Actions(com.mrgregles.bsp_core.relocation.Restorer.refusal(server, id), com.mrgregles.bsp_core.relocation.Restorer.rollbackRefusal(server, id),
+                com.mrgregles.bsp_core.relocation.Restorer.undoRefusal(server, id), com.mrgregles.bsp_core.relocation.BackupActions.forgetRefusal(server, id),
+                j.state != null && j.state.unfinished());
     }
 
     /** Whether {@code player} may restore and forget backups: admins only (moderators may look). */
@@ -100,9 +117,19 @@ public final class BspRelocation {
      * started, {@code done} later hears how it ended (server thread). Server thread only.
      */
     public static Result restore(net.minecraft.server.MinecraftServer server, String id, String by, @Nullable java.util.function.Consumer<String> done) {
-        var r = com.mrgregles.bsp_core.relocation.BackupActions.restore(server, id, by, done);
+        return restoreThen(server, id, by, done == null ? null : r -> done.accept(r.message()));
+    }
+
+    /** {@link #restore}, but {@code done} also hears whether all of it is back (VERSION 5). */
+    public static Result restoreThen(net.minecraft.server.MinecraftServer server, String id, String by, @Nullable java.util.function.Consumer<Result> done) {
+        var r = com.mrgregles.bsp_core.relocation.BackupActions.restore(server, id, by, ended(done));
         com.mrgregles.bsp_core.BSPCore.LOGGER.info("Base move {}: restore asked by {}: {}", id, by, r.message());
         return new Result(r.ok(), r.message());
+    }
+
+    @Nullable
+    private static java.util.function.Consumer<com.mrgregles.bsp_core.relocation.BackupActions.Result> ended(@Nullable java.util.function.Consumer<Result> done) {
+        return done == null ? null : r -> done.accept(new Result(r.ok(), r.message()));
     }
 
     /** The panel deletes a backup for a staff member it has checked; a move that did not finish needs {@code confirm}. Server thread only. */
@@ -135,17 +162,17 @@ public final class BspRelocation {
     /**
      * Puts a finished jump's base back exactly as its backup has it ({@code undo}: puts that back as it was just before the rollback), for
      * a staff member the caller has checked (admins only: {@link #mayManage}). {@code replace}: also when something was built since where
-     * the base goes. Returns whether it started; {@code done} hears how it ended, also when it then refused with nothing changed. Server
-     * thread only.
+     * the base goes. Returns whether it started; {@code done} hears how it ended: ok when all of it is back, not ok also when it then
+     * refused with nothing changed. Server thread only.
      */
     public static Result rollback(net.minecraft.server.MinecraftServer server, String id, boolean undo, boolean replace, String by,
-                                  @Nullable java.util.function.Consumer<String> done) {
-        var r = com.mrgregles.bsp_core.relocation.BackupActions.rollback(server, id, undo, by, replace, done);
+                                  @Nullable java.util.function.Consumer<Result> done) {
+        var r = com.mrgregles.bsp_core.relocation.BackupActions.rollback(server, id, undo, by, replace, ended(done));
         return new Result(r.ok(), r.message());
     }
 
     /** {@link #rollback} for an admin in the game (BSP-Core checks they are one). */
-    public static Result rollback(net.minecraft.server.level.ServerPlayer staff, String id, boolean undo, boolean replace, @Nullable java.util.function.Consumer<String> done) {
+    public static Result rollback(net.minecraft.server.level.ServerPlayer staff, String id, boolean undo, boolean replace, @Nullable java.util.function.Consumer<Result> done) {
         return mayManage(staff) ? rollback(staff.server, id, undo, replace, staff.getGameProfile().getName(), done)
                 : new Result(false, "Only admins can roll a base back.");
     }
@@ -173,7 +200,8 @@ public final class BspRelocation {
         if (!mayManage(staff)) {
             return "Only admins can restore a base.";
         }
-        return com.mrgregles.bsp_core.relocation.BackupActions.restore(staff.server, id, staff.getGameProfile().getName(), done).message();
+        return com.mrgregles.bsp_core.relocation.BackupActions.restore(staff.server, id, staff.getGameProfile().getName(),
+                done == null ? null : r -> done.accept(r.message())).message();
     }
 
     /**

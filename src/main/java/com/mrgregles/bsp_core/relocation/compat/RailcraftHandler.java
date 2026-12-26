@@ -107,4 +107,61 @@ public final class RailcraftHandler implements RelocationHandler {
             }
         }
     }
+
+    /** FR-7: the charge of a battery broken at the landing went with it: it is in no block. */
+    @Override
+    @SuppressWarnings("unchecked")
+    public net.minecraft.nbt.CompoundTag outside(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, List<net.minecraft.nbt.Tag> data) {
+        net.minecraft.nbt.ListTag rows = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < charges.length; i++) {
+            Object net = call(network, charges[i], level);
+            if (!nodes.getDeclaringClass().isInstance(net)) {
+                continue;
+            }
+            Map<BlockPos, Integer> charge = (Map<BlockPos, Integer>) get(levels, get(savedData, net));
+            java.util.Set<BlockPos> all = new java.util.HashSet<>(((Map<BlockPos, ?>) get(nodes, net)).keySet());
+            all.addAll(charge.keySet());
+            for (BlockPos p : all) {
+                if (Reflect.in(box, inside, p)) {
+                    net.minecraft.nbt.CompoundTag t = Reflect.at(p);
+                    t.putInt("Network", i);
+                    if (charge.get(p) != null) {
+                        t.putInt("Charge", charge.get(p));
+                    }
+                    rows.add(t);
+                }
+            }
+        }
+        return Reflect.rows(rows);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void outsideBack(ServerLevel level, com.mrgregles.bsp_core.relocation.Box box, java.util.function.Predicate<BlockPos> inside, net.minecraft.nbt.CompoundTag saved,
+                            @javax.annotation.Nullable Shift shift) {
+        for (int i = 0; i < charges.length; i++) {
+            Object net = call(network, charges[i], level);
+            if (!nodes.getDeclaringClass().isInstance(net)) {
+                continue;
+            }
+            Map<BlockPos, ?> all = (Map<BlockPos, ?>) get(nodes, net);
+            Map<BlockPos, Integer> charge = (Map<BlockPos, Integer>) get(levels, get(savedData, net));
+            charge.keySet().removeIf(p -> Reflect.in(box, inside, p));
+            for (net.minecraft.nbt.CompoundTag t : Reflect.rows(saved)) {
+                if (t.getInt("Network") != i) {
+                    continue;
+                }
+                BlockPos p = Reflect.at(t);
+                if (t.contains("Charge")) {
+                    charge.put(p, t.getInt("Charge"));
+                }
+                if (!all.containsKey(p)) {
+                    call(addNode, net, p, level.getBlockState(p));
+                }
+            }
+            if (get(savedData, net) instanceof net.minecraft.world.level.saveddata.SavedData s) {
+                s.setDirty();
+            }
+        }
+    }
 }

@@ -116,7 +116,7 @@ public class RelocationMachineGameTests {
         movesAndStillFeeds(h);
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 900) // the move may wait 600 for its chunks
     public static void relocation_industrial_foregoing_black_hole_keeps_its_items(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_industrial_foregoing_black_hole_keeps_its_items", "industrialforegoing")) {
             return;

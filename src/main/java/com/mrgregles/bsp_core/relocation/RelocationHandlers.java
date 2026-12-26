@@ -84,6 +84,15 @@ public final class RelocationHandlers {
         }
         whenLoaded("sophisticatedstorage", "storage controller", () -> new com.mrgregles.bsp_core.relocation.compat.StorageControllersHandler(),
                 "sophisticatedstorage", "functionalstorage");
+        whenLoaded("sophisticatedstorage", "Sophisticated Storage", () -> new com.mrgregles.bsp_core.relocation.compat.SophisticatedStorageHandler()); // FR-6b
+        whenLoaded("sophisticatedbackpacks", "Sophisticated Backpacks", () -> new com.mrgregles.bsp_core.relocation.compat.SophisticatedBackpacksHandler()); // FR-6c
+        whenLoaded("dankstorage", "Dank Storage", () -> new com.mrgregles.bsp_core.relocation.compat.DankStorageHandler()); // FR-6e
+        whenLoaded("rftoolsstorage", "RFTools Storage", () -> new com.mrgregles.bsp_core.relocation.compat.RfToolsStorageHandler()); // FR-6f
+        whenLoaded("rftoolspower", "RFTools Power", () -> new com.mrgregles.bsp_core.relocation.compat.RfToolsPowerHandler()); // FR-6f
+        whenLoaded("ae2", "AE2 spatial storage", () -> new com.mrgregles.bsp_core.relocation.compat.Ae2SpatialHandler()); // FR-10
+        whenLoaded("ae2things", "AE2 Things", () -> new com.mrgregles.bsp_core.relocation.compat.Ae2ThingsHandler()); // FR-7
+        whenLoaded("industrialforegoing", "Industrial Foregoing backpacks", () -> new com.mrgregles.bsp_core.relocation.compat.IndustrialBackpacksHandler()); // FR-7
+        whenLoaded("deepresonance", "Deep Resonance", () -> new com.mrgregles.bsp_core.relocation.compat.DeepResonanceHandler()); // FR-7
         whenLoaded("xnet", "XNet", () -> new com.mrgregles.bsp_core.relocation.compat.XNetHandler());
         whenLoaded("waystones", "Waystones", () -> new com.mrgregles.bsp_core.relocation.compat.WaystonesHandler());
         whenLoaded("thermal_dynamics", "Thermal Dynamics", () -> new com.mrgregles.bsp_core.relocation.compat.ThermalHandler());
@@ -133,7 +142,8 @@ public final class RelocationHandlers {
      */
     public static final java.util.List<String> NEVER_MOVED = java.util.List.of("wormhole", "createteleporters", "mffs", "lootr",
             "allthemodium:teleport_pad", "minecraft:command_block", "minecraft:chain_command_block", "minecraft:repeating_command_block",
-            "minecraft:structure_block", "minecraft:jigsaw", "bsp_core:admin_rack");
+            "minecraft:structure_block", "minecraft:jigsaw", "bsp_core:admin_rack",
+            "xycraft_machines:valve"); // its tank is a file of its own, by position (owner, 2026-12-26: block the jump)
 
     /** Whether the block {@code id} never moves ({@link #NEVER_MOVED}). */
     public static boolean neverMoved(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation id) {
@@ -206,7 +216,8 @@ public final class RelocationHandlers {
         BlockPos never = BoxScan.find(level, from, st -> neverMoved(net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(st.getBlock())), p -> goes(from, p));
         if (never != null) {
             return "The " + net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(level.getBlockState(never).getBlock()) + " block at "
-                    + never.toShortString() + " is never moved.";
+                    + never.toShortString() + " is never moved." + (level.getBlockState(never).getBlock().getDescriptionId().startsWith("block.xycraft_machines.")
+                    ? " Empty the tank and take its valves away first." : "");
         }
         // Q51: a block no one can break (bedrock, barriers, end portal frames) never moves; BSP-Core's own are its handler's to name
         BlockPos hard = BoxScan.find(level, from, RelocationHandlers::unbreakable, p -> goes(from, p));
