@@ -2354,7 +2354,7 @@ final class MySqlStore implements AutoCloseable {
 
     /** A player known to the network by name (case-insensitive), or null. */
     Map.Entry<UUID, String> bankFind(String name) throws SQLException {
-        try (PreparedStatement ps = conn().prepareStatement("SELECT uuid, name FROM " + t("bank_accounts") + " WHERE LOWER(name) = LOWER(?) LIMIT 1")) {
+        try (PreparedStatement ps = conn().prepareStatement("SELECT uuid, name FROM " + t("bank_accounts") + " WHERE LOWER(name) = LOWER(?) ORDER BY seen_ms DESC LIMIT 1")) {
             ps.setString(1, name);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Map.entry(UUID.fromString(rs.getString(1)), rs.getString(2)) : null;

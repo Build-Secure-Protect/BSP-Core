@@ -6,6 +6,8 @@ import com.mrgregles.bsp_core.admin.Admins;
 import com.mrgregles.bsp_core.coin.CoinTier;
 import com.mrgregles.bsp_core.coin.ShatterCoinItem;
 import com.mrgregles.bsp_core.registry.ModBlockEntities;
+import com.mrgregles.bsp_core.team.Team;
+import com.mrgregles.bsp_core.team.Teams;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -76,6 +78,13 @@ public class CoinVaultBlockEntity extends BlockEntity {
     private UUID owner;
     private String ownerName = "";
     private final List<Access> access = new ArrayList<>();
+    /**
+     * The team the owner let in, and when the owner had joined it; null while the switch is off. Both must still hold
+     * ({@link #teamLetIn}), so leaving that team turns the switch off, also when the owner joins it again. Server side.
+     */
+    @Nullable
+    private UUID teamId;
+    private long teamJoined;
     private int lock, alarm;
 
     /** When this block was placed; the oldest block of a joined vault decides which side its door is on. */
@@ -141,7 +150,39 @@ public class CoinVaultBlockEntity extends BlockEntity {
                 return true;
             }
         }
-        return false;
+        Team team = teamLetIn();
+        return team != null && team.has(player.getUUID());
+    }
+
+    /** The team the owner is in now, or null (none, teams off, or the client side). */
+    @Nullable
+    public Team ownerTeam() {
+        return level instanceof ServerLevel sl && owner != null && Teams.enabled() ? Teams.teamOf(sl.getServer(), owner) : null;
+    }
+
+    /** The owner's team while its switch is on: everyone in it may open the vault. Null when off. Server side. */
+    @Nullable
+    public Team teamLetIn() {
+        if (teamId == null) {
+            return null;
+        }
+        Team team = ownerTeam();
+        Team.Member me = team == null ? null : team.members().get(owner);
+        return me != null && team.id.equals(teamId) && me.joinedMs == teamJoined ? team : null;
+    }
+
+    /** Lets the owner's team in, or no longer, on the whole joined vault. False when the owner is in no team. */
+    public boolean letTeamIn(boolean on) {
+        Team team = ownerTeam();
+        if (on && team == null) {
+            return false;
+        }
+        for (CoinVaultBlockEntity v : group()) {
+            v.teamId = on ? team.id : null;
+            v.teamJoined = on ? team.members().get(owner).joinedMs : 0;
+            v.setChanged();
+        }
+        return true;
     }
 
     public void setOwner(Player player) {
@@ -154,6 +195,8 @@ public class CoinVaultBlockEntity extends BlockEntity {
                 if (level.getBlockEntity(worldPosition.relative(d)) instanceof CoinVaultBlockEntity other && owner.equals(other.owner)) {
                     access.clear();
                     access.addAll(other.access);
+                    teamId = other.teamId;
+                    teamJoined = other.teamJoined;
                     int toLock = Math.max(lock, other.lock), toAlarm = Math.max(alarm, other.alarm);
                     lock = toLock;
                     alarm = toAlarm;
@@ -368,6 +411,11 @@ public class CoinVaultBlockEntity extends BlockEntity {
         return true;
     }
 
+    /** Whether the player is the owner or on the access list (not: let in with the team). */
+    public boolean listed(UUID id) {
+        return id.equals(owner) || access.stream().anyMatch(a -> a.id().equals(id));
+    }
+
     public void removeAccess(int index) {
         if (index < 0 || index >= access.size()) {
             return;
@@ -455,14 +503,26 @@ public class CoinVaultBlockEntity extends BlockEntity {
         com.mrgregles.bsp_core.storage.NetworkStorage.tell(sl.getServer(), id, message); // follows them to another server of the network
     }
 
-    /** Tells the owner and everyone on the access list. */
+    /** Tells the owner, everyone on the access list, and the owner's team while it is let in. */
     private void warnKeyholders(ServerLevel sl, Component message) {
         if (owner != null) {
             tell(sl, owner, message);
         }
-        for (Access a : access) {
-            tell(sl, a.id(), message);
+        for (UUID id : keyholders()) {
+            tell(sl, id, message);
         }
+    }
+
+    /** Everyone but the owner who may open the vault, each once. */
+    public Set<UUID> keyholders() {
+        Set<UUID> out = new java.util.LinkedHashSet<>();
+        access.forEach(a -> out.add(a.id()));
+        Team team = teamLetIn();
+        if (team != null) {
+            out.addAll(team.members().keySet());
+        }
+        out.remove(owner);
+        return out;
     }
 
     public void startPick(ServerPlayer player) {
@@ -661,6 +721,10 @@ public class CoinVaultBlockEntity extends BlockEntity {
         super.saveAdditional(tag);
         tag.put("Items", items.serializeNBT());
         writeSettings(tag);
+        if (teamId != null) {
+            tag.putUUID("Team", teamId);
+            tag.putLong("TeamJoined", teamJoined);
+        }
     }
 
     @Override
@@ -679,6 +743,8 @@ public class CoinVaultBlockEntity extends BlockEntity {
                 access.add(new Access(e.getUUID("Id"), e.getString("Name")));
             }
         }
+        teamId = tag.hasUUID("Team") ? tag.getUUID("Team") : null;
+        teamJoined = tag.getLong("TeamJoined");
         lock = tag.getInt("Lock");
         alarm = tag.getInt("Alarm");
         placed = tag.getLong("Placed");

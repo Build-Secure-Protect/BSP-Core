@@ -105,6 +105,8 @@ public class CoinFactoryBlockEntity extends BlockEntity {
     private boolean jobRepress;
     /** Progress of the current press in base (un-motivated) milliseconds. */
     private double progressMs;
+    /** The very blank or coin that was taken from the slot for this press, to give back when the slice is broken. */
+    private ItemStack held = ItemStack.EMPTY;
     /** Wall-clock time the progress was last brought up to date. */
     private long lastUpdateMs;
     private int lastVisualHash;
@@ -612,6 +614,7 @@ public class CoinFactoryBlockEntity extends BlockEntity {
                 jobTier = -1;
                 jobRepress = false;
                 progressMs = 0;
+                held = ItemStack.EMPTY;
             }
             if (!tryStartJob()) {
                 lastUpdateMs = now;
@@ -638,6 +641,7 @@ public class CoinFactoryBlockEntity extends BlockEntity {
         if (!canOutput(tier) || !poolConsume(jobEnergy(tier, repress))) {
             return false;
         }
+        held = in.copyWithCount(1);
         items.setStackInSlot(SLOT_INPUT, in.copyWithCount(in.getCount() - 1));
         jobTier = tier.ordinal();
         jobRepress = repress;
@@ -672,6 +676,25 @@ public class CoinFactoryBlockEntity extends BlockEntity {
             CoinStamp.stamp(coin, CoinStamp.teamOf(sl.getServer(), owner));
         }
         return coin;
+    }
+
+    /**
+     * What the press holds, for when the slice is broken: the blank it took, or the coin with its old stamp for a re-press.
+     * A coin that is finished and waits for room on the tray is that coin. Empty when nothing is being pressed.
+     */
+    public ItemStack heldInPress() {
+        CoinTier tier = getJobTier();
+        if (tier == null) {
+            return ItemStack.EMPTY;
+        }
+        if (progressFraction() >= 1f) {
+            return pressed(tier);
+        }
+        if (!held.isEmpty()) {
+            return held.copy();
+        }
+        // a press begun before the slice remembered what it took
+        return jobRepress ? CoinStamp.stamp(new ItemStack(tier.coin()), null) : new ItemStack(com.mrgregles.bsp_core.registry.ModItems.BLANKS.get(tier).get());
     }
 
     // ------------------------------------------------------------------ persistence + sync
@@ -714,6 +737,9 @@ public class CoinFactoryBlockEntity extends BlockEntity {
         tag.putInt("JobTier", jobTier);
         tag.putBoolean("JobRepress", jobRepress);
         tag.putDouble("ProgressMs", progressMs);
+        if (!held.isEmpty()) {
+            tag.put("Held", held.save(new CompoundTag()));
+        }
         tag.putLong("LastUpdateMs", lastUpdateMs);
     }
 
@@ -739,6 +765,7 @@ public class CoinFactoryBlockEntity extends BlockEntity {
         jobTier = tag.contains("JobTier") ? tag.getInt("JobTier") : -1;
         jobRepress = tag.getBoolean("JobRepress");
         progressMs = tag.getDouble("ProgressMs");
+        held = tag.contains("Held") ? ItemStack.of(tag.getCompound("Held")) : ItemStack.EMPTY;
         lastUpdateMs = tag.getLong("LastUpdateMs");
     }
 

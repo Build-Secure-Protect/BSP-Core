@@ -41,7 +41,7 @@ public final class BSPNetwork {
      *     RAID KITS and PACKS lists ({@link RaidAdminPacket}, {@link RaidEditPacket}).
      * 29: {@link RiftLogPacket}: the Rift Chest's LOG view; {@link RiftTanksPacket}: its tank column.
      */
-    private static final String PROTOCOL = "30";
+    private static final String PROTOCOL = "31";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BSPCore.MODID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -424,6 +424,11 @@ public final class BSPNetwork {
         CHANNEL.messageBuilder(InputPortSetPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(InputPortSetPacket::encode).decoder(InputPortSetPacket::decode)
                 .consumerMainThread(InputPortSetPacket::handle).add();
+
+        // The Coin Vault's Access tab: the owner's team, and who is online.
+        CHANNEL.messageBuilder(VaultAccessViewPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(VaultAccessViewPacket::encode).decoder(VaultAccessViewPacket::decode)
+                .consumerMainThread(VaultAccessViewPacket::handle).add();
     }
 
     public static void sendTo(ServerPlayer player, Object packet) {

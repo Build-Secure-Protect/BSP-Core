@@ -119,6 +119,7 @@ public class CoinFactoryBlock extends BaseEntityBlock {
                 for (int i = 0; i < factory.getItems().getSlots(); i++) {
                     Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), factory.getItems().getStackInSlot(i));
                 }
+                Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), factory.heldInPress()); // the coin being made
             }
             if (level instanceof ServerLevel serverLevel) {
                 FactoryLedger.get(serverLevel.getServer()).remove(GlobalPos.of(serverLevel.dimension(), pos));

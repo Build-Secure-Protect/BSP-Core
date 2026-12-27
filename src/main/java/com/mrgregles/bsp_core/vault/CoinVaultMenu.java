@@ -1,8 +1,11 @@
 package com.mrgregles.bsp_core.vault;
 
 import com.mrgregles.bsp_core.coin.ShatterCoinItem;
+import com.mrgregles.bsp_core.network.BSPNetwork;
+import com.mrgregles.bsp_core.network.VaultAccessViewPacket;
 import com.mrgregles.bsp_core.registry.ModItems;
 import com.mrgregles.bsp_core.registry.ModMenus;
+import com.mrgregles.bsp_core.team.Team;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -29,7 +32,7 @@ import java.util.List;
  */
 public class CoinVaultMenu extends AbstractContainerMenu {
     public static final int WIDTH = 196, SLOT_X = 17, SLOT_Y = 48, INV_Y = 144, HEIGHT = INV_Y + 82, LOCKED_HEIGHT = 122;
-    public static final int BTN_PREV = 0, BTN_NEXT = 1, BTN_REDEEM = 2, BTN_LOCK = 3, BTN_ALARM = 4, BTN_PICK = 5, BTN_REMOVE = 10;
+    public static final int BTN_PREV = 0, BTN_NEXT = 1, BTN_REDEEM = 2, BTN_LOCK = 3, BTN_ALARM = 4, BTN_PICK = 5, BTN_TEAM = 6, BTN_REMOVE = 10;
     public static final int TAB_STORAGE = 0, TAB_ACCESS = 1, TAB_SECURITY = 2, TAB_INTEREST = 3;
     private static final int D_PAGE = 0, D_XP = 1, D_TETRIUM = 2, D_ILLYRIUM = 3, D_FILL = 4, D_PICK_LEFT = 5, D_PICK_TOTAL = 6, D_PICK_STATE = 7,
             D_VALUE_LO = 8, D_VALUE_HI = 9, D_BLOCKS = 10, D_PRIZES = 11, D_MULT = 12, D_RATE_XP = 13, D_RATE_TETRIUM = 14, D_RATE_ILLYRIUM = 15,
@@ -46,6 +49,15 @@ public class CoinVaultMenu extends AbstractContainerMenu {
     private int page;
     /** Client only: which tab the screen shows. The vault slots are only active on the Storage tab. */
     public int tab = TAB_STORAGE;
+    /** Client only: the owner's team and who is online, for the Access tab; null until the server's first word. */
+    @Nullable
+    public VaultAccessViewPacket access;
+    /** Server only: who has this open, and what they were last told about access. */
+    @Nullable
+    private final ServerPlayer viewer;
+    @Nullable
+    private VaultAccessViewPacket told;
+    private int ticks;
 
     /** Client side. */
     public CoinVaultMenu(int id, Inventory inv, BlockPos pos, boolean locked, int pages, int page) {
@@ -66,6 +78,7 @@ public class CoinVaultMenu extends AbstractContainerMenu {
         this.pages = pages;
         this.page = page;
         this.data = clientData != null ? clientData : serverData(inv.player);
+        this.viewer = inv.player instanceof ServerPlayer sp ? sp : null;
         if (!locked) {
             for (int row = 0; row < 3; row++) {
                 for (int col = 0; col < 9; col++) {
@@ -193,6 +206,67 @@ public class CoinVaultMenu extends AbstractContainerMenu {
             }
         }
         return null;
+    }
+
+    // --- access ---
+
+    /** What the Access tab shows now, on the server; {@code note} answers what the viewer just did. */
+    public VaultAccessViewPacket accessView(@Nullable Component note, boolean bad) {
+        net.minecraft.server.MinecraftServer server = viewer.server;
+        Team team = vault.ownerTeam();
+        List<VaultAccessViewPacket.Mate> mates = new java.util.ArrayList<>();
+        if (team != null) {
+            team.members().forEach((id, m) -> {
+                if (!id.equals(vault.getOwner())) {
+                    mates.add(new VaultAccessViewPacket.Mate(m.name, online(server, id)));
+                }
+            });
+        }
+        java.util.Set<java.util.UUID> on = new java.util.HashSet<>();
+        for (CoinVaultBlockEntity.Access a : vault.accessList()) {
+            if (online(server, a.id())) {
+                on.add(a.id());
+            }
+        }
+        return new VaultAccessViewPacket(containerId, team == null ? "" : team.name, vault.teamLetIn() != null, mates, on, note, bad);
+    }
+
+    private static boolean online(net.minecraft.server.MinecraftServer server, java.util.UUID id) {
+        return server.getPlayerList().getPlayer(id) != null || com.mrgregles.bsp_core.storage.NetworkStorage.onlineElsewhere(id).isPresent();
+    }
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (viewer != null && vault != null && !locked && ticks++ % 10 == 0) {
+            VaultAccessViewPacket now = accessView(null, false);
+            if (!now.equals(told)) {
+                told = now;
+                BSPNetwork.sendTo(viewer, now);
+            }
+        }
+    }
+
+    private void answer(ServerPlayer player, Component note, boolean bad) {
+        BSPNetwork.sendTo(player, accessView(note, bad));
+    }
+
+    /** Adds the player called {@code typed} to the access list if anyone of that name has ever joined, and answers {@code player}. */
+    public void addByName(ServerPlayer player, String typed) {
+        String name = typed.trim();
+        if (name.isEmpty() || vault == null) {
+            return;
+        }
+        com.mrgregles.bsp_core.bank.Bank.resolveJoined(player.server, name, hit -> {
+            // the network's answer may come a moment later: the vault must still be open, there and theirs
+            if (player.containerMenu != this || vault.isRemoved() || !vault.mayManage(player)) {
+                return;
+            }
+            boolean added = hit != null && vault.addAccess(hit.getKey(), hit.getValue());
+            String key = hit == null ? "access_unknown" : added ? "access_added"
+                    : vault.accessList().size() >= CoinVaultBlockEntity.MAX_ACCESS && !vault.listed(hit.getKey()) ? "access_full" : "access_already";
+            answer(player, Component.translatable("message.bsp_core.vault." + key, hit == null ? name : hit.getValue()), !added);
+        });
     }
 
     // --- synced values ---
@@ -331,6 +405,12 @@ public class CoinVaultMenu extends AbstractContainerMenu {
         }
         if (id == BTN_ALARM) {
             vault.buyAlarm(sp);
+            return true;
+        }
+        if (id == BTN_TEAM && vault.mayManage(sp)) {
+            boolean on = vault.teamLetIn() == null;
+            boolean done = vault.letTeamIn(on);
+            answer(sp, Component.translatable("message.bsp_core.vault." + (!done ? "team_none" : on ? "team_on" : "team_off")), !done);
             return true;
         }
         if (id >= BTN_REMOVE && id < BTN_REMOVE + CoinVaultBlockEntity.MAX_ACCESS && vault.mayManage(sp)) {

@@ -16,7 +16,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "On the $(l)Access$() tab, add the players who may open the vault. They must be online when you add them. They can move coins but cannot change the settings.$(br2)On the $(l)Security$() tab, buy up to three lock levels and an Alarm with coins. The Alarm warns everyone with access the moment someone starts picking the lock.",
+      "text": "On the $(l)Access$() tab, type the name of anyone who has ever joined to let them open the vault, or switch your whole $(l)team$() in. They can move coins but cannot change the settings. The team switch follows your team, and goes off if you leave it.$(br2)On the $(l)Security$() tab, buy up to three lock levels and an Alarm with coins. The Alarm warns everyone with access the moment someone starts picking the lock.",
       "title": "Access and Security"
     },
     {

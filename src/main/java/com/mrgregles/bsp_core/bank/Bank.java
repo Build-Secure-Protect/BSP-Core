@@ -502,6 +502,21 @@ public final class Bank {
         then.accept(fromProfileCache(server, name));
     }
 
+    /** Finds a player who has joined this server or its network, by name, online or not; null when nobody of that name has. */
+    public static void resolveJoined(MinecraftServer server, String name, Consumer<Map.Entry<UUID, String>> then) {
+        ServerPlayer online = server.getPlayerList().getPlayerByName(name);
+        if (online != null) {
+            then.accept(Map.entry(online.getUUID(), online.getGameProfile().getName()));
+            return;
+        }
+        UUID known = BankLedger.get(server).lastSeenByName(name);
+        if (known != null) {
+            then.accept(Map.entry(known, account(server, known).name));
+            return;
+        }
+        NetworkStorage.bankFind(name, then); // answers null at once without a network
+    }
+
     @Nullable
     private static Map.Entry<UUID, String> fromProfileCache(MinecraftServer server, String name) {
         if (server.getProfileCache() == null) {

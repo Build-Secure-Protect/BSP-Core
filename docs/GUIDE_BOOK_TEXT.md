@@ -1376,7 +1376,7 @@ Each tier's blank is crafted around the blank of the tier below it.
 
 An end-game machine built in slices. One slice is 1 wide, 2 high and 3 long. Put blanks in the Blank Hatch and RF in the Power Port, both at the back.
 
-Pressing takes real time, from hours to days by tier, and carries on while you are offline. Coins collect in the tray and must be taken by hand.
+Pressing takes real time, from hours to days by tier, and carries on while you are offline. The coin being made shows in the middle of its lane. Coins collect in the tray and must be taken by hand.
 
 Stuck on a build? Empty your hand and **sneak + right-click** the controller for the step-by-step Assembly Guide.
 
@@ -1424,7 +1424,7 @@ The block keeps its lock and alarm when you break it and place it again.
 
 **Page 3: Access and Security**
 
-On the **Access** tab, add the players who may open the vault. They must be online when you add them. They can move coins but cannot change the settings.
+On the **Access** tab, type the name of anyone who has ever joined to let them open the vault, or switch your whole **team** in. They can move coins but cannot change the settings. The team switch follows your team, and goes off if you leave it.
 
 On the **Security** tab, buy up to three lock levels and an Alarm with coins. The Alarm warns everyone with access the moment someone starts picking the lock.
 

@@ -5628,3 +5628,15 @@ On a copy of a real base in the full pack.
 - [ ] Watch the server's tick time as a base with several 128-block spatial cells jumps (in the dev server: one of them, half full, about 0.2 s at worst, for the jump and for the rollback).
 
 GameTests: `relocation_a_player_away_follows_the_base`, `relocation_rollback_leaves_one_of_a_pet_out_of_reach`, `relocation_rollback_after_a_restore`, `relocation_operator_blocks_and_the_never_list_refuse`, every `_rolled_back_at_home` test, `relocation_exact_back_after_a_raid_at_home_by_a_rollback`, the sweeps `relocation_every_loaded_mod_block_comes_back_by_a_rollback_at_home` and `..._once_broken_at_home` (reports `relocation-sweep-rolled-back-home.txt` and `relocation-sweep-rolled-back-home-broken.txt`); `-PwithPipes`: `relocation_rollback_brings_spatial_cells_back`; `RelocationSharedRollbackGameTests` (Ender Drawer with `-PwithStorage`, Ender Cell with `-PwithPipes`, Ender Storage with `-PwithPipes -PwithMore=<mods folder> -PmoreMods=CodeChickenLib,EnderStorage`).
+
+## Coin Vault access and the coin in the press (2026-12-26, unreleased)
+Network protocol 31: every server and every player needs the same build.
+- [ ] Vault, Access tab: type the name of someone who is offline and has played before. They are on the list with a grey dot, and can open the vault when they join. On a network, also someone who has only joined another server.
+- [ ] A mistyped name: "No player called X has joined", and nobody is added.
+- [ ] Turn TEAM on: a teammate opens the vault, also one who was offline when you turned it on. Invite someone: they get in. Kick them while they have the vault open: it closes.
+- [ ] Leave the team and join it again: the switch is off.
+- [ ] A teammate can move coins, but can't add players, turn the switch, buy upgrades or redeem.
+- [ ] Pick the lock of a vault with an Alarm while its team is let in: the teammates are warned.
+- [ ] Coin Factory: start a press. The blank sits in the middle of its lane, becomes the coin halfway, and its edge fills round. Pointing at the lane says the coin is held there. Look at the controller with Jade.
+- [ ] Break the controller mid-press: the blank drops with the rest. The same with a coin being re-pressed: it drops with its old team stamp.
+- [ ] Both screens at every GUI scale.

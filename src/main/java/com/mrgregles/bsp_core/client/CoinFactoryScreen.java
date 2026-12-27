@@ -28,7 +28,7 @@ import java.util.Locale;
 public class CoinFactoryScreen extends AbstractContainerScreen<CoinFactoryMenu> implements ScreenFit.Fitted {
     private static final int BG = 0xF010151C, SLOT_BG = 0xFF0C0E12, DIM = 0xFF2A2F3A, GHOST = 0xA010151C;
     private static final int TQ = 0xFF19D3B0, IN = 0xFF3A8BFF, OUT = 0xFFFF8A3A, VIO = 0xFFB58CFF, BAD = 0xFFD63B2F, GOLD = 0xFFFFD23A, MUTED = 0x9AA3B5;
-    private static final int LANE_TOP = 20, LANE_BOTTOM = 102, BAR_TOP = 50, BAR_H = 22, PIP_Y = 95, GAUGE_X = 14, GAUGE_Y = 108, POWER_X = 274, POWER_Y = 104, POWER_W = 38, POWER_H = 16;
+    private static final int LANE_TOP = 20, LANE_BOTTOM = 102, BAR_TOP = 50, BAR_H = 22, HELD_Y = 53, PIP_Y = 95, GAUGE_X = 14, GAUGE_Y = 108, POWER_X = 274, POWER_Y = 104, POWER_W = 38, POWER_H = 16;
     /** 0 = off, 1 = on; eased toward the real state every frame so the knob slides. */
     private float powerAnim = -1f;
     /** Operator-only demo switch, in the free space left of the player inventory. */
@@ -85,10 +85,17 @@ public class CoinFactoryScreen extends AbstractContainerScreen<CoinFactoryMenu> 
             int frame = state == CoinFactoryBlockEntity.STATE_TRAY_FULL ? OUT : state == CoinFactoryBlockEntity.STATE_PRESSING ? (re ? VIO : DIM) : BAD;
             g.fill(lx, y + LANE_TOP, lx + 28, y + LANE_BOTTOM, frame);
             g.fill(lx + 1, y + LANE_TOP + 1, lx + 27, y + LANE_BOTTOM - 1, SLOT_BG);
-            // progress bar, filling from the back (top) toward the tray
-            g.fill(sx + 4, y + BAR_TOP, sx + 12, y + BAR_TOP + BAR_H, DIM);
-            float p = menu.jobTier(i) == null ? 0 : menu.progress(i);
-            g.fill(sx + 4, y + BAR_TOP, sx + 12, y + BAR_TOP + Math.round(BAR_H * Mth.clamp(p, 0, 1)), state == CoinFactoryBlockEntity.STATE_TRAY_FULL ? OUT : re ? VIO : TQ);
+            // the press: the coin it holds, with its edge filling round it; an empty bar when it holds none
+            CoinTier tier = menu.jobTier(i);
+            if (tier == null) {
+                g.fill(sx + 4, y + BAR_TOP, sx + 12, y + BAR_TOP + BAR_H, DIM);
+            } else {
+                float p = Mth.clamp(menu.progress(i), 0, 1);
+                ring(g, sx - 2, y + HELD_Y - 2, p, p >= 1f ? OUT : re ? VIO : TQ);
+                ItemStack coin = new ItemStack(re || p >= 0.5f ? tier.coin() : ModItems.BLANKS.get(tier).get());
+                g.renderFakeItem(coin, sx, y + HELD_Y);
+                g.renderItemDecorations(font, coin, sx, y + HELD_Y, "1");
+            }
             for (int k = 0; k < CoinFactoryBlockEntity.MOTIVATOR_CELLS; k++) {
                 g.fill(sx + k * 6, y + PIP_Y, sx + k * 6 + 4, y + PIP_Y + 4, k < menu.motivators(i) ? VIO : DIM);
             }
@@ -127,6 +134,22 @@ public class CoinFactoryScreen extends AbstractContainerScreen<CoinFactoryMenu> 
         OperatorDemo.draw(g, font, x + DEMO_X, y + DEMO_Y, menu.getFactory() != null && menu.getFactory().isDemo(), mouseX, mouseY);
     }
 
+    /** A 20 px square edge, 2 px thick, filled clockwise from the middle of its top to {@code p}. */
+    private static void ring(GuiGraphics g, int x, int y, float p, int colour) {
+        g.fill(x, y, x + 20, y + 20, DIM);
+        int left = Math.round(80 * p), n = Math.min(left, 10);
+        g.fill(x + 10, y, x + 10 + n, y + 2, colour);
+        n = Mth.clamp(left - 10, 0, 20);
+        g.fill(x + 18, y, x + 20, y + n, colour);
+        n = Mth.clamp(left - 30, 0, 20);
+        g.fill(x + 20 - n, y + 18, x + 20, y + 20, colour);
+        n = Mth.clamp(left - 50, 0, 20);
+        g.fill(x, y + 20 - n, x + 2, y + 20, colour);
+        n = Mth.clamp(left - 70, 0, 10);
+        g.fill(x, y, x + n, y + 2, colour);
+        g.fill(x + 2, y + 2, x + 18, y + 18, SLOT_BG);
+    }
+
     private void small(GuiGraphics g, Component text, int x, int y, int colour) {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
@@ -153,12 +176,18 @@ public class CoinFactoryScreen extends AbstractContainerScreen<CoinFactoryMenu> 
         Component st = Component.translatable("gui.bsp_core.hud." + state);
         g.drawString(font, st, imageWidth - 10 - font.width(st), 8, state.equals("working") ? TQ & 0xFFFFFF : 0xFF6B5C, false);
 
-        int motivators = 0, plasma = 0;
+        int motivators = 0, plasma = 0, held = 0;
         for (int i = 0; i < n; i++) {
+            held += menu.jobTier(i) == null ? 0 : 1;
             String num = String.valueOf(i + 1);
             g.drawString(font, num, laneLeft(i) + 14 - font.width(num) / 2, LANE_TOP + 2, MUTED, false);
             motivators += menu.motivators(i);
             plasma += menu.plasmaRate(i);
+        }
+
+        if (held > 0) {
+            int from = 10 + font.width(title.getString().toUpperCase(Locale.ROOT)) + 8, to = imageWidth - 10 - font.width(st) - 6;
+            small(g, Component.translatable(held == 1 ? "gui.bsp_core.factory.held_one" : "gui.bsp_core.factory.held", held), from, 9, to - from, GOLD & 0xFFFFFF);
         }
 
         g.drawString(font, Component.translatable("gui.bsp_core.hud.rf"), GAUGE_X, GAUGE_Y, MUTED, false);
@@ -188,6 +217,10 @@ public class CoinFactoryScreen extends AbstractContainerScreen<CoinFactoryMenu> 
         List<Component> tip = new ArrayList<>();
         tip.add(Component.translatable("gui.bsp_core.factory.lane", lane + 1));
         CoinTier tier = menu.jobTier(lane);
+        if (tier != null) {
+            tip.add(Component.translatable("gui.bsp_core.factory." + (menu.progress(lane) >= 1f ? "held_done" : menu.repressing(lane) ? "held_repress" : "held_making"),
+                    Component.translatable("tier.bsp_core." + tier.key)).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        }
         switch (menu.state(lane)) {
             case CoinFactoryBlockEntity.STATE_NEEDS_BLANK -> tip.add(Component.translatable("gui.bsp_core.factory.need.blank"));
             case CoinFactoryBlockEntity.STATE_NEEDS_RF -> tip.add(Component.translatable("gui.bsp_core.factory.need.rf_short"));
@@ -198,10 +231,10 @@ public class CoinFactoryScreen extends AbstractContainerScreen<CoinFactoryMenu> 
             case CoinFactoryBlockEntity.STATE_COIN_DONE -> tip.add(Component.translatable("gui.bsp_core.factory.coin_done"));
             default -> {
                 if (tier != null && menu.repressing(lane)) {
-                    tip.add(Component.translatable("gui.bsp_core.factory.repressing", Component.translatable("tier.bsp_core." + tier.key), duration(menu.remainingSeconds(lane))));
+                    tip.add(Component.translatable("gui.bsp_core.factory.left", duration(menu.remainingSeconds(lane))));
                     tip.add(Component.translatable("gui.bsp_core.factory.repress_note").withStyle(net.minecraft.ChatFormatting.GRAY));
                 } else if (tier != null) {
-                    tip.add(Component.translatable("gui.bsp_core.factory.pressing", Component.translatable("tier.bsp_core." + tier.key), duration(menu.remainingSeconds(lane))));
+                    tip.add(Component.translatable("gui.bsp_core.factory.left", duration(menu.remainingSeconds(lane))));
                 } else {
                     tip.add(Component.translatable("gui.bsp_core.factory.starting"));
                 }
@@ -251,7 +284,7 @@ public class CoinFactoryScreen extends AbstractContainerScreen<CoinFactoryMenu> 
         }
     }
 
-    static String duration(long seconds) {
+    public static String duration(long seconds) {
         long d = seconds / 86400, h = (seconds % 86400) / 3600, m = (seconds % 3600) / 60, s = seconds % 60;
         if (d > 0) return d + "d " + h + "h " + m + "m";
         if (h > 0) return h + "h " + m + "m " + s + "s";

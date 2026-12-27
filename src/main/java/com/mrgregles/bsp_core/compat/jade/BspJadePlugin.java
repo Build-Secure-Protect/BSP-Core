@@ -440,7 +440,14 @@ public class BspJadePlugin implements IWailaPlugin {
             } else if (accessor.getBlockEntity() instanceof com.mrgregles.bsp_core.machine.MachineBlockEntity machine && machine.plasmaRate() > 0) {
                 data.putInt("BoostRate", machine.plasmaRate());
                 data.putDouble("BoostFactor", machine.plasmaFactor());
-            } else if (accessor.getBlockEntity() instanceof com.mrgregles.bsp_core.coin.CoinFactoryBlockEntity slice && slice.plasmaRate() > 0) {
+            }
+            if (accessor.getBlockEntity() instanceof com.mrgregles.bsp_core.coin.CoinFactoryBlockEntity slice && slice.getJobTier() != null) {
+                data.putString("HeldTier", slice.getJobTier().key);
+                data.putBoolean("HeldRepress", slice.isRepressing());
+                data.putFloat("HeldDone", slice.progressFraction());
+                data.putLong("HeldLeft", slice.isWorking() ? slice.remainingSeconds() : -1);
+            }
+            if (accessor.getBlockEntity() instanceof com.mrgregles.bsp_core.coin.CoinFactoryBlockEntity slice && slice.plasmaRate() > 0) {
                 data.putInt("BoostRate", slice.plasmaRate());
                 data.putDouble("BoostFactor", slice.plasmaFactor());
             }
@@ -449,6 +456,16 @@ public class BspJadePlugin implements IWailaPlugin {
         @Override
         public void appendTooltip(snownee.jade.api.ITooltip tooltip, BlockAccessor accessor, snownee.jade.api.config.IPluginConfig config) {
             net.minecraft.nbt.CompoundTag d = accessor.getServerData();
+            if (d.contains("HeldTier")) { // the coin in a factory slice's press
+                float done = d.getFloat("HeldDone");
+                var tier = net.minecraft.network.chat.Component.translatable("tier.bsp_core." + d.getString("HeldTier"));
+                tooltip.add(net.minecraft.network.chat.Component.translatable("jade.bsp_core.press_" + (done >= 1f ? "done" : d.getBoolean("HeldRepress") ? "again" : "making"), tier, (int) (done * 100))
+                        .withStyle(net.minecraft.ChatFormatting.GOLD));
+                if (done < 1f && d.getLong("HeldLeft") >= 0) {
+                    tooltip.add(net.minecraft.network.chat.Component.translatable("gui.bsp_core.factory.left", com.mrgregles.bsp_core.client.CoinFactoryScreen.duration(d.getLong("HeldLeft")))
+                            .withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            }
             if (d.contains("PlasmaDraw")) {
                 int draw = d.getInt("PlasmaDraw");
                 tooltip.add(net.minecraft.network.chat.Component.translatable(draw > 0 ? "jade.bsp_core.extractor_draw" : "jade.bsp_core.extractor_idle", draw)

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vault access and coin press concepts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Pixelify+Sans:wght@400;500&display=swap">
+<style>
+/* Coin Vault ACCESS tab and Coin Factory screen, three looks each. GUI px, drawn at 3x and 2.6x. Sample data. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0e12);--ink:light-dark(#14161b,#e8eaf0);--mut:light-dark(#555b69,#a2abbc);--gold:light-dark(#ffd23a,#4a3a05);--teal:light-dark(#19d3b0,#063d34)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.t{max-width:1040px;margin:auto;padding:0 16px}
+header.t{padding-top:32px}
+h1{font:600 38px/1.05 Oswald,sans-serif;margin:0 0 10px}h2{font:600 32px/1.05 Oswald,sans-serif;margin:0 0 8px}h3{font:600 23px/1.15 Oswald,sans-serif;margin:0 0 4px}
+p{margin:0 0 10px;max-width:70ch}.mut{color:var(--mut)}
+.part{padding:26px 0 34px;margin-top:22px}.vault{background:var(--gold)}.fact{background:var(--teal)}
+article{margin-top:24px}.stage{overflow-x:auto;padding:10px 16px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ctl button{font:600 15px "IBM Plex Sans";min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}.ctl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:2px solid #ff7a1a;outline-offset:1px}
+.fr{margin:auto;position:relative}
+.g{position:absolute;left:0;top:0;transform-origin:0 0;background:#10151C;color:#E6EAF2;font:400 8px/9px "Pixelify Sans",monospace}
+.g>*,.g .a,.g .a>*{position:absolute}.g .s{font-size:6.4px;line-height:7px}.g img{width:16px;height:16px;image-rendering:pixelated;display:block}
+.g button{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;text-align:center}.g button:focus-visible{outline:1px solid #ff7a1a}
+.g .m{color:#9AA3B5}.g .y{color:#FFD23A}.g .q{color:#19D3B0}.g .r{color:#FF6B5C}.tip .m{color:#aab}.tip .y{color:#FFD23A}.tip .r{color:#FF6B5C}
+.nw{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot{width:18px;height:18px;border:1px solid #3A3F4B;background:#0C0E12}
+.g input{all:unset;position:absolute;box-sizing:border-box;background:#0C0E12;box-shadow:inset 0 0 0 1px #2A2F3A;color:#E6EAF2;padding:0 4px;font:400 8px/18px "Pixelify Sans"}
+.sw{width:22px;height:10px;background:#2A2F3A;box-shadow:inset 0 0 0 1px #3A4150}.sw::after{content:"";position:absolute;left:1px;top:1px;width:9px;height:8px;background:#9AA3B5}.sw.on{background:#0f5b4d;box-shadow:inset 0 0 0 1px #19D3B0}.sw.on::after{left:12px;background:#19D3B0}
+.dot{width:4px;height:4px;background:#555c6b}.dot.on{background:#19D3B0}
+.box{background:#0C0E12;box-shadow:inset 0 0 0 1px #2A2F3A}
+.tip{position:fixed;z-index:9;pointer-events:none;background:#140a1ef5;border:2px solid #3b1a78;color:#fff;padding:8px 11px;font:400 17px/1.35 "Pixelify Sans";max-width:330px;display:none}
+.jade{display:inline-block;background:#131313;border:2px solid #4a4a4a;color:#fff;padding:9px 13px;font:400 17px/1.4 "Pixelify Sans"}
+.jade b{font-weight:500}.jade span{color:#aab}
+</style>
+</head>
+<body>
+<header class="t"><h1>Vault access and coin press</h1>
+<p>Three looks for the Coin Vault’s Access tab, then three for the Coin Factory. Everything can be clicked. The names, teams and times are made up, and presses run very fast here.</p></header>
+<section class="part vault"><div class="t"><h2>Coin Vault: who can open it</h2>
+<p>Turn the team on and off, remove someone, or type a name and press Add. <b>Wrenna</b>, <b>Oswin</b> and <b>Tully_9</b> are offline but have played before, so they can be added. Any other name is refused.</p>
+<div class="ctl" id="own"><button aria-pressed="true">Owner is in a team</button><button aria-pressed="false">Owner has no team</button></div></div><div id="va"></div></section>
+<section class="part fact"><div class="t"><h2>Coin Factory: the coin being made</h2>
+<p>Point at a slice to read what it is doing. Slice 5 presses an old coin again, slice 7 waits because its tray is full, and slice 8 has no blank.</p></div><div id="fa"></div>
+<div class="t"><article><h3>Looking at the factory (Jade), the same in all three</h3><div class="jade"><b>Shatter Coin Factory Controller</b><br>1 Gold coin being made: 62%<br><span>41m 10s left</span></div></article></div></section>
+<div class="tip" id="tip"></div>
+<script>
+{
+const IMG={"copper": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkklEQVR42mNgwAG+fPv1HxkzEAvQNZJkECHNJ8/dAGOCmp/PSkLBJ4qtwBhmAIYh+DR3eSnBDUA2pGvCnP8YBmCzGd0AsBhQM9wAXLbj0oxsANgQbAbANJNlAIZiPF7AMACbbdhcg2IAcjjg0ow3EGEGwKKHkAEYtsMAciLB6RVcmtENQVaIDePNDxRpxmcQLnUA0xAmUVmGyD8AAAAASUVORK5CYII=", "copperB": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAf0lEQVR42mNgwAG+fPv1HxkzEAvQNZJkECHNJ8/dAGOCmvfN60bBaxrSwBhmAIYhxGhGN6Rrwpz/GAYQ0gzDIM1wA3DZjkszsgFgQ7AZgE8zQQMIacZrADGaMQxADgdSDUCJBVj0kGw7DCAnEpI1oxuCrBAbxpsfKNKMzyBc6gAfsjN9+QXKAAAAAABJRU5ErkJggg==", "gold": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkklEQVR42mNgwAG+fPv1HxkzEAvQNZJkECHNJ8/dAGOCmv8/qkLBnw7qgTHMAAxD8Gne0cYNNwDZkK4Jc/5jGIDNZnQDQBikGW4ALttxaUY2AGwINgNgmskyAF0xPi9gGIDNNmyuQTEAORxwacYbiDADYNFDyAAM22EAOZHg8gpOzeiGICvEhvHmB4o04zMIlzoAvTpLT298i8sAAAAASUVORK5CYII=", "goldB": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAgElEQVR42mNgwAG+fPv1HxkzEAvQNZJkECHNJ8/dAGOCms/va0PBh1cngDHMAAxDiNGMbkjXhDn/MQwgpBmGQZrhBuCyHZdmZAPAhmAzAJ9mggYQ0ozXAGI0YxiAHA6kGoASC7DoIdl2GEBOJCRrRjcEWSE2jDc/UKQZn0G41AEABoVG/TVwIQUAAAAASUVORK5CYII=", "diamond": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAkklEQVR42mNgwAG+fPv1HxkzEAvQNZJkECHNJ8/dAGOCmk/+/o+C859/AmOYARiG4NOsvXIH3ABkQ7omzPmPYQA2m9ENAGGQZrgBuGzHpRnZALAh2AyAaSbLAHTF+LyAYQA227C5BsUA5HDApRlvIMIMgEUPIQMwbIcB5ESCyys4NaMbgqwQG8abHyjSjM8gXOoAuN9tYffehokAAAAASUVORK5CYII=", "diamondB": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAgElEQVR42mNgwAG+fPv1HxkzEAvQNZJkECHNJ8/dAGOCmmeeu46Cqw+cBmOYARiGEKMZ3ZCuCXP+YxhASDMMgzTDDcBlOy7NyAaADcFmAD7NBA0gpBmvAcRoxjAAORxINQAlFmDRQ7LtMICcSEjWjG4IskJsGG9+oEgzPoNwqQMAcV1ZU+ckBnQAAAAASUVORK5CYII="},$=(q,e=document)=>e.querySelector(q),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const KNOWN={wrenna:'Wrenna',oswin:'Oswin',tully_9:'Tully_9',marlow:'Marlow',briar_k:'Briar_K'},ON=new Set(['Marlow','Kestrel_','Dunstan']);
+const TEAM=['Kestrel_','Dunstan','Ilse_V','Fennimore'],TN='The Ironvale Company';
+let team=true;const V={};
+const at=(x,y,w,h)=>`left:${x}px;top:${y}px;`+(w?`width:${w}px;`:'')+(h?`height:${h}px;`:'');
+const tx=(x,y,s,c='',w)=>`<div class="nw ${c}" style="${at(x,y,w)}">${s}</div>`;
+function inv(x,y){let o='';for(let r=0;r<4;r++)for(let c=0;c<9;c++)o+=`<div class="slot" style="${at(x+c*18-1,y+(r<3?r*18:58)-1)}"></div>`;return o}
+const X=17,R=179;
+function vault(k){const s=V[k];let o=tx(X,6,'COIN VAULT','y');
+ ['STORAGE','ACCESS','SECURITY','INTEREST'].forEach((t,i)=>o+=`<div class="s nw" style="${at(X+i*41,20,39,13)}text-align:center;line-height:13px;box-shadow:inset 0 0 0 1px ${i==1?'#FFD23A':'#2A2F3A'};color:${i==1?'#FFD23A':'#9AA3B5'}">${t}</div>`);
+ const row=(n,x,y,w,i)=>`<div class="dot ${ON.has(n)?'on':''}" style="${at(x,y+3)}"></div>`+tx(x+7,y,esc(n),ON.has(n)?'':'m',w-18)+(i==null?'':`<button class="r" data-x="${i}" aria-label="Remove ${esc(n)}" style="${at(x+w-10,y-1,10,11)}">x</button>`);
+ const sw=(x,y)=>`<button class="sw ${s.on?'on':''}" data-t role="switch" aria-checked="${s.on}" aria-label="Team can open" ${team?'':'disabled'} style="${at(x,y,22,10)}"></button>`;
+ if(k=='A'){
+  o+=`<div class="box" style="${at(X,37,162,17)}${s.on?'box-shadow:inset 0 0 0 1px #19D3B0':''}"></div>`+tx(X+5,41,team?'TEAM '+TN:'You are in no team',team?s.on?'q':'':'m',125)+(team?sw(X+136,40.5):'');
+  o+=tx(X,57,`ALSO ADDED (${s.l.length} of 8)`,'m s');s.l.forEach((n,i)=>o+=row(n,X+i%2*81,65+(i>>1)*10.5,79,i));if(!s.l.length)o+=tx(X,67,'Nobody else','m s')}
+ if(k=='B'){
+  o+=`<div class="box" style="${at(X,37,79,68)}"></div><div class="box" style="${at(X+83,37,79,68)}"></div>`+tx(X+4,41,'TEAM',s.on?'q':'m')+(team?sw(X+53,40):'')+tx(X+87,41,`PLAYERS ${s.l.length}/8`,'m',70);
+  if(team)TEAM.forEach((n,i)=>o+=`<div style="${at(X+4,54+i*10)}opacity:${s.on?1:.4}">${row(n,0,0,72)}</div>`.replace('<div style','<div class="a" style'));else o+=tx(X+4,54,'You are in no','m s')+tx(X+4,62,'team','m s');
+  const p=Math.min(s.p,Math.max(0,s.l.length-4));s.p=p;s.l.slice(p,p+4).forEach((n,i)=>o+=row(n,X+87,54+i*10,72,p+i));
+  if(s.l.length>4)o+=`<button class="y s" data-p style="${at(X+118,94,40,10)}line-height:10px">${p?'back':(s.l.length-4)+' more'}</button>`}
+ if(k=='C'){
+  const all=[...(s.on&&team?TEAM.map(n=>[n,-1]):[]),...s.l.map((n,i)=>[n,i])],mx=Math.max(0,all.length-6);s.p=Math.min(s.p,mx);
+  o+=`<div class="box" style="${at(X,37,162,68)}"></div>`;all.slice(s.p,s.p+6).forEach(([n,i],j)=>{const y=40+j*10.6;o+=row(n,X+5,y,i<0?100:154,i<0?null:i)+(i<0?tx(X+112,y+1,'TEAM','q s',40):tx(X+112,y+1,'ADDED','m s',30))});
+  if(!all.length)o+=tx(X+5,41,'Only you can open it','m');
+  if(mx)o+=`<div style="${at(X+159,38+s.p/mx*30,2,36)}background:#9AA3B5"></div>`}
+ const tw=k=='C'?52:0,iw=108-tw;
+ if(k=='C')o+=`<button class="s ${team?s.on?'r':'q':'m'}" data-t ${team?'':'disabled'} style="${at(X,107,48,18)}line-height:18px;box-shadow:inset 0 0 0 1px currentColor">${s.on&&team?'- TEAM':'+ TEAM'}</button>`;
+ o+=`<input id="n${k}" aria-label="Player name" maxlength="16" autocomplete="off" placeholder="${k=='C'?'name':'player name'}" value="${esc(s.v)}" style="${at(X+tw,107,iw,18)}"><button data-a style="${at(R-50,107,50,18)}line-height:18px;background:#2b2408;box-shadow:inset 0 0 0 1px #FFD23A;color:#FFD23A">Add</button>`;
+ o+=tx(X,130,s.msg?esc(s.msg):s.on&&team?`Your whole team can open this, also offline`:'Green dot: online now','s '+(s.msg?s.bad?'r':'q':'m'),162);
+ return o+inv(18,144)}
+const VD={A:['One switch, then the names','The team is a single line with a switch, and added players sit under it as they do now. The least to learn.'],B:['Team beside players','Every teammate is listed on the left, so you see exactly who the switch lets in. Longer player lists need a second page.'],C:['One list of everyone','Team and added players in one scrolling list, each marked. The team is added with a key, like a name.']};
+$('#va').innerHTML=Object.keys(VD).map(k=>`<article><div class="t"><h3>${k}. ${VD[k][0]}</h3><p>${VD[k][1]}</p></div><div class="stage"><div class="fr" style="width:588px;height:678px"><div class="g" id="v${k}" style="width:196px;height:226px;transform:scale(3);box-shadow:0 0 0 1px #FFD23A"></div></div></div></article>`).join('');
+const dv=k=>$('#v'+k).innerHTML=vault(k);
+for(const k in VD){V[k]={on:k!='C',l:['Marlow','Briar_K'],v:'',p:0,msg:''};dv(k);const e=$('#v'+k),s=V[k];
+ const add=()=>{const v=s.v.trim(),n=KNOWN[v.toLowerCase()];if(!v)return;s.bad=1;if(!n)s.msg=`No player called ${v} has joined`;else if(s.l.includes(n))s.msg=n+' already has access';else if(s.l.length>7)s.msg='The list is full';else{s.l.push(n);s.msg=n+' can open this vault now';s.bad=0;s.p=99;s.v=''}dv(k);$('#n'+k).focus()};
+ e.addEventListener('input',x=>s.v=x.target.value);e.addEventListener('keydown',x=>{if(x.key=='Enter'&&x.target.tagName=='INPUT')add()});
+ e.addEventListener('click',x=>{const b=x.target.closest('button');if(!b)return;s.msg='';if('t'in b.dataset)s.on=!s.on;else if('a'in b.dataset)return add();else if('p'in b.dataset)s.p=s.p?0:4;else{const n=s.l.splice(+b.dataset.x,1)[0];s.msg=n+' can no longer open it';s.bad=0}dv(k)});
+ e.addEventListener('wheel',x=>{if(k=='C'){x.preventDefault();s.p=Math.max(0,s.p+Math.sign(x.deltaY));dv(k)}},{passive:false})}
+$('#own').addEventListener('click',x=>{if(x.target.tagName!='BUTTON')return;team=x.target==$('#own').children[0];[...$('#own').children].forEach(b=>b.setAttribute('aria-pressed',b==x.target));for(const k in VD){V[k].msg='';if(!team)V[k].on=false;dv(k)}});
+
+const N={copper:'Copper',gold:'Gold',diamond:'Diamond'};
+const L=[['gold',.62,12,3],['gold',.2,12,0],['copper',.85,30,5],['copper',.4,30,1],['gold',.5,3,0,'re'],['diamond',.3,4,1],['copper',1,8,64,'full'],['gold',0,0,2,'none'],['diamond',.75,2,0],['gold',.05,9,4]].map(([t,p,b,o,s])=>({t,p,b,o,s}));
+const FD={A:['The coin fills in','The coin itself takes the bar’s place: grey at first, then its colour runs down it like the bar did. A small 1 shows it is one coin.'],B:['A held slot','The coin sits in its own slot between the blank and the tray, and the slot’s edge fills round it. It reads as “an item is in here”.'],C:['The coin travels, with a count','The coin moves from the blank to the tray along the bar. A panel by your inventory counts every coin being made.']};
+$('#fa').innerHTML=Object.keys(FD).map(k=>`<article><div class="t"><h3>${k}. ${FD[k][0]}</h3><p>${FD[k][1]}</p></div><div class="stage"><div class="fr" style="width:848px;height:588px"><div class="g" id="f${k}" style="width:326px;height:226px;transform:scale(2.6);box-shadow:0 0 0 1px #19D3B0"></div></div></div></article>`).join('');
+const im=(t,x,y,e='')=>`<img alt="" src="${IMG[t]}" style="position:absolute;${at(x,y,16,16)}${e}">`;
+const cnt=(n,x,y)=>`<div style="${at(x-4,y+9,21)}text-align:right;text-shadow:1px 1px #000">${n}</div>`;
+function fac(k){const busy=L.filter(l=>l.s!='none');let o=tx(10,8,'SHATTER COIN FACTORY','q')+tx(200,8,'NEEDS ATTENTION','r',116).replace('style="','style="text-align:right;');
+ if(k!='C')o=o.replace('</div>',`</div>`)+tx(118,8.5,`${busy.length} coins being made`,'s y',80);
+ L.forEach((l,i)=>{const x=13+i*30+7,lx=x-6,c=l.s=='full'?'#FF8A3A':l.s=='none'?'#D63B2F':l.s=='re'?'#B58CFF':'#19D3B0';
+  o+=`<div data-l="${i}" style="${at(lx,20,28,82)}background:#0C0E12;box-shadow:inset 0 0 0 1px ${l.s?c:'#2A2F3A'}"></div>`+`<div class="m" style="${at(lx,22,28)}text-align:center;pointer-events:none">${i+1}</div>`;
+  let q=`<div class="slot" style="${at(x-1,30)}border-color:#3A8BFF"></div><div class="slot" style="${at(x-1,74)}border-color:#FF8A3A"></div>`;
+  q+=l.b?im(l.s=='re'?l.t:l.t+'B',x,31)+(l.b>1?cnt(l.b,x,31):''):im('copperB',x,31,'opacity:.25');if(l.o)q+=im(l.t,x,75)+(l.o>1?cnt(l.o,x,75):'');
+  const p=l.p,src=l.s=='re'?l.t:l.t+'B',one=y=>`<div class="s" style="${at(x+12,y)}color:#fff;text-shadow:1px 1px #000">1</div>`;
+  if(l.s=='none')q+=`<div style="${at(x+4,50,8,22)}background:#2A2F3A"></div>`;
+  else if(k=='A')q+=im(src,x,53,'filter:grayscale(1) brightness(.45);')+im(l.t,x,53,`clip-path:inset(0 0 ${100-p*100}% 0);`)+`<div style="${at(x-3,53+16*p-.5,22,1)}background:${c}"></div>`+one(62);
+  else if(k=='B')q+=`<div style="${at(x-2,51,20,20)}background:conic-gradient(${c} ${p*360}deg,#2A2F3A 0)"></div><div style="${at(x-.5,52.5,17,17)}background:#0C0E12"></div>`+im(p<.5?src:l.t,x,53)+one(62);
+  else q+=`<div style="${at(x+6,49,4,24)}background:#2A2F3A"></div><div style="${at(x+6,49,4,24*p)}background:${c}"></div>`+im(p<.5?src:l.t,x+2,49+p*12,'width:12px;height:12px;');
+  for(let j=0;j<3;j++)q+=`<div style="${at(x+j*6,95,4,4)}background:${j<(i%4)?'#B58CFF':'#2A2F3A'}"></div>`;
+  o+=`<div style="position:absolute;left:0;top:0;pointer-events:none">${q.replace(/<div (class="[^"]*" )?style="/g,(m,a)=>`<div ${a||''}style="position:absolute;`)}</div>`});
+ o+=tx(14,108,'RF','m');for(let i=0;i<12;i++)o+=`<div style="${at(44+i*9,107,7,8)}background:${i<9?'#FFD23A':'#2A2F3A'}"></div>`;
+ o+=tx(158,108,'PLASMA','m')+[0,1,2,3,4,5].map(i=>`<div style="${at(196+i*7,107,5,8)}background:${i<3?'#4CB2FA':'#2A2F3A'}"></div>`).join('')+tx(246,109,'POWER','m s')+`<div style="${at(274,104,38,16)}box-shadow:0 0 0 1px #19D3B0;background:#0C0E12"></div><div style="${at(298,106,12,12)}background:#C9CED8"></div>`;
+ o+=tx(14,122,'Owner: Kestrel_   Slices: 10/10   Motivators: 13','m s',240)+tx(82,133,'Inventory','m')+inv(82,144);
+ if(k=='C'){o+=`<div class="box" style="${at(250,143,68,75)}box-shadow:inset 0 0 0 1px #FFD23A"></div>`+tx(255,147,'BEING MADE','y s',60);let y=157;for(const t in N){const n=busy.filter(l=>l.t==t).length;if(n){o+=im(t,254,y,'width:12px;height:12px;')+tx(270,y+2,n+' '+N[t],'',46);y+=14}}o+=tx(255,201,'Held in the bars,','m s',62)+tx(255,208,'not lost','m s',62)}
+ return o}
+const df=()=>{for(const k in FD)$('#f'+k).innerHTML=fac(k)};df();
+const tip=$('#tip');let hov=null;
+const say=i=>{const l=L[i],n=N[l.t],left=Math.ceil((1-l.p)*108);return `<div>Slice ${i+1}</div>`+(l.s=='none'?'<div class="r">Needs a coin blank</div><div class="m">No coin is being made here.</div>':l.s=='full'?`<div class="y">1 ${n} coin is finished and held here. It is not lost.</div><div class="r">Tray is full: take the coins out</div>`:`<div class="y">1 ${n} coin is being ${l.s=='re'?'re-pressed':'made'} here. It is not lost.</div><div>${Math.floor(l.p*100)}%, ${left>59?'1h ':''}${left%60}m left</div>`)};
+addEventListener('pointermove',e=>{const h=e.target.closest?.('[data-l]');hov=h?+h.dataset.l:null;tip.style.display=h?'block':'none';if(h){tip.innerHTML=say(hov);tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-6,e.clientX+16))+'px';tip.style.top=Math.min(innerHeight-tip.offsetHeight-6,e.clientY+14)+'px'}});
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{for(const l of L){if(l.s=='full'||l.s=='none')continue;l.p+=.004;if(l.p>=1){l.o=Math.min(63,l.o+1);l.p=0;l.b=l.b>1?l.b-1:12}}df();if(hov!=null)tip.innerHTML=say(hov)},200);
+}
+</script>
+</body>
+</html>

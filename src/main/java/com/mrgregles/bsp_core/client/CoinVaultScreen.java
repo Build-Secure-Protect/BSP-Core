@@ -3,6 +3,7 @@ package com.mrgregles.bsp_core.client;
 import com.mrgregles.bsp_core.BSPConfig;
 import com.mrgregles.bsp_core.network.BSPNetwork;
 import com.mrgregles.bsp_core.network.VaultAccessPacket;
+import com.mrgregles.bsp_core.network.VaultAccessViewPacket;
 import com.mrgregles.bsp_core.registry.ModItems;
 import com.mrgregles.bsp_core.vault.CoinVaultBlockEntity;
 import com.mrgregles.bsp_core.vault.CoinVaultMenu;
@@ -24,7 +25,7 @@ import java.util.Locale;
  * <ul>
  *   <li><b>Storage</b>: the 27 coin slots of one vault block, arrows to page through a joined
  *       vault, and the interest strip with its Redeem button.</li>
- *   <li><b>Access</b>: the players who may open the vault; the owner adds and removes names.</li>
+ *   <li><b>Access</b>: the owner's team with its switch on the left, the players added by name on the right.</li>
  *   <li><b>Security</b>: the lock level and the alarm, each bought with a specific coin.</li>
  * </ul>
  * A player without access gets the locked view instead: what picking the lock takes, and the button to start.
@@ -33,12 +34,19 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
     private static final int BG = 0xF010151C, SLOT_BG = 0xFF0C0E12, DIM = 0xFF2A2F3A, GOLD = 0xFFFFD23A, TQ = 0xFF19D3B0, BAD = 0xFFD63B2F, MUTED = 0x9AA3B5,
             TEXT = 0xE6EAF2, HOVER = 0xFF3A3210;
     private static final int X0 = CoinVaultMenu.SLOT_X, RIGHT = X0 + 162, TAB_Y = 20, TAB_W = 39, TAB_H = 13, TAB_GAP = 2, BODY_Y = 37,
-            STRIP_Y = 107, BTN_X = RIGHT - 50, BTN_W = 50, BTN_H = 18, ROW_H = 13, COL_W = 81;
+            STRIP_Y = 107, BTN_X = RIGHT - 50, BTN_W = 50, BTN_H = 18;
     private static final String[] TABS = {"storage", "access", "security", "interest"};
     /** The INTEREST tab's columns: XP, Tetrium, Illyrium. */
     private static final int[] COLS = {X0 + 50, X0 + 86, X0 + 128};
+    /** The Access tab: two boxes side by side, five names each, or four and a key to the next ones. */
+    private static final int BOX_W = 79, BOX_H = 68, BOX2 = X0 + 83, NAMES_Y = BODY_Y + 17, NAME_H = 10, SW_X = X0 + 53, SW_Y = BODY_Y + 3, SW_W = 22, SW_H = 10;
     @Nullable
     private EditBox nameBox;
+    private int teamPage, namePage;
+    /** The server's answer to the last thing done on the Access tab. */
+    @Nullable
+    private Component note;
+    private boolean noteBad;
 
     public CoinVaultScreen(CoinVaultMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -55,7 +63,7 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
             nameBox = new EditBox(font, leftPos + X0 + 4, topPos + STRIP_Y + 5, 100, 10, tr("add_hint"));
             nameBox.setMaxLength(16);
             nameBox.setBordered(false);
-            nameBox.setHint(tr("add_hint"));
+            nameBox.setHint(tr("add_hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
             addRenderableWidget(nameBox);
             setTab(menu.tab);
         }
@@ -102,6 +110,7 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
 
     private void setTab(int tab) {
         menu.tab = tab;
+        note = null;
         if (nameBox != null) {
             nameBox.setVisible(tab == CoinVaultMenu.TAB_ACCESS && manager());
             nameBox.setFocused(false);
@@ -111,8 +120,35 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
     private void addName() {
         if (nameBox != null && !nameBox.getValue().isBlank()) {
             BSPNetwork.CHANNEL.sendToServer(new VaultAccessPacket(nameBox.getValue().trim()));
-            nameBox.setValue("");
         }
+    }
+
+    /** What the server says about the owner's team and who is online, and its answer to a name or the switch. */
+    public static void receive(VaultAccessViewPacket msg) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.screen instanceof CoinVaultScreen s && s.menu.containerId == msg.menu()) {
+            s.menu.access = msg;
+            if (msg.note() != null) {
+                s.note = msg.note();
+                s.noteBad = msg.bad();
+                if (!msg.bad() && s.nameBox != null) {
+                    s.nameBox.setValue("");
+                }
+            }
+        }
+    }
+
+    private boolean hasTeam() {
+        return menu.access != null && !menu.access.team().isEmpty();
+    }
+
+    /** How many of {@code n} names one page shows: five, or four beside the key when there are more. */
+    private static int perPage(int n) {
+        return n > 5 ? 4 : 5;
+    }
+
+    private static int page(int page, int n) {
+        return page * perPage(n) < n ? page : 0;
     }
 
     // ------------------------------------------------------------------ input
@@ -131,6 +167,17 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
         for (int i = 0; i < TABS.length; i++) {
             if (over(mx, my, x + X0 + i * (TAB_W + TAB_GAP), y + TAB_Y, TAB_W, TAB_H)) {
                 setTab(i);
+                return true;
+            }
+        }
+        if (menu.tab == CoinVaultMenu.TAB_ACCESS && v != null) {
+            int mates = menu.access == null ? 0 : menu.access.mates().size(), names = v.accessList().size();
+            if (mates > 5 && over(mx, my, x + X0 + 2, y + NAMES_Y + 40, BOX_W - 4, NAME_H)) {
+                teamPage = page(teamPage + 1, mates);
+                return true;
+            }
+            if (names > 5 && over(mx, my, x + BOX2 + 2, y + NAMES_Y + 40, BOX_W - 4, NAME_H)) {
+                namePage = page(namePage + 1, names);
                 return true;
             }
         }
@@ -153,11 +200,17 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
                 return true;
             }
         } else if (menu.tab == CoinVaultMenu.TAB_ACCESS && v != null && manager()) {
-            for (int i = 0; i < v.accessList().size(); i++) {
-                if (over(mx, my, x + X0 + (i % 2) * COL_W + COL_W - 12, y + BODY_Y + 13 + (i / 2) * ROW_H, 10, 10)) {
+            int n = v.accessList().size(), first = page(namePage, n) * perPage(n);
+            for (int i = first; i < Math.min(n, first + perPage(n)); i++) {
+                if (over(mx, my, x + BOX2 + BOX_W - 12, y + NAMES_Y - 1 + (i - first) * NAME_H, 11, NAME_H)) {
+                    note = null;
                     press(CoinVaultMenu.BTN_REMOVE + i);
                     return true;
                 }
+            }
+            if (hasTeam() && over(mx, my, x + SW_X, y + SW_Y, SW_W, SW_H)) {
+                press(CoinVaultMenu.BTN_TEAM);
+                return true;
             }
             if (over(mx, my, x + BTN_X, y + STRIP_Y, BTN_W, BTN_H)) {
                 addName();
@@ -199,7 +252,7 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
         g.pose().popPose();
     }
 
-    private static Component tr(String key, Object... args) {
+    private static net.minecraft.network.chat.MutableComponent tr(String key, Object... args) {
         return Component.translatable("gui.bsp_core.vault." + key, args);
     }
 
@@ -283,6 +336,9 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
         renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
         renderTooltip(g, mouseX, mouseY);
+        if (!menu.locked() && menu.tab == CoinVaultMenu.TAB_ACCESS && hasTeam() && over(mouseX, mouseY, leftPos + X0, topPos + BODY_Y, SW_X - X0 - 2, 15)) {
+            g.renderComponentTooltip(font, List.of(Component.literal(menu.access.team()), tr(menu.access.letIn() ? "team_tip_on" : "team_tip_off").withStyle(net.minecraft.ChatFormatting.GRAY)), mouseX, mouseY);
+        }
     }
 
     @Override
@@ -344,6 +400,17 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
             }
             button(g, x + BTN_X, y + STRIP_Y, BTN_W, tr("redeem"), owner() && anyDue(), mouseX, mouseY);
         } else if (menu.tab == CoinVaultMenu.TAB_ACCESS && v != null) {
+            for (int bx : new int[]{X0, BOX2}) {
+                g.fill(x + bx, y + BODY_Y, x + bx + BOX_W, y + BODY_Y + BOX_H, DIM);
+                g.fill(x + bx + 1, y + BODY_Y + 1, x + bx + BOX_W - 1, y + BODY_Y + BOX_H - 1, SLOT_BG);
+            }
+            if (hasTeam()) {
+                boolean on = menu.access.letIn();
+                int sx = x + SW_X, sy = y + SW_Y, knob = on ? sx + SW_W - 11 : sx + 1;
+                g.fill(sx, sy, sx + SW_W, sy + SW_H, on ? TQ : 0xFF3A4150);
+                g.fill(sx + 1, sy + 1, sx + SW_W - 1, sy + SW_H - 1, on ? 0xFF0F5B4D : DIM);
+                g.fill(knob, sy + 1, knob + 10, sy + SW_H - 1, on ? TQ : manager() ? 0xFF9AA3B5 : 0xFF555C6B);
+            }
             if (manager()) {
                 g.fill(x + X0, y + STRIP_Y, x + X0 + 108, y + STRIP_Y + BTN_H, DIM);
                 g.fill(x + X0 + 1, y + STRIP_Y + 1, x + X0 + 107, y + STRIP_Y + BTN_H - 1, SLOT_BG);
@@ -402,7 +469,9 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
             g.drawString(font, label, 0, 0, menu.tab == i ? GOLD & 0xFFFFFF : MUTED, false);
             g.pose().popPose();
         }
-        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, MUTED, false);
+        if (menu.tab != CoinVaultMenu.TAB_ACCESS) { // the answer to a name or the switch stands there
+            g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, MUTED, false);
+        }
         if (menu.tab == CoinVaultMenu.TAB_STORAGE) {
             Component page = tr("page", menu.page() + 1, menu.pages());
             small(g, page, (X0 + RIGHT) / 2 - Math.round(font.width(page) * 0.375f), BODY_Y + 2, MUTED);
@@ -416,21 +485,7 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
         } else if (menu.tab == CoinVaultMenu.TAB_INTEREST) {
             interestLabels(g);
         } else if (menu.tab == CoinVaultMenu.TAB_ACCESS && v != null) {
-            small(g, tr("access_head", v.accessList().size(), CoinVaultBlockEntity.MAX_ACCESS), X0, BODY_Y + 2, MUTED);
-            List<CoinVaultBlockEntity.Access> list = v.accessList();
-            for (int i = 0; i < list.size(); i++) {
-                int ax = X0 + (i % 2) * COL_W, ay = BODY_Y + 14 + (i / 2) * ROW_H;
-                g.drawString(font, font.plainSubstrByWidth(list.get(i).name(), COL_W - 16), ax, ay, TEXT, false);
-                if (manager()) {
-                    g.drawString(font, "x", ax + COL_W - 10, ay, BAD & 0xFFFFFF, false);
-                }
-            }
-            if (list.isEmpty()) {
-                small(g, tr("access_none"), X0, BODY_Y + 16, MUTED);
-            }
-            if (!manager()) {
-                small(g, tr("access_owner_only"), X0, STRIP_Y + 6, MUTED);
-            }
+            accessLabels(g, v);
         } else if (menu.tab == CoinVaultMenu.TAB_SECURITY && v != null) {
             ItemStack lock = CoinVaultBlockEntity.lockCost(v.lockLevel()), alarm = CoinVaultBlockEntity.alarmCost(v.alarmLevel());
             g.drawString(font, tr("lock"), X0, BODY_Y + 4, TEXT, false);
@@ -445,6 +500,62 @@ public class CoinVaultScreen extends AbstractContainerScreen<CoinVaultMenu> impl
             small(g, tr("share", Math.round(BSPConfig.getOr(BSPConfig.VAULT_LOCKPICK_SHARE, 0.25) * 100)), X0, BODY_Y + 62, MUTED);
             small(g, tr("illyrium_rule", BSPConfig.getOr(BSPConfig.VAULT_ILLYRIUM_SAFE, 3)), X0, BODY_Y + 71, MUTED);
             small(g, tr(manager() ? "break_rule" : "access_owner_only"), X0, BODY_Y + 80, MUTED);
+        }
+    }
+
+    /** The ACCESS tab's words: the team, the added players, and the server's last answer. */
+    private void accessLabels(GuiGraphics g, CoinVaultBlockEntity v) {
+        VaultAccessViewPacket a = menu.access;
+        boolean on = a != null && a.letIn();
+        small(g, tr("team"), X0 + 4, BODY_Y + 5, on ? TQ & 0xFFFFFF : MUTED);
+        if (a != null) {
+            int n = a.mates().size(), first = page(teamPage, n) * perPage(n);
+            if (n == 0) {
+                List<net.minecraft.util.FormattedCharSequence> lines = font.split(tr(hasTeam() ? "team_alone" : owner() ? "team_yours_none" : "team_owner_none"), Math.round((BOX_W - 8) / 0.75f));
+                for (int i = 0; i < lines.size(); i++) {
+                    g.pose().pushPose();
+                    g.pose().translate(X0 + 4, NAMES_Y + i * 8, 0);
+                    g.pose().scale(0.75f, 0.75f, 1f);
+                    g.drawString(font, lines.get(i), 0, 0, MUTED, false);
+                    g.pose().popPose();
+                }
+            }
+            for (int i = first; i < Math.min(n, first + perPage(n)); i++) {
+                VaultAccessViewPacket.Mate m = a.mates().get(i);
+                person(g, m.name(), m.online(), on, X0 + 4, NAMES_Y + (i - first) * NAME_H, BOX_W - 14);
+            }
+            more(g, n, first, X0);
+        }
+        List<CoinVaultBlockEntity.Access> list = v.accessList();
+        int n = list.size(), first = page(namePage, n) * perPage(n);
+        small(g, tr("access_head", n, CoinVaultBlockEntity.MAX_ACCESS), BOX2 + 4, BODY_Y + 5, MUTED);
+        for (int i = first; i < Math.min(n, first + perPage(n)); i++) {
+            int ny = NAMES_Y + (i - first) * NAME_H;
+            person(g, list.get(i).name(), a != null && a.online().contains(list.get(i).id()), true, BOX2 + 4, ny, BOX_W - 24);
+            if (manager()) {
+                g.drawString(font, "x", BOX2 + BOX_W - 9, ny - 1, 0xFF6B5C, false);
+            }
+        }
+        if (n == 0) {
+            small(g, tr("access_none"), BOX2 + 4, NAMES_Y, MUTED);
+        }
+        more(g, n, first, BOX2);
+        Component line = note != null ? note : tr(!manager() ? "access_owner_only" : on ? "team_can" : "online_dot");
+        fit(g, line, X0, STRIP_Y + (manager() ? 22 : 6), note == null ? MUTED : noteBad ? 0xFF6B5C : TQ & 0xFFFFFF, RIGHT - X0);
+    }
+
+    /** A name with its dot: green while online. {@code in}: whether they may open the vault. */
+    private void person(GuiGraphics g, String name, boolean online, boolean in, int x, int y, int max) {
+        g.fill(x, y + 1, x + 4, y + 5, online ? in ? TQ : 0xFF0F5B4D : 0xFF555C6B);
+        fit(g, Component.literal(name), x + 7, y, !in ? 0x6B7385 : online ? TEXT : MUTED, max);
+    }
+
+    /** The key under a list of more than five names. */
+    private void more(GuiGraphics g, int n, int first, int x) {
+        if (n > 5) {
+            int left = n - first - perPage(n);
+            Component c = left > 0 ? tr("more", left) : tr("back");
+            small(g, c, x + BOX_W - 5 - Math.round(font.width(c) * 0.75f), NAMES_Y + 41, GOLD & 0xFFFFFF);
         }
     }
 

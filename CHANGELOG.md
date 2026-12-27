@@ -4,7 +4,12 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+Network protocol 31 (was 30): every server and every player needs this version together.
+
 ### Added
+- **A whole team on a Coin Vault.** The Access tab has a switch for the owner's team. While it is on, everyone in the team can open the vault, online or offline. New members get in at once and those who leave are out at once; the switch turns off when the owner leaves the team. The team takes none of the 8 places, allies are not let in, and the Alarm warns the team too.
+- **The Access tab shows who is online,** and lists the team beside the players added by name.
+- **The coin in a Coin Factory's press can be seen.** Each slice shows the coin it is making, with its edge filling round it, and the screen counts the coins being made. Pointing at a slice says the coin is held there and not lost, with the time left. Jade shows it too.
 - **Plasma api, `VERSION` 2** (`BspPlasma`, for BSP-Weapons, request WP-R10; `docs/API.md`): another mod can read the powers stamped into a Power Cell or Plasma Battery (`power`), and stamp one for recipe pages and tests (`stamp`).
 - **Full rollback of a base jump, for admins.** `/bsp relocation rollback <id>` shows what it would do and changes nothing; adding `confirm` runs it. The base goes back to its old place exactly as its backup has it: blocks, contents, mobs, item frames, carts, spawn points and the jump's cooldown. If something was built at the old place since, it refuses and lists where; `confirm replace` replaces it. `/bsp relocation restore` still brings the base home as it is now.
 - **Undoing a rollback.** `/bsp relocation undo <id>` works the same way and puts the base back at the landing as it was just before the rollback.
@@ -27,10 +32,12 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 - For staff tools: `BspRelocation` version 5 has the preview, the rollback, its undo and the lock.
 
 ### Changed
+- **Players can be added to a Coin Vault while they are offline,** by name, if they have ever joined the server or its network.
 - **A base with a XyCraft tank in it can't jump:** the core says where its valve is. Empty the tank and take its valves away first.
 - **Every base move's backup is checked before anything moves.** The Base Teleporter puts the backup of both places, and of the mobs that go along, on the disk, reads it back and compares it. If it is damaged, cut short or not what was written, nothing moves.
 
 ### Fixed
+- **Breaking a Coin Factory gives back the coin in its press:** the blank it took, or the coin as it was for a re-press. Before, it was lost.
 - **A jump that ends before anything moved gives everything back:** all its energy and plasma, the Landing Beacon with its name, and the cooldown. Before, a team lost all of these when the backup could not be saved. The Relocation Core says why, and the server log has the details.
 
 ## [1.34.0] - 2026-12-25

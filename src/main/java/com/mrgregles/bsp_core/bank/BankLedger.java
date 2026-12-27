@@ -147,6 +147,20 @@ public class BankLedger extends SavedData {
         return null;
     }
 
+    /** As {@link #byName}, but the one seen last when two accounts carry the name (a player took a name another one gave up). */
+    @javax.annotation.Nullable
+    public UUID lastSeenByName(String name) {
+        UUID best = null;
+        long seen = Long.MIN_VALUE;
+        for (var e : accounts.entrySet()) {
+            if (e.getValue().name.equalsIgnoreCase(name) && e.getValue().seenMs > seen) {
+                best = e.getKey();
+                seen = e.getValue().seenMs;
+            }
+        }
+        return best;
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag) {
         ListTag list = new ListTag();
