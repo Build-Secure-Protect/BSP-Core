@@ -514,6 +514,9 @@ public class MobileTotemGameTests {
             h.assertTrue(BspTotems.isFriend(server, owner, kept), "from the ledger");
             TotemLedger again = TotemLedger.load(ledger.save(new CompoundTag()));
             h.assertTrue(again.friendsAt(a).equals(Set.of(kept)), "kept through a save");
+            GlobalPos moved = GlobalPos.of(level.dimension(), far.offset(48, 0, 0));
+            again.relocate(new com.mrgregles.bsp_core.relocation.Shift(com.mrgregles.bsp_core.relocation.Box.of(level.dimension(), far, far), new BlockPos(48, 0, 0), null, true, false));
+            h.assertTrue(again.friendsAt(a) == null && Set.of(kept).equals(again.friendsAt(moved)), "gone along with a base move");
 
             chunks.write(new ChunkPos(farther), chunk);
             ledger.recordPlaced(owner, b, 0);
