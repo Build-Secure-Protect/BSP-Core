@@ -18,7 +18,7 @@ Package `com.mrgregles.bsp_core.api`. Compile against the BSP-Core jar; keep eve
 | `BspLottery` | (Since 1.16.0, BSP-Server Utilities request SU-BC1.) `summary(server, then)` as `Summary(pot, entrants, phase, lastWins)` with `Win(name, pieces, atMs)`; `entrants(server, then)` the names in; `phase()` `IDLE`, `COUNTING` or `DRAWING`; `connected()`; `draw(server, by, then)` as `/bsp lottery draw`. Server thread only. See "`BspMarket` and `BspLottery`" below. |
 | `BspBounties` | (Since 1.19.0.) Bounties for a staff web page: `open`, `find`, `on`, `placedBy`, `huntedBy` as `Info` (notes included), `history` as `Closed`, `players(server, search, then)`, `targetRefusal`, `rules`; staff actions `add` (paid by the server), `remove` (with or without a refund), `extend`, `blankNotes`. Server thread only, no permission check. See "Bounties (`BspBounties`)" below. |
 | `BspRiftChest` | (Since 1.33.0, `VERSION` 1, task EC-11.) The teams' Rift Chest stores for a staff panel: `stores(server, then)` as `Summary`, `store(server, team, then)` as `Detail` (every slot, tanks, upgrade tiers, log), and changes named by the store's stamp: `put`, `take` (to a player's items owed, or deleted), `setTank`, `setUpgrades`. Server thread only, no permission check. See "Rift Chest stores (`BspRiftChest`)" below. |
-| `BspPlasma` | (Since 1.34.0, BSP-Weapons request WP-R7; `VERSION` 2 is unreleased, WP-R10.) The Wave Plasma in Power Cells and Plasma Batteries, as items: `isContainer`, `stored`, `capacity`, `drain`, `fill`, `containers`; `VERSION` 2: `power`, `stamp`. See "Plasma in cells and batteries (`BspPlasma`)" below. |
+| `BspPlasma` | (Since 1.34.0, BSP-Weapons request WP-R7; `VERSION` 2 since 1.35.0, WP-R10.) The Wave Plasma in Power Cells and Plasma Batteries, as items: `isContainer`, `stored`, `capacity`, `drain`, `fill`, `containers`; `VERSION` 2: `power`, `stamp`. See "Plasma in cells and batteries (`BspPlasma`)" below. |
 
 ## Events
 
@@ -564,7 +564,7 @@ if (why != null) { player.displayClientMessage(why, true); return; }   // "A War
 
 ## Plasma in cells and batteries (`BspPlasma`, BSP-Weapons requests WP-R7 and WP-R10)
 
-(Since 1.34.0, `VERSION` 1; `power` and `stamp` need `VERSION` 2, unreleased.) Reads a Power Cell or Plasma Battery as an item, takes plasma out of it and tells the powers stamped into it, for a machine or recipe in another mod that runs on Wave Plasma. It covers the items only: not placed batteries, tanks, cables or the network. Plasma stays closed to fluid pipes.
+(Since 1.34.0, `VERSION` 1; `power` and `stamp` need `VERSION` 2, since 1.35.0.) Reads a Power Cell or Plasma Battery as an item, takes plasma out of it and tells the powers stamped into it, for a machine or recipe in another mod that runs on Wave Plasma. It covers the items only: not placed batteries, tanks, cables or the network. Plasma stays closed to fluid pipes.
 
 ```java
 if (BspPlasma.drain(cell, 8000, true) == 8000) {   // all of it or nothing

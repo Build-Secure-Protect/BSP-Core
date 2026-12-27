@@ -4,6 +4,8 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.35.0] - 2026-12-27
+
 Network protocol 31 (was 30): every server and every player needs this version together.
 
 ### Added
