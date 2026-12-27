@@ -161,6 +161,10 @@ public final class CoreView {
         if (run.last() != null) {
             t.put("Last", kv(run.last().why().name(), run.last().value()));
         }
+        if (!be.moveErrors().isEmpty() && java.nio.file.Files.isDirectory(com.mrgregles.bsp_core.relocation.Backups.dir(level.getServer(), be.moveBackup()))) {
+            t.putString("MoveErrors", be.moveErrors()); // while an admin can still do something about it
+            t.putString("MoveBackup", be.moveBackup());
+        }
         return t;
     }
 

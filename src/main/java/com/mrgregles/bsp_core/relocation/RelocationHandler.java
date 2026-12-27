@@ -81,6 +81,13 @@ public interface RelocationHandler {
     }
 
     /**
+     * A rollback or its undo is done with {@code box}, where it may have taken blocks away that a copy knows nothing of: entries kept for
+     * places there with none of this mod's blocks on them any more go. Called whether or not the base had anything of this mod.
+     */
+    default void tidy(ServerLevel level, Box box, java.util.function.Predicate<net.minecraft.core.BlockPos> inside) {
+    }
+
+    /**
      * FR-6: whether the block entity of this saved data shares what is in it with blocks elsewhere (a linked storage). A rollback never
      * takes such contents back: the block comes home as it stands.
      */

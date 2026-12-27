@@ -274,4 +274,40 @@ public class RelocationRfToolsRollbackGameTests {
             Backups.forget(h.getLevel().getServer(), m[0].id);
         }).thenSucceed();
     }
+
+    /** A base without any cell: those put down since at the landing and at the old place go with a rollback, and so do their places in the lists. */
+    @GameTest(template = EMPTY, batch = BATCH + "_3", timeoutTicks = 1200)
+    public static void relocation_rollback_leaves_no_rftools_cell_listed_that_is_gone(GameTestHelper h) {
+        if (RiftPipeGameTests.skipped(h, "relocation_rollback_leaves_no_rftools_cell_listed_that_is_gone", "rftoolspower")) {
+            return;
+        }
+        RelocationTestTeams.roof(h);
+        h.setBlock(CHEST, Blocks.CHEST);
+        BlockPos there = A.offset(EAST);
+        BlockMover[] m = new BlockMover[1];
+        Restorer[] r = new Restorer[1];
+        int[] id = new int[2];
+        h.startSequence().thenIdle(2).thenExecute(() -> m[0] = jump(h)).thenWaitUntil(() -> jumped(m[0])).thenExecute(() -> {
+            id[0] = cell(h, there, "dimensionalcell", new ItemStack(RiftPipeGameTests.item("rftoolspower:powercell_card")));
+            ItemStack card = new ItemStack(RiftPipeGameTests.item("rftoolspower:powercell_card"));
+            id[1] = cell(h, A, "dimensionalcell", card);
+            check(cell(h, LATER, "dimensionalcell", card.copy()) == id[1] && id[0] != id[1], "two networks");
+            cells(h, id[0], 0, "put down", there);
+            cells(h, id[1], 0, "put down", A, LATER);
+            try {
+                r[0] = Restorer.rollback(h.getLevel().getServer(), m[0].id, 8, "gametest", true, null);
+            } catch (IOException e) {
+                throw new GameTestAssertException("backup unreadable: " + e);
+            }
+        }).thenWaitUntil(() -> ran(r[0])).thenExecute(() -> {
+            check(h.getBlockState(there).isAir() && h.getBlockState(A).isAir(), "both are gone");
+            cells(h, id[0], 0, "rolled back");
+            cells(h, id[1], 0, "rolled back", LATER);
+            r[0] = run(h, m[0].id, true);
+        }).thenWaitUntil(() -> ran(r[0])).thenExecute(() -> {
+            cells(h, id[0], 0, "undone", there);
+            cells(h, id[1], 0, "undone", A, LATER);
+            Backups.forget(h.getLevel().getServer(), m[0].id);
+        }).thenSucceed();
+    }
 }

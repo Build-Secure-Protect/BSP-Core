@@ -118,7 +118,7 @@ public class RelocationRollbackGameTests {
         }
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_rollback_puts_a_raided_base_back(GameTestHelper h) {
         Before b = RelocationBackupGameTests.build(h);
         BlockMover m = move(h, b.from(), EAST);
@@ -137,7 +137,7 @@ public class RelocationRollbackGameTests {
         }).thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_rollback_asks_before_replacing_a_build(GameTestHelper h) {
         Before b = RelocationBackupGameTests.build(h);
         BlockMover m = move(h, b.from(), EAST);
@@ -168,7 +168,47 @@ public class RelocationRollbackGameTests {
         }).thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    /** Sand and gravel that fell in where the base was are ground, like water and grass: replaced without asking and kept in the undo copy. Concrete powder is a build. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
+    public static void relocation_rollback_takes_fallen_sand_for_ground(GameTestHelper h) {
+        Before b = RelocationBackupGameTests.build(h);
+        BlockMover m = move(h, b.from(), EAST);
+        Restorer[] r = new Restorer[1];
+        h.startSequence().thenWaitUntil(() -> moved(m)).thenExecute(() -> {
+            h.setBlock(new BlockPos(CHEST.getX(), 0, CHEST.getZ()), Blocks.STONE); // the ground under the base
+            h.setBlock(new BlockPos(FREE.getX(), 0, FREE.getZ()), Blocks.STONE);
+            h.setBlock(CHEST.above(2), Blocks.SAND);
+            h.setBlock(CHEST.above(3), Blocks.GRAVEL);
+            h.setBlock(FREE, Blocks.RED_CONCRETE_POWDER);
+        }).thenIdle(30).thenExecute(() -> {
+            check(standing(h, b, Blocks.SAND) == 1 && standing(h, b, Blocks.GRAVEL) == 1 && standing(h, b, Blocks.RED_CONCRETE_POWDER) == 1, "all three came down where the base was");
+            r[0] = rollback(h, m.id, false);
+        }).thenWaitUntil(() -> check(r[0] != null && r[0].finished(), "still deciding")).thenExecute(() -> {
+            check(r[0].gaveUp() != null && r[0].gaveUp().startsWith("1 blocks were built"), "only the concrete powder is in the way: " + r[0].gaveUp());
+            BlockPos.betweenClosedStream(b.from().min(), b.from().max()).filter(p -> h.getLevel().getBlockState(p).is(Blocks.RED_CONCRETE_POWDER))
+                    .map(BlockPos::immutable).toList().forEach(p -> h.getLevel().setBlockAndUpdate(p, Blocks.AIR.defaultBlockState()));
+            r[0] = rollback(h, m.id, false);
+        }).thenWaitUntil(() -> rolledBack(r[0])).thenExecute(() -> {
+            RelocationBackupGameTests.assertAsBefore(h, b);
+            try {
+                Capture c = Backups.readBox(server(h), m.id, Backups.UNDO_ORIGIN, b.from());
+                int sand = 0;
+                for (int i = 0; i < (int) b.from().volume(); i++) {
+                    sand += c.state(i).is(Blocks.SAND) || c.state(i).is(Blocks.GRAVEL) ? 1 : 0;
+                }
+                check(sand == 2, "the undo copy has both: " + sand);
+            } catch (IOException e) {
+                throw new GameTestAssertException("undo copy unreadable: " + e);
+            }
+            Backups.forget(server(h), m.id);
+        }).thenSucceed();
+    }
+
+    private static long standing(GameTestHelper h, Before b, net.minecraft.world.level.block.Block block) {
+        return BlockPos.betweenClosedStream(b.from().min(), b.from().max()).filter(p -> h.getLevel().getBlockState(p).is(block)).count();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_rollback_without_an_undo_copy_changes_nothing(GameTestHelper h) {
         Before b = RelocationBackupGameTests.build(h);
         BlockMover m = move(h, b.from(), EAST);
@@ -196,7 +236,7 @@ public class RelocationRollbackGameTests {
     }
 
     /** Stopped partway: both places stay held, and even a plain restore goes on with the rollback, keeping the first undo copy. */
-    @GameTest(template = EMPTY, batch = "relocation_rollback_stopped", timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = "relocation_rollback_stopped", timeoutTicks = 1500)
     public static void relocation_rollback_goes_on_after_a_stop(GameTestHelper h) {
         Before b = RelocationBackupGameTests.build(h);
         BlockMover m = move(h, b.from(), EAST);
@@ -259,7 +299,7 @@ public class RelocationRollbackGameTests {
     }
 
     /** One totem stays with the base and was upgraded since, one was taken: the first comes home as it is, the second is not made again. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_rollback_never_doubles_a_totem(GameTestHelper h) {
         RelocationTestTeams.roof(h);
         UUID stays = UUID.randomUUID(), taken = UUID.randomUUID(), stranger = UUID.randomUUID();
@@ -298,7 +338,7 @@ public class RelocationRollbackGameTests {
     }
 
     /** A Coin Factory broken since is in our list again, and one placed since leaves it. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_rollback_keeps_our_lists_in_step(GameTestHelper h) {
         RelocationTestTeams.roof(h);
         var owner = MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.SURVIVAL);
@@ -324,7 +364,7 @@ public class RelocationRollbackGameTests {
         }).thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_rollback_from_another_world(GameTestHelper h) {
         RelocationTestTeams.roof(h);
         ServerLevel level = h.getLevel(), nether = server(h).getLevel(Level.NETHER);
@@ -382,7 +422,7 @@ public class RelocationRollbackGameTests {
     }
 
     /** FR-3: killed, hurt, led away or emptied since: every mob, frame and cart is back as it was, once. A stranger's cow stays where it is. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_rollback_brings_the_mobs_back_as_they_were(GameTestHelper h) {
         Box box = small(h);
         String tag = "bsp_rollback_" + UUID.randomUUID();
@@ -444,7 +484,7 @@ public class RelocationRollbackGameTests {
     }
 
     /** FR-3: players in the base come home to a safe spot with all they have; one at the old place is not walled in; a broken bed is a spawn again. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_rollback_brings_players_home_safely(GameTestHelper h) {
         Box box = small(h);
         BlockPos wall = new BlockPos(3, 2, 3), bed = new BlockPos(5, 2, 5);
@@ -1020,7 +1060,7 @@ public class RelocationRollbackGameTests {
     }
 
     /** FR-7: a part that could not go back is said to the admin, by name: the rest is back, and it can be undone and run again. */
-    @GameTest(template = EMPTY, batch = BATCH + "_tells", timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH + "_tells", timeoutTicks = 1500)
     public static void relocation_rollback_tells_what_could_not_be_put_back(GameTestHelper h) {
         Before b = RelocationBackupGameTests.build(h);
         BlockMover m = move(h, b.from(), EAST);

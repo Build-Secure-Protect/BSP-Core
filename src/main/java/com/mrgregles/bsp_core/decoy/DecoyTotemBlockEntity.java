@@ -233,8 +233,9 @@ public class DecoyTotemBlockEntity extends BlockEntity {
         sl.playSound(null, worldPosition, broken ? SoundEvents.ANVIL_DESTROY : SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.8F, broken ? 0.7F : 1.4F);
         thief.displayClientMessage(Component.translatable("message.bsp_core.decoy.fooled", ownerName).withStyle(ChatFormatting.RED, ChatFormatting.BOLD), false);
         if (owner != null) {
+            BlockPos at = com.mrgregles.bsp_core.compat.BspMobileBridge.world(sl, worldPosition);
             NetworkStorage.tell(sl.getServer(), owner, Component.translatable(broken ? "message.bsp_core.decoy.broken" : "message.bsp_core.decoy.triggered",
-                    thief.getGameProfile().getName(), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()).withStyle(ChatFormatting.GOLD));
+                    thief.getGameProfile().getName(), at.getX(), at.getY(), at.getZ()).withStyle(ChatFormatting.GOLD));
         }
         BSPCore.LOGGER.info("{} tried to steal {}'s decoy at {} ({})", thief.getGameProfile().getName(), ownerName, worldPosition, broken ? "broken" : "held");
         changed();

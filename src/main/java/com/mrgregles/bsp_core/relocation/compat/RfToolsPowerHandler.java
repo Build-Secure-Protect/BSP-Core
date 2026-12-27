@@ -181,6 +181,22 @@ public final class RfToolsPowerHandler implements RelocationHandler {
         return out;
     }
 
+    /** A cell that was only lifted out (one put down since the jump) is still in its network's list. */
+    @Override
+    public void tidy(ServerLevel level, Box box, Predicate<BlockPos> inside) {
+        boolean any = false;
+        for (Map.Entry<Integer, Object> e : all(level).entrySet()) {
+            if (places(e.getValue()).removeIf(p -> p.dimension().equals(level.dimension()) && box.contains(p.pos()) && inside.test(p.pos())
+                    && level.isLoaded(p.pos()) && at(level, p.pos()) != e.getKey())) {
+                changed(level, e.getValue(), true);
+                any = true;
+            }
+        }
+        if (any) {
+            Reflect.call(save, Reflect.call(data, null, level));
+        }
+    }
+
     private static void over(Tag t, Set<Integer> to) {
         if (t instanceof CompoundTag c) {
             c.getList(OVER, Tag.TAG_INT).forEach(i -> to.add(((IntTag) i).getAsInt()));

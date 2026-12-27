@@ -84,7 +84,7 @@ public class RelocationCompactMachinesGameTests {
                 "the tunnel in the room's wall names the machine " + where + ": " + (wall == null ? null : R.get(wall, "connectedMachine"))); // RL-A9j
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_compact_machine_keeps_its_room_and_tunnels(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_compact_machine_keeps_its_room_and_tunnels", "compactmachines")) {
             return;

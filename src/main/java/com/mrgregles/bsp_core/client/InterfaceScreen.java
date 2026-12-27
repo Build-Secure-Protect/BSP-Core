@@ -197,8 +197,13 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
         return Component.translatable("gui.bsp_core.interface." + key, args);
     }
 
+    /** Whether the network goes on behind this cable or repeater but is not followed there: it has too many blocks. */
+    private static boolean cut(Entry e) {
+        return e.off() && (e.kind() == InterfaceViewPacket.CABLE || e.kind() == InterfaceViewPacket.REPEATER);
+    }
+
     private static int colour(Entry e) {
-        return e.missing() > 0 ? BAD : e.spare() > 0 ? SPARE : e.flow() > 0 ? OK : IDLE;
+        return cut(e) || e.missing() > 0 ? BAD : e.spare() > 0 ? SPARE : e.flow() > 0 ? OK : IDLE;
     }
 
     /** "600, 100 spare", "300, 200 short", "500", or a dash for a cable that carries nothing. */
@@ -378,7 +383,7 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
             String text = label(e);
             if (text != null) {
                 Vector4f p = new Vector4f(r.getX() + 0.5f, r.getY() + 1.1f, r.getZ() + 0.5f, 1f).mul(m);
-                labels.add(new Label(p.x(), p.y(), text, labelColour(e), e.pos().equals(picked) ? 0 : e.kind() == InterfaceViewPacket.RECEIVER ? e.off() || e.missing() > 0 ? 3 : 4 : e.kind() == InterfaceViewPacket.CABLE ? 2 : 1));
+                labels.add(new Label(p.x(), p.y(), text, labelColour(e), e.pos().equals(picked) || cut(e) ? 0 : e.kind() == InterfaceViewPacket.RECEIVER ? e.off() || e.missing() > 0 ? 3 : 4 : e.kind() == InterfaceViewPacket.CABLE ? 2 : 1));
             }
         }
         g.flush();
@@ -407,10 +412,10 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
         return switch (e.kind()) {
             case InterfaceViewPacket.INTERFACE -> null;
             case InterfaceViewPacket.REFUSED -> tr("refused").getString();
-            case InterfaceViewPacket.CABLE -> speakers.contains(e.pos()) || e.pos().equals(picked) ? figure(e) : null;
+            case InterfaceViewPacket.CABLE -> cut(e) ? tr("cut").getString() : speakers.contains(e.pos()) || e.pos().equals(picked) ? figure(e) : null;
             case InterfaceViewPacket.RECEIVER -> e.off() ? tr("far").getString() : e.missing() > 0 ? e.flow() + "/" + e.need() : String.valueOf(e.flow());
             case InterfaceViewPacket.EXTRACTOR -> String.valueOf(e.flow());
-            default -> e.off() ? tr("shut").getString() : figure(e);
+            default -> cut(e) ? tr("cut").getString() : e.off() ? tr("shut").getString() : figure(e);
         };
     }
 
@@ -448,7 +453,7 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
             if (v.max() > 0) {
                 out.add(new Line(tr("members", v.members(), v.max()), v.members() >= v.max() ? BAD : MUTED));
             }
-            out.add(new Line(tr("pick"), TEXT));
+            out.add(v.blocks().stream().anyMatch(InterfaceScreen::cut) ? new Line(tr("cut.line", com.mrgregles.bsp_core.plasma.PlasmaNetwork.SEARCH_LIMIT), BAD) : new Line(tr("pick"), TEXT));
             return out;
         }
         BlockState state = minecraft.level.getBlockState(e.pos());
@@ -479,7 +484,7 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
             }
             default -> {
                 if (e.off()) {
-                    out.add(new Line(tr("shut"), BAD));
+                    out.add(new Line(tr(cut(e) ? "cut.help" : "shut"), BAD));
                     break;
                 }
                 out.add(new Line(tr("passes", e.flow()), TEXT));

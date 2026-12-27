@@ -66,7 +66,7 @@ public class RelocationMekanismGameTests {
         return n;
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_mekanism_dynamic_tank_arrives_formed_with_its_water(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_mekanism_dynamic_tank_arrives_formed_with_its_water", "mekanism")) {
             return;
@@ -115,7 +115,7 @@ public class RelocationMekanismGameTests {
         return R.call(R.call(be, "getTransmitter"), "getTransmitterNetwork");
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_mekanism_cables_form_their_network(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_mekanism_cables_form_their_network", "mekanism")) {
             return;

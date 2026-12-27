@@ -34,7 +34,7 @@ public record InterfaceViewPacket(BlockPos pos, boolean open, boolean scan, int 
      * One block: where, what, and the flow through it in mB/t (what a source pushes, what a cable carries, what a receiver takes).
      * {@code spare} is the part of a cable's flow nothing behind it takes, or what a receiver could have on top; {@code missing} is what
      * the machines behind a cable, or the machine itself, still lack. {@code need} is what a machine uses, -1 for one that fills a tank.
-     * {@code off}: a valve that is shut, a receiver out of the cable's reach.
+     * {@code off}: a valve that is shut, a receiver out of the cable's reach, a cable or repeater where a network too big to follow is cut.
      */
     public record Entry(BlockPos pos, int kind, int flow, int spare, int missing, int need, boolean off) {
     }

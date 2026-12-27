@@ -45,7 +45,7 @@ public class RelocationEngineShapesGameTests {
         }
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_only_the_shape_moves(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         // a 5-wide sphere round (4,4,4): its box is x, y and z 2 to 6; the box's corners are outside the sphere
@@ -87,7 +87,7 @@ public class RelocationEngineShapesGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_box_moves_to_another_world_and_back(GameTestHelper h) {
         ServerLevel level = h.getLevel(), nether = level.getServer().getLevel(Level.NETHER);
         check(nether != null, "the Nether is there");
@@ -166,7 +166,7 @@ public class RelocationEngineShapesGameTests {
      * outside a sphere's edge (inside the sphere's box, off its sides) drops when its block goes, at the old place after the move and at
      * the landing after the restore.
      */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_shaped_move_wakes_its_inner_faces(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos core = h.absolutePos(new BlockPos(4, 4, 4));

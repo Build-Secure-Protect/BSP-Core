@@ -28,6 +28,11 @@ public interface PlasmaReceiver {
         return false;
     }
 
+    /** Whether a share under 1 mB/t is of use, so many mB a second into a store. Not to a block that works by the whole mB/t it is sent. */
+    default boolean takesTrickle() {
+        return true;
+    }
+
     /** mB/t this block uses while it runs, for the network map; -1 when it only fills a tank of its own, so that it is never "short". */
     default int steadyNeed() {
         return -1;

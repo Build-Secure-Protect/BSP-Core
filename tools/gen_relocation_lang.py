@@ -238,6 +238,7 @@ KEYS = {
     "gui.bsp_core.relocation.why.cancelled": "Cancelled.",
     "gui.bsp_core.relocation.why.engine": "The move could not start: everything was given back.",
     "gui.bsp_core.relocation.why.backup": "The base's backup could not be saved, so nothing moved. Everything was given back. Tell an admin.",
+    "gui.bsp_core.relocation.move_errors": "The base jumped, but some of what these mods keep may not have followed: %s. Tell an admin: backup %s.",
     "gui.bsp_core.relocation.triggers": "TRIGGERS (%s)",
     "gui.bsp_core.relocation.pulse": "Pulse",
     "gui.bsp_core.relocation.level": "Level",

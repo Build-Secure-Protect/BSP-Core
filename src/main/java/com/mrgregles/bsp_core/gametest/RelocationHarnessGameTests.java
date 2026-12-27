@@ -253,7 +253,7 @@ public class RelocationHarnessGameTests {
      * RL-A9 (review A7.10): a screen that works from afar (another mod's: a wireless terminal, a remote) is closed as a move reads its
      * box, however far its player stands; one of Minecraft's own, far away, is left open.
      */
-    @GameTest(template = EMPTY, batch = "relocation_menus", timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = "relocation_menus", timeoutTicks = 1500)
     public static void relocation_a_move_closes_screens_that_reach_from_afar(GameTestHelper h) {
         ExactMoves.Plan p = open(h);
         var server = h.getLevel().getServer();

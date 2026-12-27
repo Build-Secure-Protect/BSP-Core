@@ -395,7 +395,7 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
     private record HarvestEntry(BlockPos pos, BlockState ore, long minedAt) {}
     /** Harvest: the BSP ores mined within reach, oldest first, waiting to grow back; and when the last one did. */
     private final java.util.ArrayDeque<HarvestEntry> harvestQueue = new java.util.ArrayDeque<>();
-    private long harvestLast;
+    private long harvestLast = -1_000_000; // none yet: nothing to keep apart from, also in a world younger than the wait
     /** Whether a waiting ore could grow right now (its spot loaded and clear), as of the last once-a-second look; only then does Harvest draw plasma. */
     private boolean harvestReady;
     /** Server: the draw the clients were last sent. Client: the draw the server last sent (clients never hold the queue). */
@@ -495,9 +495,10 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
 
     private void warnOwner(ServerLevel serverLevel) {
         if (owner != null && steal != null) {
+            BlockPos at = BspMobileBridge.world(serverLevel, worldPosition); // aboard a construct: where that is
             // reaches the owner on whichever server of the network they are on
             com.mrgregles.bsp_core.storage.NetworkStorage.tell(serverLevel.getServer(), owner.uuid(), Component.translatable("message.bsp_core.steal.warning", steal.thiefName(),
-                    worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()).withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+                    at.getX(), at.getY(), at.getZ()).withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
             // and on Discord, at the same moment (so Shroud hides it there too)
             com.mrgregles.bsp_core.discord.DiscordAlerts.warned(serverLevel, worldPosition, owner.uuid(), getUpgradeLevel(TotemUpgrades.Buff.HERALD), steal.thiefName(), steal.ticksLeft() / 20);
         }
@@ -526,8 +527,9 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
                 p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 60, 0, true, false, true));
                 inside.add(p.getUUID());
                 if (alarmed.add(p.getUUID())) {
+                    BlockPos at = BspMobileBridge.world(level, worldPosition);
                     com.mrgregles.bsp_core.storage.NetworkStorage.tell(level.getServer(), owner.uuid(), Component.translatable("message.bsp_core.alarm",
-                            p.getGameProfile().getName(), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()).withStyle(ChatFormatting.YELLOW));
+                            p.getGameProfile().getName(), at.getX(), at.getY(), at.getZ()).withStyle(ChatFormatting.YELLOW));
                 }
             }
         }
@@ -546,6 +548,10 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
     /** Players inside the Alarm cube at the last look, for Sentinel. */
     private final java.util.Set<UUID> sentinelInside = new java.util.HashSet<>();
 
+    /** The place the last strip named; the viewers' games keep a strip by it. */
+    @Nullable
+    private BlockPos sentinelAt;
+
     /** Sends the Sentinel strip to everyone who may see it: the owner and friends with the Alarm switch, online here. Empty = clear. */
     private void sentinelSend(ServerLevel level) {
         if (owner == null) {
@@ -563,7 +569,12 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
             list.add(new com.mrgregles.bsp_core.network.SentinelPacket.Intruder(lvl >= 2 ? p.getGameProfile().getName() : "", lvl >= 3 ? dist : -1,
                     lvl >= 4 ? p.getX() : 0, lvl >= 4 ? p.getY() : 0, lvl >= 4 ? p.getZ() : 0));
         }
-        var packet = new com.mrgregles.bsp_core.network.SentinelPacket(level.dimension().location().toString(), worldPosition, lvl,
+        BlockPos at = BspMobileBridge.world(level, worldPosition).immutable();
+        // the construct has moved since: an empty strip for the old place takes that one away
+        var old = sentinelAt == null || sentinelAt.equals(at) ? null
+                : new com.mrgregles.bsp_core.network.SentinelPacket(level.dimension().location().toString(), sentinelAt, lvl, "", 0, java.util.List.of());
+        sentinelAt = at;
+        var packet = new com.mrgregles.bsp_core.network.SentinelPacket(level.dimension().location().toString(), at, lvl,
                 steal == null ? "" : steal.thiefName(), steal == null ? 0 : steal.ticksLeft() / 20, list);
         java.util.Set<UUID> viewers = new java.util.HashSet<>();
         viewers.add(owner.uuid());
@@ -575,6 +586,9 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         for (UUID id : viewers) {
             ServerPlayer viewer = level.getServer().getPlayerList().getPlayer(id);
             if (viewer != null) {
+                if (old != null) {
+                    com.mrgregles.bsp_core.network.BSPNetwork.sendTo(viewer, old);
+                }
                 com.mrgregles.bsp_core.network.BSPNetwork.sendTo(viewer, packet);
             }
         }

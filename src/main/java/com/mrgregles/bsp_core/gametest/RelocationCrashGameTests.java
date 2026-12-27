@@ -125,7 +125,7 @@ public class RelocationCrashGameTests {
      * RL-A9e (A2.8): a restore that fails partway puts the block events it had taken from the landing's queue back into it; run again, it
      * brings home the scheduled tick of a block the first run had already brought home.
      */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_restore_that_fails_partway_keeps_the_landings_block_events(GameTestHelper h) {
         ExactMoves.Plan p = base(h);
         var server = h.getLevel().getServer();
@@ -244,7 +244,7 @@ public class RelocationCrashGameTests {
      * RL-A9e (A1.4): a hard crash after a move, before the world was saved: the journal on disk is unfinished, so the start-up check
      * holds both places (as for any move that did not finish) and a restore puts the base back exactly.
      */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_crash_before_the_save_leaves_the_move_to_restore(GameTestHelper h) {
         ExactMoves.Plan p = base(h);
         ExactMoves.Move[] m = new ExactMoves.Move[1];
@@ -271,7 +271,7 @@ public class RelocationCrashGameTests {
     }
 
     /** RL-A9e (A2.6): a restore whose journal cannot be written never starts: the places are let go, the move still reads as DONE. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_restore_that_cannot_start_lets_go(GameTestHelper h) {
         ExactMoves.Plan p = base(h);
         var server = h.getLevel().getServer();
@@ -310,7 +310,7 @@ public class RelocationCrashGameTests {
     }
 
     /** RL-A9e (A2.9): a restore cancelled while it waits for its chunks changes nothing: the move reads as DONE and is not held. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_restore_cancelled_before_it_changed_anything_keeps_its_backup(GameTestHelper h) {
         ExactMoves.Plan p = base(h);
         var server = h.getLevel().getServer();

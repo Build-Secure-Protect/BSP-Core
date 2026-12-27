@@ -43,6 +43,28 @@ public class RelocationCoreBlockEntity extends BlockEntity {
         }
     }
 
+    /** The mods whose part of the last jump failed (names, with commas between), that jump's backup, and where it landed. */
+    private String moveErrors = "", moveBackup = "";
+    private long movedTo;
+
+    /** A jump ended here: what its handlers could not do ({@link com.mrgregles.bsp_core.relocation.BlockMover#handlerErrors}; none clears it). */
+    public void setMoveErrors(java.util.List<String> errors, String backup) {
+        java.util.List<String> names = errors.stream().map(e -> e.split(": | \\(", 2)[0]).distinct().toList();
+        moveErrors = names.size() <= 3 ? String.join(", ", names) : String.join(", ", names.subList(0, 3)) + " +" + (names.size() - 3);
+        moveBackup = names.isEmpty() ? "" : backup;
+        movedTo = worldPosition.asLong();
+        setChanged();
+    }
+
+    /** For the screen: empty when the last jump had none, and on a core that has left that landing (put back home). */
+    public String moveErrors() {
+        return movedTo == worldPosition.asLong() ? moveErrors : "";
+    }
+
+    public String moveBackup() {
+        return moveBackup;
+    }
+
     /** Who placed the core: the beacons it lists are theirs and their team's (RL-8). */
     @javax.annotation.Nullable
     public java.util.UUID owner() {
@@ -186,6 +208,11 @@ public class RelocationCoreBlockEntity extends BlockEntity {
         }
         tag.putLong("CooldownUntil", cooldownUntil);
         tag.putInt("BeaconsHeld", beaconsHeld);
+        if (!moveErrors.isEmpty()) {
+            tag.putString("MoveErrors", moveErrors);
+            tag.putString("MoveBackup", moveBackup);
+            tag.putLong("MovedTo", movedTo);
+        }
         tag.putLong("PaidFE", paidFE);
         tag.putLong("PaidMB", paidMB);
     }
@@ -204,6 +231,9 @@ public class RelocationCoreBlockEntity extends BlockEntity {
                 net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, tw), net.minecraft.core.BlockPos.of(tag.getLong("TargetPos")));
         cooldownUntil = tag.getLong("CooldownUntil");
         beaconsHeld = tag.getInt("BeaconsHeld");
+        moveErrors = tag.getString("MoveErrors");
+        moveBackup = tag.getString("MoveBackup");
+        movedTo = tag.getLong("MovedTo");
         paidFE = tag.getLong("PaidFE");
         paidMB = tag.getLong("PaidMB");
     }

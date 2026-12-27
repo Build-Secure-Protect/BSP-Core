@@ -12,7 +12,7 @@ from pathlib import Path
 LANG = Path(__file__).resolve().parent.parent / "src/main/resources/assets/bsp_core/lang/en_us.json"
 
 REMOVE_PREFIXES = ("gui.bsp_core.generator.", "tooltip.bsp_core.generator.", "message.bsp_core.generator.", "jei.bsp_core.info.generator", "block.bsp_core.totem_generator",
-                   "item.bsp_core.reach_amplifier", "gui.bsp_core.projector.")
+                   "item.bsp_core.reach_amplifier")
 KEYS = {
     "fluid.bsp_core.wave_plasma": "Wave Plasma",
     "gui.bsp_core.shatter_totem.plasma": "Wave Plasma: %s mB/t (Output %s of %s)",

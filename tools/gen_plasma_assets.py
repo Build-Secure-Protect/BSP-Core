@@ -386,14 +386,6 @@ def tank_inner(x, y):
     return (int(10 * k), int(15 * k), int(22 * k), 255)
 
 
-def tank_glass(x, y):
-    """A clear pane with a faint blue cast and a lighter rim, for tank walls: what is behind it must stay easy to see."""
-    if x in (0, 15) or y in (0, 15):
-        return (130, 165, 190, 140)
-    k = 0.9 + hsh(x, y, 61) * 0.2
-    return (int(90 * k), int(130 * k), int(160 * k), 34)
-
-
 def glass(frm, to, faces=("north", "south", "east", "west", "up", "down")):
     """A see-through tank wall; the plasma inside is drawn by the renderer. A band between plates passes four faces so nothing fights the plates."""
     return {"from": frm, "to": to, "shade": False, "faces": {f: {"uv": [0, 0, 16, 16], "texture": "#glass"} for f in faces}}
@@ -401,7 +393,6 @@ def glass(frm, to, faces=("north", "south", "east", "west", "up", "down")):
 
 def main():
     fluid()
-    write_png(ASSETS / "textures/block/tank_glass.png", 16, 16, tank_glass)
     write_png(ASSETS / "textures/block/tank_inner.png", 16, 16, tank_inner)
     base_tex = dict(PLASMA, glass="bsp_core:block/tank_glass", inner="bsp_core:block/tank_inner")
     base = model(projector_base(), base_tex, gui=False)

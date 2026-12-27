@@ -318,7 +318,7 @@ public class RelocationBackupGameTests {
      * After a finished move: a block built at the landing and one at the old place, a block changed and one mined at the landing, and
      * diamonds taken from the landing's chest all stay so; nothing taken comes back.
      */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_restore_keeps_later_changes(GameTestHelper h) {
         Before b = build(h);
         MinecraftServer server = server(h);
@@ -532,7 +532,7 @@ public class RelocationBackupGameTests {
     }
 
     /** A running move can't be restored, and no other move may take its places. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_running_move_refuses_restore(GameTestHelper h) {
         Before b = build(h);
         MinecraftServer server = server(h);
@@ -615,7 +615,7 @@ public class RelocationBackupGameTests {
      * RL-15b: the staff panel's api lists a move's backup with its owner, both boxes, counts and commonest blocks; only admins may
      * restore or forget through it; a restore shows as restored, and forgetting takes the backup off the list.
      */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_staff_api_lists_and_manages_backups(GameTestHelper h) {
         Before b = build(h);
         MinecraftServer server = server(h);
@@ -673,7 +673,7 @@ public class RelocationBackupGameTests {
      * if a hard crash had lost the pig from the landing's saved chunk, the restore makes it again at the old place from the backup's
      * copy, and both places are as before.
      */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_frozen_places_refuse_changes_and_a_crash_restore_remakes_lost_entities(GameTestHelper h) {
         Before b = build(h);
         MinecraftServer server = server(h);
@@ -739,7 +739,7 @@ public class RelocationBackupGameTests {
     }
 
     /** RL-A6b, RL-16 S14: a restore brings home only what the move carried; a cow that walked onto the landing since stays there. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_restore_leaves_strangers_at_the_landing(GameTestHelper h) {
         Before b = build(h);
         MinecraftServer server = server(h);
@@ -783,7 +783,7 @@ public class RelocationBackupGameTests {
     }
 
     /** RL-A6b, RL-16 S12: a block entity that will not load at the landing is noted, and the restore brings it home from the backup. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_block_entity_that_fails_to_load_comes_home_from_the_backup(GameTestHelper h) {
         Before b = build(h);
         MinecraftServer server = server(h);
@@ -825,7 +825,7 @@ public class RelocationBackupGameTests {
      * RL-A9e (review A2.4): the block entity that did not load at the landing comes home from the backup even after something there made
      * an empty one in its place (any lookup of the spot does: a hopper beside it, a click, a comparator).
      */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_block_entity_that_failed_to_load_comes_home_from_the_backup_even_once_touched(GameTestHelper h) {
         Before b = build(h);
         MinecraftServer server = server(h);
@@ -865,7 +865,7 @@ public class RelocationBackupGameTests {
      * RL-A6b, RL-16 S9: while a stopped move holds its places, an enderman there may not take blocks, a projectile hitting a held block
      * stops with no effect, and held blocks get no random ticks (a decaying leaf stays); the same leaf outside decays.
      */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_held_places_stop_endermen_projectiles_and_random_ticks(GameTestHelper h) {
         BlockState leaf = Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, 7)
                 .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, false);

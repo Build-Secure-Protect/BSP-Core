@@ -158,6 +158,140 @@ public class MobileTotemGameTests {
         h.succeed();
     }
 
+    /** What the owner is told about a totem aboard names the place of the construct: the steal warning, Discord, the Alarm and Sentinel's strip. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void alerts_name_the_place_of_the_construct(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        List<net.minecraft.network.protocol.Packet<?>> told = new java.util.ArrayList<>();
+        List<com.mrgregles.bsp_core.discord.DiscordAlert> discord = new java.util.ArrayList<>();
+        com.mrgregles.bsp_core.discord.AlertSender recorder = discord::add;
+        ServerPlayer owner = MockPlayers.recorded(h, GameType.SURVIVAL, told), thief = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        com.mrgregles.bsp_core.discord.DiscordAlerts.listen(recorder);
+        try (StandInConstruct c = construct(h)) {
+            online(h).put(owner.getUUID(), owner);
+            online(h).put(thief.getUUID(), thief);
+            present(level).add(thief);
+            ShatterTotemBlockEntity be = totem(h, TOTEM, owner.getUUID(), Buff.ALARM, 1, Buff.SENTINEL, 1, Buff.HERALD, 1);
+            BlockPos drawn = c.drawn(h, TOTEM);
+            stand(thief, drawn.east());
+            be.tryStartSteal(thief);
+            h.assertTrue(MockPlayers.places(told, "message.bsp_core.steal.warning").equals(List.of(drawn)), "the steal warning: " + MockPlayers.places(told, "message.bsp_core.steal.warning"));
+            intruders(be, level);
+            h.assertTrue(MockPlayers.places(told, "message.bsp_core.alarm").equals(List.of(drawn)), "the Alarm: " + MockPlayers.places(told, "message.bsp_core.alarm"));
+            var strip = strips(told);
+            h.assertTrue(strip.size() == 1 && strip.get(0).totem().equals(drawn) && strip.get(0).intruders().size() == 1, "Sentinel's strip: " + strip);
+
+            c.fly(AWAY.offset(30, 0, 0));
+            BlockPos later = c.drawn(h, TOTEM);
+            stand(thief, later.east());
+            told.clear();
+            intruders(be, level);
+            strip = strips(told);
+            h.assertTrue(strip.size() == 2 && strip.get(0).totem().equals(drawn) && strip.get(0).intruders().isEmpty() && strip.get(0).thief().isEmpty()
+                    && strip.get(1).totem().equals(later) && strip.get(1).intruders().size() == 1, "the construct flew on: the old strip goes, the new one comes: " + strip);
+            told.clear();
+            intruders(be, level);
+            h.assertTrue(strips(told).size() == 1, "standing still, one strip at a time: " + strips(told));
+
+            h.setBlock(TOTEM, Blocks.AIR); // ends the steal
+            var direct = discord.stream().filter(a -> owner.getUUID().equals(a.player())).toList();
+            h.assertTrue(direct.size() == 2, "Discord's warning and the outcome: " + direct);
+            h.assertTrue(at(direct.get(0)).equals(drawn) && at(direct.get(1)).equals(later), "each says where the construct was then: " + direct);
+        } finally {
+            com.mrgregles.bsp_core.discord.DiscordAlerts.stopListening(recorder);
+            present(level).remove(thief);
+            online(h).remove(thief.getUUID());
+            online(h).remove(owner.getUUID());
+            clear(h, TOTEM);
+        }
+        h.succeed();
+    }
+
+    /** The admin panel's list, the admin's look at a player's score and a decoy's message name the construct's place too; on land nothing changes. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void lists_and_the_decoy_name_the_place_of_the_construct(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        List<net.minecraft.network.protocol.Packet<?>> told = new java.util.ArrayList<>();
+        ServerPlayer owner = MockPlayers.recorded(h, GameType.SURVIVAL, told), thief = playerAt(h, h.absolutePos(TOTEM.east(3)));
+        BlockPos land = TOTEM.offset(8, 0, 0), decoy = TOTEM.east();
+        try (StandInConstruct c = construct(h)) {
+            online(h).put(owner.getUUID(), owner);
+            totem(h, TOTEM, owner.getUUID());
+            totem(h, land, owner.getUUID());
+            Set<BlockPos> listed = new java.util.HashSet<>();
+            for (var s : com.mrgregles.bsp_core.score.ScoreService.spots(server)) {
+                if (s.owner().equals(owner.getUUID())) {
+                    listed.add(s.pos());
+                }
+            }
+            h.assertTrue(listed.equals(Set.of(c.drawn(h, TOTEM), h.absolutePos(land))), "one aboard and one on land: " + listed);
+
+            h.setBlock(decoy, ModBlocks.DECOY_TOTEM.get());
+            var be = (com.mrgregles.bsp_core.decoy.DecoyTotemBlockEntity) h.getBlockEntity(decoy);
+            be.setOwner(owner);
+            CompoundTag on = be.saveWithoutMetadata();
+            on.putBoolean("Powered", true); // as with redstone beside it
+            be.load(on);
+            be.stealAttempt(thief);
+            var places = MockPlayers.places(told, "message.bsp_core.decoy.triggered");
+            places.addAll(MockPlayers.places(told, "message.bsp_core.decoy.broken"));
+            h.assertTrue(places.equals(List.of(c.drawn(h, decoy))), "the decoy's message: " + places);
+        } finally {
+            online(h).remove(owner.getUUID());
+            clear(h, TOTEM);
+            clear(h, land);
+            h.setBlock(decoy, Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    private static BlockPos at(com.mrgregles.bsp_core.discord.DiscordAlert a) {
+        return new BlockPos(a.x(), a.y(), a.z());
+    }
+
+    /** The level's own list of players, where a mock player has to be to count as an intruder. */
+    @SuppressWarnings("unchecked")
+    private static List<ServerPlayer> present(ServerLevel level) {
+        try {
+            var f = ServerLevel.class.getDeclaredField("players");
+            f.setAccessible(true);
+            return (List<ServerPlayer>) f.get(level);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The once-a-second look for intruders, now. */
+    private static void intruders(ShatterTotemBlockEntity be, ServerLevel level) {
+        try {
+            var m = ShatterTotemBlockEntity.class.getDeclaredMethod("intruderTick", ServerLevel.class);
+            m.setAccessible(true);
+            m.invoke(be, level);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Sentinel's packets among {@code sent}: those that read back as one, to the last byte. */
+    private static List<com.mrgregles.bsp_core.network.SentinelPacket> strips(List<net.minecraft.network.protocol.Packet<?>> sent) {
+        List<com.mrgregles.bsp_core.network.SentinelPacket> out = new java.util.ArrayList<>();
+        for (var packet : List.copyOf(sent)) {
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket p) {
+                var buf = p.getData();
+                try {
+                    buf.readUnsignedByte(); // the message's number on the channel
+                    var strip = com.mrgregles.bsp_core.network.SentinelPacket.decode(buf);
+                    if (!buf.isReadable() && strip.dimension().startsWith("minecraft:")) {
+                        out.add(strip);
+                    }
+                } catch (RuntimeException notOne) {
+                    // another message
+                }
+            }
+        }
+        return out;
+    }
+
     @GameTest(template = EMPTY, batch = BATCH)
     public void mobile_totem_screen_reaches_from_the_construct(GameTestHelper h) {
         ServerPlayer p = playerAt(h, h.absolutePos(TOTEM.east(3)));
@@ -256,12 +390,15 @@ public class MobileTotemGameTests {
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
     public void mobile_projector_powers_reach_round_the_construct(GameTestHelper h) {
         StandInConstruct c = construct(h);
-        ServerPlayer owner = playerAt(h, c.drawn(h, TOTEM).east(5));
+        List<net.minecraft.network.protocol.Packet<?>> told = new java.util.ArrayList<>();
+        ServerPlayer owner = MockPlayers.recorded(h, GameType.SURVIVAL, told), stranger = playerAt(h, c.drawn(h, TOTEM).west());
+        stand(owner, c.drawn(h, TOTEM).east(5));
         PlasmaAccess access = new PlasmaAccess();
         access.editors.add(owner.getUUID());
         int[] offered = new int[Buff.values().length];
         offered[Buff.HASTE.ordinal()] = 1;
         offered[Buff.WARP_WARD.ordinal()] = 1;
+        offered[Buff.ALARM.ordinal()] = 1;
         h.setBlock(TOTEM, ModBlocks.TOTEM_PROJECTOR.get());
         boolean[] done = {false};
         h.onEachTick(() -> {
@@ -285,7 +422,23 @@ public class MobileTotemGameTests {
                 stand(owner, h.absolutePos(TOTEM.offset(4, 0, 0)));
                 com.mrgregles.bsp_core.chamber.MobPowerEffects.onPlayer(p, owner);
                 h.assertFalse(owner.hasEffect(MobEffects.DIG_SPEED), "not beside its own place");
+                online(h).put(owner.getUUID(), owner);
+                present(level).add(stranger);
+                if (p.chosenLevel(Buff.ALARM) == 0) {
+                    p.toggle(List.of(TotemProjectorBlockEntity.SENDABLE).indexOf(Buff.ALARM));
+                    p.feed(h.absolutePos(TOTEM.below()), offered, 0, p.need(), access, null);
+                }
+                try {
+                    var m = TotemProjectorBlockEntity.class.getDeclaredMethod("effects", ServerLevel.class);
+                    m.setAccessible(true);
+                    m.invoke(p, level);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+                h.assertTrue(MockPlayers.places(told, "message.bsp_core.alarm").equals(List.of(c.drawn(h, TOTEM))), "its Alarm names the construct's place: " + MockPlayers.places(told, "message.bsp_core.alarm"));
             } finally {
+                present(h.getLevel()).remove(stranger);
+                online(h).remove(owner.getUUID());
                 h.setBlock(TOTEM, Blocks.AIR);
                 c.close();
             }

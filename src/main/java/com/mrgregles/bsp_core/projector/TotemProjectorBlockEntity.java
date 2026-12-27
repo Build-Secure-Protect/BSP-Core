@@ -400,9 +400,10 @@ public class TotemProjectorBlockEntity extends BlockEntity {
                 p.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0, true, false, true));
                 inside.add(p.getUUID());
                 if (alarmed.add(p.getUUID())) {
+                    BlockPos at = com.mrgregles.bsp_core.compat.BspMobileBridge.world(sl, worldPosition);
                     for (UUID id : access.editors) {
                         NetworkStorage.tell(sl.getServer(), id, Component.translatable("message.bsp_core.alarm", p.getGameProfile().getName(),
-                                worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()).withStyle(ChatFormatting.YELLOW));
+                                at.getX(), at.getY(), at.getZ()).withStyle(ChatFormatting.YELLOW));
                     }
                 }
             }

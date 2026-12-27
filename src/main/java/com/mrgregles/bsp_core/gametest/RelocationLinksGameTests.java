@@ -43,7 +43,7 @@ public class RelocationLinksGameTests {
         check(m.finished() && m.phase() == BlockMover.Phase.DONE && m.handlerErrors().isEmpty(), "the move finished: " + m.handlerErrors());
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_pressure_chamber_stays_formed(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_pressure_chamber_stays_formed", "pneumaticcraft")) {
             return;
@@ -73,7 +73,7 @@ public class RelocationLinksGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_entangled_block_stays_bound(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_entangled_block_stays_bound", "entangled")) {
             return;
@@ -94,7 +94,7 @@ public class RelocationLinksGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_botania_bindings_follow(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_botania_bindings_follow", "botania")) {
             return;

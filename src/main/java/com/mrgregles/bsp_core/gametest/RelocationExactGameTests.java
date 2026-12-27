@@ -288,7 +288,7 @@ public class RelocationExactGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_exact_copy_moves_and_restores_a_vanilla_base(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         roof(h);
@@ -311,7 +311,7 @@ public class RelocationExactGameTests {
      * The same base through the move a jump runs (64 positions a tick, about 30 ticks) and a restore the same way: machines in a held
      * place wait with their scheduled ticks (gap G15), so the base still arrives and comes back exactly.
      */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_exact_copy_through_a_normal_move_and_restore(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         roof(h);

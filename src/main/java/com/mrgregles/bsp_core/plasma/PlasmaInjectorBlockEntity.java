@@ -84,6 +84,12 @@ public class PlasmaInjectorBlockEntity extends BlockEntity implements PlasmaRece
         return PlasmaBoost.topRate();
     }
 
+    /** Its boost goes by whole mB/t: less would be used up for nothing. */
+    @Override
+    public boolean takesTrickle() {
+        return false;
+    }
+
     @Override
     public int wanted() {
         // a second's worth of the most the curve rewards, less what another network on the run has just brought

@@ -1,6 +1,7 @@
 package com.mrgregles.bsp_core.discord;
 
 import com.mrgregles.bsp_core.BSPConfig;
+import com.mrgregles.bsp_core.compat.BspMobileBridge;
 import com.mrgregles.bsp_core.BSPCore;
 import com.mrgregles.bsp_core.api.event.TotemEvent;
 import com.mrgregles.bsp_core.storage.NetworkStorage;
@@ -48,10 +49,16 @@ public final class DiscordAlerts {
 
     /** The game has just warned the owner of the totem at {@code pos} that {@code thief} is stealing it. */
     public static void warned(ServerLevel level, BlockPos pos, UUID owner, int heraldLevel, String thief, int secondsLeft) {
-        warned(GlobalPos.of(level.dimension(), pos.immutable()), owner, heraldLevel, thief, secondsLeft, System.currentTimeMillis());
+        GlobalPos where = GlobalPos.of(level.dimension(), pos.immutable());
+        warned(where, BspMobileBridge.world(level.getServer(), where), owner, heraldLevel, thief, secondsLeft, System.currentTimeMillis());
     }
 
     public static void warned(GlobalPos where, UUID owner, int heraldLevel, String thief, int secondsLeft, long now) {
+        warned(where, where, owner, heraldLevel, thief, secondsLeft, now);
+    }
+
+    /** {@code shown} is the place the message names: aboard a construct, where that is; {@code where} is the totem's own, to know the steal by. */
+    private static void warned(GlobalPos where, GlobalPos shown, UUID owner, int heraldLevel, String thief, int secondsLeft, long now) {
         if (!on() || running.containsKey(where)) {
             return;
         }
@@ -63,19 +70,23 @@ public final class DiscordAlerts {
         if (direct) {
             lastWarning.put(owner, now);
             lastWarning.values().removeIf(t -> now - t >= PLAYER_GAP_MS && t != now); // keep the map small
-            send(DiscordAlert.warning(owner, server, where, thief, secondsLeft, now));
+            send(DiscordAlert.warning(owner, server, shown, thief, secondsLeft, now));
         }
     }
 
     @SubscribeEvent
     public static void onStealEnded(TotemEvent.StealEnded event) {
-        ended(event.getWhere(), event.getOwner(), event.getThiefName(), event.isSuccess(), event.getReasonKey(), System.currentTimeMillis());
+        ended(event.getWhere(), BspMobileBridge.world(event.getServer(), event.getWhere()), event.getOwner(), event.getThiefName(), event.isSuccess(), event.getReasonKey(), System.currentTimeMillis());
     }
 
     public static void ended(GlobalPos where, UUID owner, String thief, boolean stolen, String reasonKey, long now) {
+        ended(where, where, owner, thief, stolen, reasonKey, now);
+    }
+
+    private static void ended(GlobalPos where, GlobalPos shown, UUID owner, String thief, boolean stolen, String reasonKey, long now) {
         Boolean direct = running.remove(where);
         if (Boolean.TRUE.equals(direct) && owner != null && on()) {
-            send(DiscordAlert.outcome(owner, serverName(), where, thief, stolen, reasonKey, now));
+            send(DiscordAlert.outcome(owner, serverName(), shown, thief, stolen, reasonKey, now));
         }
     }
 

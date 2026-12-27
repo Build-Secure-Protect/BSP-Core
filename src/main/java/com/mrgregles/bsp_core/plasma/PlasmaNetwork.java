@@ -32,7 +32,9 @@ import java.util.Set;
  * every second, so a cut is seen as soon as its chunk is loaded.
  */
 public final class PlasmaNetwork {
-    private static final int SEARCH_LIMIT = 900;
+    public static final int SEARCH_LIMIT = 900;
+    /** Where the last walk stopped at the limit with more of the run behind: the map shows it. */
+    private final Set<BlockPos> cutAt = new HashSet<>();
 
     /** A receiver (projector or charger) reached by cable: how many repeaters are between it and the group, whether the run is within reach, and the last cable before it. */
     public record Found(BlockPos projector, int repeaters, boolean inReach, @javax.annotation.Nullable BlockPos via, int cap) {
@@ -539,6 +541,29 @@ public final class PlasmaNetwork {
             }
             saw.put(n.pos, self.withSides(enter, feeds));
         }
+        cutAt.clear();
+        for (Node n : queue) { // left over: the limit was reached. One with nothing new behind it is only an end
+            Seen self = saw.get(n.pos), old = memory.get(n.pos);
+            boolean loaded = sl.isLoaded(n.pos);
+            if (old != null && (old.kind != self.kind || (!loaded && !fresh(old, n.pos)))) {
+                old = null;
+            }
+            for (Direction d : Direction.values()) {
+                BlockPos p = n.pos.relative(d);
+                if (self.kind == REPEATER && d.ordinal() != self.out || seen.contains(p) || found.containsKey(p)) {
+                    continue;
+                }
+                Step s = step(sl, n.pos, loaded, old, p, d, false);
+                if (s != null && (s.target != null || receiverFilter.test(p))) {
+                    BlockPos at = n.pos;
+                    while (saw.get(at) != null && saw.get(at).kind == VALVE && parents.get(at) != null) {
+                        at = parents.get(at); // a valve's mark means shut: the cable before it is marked
+                    }
+                    cutAt.add(at);
+                    break;
+                }
+            }
+        }
         walked = true;
         if (firstWalkLoads) {
             firstWalkLoads = false;
@@ -548,7 +573,103 @@ public final class PlasmaNetwork {
             memory = saw;
             home.setChanged();
         }
+        longWays(found);
         return found;
+    }
+
+    /** The run of a receiver that only a longer way than the shortest brings within reach, from the receiver back to the group. */
+    private final Map<BlockPos, List<BlockPos>> longWay = new HashMap<>();
+
+    /**
+     * The walk judges reach by the shortest way, which may lead through a weak cable that a slightly longer way goes round. Each receiver
+     * it left out of reach is looked for again: over the cables of at least a certain reach, no further than that reach, for every reach
+     * there is; first from the group, then from the repeaters found so, one repeater further each time.
+     */
+    private void longWays(Map<BlockPos, Found> found) {
+        longWay.clear();
+        Set<BlockPos> left = new HashSet<>();
+        found.forEach((p, f) -> {
+            if (!f.inReach) {
+                left.add(p);
+            }
+        });
+        if (left.isEmpty()) {
+            return;
+        }
+        java.util.TreeSet<Integer> reaches = new java.util.TreeSet<>(java.util.Comparator.reverseOrder());
+        reaches.add(Integer.MAX_VALUE); // valves alone
+        Map<BlockPos, List<BlockPos>> sources = new LinkedHashMap<>(); // where a run starts, with its way back to the group
+        memory.forEach((p, t) -> {
+            if (t.kind == CABLE) {
+                reaches.add(t.reach);
+            } else if (t.kind == FACE) {
+                sources.put(p, List.of());
+            }
+        });
+        Set<BlockPos> repeatersDone = new HashSet<>();
+        for (int repeaters = 0; !sources.isEmpty() && !left.isEmpty(); repeaters++) {
+            Map<BlockPos, List<BlockPos>> next = new LinkedHashMap<>(), ways = new LinkedHashMap<>();
+            for (int reach : reaches) {
+                Map<BlockPos, BlockPos> from = new HashMap<>();
+                ArrayDeque<Node> queue = new ArrayDeque<>();
+                for (BlockPos p : sources.keySet()) {
+                    from.put(p, p);
+                    queue.add(new Node(p, 0, reach, repeaters, 0));
+                }
+                while (!queue.isEmpty()) {
+                    Node n = queue.poll();
+                    Seen self = memory.get(n.pos);
+                    for (Direction d : Direction.values()) {
+                        BlockPos p = n.pos.relative(d);
+                        int bit = 1 << d.ordinal();
+                        if ((self.feeds & bit) != 0 && left.contains(p)) {
+                            shorter(ways, p, way(p, n.pos, from, sources));
+                        }
+                        Seen t = (self.enter & bit) == 0 || from.containsKey(p) ? null : memory.get(p);
+                        if (t == null || t.kind == FACE) {
+                            continue;
+                        }
+                        if (t.kind == REPEATER) {
+                            if (!repeatersDone.contains(p)) {
+                                shorter(next, p, way(p, n.pos, from, sources));
+                            }
+                        } else if (n.run < reach && (t.kind == CABLE ? t.reach >= reach : t.cap > 0)) {
+                            from.put(p, n.pos);
+                            queue.add(new Node(p, n.run + 1, reach, repeaters, 0));
+                        }
+                    }
+                }
+            }
+            for (Map.Entry<BlockPos, List<BlockPos>> e : ways.entrySet()) {
+                List<BlockPos> way = e.getValue();
+                int cap = Integer.MAX_VALUE;
+                for (BlockPos c : way.subList(1, way.size())) {
+                    cap = Math.min(cap, nodeCap.getOrDefault(c, Integer.MAX_VALUE));
+                }
+                found.put(e.getKey(), new Found(e.getKey(), repeaters, true, way.get(1), cap));
+                longWay.put(e.getKey(), way);
+                left.remove(e.getKey());
+            }
+            repeatersDone.addAll(next.keySet());
+            sources.clear();
+            sources.putAll(next);
+        }
+    }
+
+    private static void shorter(Map<BlockPos, List<BlockPos>> ways, BlockPos p, List<BlockPos> way) {
+        ways.merge(p.immutable(), way, (a, b) -> b.size() < a.size() ? b : a);
+    }
+
+    /** {@code end}, then the blocks from {@code last} back to where the run began, then that repeater's own way back to the group. */
+    private static List<BlockPos> way(BlockPos end, BlockPos last, Map<BlockPos, BlockPos> from, Map<BlockPos, List<BlockPos>> sources) {
+        List<BlockPos> out = new ArrayList<>();
+        out.add(end.immutable());
+        BlockPos c = last;
+        for (; !from.get(c).equals(c); c = from.get(c)) {
+            out.add(c);
+        }
+        out.addAll(sources.get(c)); // begins with the repeater itself; empty for a face of the group
+        return out;
     }
 
     /** Records a node the walk reached; until it is walked itself it keeps the sides it had before (a walk cut short by the limit). */
@@ -718,6 +839,7 @@ public final class PlasmaNetwork {
         spares.clear();
         pushed = unused = 0;
         Map<BlockPos, Integer> valveIn = new HashMap<>(), valveOut = new HashMap<>();
+        Map<BlockPos, Double> small = new HashMap<>(); // what shares under 1 mB/t add up to in each block they pass
         if (!extractors.isEmpty()) {
             // by need: every run gets what its far end can use, evenly where there is too little, and no more than its cables and valves
             // allow. What nobody needs is spread on top, so the cables still read all that comes down them
@@ -745,7 +867,7 @@ public final class PlasmaNetwork {
                 for (BlockPos c = f.via; c != null; c = parents.get(c)) {
                     path.add(c);
                 }
-                paths.add(path);
+                paths.add(longWay.getOrDefault(f.projector, path));
             }
             double[] needs = new double[live.size()], first = new double[needs.length]; // first: the machines', before any storage
             boolean reads = false;
@@ -785,6 +907,10 @@ public final class PlasmaNetwork {
                 }
                 int room = mobOnly ? projector.wantedMob() : projector.wanted();
                 int arriveMax = (int) Math.floor(share[i] * k) * 20; // mB that may arrive this second
+                boolean trickle = arriveMax == 0 && projector.takesTrickle();
+                if (trickle) {
+                    arriveMax = whole(shareD[i] * k * 20); // under 1 mB/t: so many mB a second
+                }
                 // a run that carries only mob powers' plasma asks for the room a receiver keeps for it
                 int want = (int) Math.ceil(Math.min(room, arriveMax) / k), took = 0;
                 long[][] mob = MobPlasma.empty(); // the Mob Chamber powers' plasma among what was taken, by amount
@@ -798,6 +924,9 @@ public final class PlasmaNetwork {
                 long[][] mobMoved = MobPlasma.scaled(mob, k);
                 // extractors met the demand: the run is at its share; extractors ran short: only what got through
                 int pressure = took >= want ? (int) Math.floor(share[i] * k) : moved / 20;
+                if (trickle && moved > 0 && !projector.readsPressure()) {
+                    pressure = 1; // the least a screen or the map can say
+                }
                 int reading = projector.readsPressure() && took >= want ? Math.max(pressure, (int) Math.floor(whole(even[i]) * k)) : pressure;
                 // mob powers go by amount beside the list, never in it: a little of them must not label the rest
                 projector.feed(master, MobPlasma.withoutMob(this.offered), f.repeaters, reading, moved, access.copy(), anchor, mobMoved);
@@ -805,7 +934,7 @@ public final class PlasmaNetwork {
                 // walked back from the receiver: every cable carries the plasma really passing it. The figure rises by the repeater's
                 // loss each time a repeater is passed (toward the interface), so the cables leaving the interface add up to the extractors'
                 // supply. A valve shows what it was offered in its inlet window, but the cables before it carry only what it passes.
-                double base = took >= want ? share[i] : moved / 20.0 / k, offerBase = took >= want ? offer : base;
+                double base = took >= want && !trickle ? share[i] : moved / 20.0 / k, offerBase = took >= want ? offer : base;
                 int uses = Math.min(pressure, (int) Math.ceil(room / 20.0));
                 got.put(f.projector, new Got(uses, pressure - uses));
                 double usesUp = Math.min(base, Math.ceil(room / 20.0) / k); // the same before the repeaters' loss
@@ -821,7 +950,11 @@ public final class PlasmaNetwork {
                         valveOut.merge(c, carry, Integer::sum);
                         valveIn.merge(c, (int) Math.floor(offerBase * pressure(f.repeaters - passed)), Integer::sum);
                     }
-                    if (carry > 0) {
+                    if (trickle && moved > 0) {
+                        small.merge(c, base * pressure(f.repeaters - passed), Double::sum);
+                        next.put(c, child);
+                        before.put(c, j + 1 < path.size() ? path.get(j + 1) : parents.get(c));
+                    } else if (carry > 0) {
                         flow.merge(c, carry, Integer::sum);
                         spares.merge(c, whole((base - usesUp) * pressure(f.repeaters - passed)), Integer::sum);
                         next.put(c, child);
@@ -832,6 +965,14 @@ public final class PlasmaNetwork {
                     }
                 }
             }
+            small.forEach((c, mB) -> { // shown in whole mB/t, and never as nothing
+                int shown = Math.max(1, whole(mB));
+                flow.merge(c, shown, Integer::sum);
+                if (kinds.getOrDefault(c, CABLE) == VALVE) {
+                    valveIn.merge(c, shown, Math::max); // the offer may be in it already
+                    valveOut.merge(c, shown, Integer::sum);
+                }
+            });
             unused = Math.max(0, whole(rate - taken));
         }
         lastFlow.clear();
@@ -1132,7 +1273,7 @@ public final class PlasmaNetwork {
         for (BlockPos c : cables) {
             byte kind = kinds.getOrDefault(c, CABLE);
             out.add(entry(c, kind == VALVE ? com.mrgregles.bsp_core.network.InterfaceViewPacket.VALVE : kind == REPEATER ? com.mrgregles.bsp_core.network.InterfaceViewPacket.REPEATER
-                    : com.mrgregles.bsp_core.network.InterfaceViewPacket.CABLE, lastFlow.getOrDefault(c, 0), spares.getOrDefault(c, 0), kind == VALVE && nodeCap.getOrDefault(c, 0) <= 0));
+                    : com.mrgregles.bsp_core.network.InterfaceViewPacket.CABLE, lastFlow.getOrDefault(c, 0), spares.getOrDefault(c, 0), kind == VALVE ? nodeCap.getOrDefault(c, 0) <= 0 : cutAt.contains(c)));
         }
         for (Found f : routes.values()) {
             Got g = got.getOrDefault(f.projector, new Got(0, 0));

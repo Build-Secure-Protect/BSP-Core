@@ -4,6 +4,18 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+### Fixed
+- **Messages about a totem aboard a BSP-Mobile construct name the place the construct is at,** not the block's stored position: the steal warning, Discord's messages, Alarm (a Totem Projector's too), Sentinel's strip, the Totem Forge's and the Decoy Totem's messages, the admin panel's list, `/bsp totem locate` and the lines on login about a totem placed at logout.
+- **The Relocation Core says when another mod's part of a jump failed.** The base still lands, but something that mod keeps may not have followed. The STATUS view names the mods and the backup to tell an admin about, until the next jump or until that backup is gone.
+- **Sand and gravel that fell in where a base stood no longer stop a full rollback.** They are ground, like water and grass: the rollback replaces them without `replace`, and keeps them in the copy it saves first. Concrete powder and everything else placed there still counts as built.
+- **The plasma network map says when a network is too big.** One network follows at most 900 blocks, and what lies past that gets no plasma. The map marks the cables where it stops "too big" in red and says so in the box at the side. Split such a network over two sources.
+- **A share of plasma under 1 mB/t is no longer lost.** Where little plasma goes to many tanks, chargers or projectors, each gets its part by the second. Cables, screens and the map show such a flow as 1 mB/t. Plasma Injectors still need at least 1 mB/t, since less gives no boost.
+- **Plasma finds a longer way round with better cable.** Where the shortest way to a machine led through a cable too weak for the distance, the machine counted as out of reach, even with a slightly longer way of better cable beside it. That way is used now.
+- **RFTools Dimensional Cells put down since a jump.** When a full rollback or its undo took such a cell away, its network could keep the empty place in its list. It is taken out now.
+- **Harvest in a brand-new world.** A totem that had not regrown any ore yet held its first one back until the world was old enough. The first ore now waits only its own time.
+
+## [1.36.0] - 2026-12-27
+
 ### Added
 - **Shared item tags** for BSP-Core's metals, so other mods' recipes know them: `forge:ingots/tetrium`, `magnatite`, `charged_magnatite` and `illyrium`, `forge:plates/tetrium`, and `forge:storage_blocks/tetrium`, `magnatite` and `illyrium` (as items and blocks). Ores and raw metals stay out of theirs, so no mod doubles them. With JAOPCA installed, other mods' presses can make Tetrium Plates, one from one ingot as in the Combination Forge, and there is a block for Charged Magnatite.
 - For other mods (`docs/API.md`): `BspTotems.damageBonus` (what the Damage power adds to a player's hits), `BspTotems.fortifyBreakSpeedMultiplier` (what Fortify does to a player's mining at a block), `BspTotems.isWardIntruder` (whether a Ward there takes a player for an intruder), `BspScores.tierPoints` (the points a tier is worth), and on `TotemEvent.StealEnded` the totem's tier and the operator who finished the steal, if one did.

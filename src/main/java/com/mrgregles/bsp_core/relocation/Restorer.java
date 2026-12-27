@@ -1054,7 +1054,7 @@ public final class Restorer {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int i = 0; i < (int) from.volume(); i++) {
             from.pos(i, at);
-            if (inShape(at) && !free(level.getBlockState(at)) && !(inPlace && level.getBlockState(at).is(origin.state(i).getBlock())) && (ground == null || !level.getBlockState(at).is(ground.state(i).getBlock()))) {
+            if (inShape(at) && !free(level.getBlockState(at)) && !fellIn(level.getBlockState(at)) && !(inPlace && level.getBlockState(at).is(origin.state(i).getBlock())) && (ground == null || !level.getBlockState(at).is(ground.state(i).getBlock()))) {
                 built.add(at.immutable());
             }
         }
@@ -1286,6 +1286,12 @@ public final class Restorer {
         return RawBlocks.empty(s) || s.canBeReplaced() && !s.hasBlockEntity();
     }
 
+    /** Sand or gravel, which falls into the hole a base leaves: ground, so a rollback replaces it without asking (it is in the undo copy). */
+    private static boolean fellIn(BlockState s) {
+        return s.getBlock() instanceof net.minecraft.world.level.block.Fallable && !s.hasBlockEntity()
+                && (s.is(net.minecraftforge.common.Tags.Blocks.SAND) || s.is(net.minecraftforge.common.Tags.Blocks.GRAVEL));
+    }
+
     /**
      * Whether {@code pos} holds the block of {@code state}, with its block entity if it has one. Its state may differ: a cable that
      * joined its network, a fence that joined a neighbour, a door someone opened is still the block that moved.
@@ -1479,6 +1485,9 @@ public final class Restorer {
                 errors.addAll(Outside.back(level, from, this::inShape, kept(true),
                         new Shift(to, BlockPos.ZERO.subtract(offset), l -> !home.contains(l) && inShape(BlockPos.of(l).subtract(offset)), placedAll, !undo, level.dimension())));
             }
+            if (rollback) {
+                errors.addAll(RelocationHandlers.tidy(level, from, this::inShape));
+            }
             if (wholesale && !placedAll && journal.handlerNotes != null) {
                 // RL-A7e: stopped before its landing was built, the move's handlers never gave what they noted as the blocks were lifted
                 // (a loader's chunk tickets, a network's start) to anything: it goes back to the blocks at home
@@ -1553,8 +1562,10 @@ public final class Restorer {
             report.landingCleared++;
         }
         if (cursor >= landingReset.size()) {
-            if (rollback && !inPlace && outside != null) {
-                List<String> errors = Outside.back(toLevel, to, p -> inShape(p.subtract(offset)), kept(false), null);
+            if (rollback && !inPlace) {
+                java.util.function.Predicate<BlockPos> there = p -> inShape(p.subtract(offset));
+                List<String> errors = outside == null ? new ArrayList<>() : new ArrayList<>(Outside.back(toLevel, to, there, kept(false), null));
+                errors.addAll(RelocationHandlers.tidy(toLevel, to, there));
                 if (!errors.isEmpty()) {
                     handlerErrors = new ArrayList<>(handlerErrors);
                     handlerErrors.addAll(errors);

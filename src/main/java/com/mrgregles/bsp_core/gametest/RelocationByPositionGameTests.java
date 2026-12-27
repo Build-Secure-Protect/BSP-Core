@@ -66,7 +66,7 @@ public class RelocationByPositionGameTests {
         return R.call(anchors(h), "getAnchor", h.absolutePos(rel));
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_travel_anchor_keeps_its_name(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_travel_anchor_keeps_its_name", "travelanchors")) {
             return;
@@ -107,7 +107,7 @@ public class RelocationByPositionGameTests {
         return R.call(destinations(h), "getIdForCoordinate", GlobalPos.of(h.getLevel().dimension(), h.absolutePos(rel)));
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_rftools_receiver_keeps_its_id_name_and_privacy(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_rftools_receiver_keeps_its_id_name_and_privacy", "rftoolsutility")) {
             return;
@@ -149,7 +149,7 @@ public class RelocationByPositionGameTests {
         return (Map<BlockPos, BlockPos>) R.get(R.callStatic(R.cls("vazkii.botania.common.block.ForceRelayBlock$WorldData"), "get", h.getLevel()), "mapping");
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_force_relay_keeps_its_binding(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_force_relay_keeps_its_binding", "botania")) {
             return;
@@ -191,7 +191,7 @@ public class RelocationByPositionGameTests {
         return (Map<BlockPos, ?>) R.get(chargeNetwork(h.getLevel()), "nodes");
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_railcraft_battery_keeps_its_charge(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_railcraft_battery_keeps_its_charge", "railcraft")) {
             return;

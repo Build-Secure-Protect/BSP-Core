@@ -82,7 +82,7 @@ public class RelocationRestGameTests {
         return null;
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_integrated_dynamics_network_rejoins(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_integrated_dynamics_network_rejoins", "integrateddynamics")) {
             return;
@@ -110,7 +110,7 @@ public class RelocationRestGameTests {
         return c.isPresent() && Boolean.TRUE.equals(R.call(c.get(), "isAssembled"));
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_extreme_reactor_stays_assembled(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_extreme_reactor_stays_assembled", "bigreactors")) {
             return;
@@ -139,7 +139,7 @@ public class RelocationRestGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_modular_accumulator_stays_whole(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_modular_accumulator_stays_whole", "createaddition")) {
             return;

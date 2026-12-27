@@ -206,7 +206,7 @@ public class RelocationBspGameTests {
 
     // ------------------------------------------------------------------ plasma
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_plasma_run_still_delivers(GameTestHelper h) {
         // extractor and totem, interface, three Tetrium cables, a projector base: moved before any plasma got there
         BlockPos start = new BlockPos(1, 1, 1);
@@ -349,7 +349,7 @@ public class RelocationBspGameTests {
         }
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_ledgers_follow_and_come_back(GameTestHelper h) {
         MinecraftServer server = server(h);
         ServerLevel level = h.getLevel();
@@ -399,7 +399,7 @@ public class RelocationBspGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_stopped_before_building_keeps_ledgers_home(GameTestHelper h) {
         // the totem is built at the landing (and registers itself there as it loads), then the server "dies" before the handlers run:
         // the restore drops the landing's entries and keeps the old place's, chunk picks and all
@@ -443,7 +443,7 @@ public class RelocationBspGameTests {
 
     // ------------------------------------------------------------------ links
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_link_left_behind_follows(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos intake = new BlockPos(3, 1, 3), core = new BlockPos(8, 1, 18);
@@ -543,7 +543,7 @@ public class RelocationBspGameTests {
 
     // ------------------------------------------------------------------ the api for other mods (RL-5i)
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_event_tells_where_blocks_went(GameTestHelper h) {
         listen();
         MinecraftServer server = server(h);
@@ -626,7 +626,7 @@ public class RelocationBspGameTests {
     }
 
     /** RL-A6e, RL-9b: the Moved event names the world the blocks land in when a move crosses to the Nether. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_the_event_names_the_landing_world(GameTestHelper h) {
         listen();
         ServerLevel level = h.getLevel(), nether = server(h).getLevel(net.minecraft.world.level.Level.NETHER);

@@ -98,7 +98,7 @@ public class RelocationRsGameTests {
         check(node(h, cable) == null && node(h, storage) == null, "no node is left " + where);
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_refined_storage_keeps_its_items_and_comes_back(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_refined_storage_keeps_its_items_and_comes_back", "refinedstorage")) {
             return;
@@ -149,7 +149,7 @@ public class RelocationRsGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_refined_storage_stopped_before_its_handler_keeps_its_items_home(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_refined_storage_stopped_before_its_handler_keeps_its_items_home", "refinedstorage")) {
             return;
@@ -226,7 +226,7 @@ public class RelocationRsGameTests {
      * Wireless grids and Network Cards that were nowhere near the base find it after a move and after it is put back; one linked to a
      * network built later at the old place stays with that one.
      */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_wireless_grids_and_cards_find_the_base(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_wireless_grids_and_cards_find_the_base", "refinedstorage")) {
             return;

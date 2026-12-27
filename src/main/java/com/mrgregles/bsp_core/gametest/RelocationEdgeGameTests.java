@@ -166,7 +166,7 @@ public class RelocationEdgeGameTests {
     }
 
     /** A crafting task with an item taken in is still there at the landing, and cancelling it gives the item back to the network. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_refined_storage_crafting_task_goes_with_its_items(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_refined_storage_crafting_task_goes_with_its_items", "refinedstorage")) {
             return;

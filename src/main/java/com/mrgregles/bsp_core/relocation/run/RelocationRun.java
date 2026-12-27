@@ -663,6 +663,9 @@ public final class RelocationRun {
                     state = State.IDLE;
                     if (m.phase() == BlockMover.Phase.DONE) {
                         arrive(to, land, m.to);
+                        if (to.getBlockEntity(land) instanceof RelocationCoreBlockEntity landed) {
+                            landed.setMoveErrors(m.handlerErrors(), m.id); // the base is there, but what a mod keeps may not have followed: its screen says so
+                        }
                     } else if (m.phase() == BlockMover.Phase.FAILED && !m.waitsForRestore()) {
                         // FR-1: nothing moved (no good backup, chunks that did not load, a refusal as it read the base): as if it never began
                         RelocationCoreBlockEntity still = be();

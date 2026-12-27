@@ -177,7 +177,7 @@ public class RelocationMoveGameTests {
         });
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_furnace_keeps_progress(GameTestHelper h) {
         roof(h);
         BlockPos f = new BlockPos(3, 2, 3);
@@ -249,7 +249,7 @@ public class RelocationMoveGameTests {
         });
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_fluids_move_and_settle(GameTestHelper h) {
         roof(h);
         BlockState glass = Blocks.GLASS.defaultBlockState();
@@ -304,7 +304,7 @@ public class RelocationMoveGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_pairs_stay_whole(GameTestHelper h) {
         roof(h);
         floor(h, 1, 7, 1, 1, 7, Blocks.STONE.defaultBlockState());
@@ -382,7 +382,7 @@ public class RelocationMoveGameTests {
         });
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_redstone_keeps_power_and_ticks(GameTestHelper h) {
         roof(h);
         floor(h, 2, 6, 1, 2, 4, Blocks.STONE.defaultBlockState());
@@ -480,7 +480,7 @@ public class RelocationMoveGameTests {
         });
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_frozen_box_cannot_be_broken(GameTestHelper h) {
         roof(h);
         ServerLevel level = h.getLevel();

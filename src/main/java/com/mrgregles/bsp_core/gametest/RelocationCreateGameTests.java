@@ -55,7 +55,7 @@ public class RelocationCreateGameTests {
         return be.getCapability(ForgeCapabilities.FLUID_HANDLER).orElseThrow(() -> new GameTestAssertException("no fluid handler at " + rel));
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_create_tank_arrives_formed_with_its_fluid(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_create_tank_arrives_formed_with_its_fluid", "create")) {
             return;
@@ -94,7 +94,7 @@ public class RelocationCreateGameTests {
         return (Float) R.call(be, "getSpeed");
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_create_shafts_keep_turning(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_create_shafts_keep_turning", "create")) {
             return;

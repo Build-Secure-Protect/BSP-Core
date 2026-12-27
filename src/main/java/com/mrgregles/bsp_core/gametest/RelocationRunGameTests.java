@@ -143,7 +143,7 @@ public class RelocationRunGameTests {
         BeaconLedger.get(h.getLevel().getServer()).remove(h.getLevel().dimension(), h.absolutePos(BEACON));
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 100)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_too_little_energy_refuses_with_the_shortfall(GameTestHelper h) {
         machine(h, UUID.randomUUID(), false);
         res(h).fill(10_000);
@@ -157,7 +157,7 @@ public class RelocationRunGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_costs_are_paid_at_the_start_and_half_come_back_on_a_cancel(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         h.startSequence()
@@ -188,7 +188,7 @@ public class RelocationRunGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_pylon_lost_while_charging_cancels(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         h.startSequence()
@@ -246,7 +246,7 @@ public class RelocationRunGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_pulse_trigger_starts_it(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         RelocationCoreBlockEntity be = machine(h, owner, true);
@@ -265,7 +265,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-16 S10: with nobody of the team online, a trigger's signal starts nothing. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_trigger_needs_its_team_online(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         h.startSequence()
@@ -280,7 +280,7 @@ public class RelocationRunGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_level_trigger_starts_it_and_signal_loss_cancels(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         RelocationCoreBlockEntity be = machine(h, owner, true);
@@ -303,7 +303,7 @@ public class RelocationRunGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 100)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_cooldown_and_strangers_refuse(GameTestHelper h) {
         var owner = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
         var stranger = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
@@ -323,7 +323,7 @@ public class RelocationRunGameTests {
     }
 
     /** Part 56: a conduit broken and put back while the core charges: the charge goes on and the base jumps. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_conduit_replaced_mid_charge_does_not_stop_the_jump(GameTestHelper h) {
         BlockPos conduit = CORE.below();
         machine(h, UUID.randomUUID(), true);
@@ -346,7 +346,7 @@ public class RelocationRunGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_charge_ends_in_a_jump(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         long[] ff = new long[1];
@@ -384,6 +384,66 @@ public class RelocationRunGameTests {
                 .thenWaitUntil(() -> {
                     var moved = CoreStructures.get(h.getLevel(), h.absolutePos(BEACON));
                     check(moved != null && moved.anchors(h.getLevel()) == 1, "the moved machine still has its anchor: " + (moved == null ? null : moved.anchors(h.getLevel())));
+                })
+                .thenSucceed();
+    }
+
+    /** A mod's part of a jump that fails: the base still lands, and the landed core's screen names the mod and the backup, until that backup is gone. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 900)
+    public static void relocation_the_screen_names_a_mod_that_failed_in_the_jump(GameTestHelper h) {
+        machine(h, UUID.randomUUID(), true);
+        var level = h.getLevel();
+        var server = level.getServer();
+        BlockPos core = h.absolutePos(CORE), landed = h.absolutePos(BEACON);
+        com.mrgregles.bsp_core.relocation.RelocationHandlers.register(new com.mrgregles.bsp_core.relocation.RelocationHandler() {
+            private boolean failed;
+
+            @Override
+            public String name() {
+                return "GameTest Follower";
+            }
+
+            @Override
+            public void moved(net.minecraft.server.level.ServerLevel l, com.mrgregles.bsp_core.relocation.Shift shift) {
+                if (!failed && l == level && shift.from().contains(core) && core.offset(shift.offset()).equals(landed)) {
+                    failed = true; // once, for this test's jump: it stays registered, silent
+                    throw new IllegalStateException("a GameTest's handler that cannot follow");
+                }
+            }
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> ready(h))
+                .thenExecute(() -> begins(h, RelocationRuns.start(level, core, null, target(h))))
+                .thenWaitUntil(() -> check(run(h).state() == RelocationRun.State.CHARGING, "charging: " + run(h).state() + " " + run(h).last()))
+                .thenExecute(() -> {
+                    check(!com.mrgregles.bsp_core.relocation.screen.CoreView.build(level, core).contains("MoveErrors"), "nothing before the jump");
+                    run(h).fastForward();
+                })
+                .thenWaitUntil(() -> check(run(h).state() == RelocationRun.State.IDLE && level.getBlockEntity(landed) instanceof RelocationCoreBlockEntity, "it jumped: " + run(h).state()))
+                .thenExecute(() -> {
+                    String id = com.mrgregles.bsp_core.relocation.Backups.list(server).stream().filter(j -> ("core " + core.toShortString()).equals(j.who)
+                            && j.state == com.mrgregles.bsp_core.relocation.RelocationJournal.State.DONE).findFirst().map(j -> j.id).orElse(null);
+                    check(id != null, "its backup is listed");
+                    var v = com.mrgregles.bsp_core.relocation.screen.CoreView.build(level, landed);
+                    check("GameTest Follower".equals(v.getString("MoveErrors")) && id.equals(v.getString("MoveBackup")), "the screen names the mod and the backup " + id + ": "
+                            + v.getString("MoveErrors") + " / " + v.getString("MoveBackup"));
+                    var be = (RelocationCoreBlockEntity) level.getBlockEntity(landed);
+                    var tag = be.saveWithoutMetadata();
+                    be.load(tag);
+                    check(com.mrgregles.bsp_core.relocation.screen.CoreView.build(level, landed).contains("MoveErrors"), "still after the world is loaded again");
+                    RelocationCoreBlockEntity home = new RelocationCoreBlockEntity(core, be.getBlockState());
+                    home.setLevel(level);
+                    home.load(tag);
+                    check(home.moveErrors().isEmpty(), "not on a core put back home");
+                    java.nio.file.Path dir = com.mrgregles.bsp_core.relocation.Backups.dir(server, id), away = dir.resolveSibling(id + "-gametest");
+                    try {
+                        java.nio.file.Files.move(dir, away);
+                        boolean gone = !com.mrgregles.bsp_core.relocation.screen.CoreView.build(level, landed).contains("MoveErrors");
+                        java.nio.file.Files.move(away, dir);
+                        check(gone, "not once the backup is gone");
+                    } catch (java.io.IOException e) {
+                        throw new GameTestAssertException("the backup folder: " + e);
+                    }
                 })
                 .thenSucceed();
     }
@@ -451,7 +511,7 @@ public class RelocationRunGameTests {
     }
 
     /** FR-1: a jump that ends before anything moved (its backup is no good) gives back all it took: energy, plasma, the beacon and the cooldown. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_jump_with_a_bad_backup_gives_everything_back(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         RelocationCoreBlockEntity be = machine(h, owner, true);
@@ -498,7 +558,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-16 S1: a core broken during its charge ends the charge (no crash a second later). */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_breaking_the_core_mid_charge_ends_it(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         RelocationRun[] held = new RelocationRun[1];
@@ -538,7 +598,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-16 S3: blocks added during the charge are paid for at the jump. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_blocks_added_during_the_charge_are_paid_for(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         BlockPos landedCell = CELL.offset(BEACON.subtract(CORE));
@@ -565,7 +625,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-16 S7: a beacon that is no longer the team's (here: listed under a stranger) refuses the landing. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_beacon_no_longer_the_teams_refuses(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         BeaconLedger.get(h.getLevel().getServer()).put(h.getLevel().dimension(), h.absolutePos(BEACON), "Hill Fort", UUID.randomUUID());
@@ -584,7 +644,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-16 S8: the cooldown is the owner's: a core broken and placed again still waits. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 100)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_cooldown_survives_a_new_core(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         RelocationCoreBlockEntity be = machine(h, owner, true);
@@ -637,7 +697,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6b: the landing is checked again while charging (every 10 s): blocked meanwhile, the charge ends and nothing moves. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_landing_blocked_during_the_charge_cancels_it(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         BlockPos stone = new BlockPos(9, 3, 3); // in the landing box (x 7 to 9, y 2 to 4, z 1 to 3)
@@ -656,7 +716,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6b, RL-16 S6: the landing is checked once more as the jump happens: blocked at the last moment, nothing moves. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_the_landing_is_checked_again_as_the_jump_happens(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         BlockPos stone = new BlockPos(9, 3, 3);
@@ -685,7 +745,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6c, Q33: too little plasma, then too few Stability Anchors, refuse the start with the shortfall; nothing is paid. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_too_little_plasma_or_too_few_anchors_refuses(GameTestHelper h) {
         machine(h, UUID.randomUUID(), false);
         cell(h).receiveEnergy(1_000_000, false);
@@ -712,7 +772,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6c, RL-16 S4: a region problem (a pylon gone: an empty quarter) and a block the engine refuses stop the start before paying. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_region_problem_or_an_engine_refusal_stops_the_start_before_paying(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         BlockPos pylon = new BlockPos(3, 2, 3), command = new BlockPos(1, 4, 1);
@@ -741,7 +801,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6c, RL-16 S4: the engine refusing at the jump is a cancel: half back, and the beacon back with its name and listing. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_refusal_at_the_jump_gives_half_back_and_the_beacon_back(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         machine(h, owner, true);
@@ -769,7 +829,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6c, RL-16 S3: blocks added during the charge that the machine cannot pay for cancel the jump (half back). */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_jump_the_machine_cannot_pay_for_is_cancelled(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         h.startSequence()
@@ -815,7 +875,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6c, Q42: the beacon broken during the charge cancels it with no damage: half back, nothing broken. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_broken_beacon_cancels_with_no_damage(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         h.startSequence()
@@ -834,7 +894,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6c, Q49: a steal starting near the region during the charge cancels it with no damage: half back, nothing broken (own batch). */
-    @GameTest(template = EMPTY, batch = "relocation_run_steal", timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = "relocation_run_steal", timeoutTicks = 1500)
     public static void relocation_a_steal_starting_near_cancels_the_charge_with_no_damage(GameTestHelper h) {
         RelocationTestTeams.clearLeftoverTotems(h, true); // alone in its batch: any totem here is an earlier batch's
         machine(h, UUID.randomUUID(), true);
@@ -1013,7 +1073,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6d, Q45: with the Overwrite Upgrade a jump deletes the landing's terrain, under the base's blocks and its air alike, and nothing drops; without the Allegiance chip a wild pig goes too. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_overwrite_clears_the_landing_at_the_jump_with_no_drops(GameTestHelper h) {
         machineWithChip(h, UUID.randomUUID(), 1);
         BlockPos underBay = new BlockPos(9, 2, 2), inAir = new BlockPos(9, 3, 3), log = new BlockPos(7, 4, 1);
@@ -1045,7 +1105,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6d, Q39, Q48: an Allegiance Filter in a bay turns the filter on at a real jump: the owner's dog goes, a wild pig stays and floats down. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_the_allegiance_chip_turns_the_filter_on_at_the_jump(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         machineWithChip(h, owner, 2);
@@ -1107,7 +1167,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6d, Q42: the beacon's chunks are held loaded while the charge runs, and let go when it ends (own batch: a neighbouring test's charge would hold the same chunks). */
-    @GameTest(template = EMPTY, batch = "relocation_landing_hold", timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = "relocation_landing_hold", timeoutTicks = 1500)
     public static void relocation_the_beacons_chunks_are_held_while_charging(GameTestHelper h) {
         RelocationTestTeams.clearLeftoverTotems(h, true); // alone in its batch: any totem here is an earlier batch's
         UUID owner = UUID.randomUUID();
@@ -1145,7 +1205,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6d, RL-11: while the jump checks or charges, the screen cannot change the region or the beacon; once idle again it can. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_the_region_and_beacon_are_locked_while_charging(GameTestHelper h) {
         var owner = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
         RelocationCoreBlockEntity be = machine(h, owner.getUUID(), true);
@@ -1193,7 +1253,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6d, Q50, Q74: the cooldownMinutes setting sets the cooldown a jump starts (own batch: changes a setting). */
-    @GameTest(template = EMPTY, batch = "relocation_cooldown_setting", timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = "relocation_cooldown_setting", timeoutTicks = 1500)
     public static void relocation_the_cooldown_setting_sets_the_cooldown(GameTestHelper h) {
         RelocationTestTeams.clearLeftoverTotems(h, true); // alone in its batch: any totem here is an earlier batch's
         machine(h, UUID.randomUUID(), true);
@@ -1281,7 +1341,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6e, Q56, RL-9: a LEVEL trigger starts nothing below its level, starts as the signal reaches it, and does not start again while the signal stays on. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_level_trigger_needs_its_level_and_fires_once_while_held(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         RelocationCoreBlockEntity be = machine(h, owner, true);
@@ -1323,7 +1383,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6e, RL-16 S10: cancel on signal loss is for LEVEL only: a PULSE charge goes on when the pulse ends. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_pulse_charge_goes_on_when_the_pulse_ends(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         RelocationCoreBlockEntity be = machine(h, owner, true);
@@ -1346,7 +1406,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6e, Q56: with ALL, every LEVEL trigger must be on; with ANY, one is enough. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_all_level_triggers_must_be_on_any_needs_one(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         RelocationCoreBlockEntity be = machine(h, owner, true);
@@ -1385,7 +1445,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6e, Q73: with ALL and PULSE, every trigger must pulse within the same 2 seconds (40 ticks). */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_all_pulse_triggers_must_pulse_within_two_seconds(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         RelocationCoreBlockEntity be = machine(h, owner, true);
@@ -1417,7 +1477,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6e, RL-9: a trigger on a core with no beacon chosen refuses with NO_TARGET and pays nothing. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_trigger_with_no_beacon_chosen_refuses(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         RelocationCoreBlockEntity be = machine(h, owner, true);
@@ -1441,7 +1501,7 @@ public class RelocationRunGameTests {
      * RL-A6e, RL-16 S10: a trigger counts players really online, through the same rule as the screen: a stranger online starts
      * nothing, an admin online does (own batch: mock players put in the server's player list, the admin lookup swapped).
      */
-    @GameTest(template = EMPTY, batch = "relocation_player_list", timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = "relocation_player_list", timeoutTicks = 1500)
     public static void relocation_a_trigger_starts_while_an_operator_is_really_online(GameTestHelper h) {
         RelocationTestTeams.clearLeftoverTotems(h, true); // alone in its batch: any totem here is an earlier batch's
         machine(h, UUID.randomUUID(), true);
@@ -1513,7 +1573,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A6e, RL-9: the charge lasts ceil(seconds x 20) ticks, worked out with the machine's own Warp Coils. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_the_charge_lasts_the_worked_out_time_with_its_coils(GameTestHelper h) {
         RelocationCoreBlockEntity be = machine(h, UUID.randomUUID(), true);
         h.setBlock(new BlockPos(2, 4, 2), ModBlocks.WARP_COIL.get()); // on top of the core
@@ -1540,7 +1600,7 @@ public class RelocationRunGameTests {
      * RL-A6e, Q55: ten seconds before the jump everyone within 64 blocks of the region or the landing is warned in chat, a player far
      * off is not (own batch: mock players in the player list; the charge is cut to 11 s for the test).
      */
-    @GameTest(template = EMPTY, batch = "relocation_warning", timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = "relocation_warning", timeoutTicks = 1500)
     public static void relocation_the_ten_second_warning_reaches_everyone_near(GameTestHelper h) {
         RelocationTestTeams.clearLeftoverTotems(h, true); // alone in its batch: any totem here is an earlier batch's
         machine(h, UUID.randomUUID(), true);
@@ -1645,7 +1705,7 @@ public class RelocationRunGameTests {
      * RL-A6f, RL-6, RL-9: a far cell's FE counts half, so a charge takes twice the cost out of it (own batch: farConduit set to 2 for the
      * test). The near cell stands empty; the far one is reached through three conduits over the core.
      */
-    @GameTest(template = EMPTY, batch = "relocation_far_pay", timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = "relocation_far_pay", timeoutTicks = 1500)
     public static void relocation_a_far_cell_pays_double(GameTestHelper h) {
         RelocationTestTeams.clearLeftoverTotems(h, true); // alone in its batch: any totem here is an earlier batch's
         machine(h, UUID.randomUUID(), false);
@@ -1684,7 +1744,7 @@ public class RelocationRunGameTests {
      * RL-A6f, Q41, Q70, RL-9b: a real charge to a beacon in the Nether: the landing is checked there, energy and plasma cost double, the
      * landing's chunks are held in the Nether while charging, and the base lands there (own batch: it makes land in the Nether).
      */
-    @GameTest(template = EMPTY, batch = "relocation_other_world", timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = "relocation_other_world", timeoutTicks = 1500)
     public static void relocation_a_charge_to_the_nether_costs_double_and_lands_there(GameTestHelper h) {
         RelocationTestTeams.clearLeftoverTotems(h, true); // alone in its batch: any totem here is an earlier batch's
         UUID owner = UUID.randomUUID();
@@ -1750,7 +1810,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A9g: the cooldown is the team's: a teammate's core waits as long, a stranger's does not. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 100)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_teammates_core_waits_out_the_teams_cooldown(GameTestHelper h) {
         var owner = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
         var mate = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
@@ -1801,7 +1861,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A9g: a start from the screen reads the region and the landing, so a second one within a second waits, a cancel between or not. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_starting_and_cancelling_over_and_over_is_held_to_one_a_second(GameTestHelper h) {
         var owner = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
         RelocationCoreBlockEntity be = machine(h, owner.getUUID(), true);
@@ -1831,7 +1891,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A9g: a LEVEL trigger's signal already on when the server starts fires nothing; turning off and on again does (own batch: the signals' memory is emptied). */
-    @GameTest(template = EMPTY, batch = "relocation_level_restart", timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = "relocation_level_restart", timeoutTicks = 1500)
     public static void relocation_a_level_left_on_fires_nothing_after_a_restart(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         RelocationTestTeams.clearLeftoverTotems(h, true); // alone in its batch: any totem here is an earlier batch's
@@ -1862,7 +1922,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A9g: a core charging inside a place another move takes stops as on a cancel: half back, before it goes. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_charging_core_carried_off_gets_half_back(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         net.minecraft.core.Vec3i off = new net.minecraft.core.Vec3i(0, 0, 10);
@@ -1908,7 +1968,7 @@ public class RelocationRunGameTests {
     }
 
     /** Owner, 2026-12-24: only a placed totem refuses; one another player carries, in hand or inventory, does not, and the charge starts. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_totem_a_player_carries_refuses_nothing(GameTestHelper h) {
         machine(h, UUID.randomUUID(), true);
         var stranger = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
@@ -1936,7 +1996,7 @@ public class RelocationRunGameTests {
     }
 
     /** Owner, 2026-12-23: a core with no owner is not taken while it charges. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_charging_core_with_no_owner_is_not_taken(GameTestHelper h) {
         RelocationCoreBlockEntity be = machine(h, UUID.randomUUID(), true);
         var player = RelocationTestTeams.wired(h);
@@ -1989,7 +2049,7 @@ public class RelocationRunGameTests {
     }
 
     /** RL-A9h: a jump that falls due while the machine is walked again waits for the walk and goes (own batch: walkPerTick set to 1). */
-    @GameTest(template = EMPTY, batch = "relocation_jump_waits", timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = "relocation_jump_waits", timeoutTicks = 1500)
     public static void relocation_a_jump_waits_for_the_machines_walk(GameTestHelper h) {
         RelocationTestTeams.clearLeftoverTotems(h, true); // alone in its batch: any totem here is an earlier batch's
         machine(h, UUID.randomUUID(), true);

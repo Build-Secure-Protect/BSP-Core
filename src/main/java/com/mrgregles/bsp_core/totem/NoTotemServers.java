@@ -135,8 +135,9 @@ public final class NoTotemServers {
         }
         if (placed > 0) {
             BSPCore.LOGGER.info("{} logged out on a server without totem placement: {} totem(s) placed back at {} in {}", player, placed, spot.pos(), spot.dimension());
+            net.minecraft.core.BlockPos at = com.mrgregles.bsp_core.compat.BspMobileBridge.world(level, spot.pos());
             NetworkStorage.tell(server, player, Component.translatable("message.bsp_core.no_totem.placed_back",
-                    spot.pos().getX() + " " + spot.pos().getY() + " " + spot.pos().getZ(), spot.serverId()).withStyle(ChatFormatting.GOLD));
+                    at.getX() + " " + at.getY() + " " + at.getZ(), spot.serverId()).withStyle(ChatFormatting.GOLD));
         }
         return left;
     }

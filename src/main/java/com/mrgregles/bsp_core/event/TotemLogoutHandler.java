@@ -154,8 +154,9 @@ public final class TotemLogoutHandler {
         int minutes = com.mrgregles.bsp_core.BSPConfig.getOr(com.mrgregles.bsp_core.BSPConfig.LOGOUT_RETURN_MINUTES, 0);
         for (PlayerPersistent.LogoutPlaced placed : PlayerPersistent.takeLogoutPlaced(player)) {
             net.minecraft.server.level.ServerLevel level = placed.level(player.server);
+            net.minecraft.core.BlockPos at = com.mrgregles.bsp_core.compat.BspMobileBridge.world(level, placed.pos());
             Component where = Component.translatable("message.bsp_core.link.where", com.mrgregles.bsp_core.link.Links.worldName(placed.dimension()),
-                    placed.pos().getX(), placed.pos().getY(), placed.pos().getZ());
+                    at.getX(), at.getY(), at.getZ());
             if (level == null) {
                 out.add(Returned.GONE);
                 continue;

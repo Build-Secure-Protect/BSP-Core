@@ -772,7 +772,7 @@ public class TotemForgeBlockEntity extends MultiblockControllerBlockEntity {
             setChanged(); // set is worked out again from setStart after a restart, so only these steps need saving
         }
         if (set >= 1 && pourer != null && TotemForgeLedger.get(level.getServer()).markTold(pourer)) {
-            com.mrgregles.bsp_core.storage.NetworkStorage.tell(level.getServer(), pourer, setMessage(worldPosition));
+            com.mrgregles.bsp_core.storage.NetworkStorage.tell(level.getServer(), pourer, setMessage(com.mrgregles.bsp_core.compat.BspMobileBridge.world(level, worldPosition)));
         }
     }
 
@@ -842,8 +842,9 @@ public class TotemForgeBlockEntity extends MultiblockControllerBlockEntity {
             com.mrgregles.bsp_core.team.Alliances.breakBySteal(sl.getServer(), player.getUUID(), name, pourer, pourerName);
         }
         if (pourer != null) {
+            BlockPos at = com.mrgregles.bsp_core.compat.BspMobileBridge.world(sl, worldPosition);
             com.mrgregles.bsp_core.storage.NetworkStorage.tell(sl.getServer(), pourer, net.minecraft.network.chat.Component.translatable("message.bsp_core.totem_forge.steal.warning",
-                    name, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()).withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD));
+                    name, at.getX(), at.getY(), at.getZ()).withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD));
             // a set totem has no upgrades, so no Herald: the pourer gets the direct Discord message on every forge steal (audit D1)
             com.mrgregles.bsp_core.discord.DiscordAlerts.warned(sl, worldPosition, pourer, 1, name, seconds);
         }
@@ -912,8 +913,9 @@ public class TotemForgeBlockEntity extends MultiblockControllerBlockEntity {
         hand(p);
         com.mrgregles.bsp_core.totem.ShatterTotemBlockEntity.shield(p);
         if (stolenFrom != null) {
+            BlockPos at = com.mrgregles.bsp_core.compat.BspMobileBridge.world(level, worldPosition);
             com.mrgregles.bsp_core.storage.NetworkStorage.tell(level.getServer(), stolenFrom, net.minecraft.network.chat.Component.translatable("message.bsp_core.totem_forge.steal.lost",
-                    done.thiefName(), worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()).withStyle(net.minecraft.ChatFormatting.RED));
+                    done.thiefName(), at.getX(), at.getY(), at.getZ()).withStyle(net.minecraft.ChatFormatting.RED));
         }
         com.mrgregles.bsp_core.BSPCore.LOGGER.info("{} stole {}'s forged totem at {}", done.thiefName(), from, worldPosition);
     }

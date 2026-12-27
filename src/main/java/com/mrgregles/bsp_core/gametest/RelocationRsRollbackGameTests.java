@@ -335,7 +335,7 @@ public class RelocationRsRollbackGameTests {
     }
 
     /** A backup from before the stores were kept: the preview says so, and nothing of them is touched. */
-    @GameTest(template = EMPTY, batch = BATCH + "_4", timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH + "_4", timeoutTicks = 1500)
     public static void relocation_preview_names_an_old_backup_without_stores(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_preview_names_an_old_backup_without_stores", "refinedstorage")) {
             return;

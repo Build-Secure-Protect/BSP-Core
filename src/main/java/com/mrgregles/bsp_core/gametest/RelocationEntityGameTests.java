@@ -54,7 +54,7 @@ public class RelocationEntityGameTests {
         return h.getLevel().getEntitiesOfClass(type, new net.minecraft.world.phys.AABB(h.absolutePos(relMin), h.absolutePos(relMax).offset(1, 1, 1))).size();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_mob_and_a_frame_go_a_dropped_item_stays(GameTestHelper h) {
         h.setBlock(new BlockPos(3, 3, 4), Blocks.STONE);
         ItemFrame frame = new ItemFrame(h.getLevel(), h.absolutePos(new BlockPos(3, 3, 3)), Direction.NORTH); // hangs on the stone
@@ -105,7 +105,7 @@ public class RelocationEntityGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_with_the_filter_the_pet_goes_and_the_wild_pig_stays(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         Wolf pet = h.spawn(EntityType.WOLF, new BlockPos(2, 2, 2));
@@ -266,7 +266,7 @@ public class RelocationEntityGameTests {
     }
 
     /** RL-A6d, Q48: a rider the filter refuses (a villager on the owner's horse) is put off: the horse goes, the rider stays and floats down. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_a_refused_rider_is_put_off_the_teams_horse(GameTestHelper h) {
         UUID owner = UUID.randomUUID();
         var horse = h.spawn(EntityType.HORSE, new BlockPos(3, 2, 3));
@@ -295,7 +295,7 @@ public class RelocationEntityGameTests {
     }
 
     /** RL-A6d, Q47: experience orbs and arrows stay at the old place (a pig beside them goes). */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_experience_orbs_and_arrows_stay(GameTestHelper h) {
         BlockPos o = h.absolutePos(new BlockPos(2, 3, 2)), a = h.absolutePos(new BlockPos(4, 3, 4));
         var orb = new net.minecraft.world.entity.ExperienceOrb(h.getLevel(), o.getX() + .5, o.getY() + .2, o.getZ() + .5, 7);

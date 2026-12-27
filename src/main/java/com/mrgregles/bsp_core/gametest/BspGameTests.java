@@ -8596,6 +8596,51 @@ public class BspGameTests {
         });
     }
 
+    /** A Totem Forge aboard a construct: that the totem has set, the steal warning and the loss all name the construct's place. */
+    @GameTest(template = EMPTY, timeoutTicks = 1000, batch = "mobile_totems")
+    public void totem_forge_messages_name_the_place_of_the_construct(GameTestHelper h) {
+        BlockPos rel = new BlockPos(4, 1, 4), away = new BlockPos(41_000, 20, 9_000);
+        var forge = buildTotemForge(h, rel);
+        List<net.minecraft.network.protocol.Packet<?>> told = new ArrayList<>();
+        var pourer = MockPlayers.recorded(h, net.minecraft.world.level.GameType.SURVIVAL, told);
+        var thief = survivor(h);
+        afterTicking(h, 25, () -> {
+            var players = playersById(h);
+            try (StandInConstruct c = StandInConstruct.of(h, rel.offset(-3, -1, -3), rel.offset(3, 5, 3), away)) {
+                players.put(pourer.getUUID(), pourer);
+                players.put(thief.getUUID(), thief);
+                List<BlockPos> drawn = List.of(c.drawn(h, rel));
+                fullMould(forge);
+                forge.fillTanks();
+                forge.startPour(pourer);
+                forge.finishSetting();
+                h.assertTrue(MockPlayers.places(told, "message.bsp_core.totem_forge.set").equals(drawn), "it has set: " + MockPlayers.places(told, "message.bsp_core.totem_forge.set"));
+                BlockPos beside = drawn.get(0).above();
+                thief.moveTo(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5);
+                forge.takeOrSteal(thief);
+                h.assertTrue(MockPlayers.places(told, "message.bsp_core.totem_forge.steal.warning").equals(drawn), "the steal warning: " + MockPlayers.places(told, "message.bsp_core.totem_forge.steal.warning"));
+                forge.stealTick(h.getLevel(), 1_000_000);
+                h.assertTrue(MockPlayers.places(told, "message.bsp_core.totem_forge.steal.lost").equals(drawn), "the loss: " + MockPlayers.places(told, "message.bsp_core.totem_forge.steal.lost"));
+            } finally {
+                players.remove(pourer.getUUID());
+                players.remove(thief.getUUID());
+                h.setBlock(rel, Blocks.AIR);
+            }
+            h.succeed();
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<UUID, net.minecraft.server.level.ServerPlayer> playersById(GameTestHelper h) {
+        try {
+            var f = net.minecraft.server.players.PlayerList.class.getDeclaredField("playersByUUID");
+            f.setAccessible(true);
+            return (java.util.Map<UUID, net.minecraft.server.level.ServerPlayer>) f.get(h.getLevel().getServer().getPlayerList());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /**
      * The forge steal follows the totem steal's rules (audit D1, D2): no creative thief, no teammate, the steal events
      * fire, the pourer gets the direct Discord message, and the next steal at the same forge is announced again.

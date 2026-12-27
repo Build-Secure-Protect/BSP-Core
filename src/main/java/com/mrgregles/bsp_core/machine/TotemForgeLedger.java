@@ -160,7 +160,7 @@ public class TotemForgeLedger extends SavedData {
         for (var e : java.util.List.copyOf(ready.entrySet())) {
             GlobalPos at = pours.get(e.getKey());
             if (e.getValue() != TOLD && e.getValue() <= now && at != null && markTold(e.getKey())) {
-                NetworkStorage.tell(server, e.getKey(), TotemForgeBlockEntity.setMessage(at.pos()));
+                NetworkStorage.tell(server, e.getKey(), TotemForgeBlockEntity.setMessage(com.mrgregles.bsp_core.compat.BspMobileBridge.world(server, at).pos()));
                 told++;
             }
         }

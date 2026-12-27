@@ -55,7 +55,7 @@ public final class ScoreService {
     public record ServerRow(String server, Entry entry, long ageSeconds) {
     }
 
-    /** One totem as the admin panel lists it: its owner (or carrier), tier, whether carried, and where, on which server. */
+    /** One totem as the admin panel lists it: its owner (or carrier), tier, whether carried, and where, on which server (aboard a construct: where that is). */
     public record Spot(UUID owner, int tier, boolean carried, String server, String dimension, net.minecraft.core.BlockPos pos) {
     }
 
@@ -116,14 +116,14 @@ public final class ScoreService {
             }
             sorted.sort(java.util.Comparator.comparing((GlobalPos p) -> p.dimension().location().toString()).thenComparing(GlobalPos::pos));
             for (GlobalPos pos : sorted) {
-                out.add(new Spot(owner, ledger.tierAt(pos), false, here, pos.dimension().location().toString(), pos.pos()));
+                out.add(new Spot(owner, ledger.tierAt(pos), false, here, pos.dimension().location().toString(), com.mrgregles.bsp_core.compat.BspMobileBridge.world(server, pos).pos()));
             }
         });
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
                 ItemStack stack = player.getInventory().getItem(i);
                 if (TotemInventories.isTotem(stack)) {
-                    out.add(new Spot(player.getUUID(), TotemUpgrades.getTier(stack), true, here, player.level().dimension().location().toString(), player.blockPosition()));
+                    out.add(new Spot(player.getUUID(), TotemUpgrades.getTier(stack), true, here, player.level().dimension().location().toString(), com.mrgregles.bsp_core.compat.BspMobileBridge.world(player.level(), player.blockPosition())));
                 }
             }
         }

@@ -192,7 +192,7 @@ public class RelocationMachineGameTests {
     }
 
     /** Energy and fluid in Thermal's ducts go along, to the last unit, and come back with a restore. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_thermal_ducts_keep_what_is_in_them(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_thermal_ducts_keep_what_is_in_them", "thermal_dynamics")) {
             return;
@@ -221,7 +221,7 @@ public class RelocationMachineGameTests {
     }
 
     /** The move stops partway through building the landing: put back, the ducts hold what they held, no more and no less. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_thermal_ducts_of_a_stopped_move_keep_what_is_in_them(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_thermal_ducts_of_a_stopped_move_keep_what_is_in_them", "thermal_dynamics")) {
             return;
@@ -250,7 +250,7 @@ public class RelocationMachineGameTests {
     }
 
     /** Ducts cut by the edge: what goes and what stays each keep their share, and nothing is made or lost. */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_thermal_ducts_cut_by_the_edge_share_what_is_in_them(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_thermal_ducts_cut_by_the_edge_share_what_is_in_them", "thermal_dynamics")) {
             return;

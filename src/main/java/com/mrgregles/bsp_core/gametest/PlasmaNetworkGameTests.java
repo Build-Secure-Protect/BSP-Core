@@ -427,6 +427,177 @@ public class PlasmaNetworkGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * The shortest way to a machine has a weak cable in it and is too long for that; a slightly longer one of better cable is within
+     * reach and feeds it, also when a repeater comes first. With weak cable both ways it is out of reach.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void plasma_reaches_by_a_longer_way_of_better_cable(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 3, 4), first = start.east(2), weak = first.east(7);
+        source(h, start, Direction.EAST, 0, "longer");
+        line(h, Kind.MAGNATITE, first, Direction.EAST, 17);
+        h.setBlock(weak, cable(Kind.TETRIUM));
+        List<BlockPos> round = List.of(weak.west().south(), weak.south(), weak.east().south());
+        round.forEach(p -> h.setBlock(p, cable(Kind.MAGNATITE)));
+        repeater(h, first.east(17), Direction.EAST);
+        h.setBlock(first.east(18), cable(Kind.TETRIUM));
+        BlockPos injector = under(h, first.east(16)), behind = under(h, first.east(18));
+        check(17 > Kind.TETRIUM.reach() && 19 <= Kind.MAGNATITE.reach(), "17 is too long for Tetrium cable, 19 is not for Magnatite");
+        h.startSequence()
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    check(rate(h, injector) >= 45 && rate(h, behind) >= 40, "both are fed the longer way: " + rate(h, injector) + ", " + rate(h, behind));
+                    check(flow(h, weak) == 0 && round.stream().allMatch(p -> flow(h, p) >= 95), "round the weak cable: " + flow(h, weak) + ", " + round.stream().map(p -> flow(h, p)).toList());
+                    h.setBlock(round.get(1), cable(Kind.TETRIUM));
+                })
+                .thenIdle(60)
+                .thenExecute(() -> check(rate(h, injector) == 0 && rate(h, behind) == 0, "weak both ways: out of reach: " + rate(h, injector) + ", " + rate(h, behind)))
+                .thenSucceed();
+    }
+
+    /** A source of {@code flow} mB/t with no end, for networks of an exact, small supply. */
+    private static final class Trickle implements com.mrgregles.bsp_core.plasma.PlasmaNetwork.Reservoir {
+        final int flow;
+        int given;
+
+        Trickle(int flow) {
+            this.flow = flow;
+        }
+
+        @Override
+        public int flow() {
+            return flow;
+        }
+
+        @Override
+        public int tank() {
+            return 1_000_000;
+        }
+
+        @Override
+        public int drain(int mB) {
+            given += Math.max(0, mB);
+            return Math.max(0, mB);
+        }
+
+        @Override
+        public boolean claim(BlockPos by) {
+            return true;
+        }
+
+        @Override
+        public com.mrgregles.bsp_core.plasma.PlasmaAccess access() {
+            return new com.mrgregles.bsp_core.plasma.PlasmaAccess();
+        }
+
+        @Override
+        public int[] offered() {
+            return new int[TotemUpgrades.Buff.values().length];
+        }
+
+        @Override
+        public BlockPos totemPos() {
+            return null;
+        }
+
+        @Override
+        public int cloak() {
+            return 0;
+        }
+    }
+
+    /**
+     * Two mB/t over four chargers: half a mB/t each, so 10 mB a second, and no more leaves the source than it gives. The cables say
+     * something flows. An injector can do nothing with less than 1 mB/t, so it is sent none.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 100)
+    public static void plasma_shares_under_one_still_arrive(GameTestHelper h) {
+        BlockPos home = new BlockPos(1, 3, 4), first = home.east();
+        List<BlockPos> chargers = new ArrayList<>();
+        h.setBlock(home, Blocks.BARREL);
+        line(h, Kind.TETRIUM, first, Direction.EAST, 4);
+        for (int i = 0; i < 4; i++) {
+            BlockPos c = first.east(i).north(); // its back to the cable
+            h.setBlock(c, ModBlocks.BATTERY_CHARGER.get().defaultBlockState().setValue(com.mrgregles.bsp_core.plasma.BatteryChargerBlock.FACING, Direction.NORTH));
+            chargers.add(c);
+        }
+        BlockPos home2 = new BlockPos(1, 3, 8), first2 = home2.east();
+        h.setBlock(home2, Blocks.BARREL);
+        line(h, Kind.TETRIUM, first2, Direction.EAST, 2);
+        BlockPos a = under(h, first2), b = under(h, first2.east());
+        Trickle two = new Trickle(2), one = new Trickle(1);
+        var net = new com.mrgregles.bsp_core.plasma.PlasmaNetwork(h.getBlockEntity(home), two);
+        var net2 = new com.mrgregles.bsp_core.plasma.PlasmaNetwork(h.getBlockEntity(home2), one);
+        h.runAfterDelay(5, () -> {
+            for (int second = 0; second < 6; second++) {
+                net.tick(h.getLevel());
+                net2.tick(h.getLevel());
+            }
+            List<Integer> got = chargers.stream().map(c -> ((com.mrgregles.bsp_core.plasma.BatteryChargerBlockEntity) h.getBlockEntity(c)).tank()).toList();
+            List<Integer> says = java.util.stream.IntStream.range(0, 4).map(i -> flow(h, first.east(i))).boxed().toList();
+            int left = one.given, rates = rate(h, a) + rate(h, b);
+            int told = h.getBlockEntity(chargers.get(0)).saveWithoutMetadata().getInt("Delivered");
+            net.silence(h.getLevel());
+            net2.silence(h.getLevel());
+            check(got.equals(List.of(60, 60, 60, 60)), "10 mB a second each, for 6 seconds: " + got);
+            check(two.given == 240, "as much left the source: " + two.given);
+            check(says.equals(List.of(2, 1, 1, 1)), "the cables carry 2, 1.5, 1 and 0.5 mB/t: " + says);
+            check(told == 1, "the charger says plasma comes in: " + told);
+            check(left == 0 && rates == 0, "nothing is wasted on injectors: " + left + ", " + rates);
+            h.succeed();
+        });
+    }
+
+    /** A network of more blocks than are followed: the map marks where it is cut; one that ends within the limit has no such mark. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void plasma_map_shows_where_a_network_is_too_big(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 4, 4), first = start.east(2);
+        source(h, start, Direction.EAST, 0, "big");
+        for (BlockPos p : BlockPos.betweenClosed(first, first.offset(11, 3, 17))) { // 12 x 4 x 18 = 864
+            h.setBlock(p, cable(Kind.ILLYRIUM));
+        }
+        BlockPos far = first.offset(11, 0, 17);
+        BlockPos injector = under(h, far);
+        var owner = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        ((ShatterTotemBlockEntity) h.getBlockEntity(start.above())).setOwner(new TotemOwner(owner.getUUID(), "big"));
+        h.startSequence()
+                .thenWaitUntil(() -> check(h.getBlockEntity(far) instanceof PlasmaCableBlockEntity && cut(scan(h, owner, first, com.mrgregles.bsp_core.plasma.PlasmaLines.Found.SHOWN)) == 0
+                        && scan(h, owner, first, com.mrgregles.bsp_core.plasma.PlasmaLines.Found.SHOWN).blocks().size() == 864 + 3, "864 cables: all of them, no cut"))
+                .thenExecute(() -> {
+                    for (int i = 0; i < 35; i++) { // with the interface exactly as many as are followed
+                        h.setBlock(first.offset(i % 12, 4, i / 12), cable(Kind.ILLYRIUM));
+                    }
+                })
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    var v = scan(h, owner, first, com.mrgregles.bsp_core.plasma.PlasmaLines.Found.SHOWN);
+                    check(v.blocks().size() == 899 + 3 && cut(v) == 0, "899 cables: all of them, no cut: " + v.blocks().size() + " blocks, " + cut(v) + " marks");
+                })
+                .thenExecute(() -> {
+                    for (BlockPos p : BlockPos.betweenClosed(first.above(4), first.offset(11, 4, 17))) { // 216 more
+                        h.setBlock(p, cable(Kind.ILLYRIUM));
+                    }
+                })
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    var v = scan(h, owner, first, com.mrgregles.bsp_core.plasma.PlasmaLines.Found.SHOWN);
+                    check(v.blocks().size() < 864 + 216 && cut(v) > 0, "1,080 cables: cut, and marked: " + v.blocks().size() + " blocks, " + cut(v) + " marks");
+                    check(!entry(h, v, first).off(), "not where it goes on");
+                })
+                .thenExecute(() -> {
+                    for (BlockPos p : BlockPos.betweenClosed(first.above(4), first.offset(11, 4, 17))) {
+                        h.setBlock(p, Blocks.AIR);
+                    }
+                })
+                .thenIdle(45)
+                .thenExecute(() -> check(cut(scan(h, owner, first, com.mrgregles.bsp_core.plasma.PlasmaLines.Found.SHOWN)) == 0, "made smaller: no mark is left"))
+                .thenSucceed();
+    }
+
+    private static long cut(com.mrgregles.bsp_core.network.InterfaceViewPacket v) {
+        return v.blocks().stream().filter(e -> e.kind() == com.mrgregles.bsp_core.network.InterfaceViewPacket.CABLE && e.off()).count();
+    }
+
     /** {@code n} Tetrium cables from an extractor, there and back, into a repeater with a cable and an injector behind it; returns the injector. */
     private static BlockPos throughARepeater(GameTestHelper h, int z, int n, List<BlockPos> run) {
         BlockPos start = new BlockPos(1, 4, z);

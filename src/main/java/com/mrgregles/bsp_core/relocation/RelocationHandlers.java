@@ -327,6 +327,20 @@ public final class RelocationHandlers {
         return errors;
     }
 
+    /** {@link RelocationHandler#tidy} for every mod; returns the errors. */
+    static List<String> tidy(ServerLevel level, Box box, java.util.function.Predicate<BlockPos> inside) {
+        List<String> errors = new ArrayList<>();
+        for (RelocationHandler h : ALL) {
+            try {
+                h.tidy(level, box, inside);
+            } catch (RuntimeException | LinkageError e) {
+                BSPCore.LOGGER.error("BSP-Core relocation: the {} handler could not tidy its records for {}", h.name(), box, e);
+                errors.add(h.name() + ": " + e);
+            }
+        }
+        return errors;
+    }
+
     public static List<String> moved(ServerLevel level, Shift shift) {
         List<String> errors = new ArrayList<>();
         for (RelocationHandler h : ALL) {

@@ -5659,7 +5659,7 @@ Needs BSP-Mobile and Valkyrien Skies 2. BSP-Mobile's own tests L1 to L8 cover th
 
 GameTests (class `MobileTotemGameTests`, batch `mobile_totems`, and `relocation_a_totem_aboard_a_construct_refuses_a_landing_near_the_construct`): run without BSP-Mobile. A stand-in class with the same two calls plays the construct and is found by name the same way.
 
-## Requests from other mods, and a repeater's reach (2026-12-27, unreleased)
+## Requests from other mods, and a repeater's reach (2026-12-27, 1.36.0)
 In the full pack, with JAOPCA, Tinkers' Construct and Almost Unified.
 - [ ] Nine Tetrium, Magnatite or Illyrium Ingots in a crafting table still make BSP-Core's own block, and the block gives nine back.
 - [ ] JEI, uses of the Tetrium, Magnatite, Illyrium and Charged Magnatite Ingot: no recipe gives back more metal than it takes, with Tinkers' melting and casting above all (it can't load in the test server).
@@ -5671,3 +5671,55 @@ In the full pack, with JAOPCA, Tinkers' Construct and Almost Unified.
 - [ ] The Siege power's line in the totem's upgrade tree and its page in the guide book fit their boxes.
 
 GameTests: `ModRequestGameTests`, and in `PlasmaNetworkGameTests` `plasma_repeater_has_to_be_within_reach` and `plasma_way_round_a_loop_keeps_to_its_reach`.
+
+## Small faults, part 1: messages about a totem aboard a construct (2026-12-27, unreleased)
+With BSP-Mobile, a totem with Alarm, Sentinel and Herald on a construct in the air, and a second player.
+- [ ] A steal starts: the chat warning and the Discord message give coordinates beside the construct (compare F3), not numbers in the millions.
+- [ ] The second player comes near: the Alarm line gives the same place, and the strip at the top reads TOTEM with the construct's coordinates.
+- [ ] Fly while the strip shows: the coordinates follow, and only one strip is there, without flicker.
+- [ ] `/bsp totem locate <player>` and the admin panel's list give the construct's place.
+- [ ] A totem on land: every message as before.
+
+GameTests: in `MobileTotemGameTests` `alerts_name_the_place_of_the_construct`, `lists_and_the_decoy_name_the_place_of_the_construct`, `mobile_projector_powers_reach_round_the_construct`; in `BspGameTests` `totem_forge_messages_name_the_place_of_the_construct`.
+
+## Small faults, part 2: mod errors during a jump on the core's screen (2026-12-27, unreleased)
+This needs a jump in which a mod's part fails, so look for it whenever `/bsp relocation info <id>` shows `handler errors` for a jump.
+- [ ] The core at the landing, STATUS view: red lines name the mod and the backup's id, and the keys under them are still on the screen, at a small and a large GUI scale.
+- [ ] After `/bsp relocation forget <id> confirm`: the lines are gone within a second or two.
+- [ ] A jump without errors: the STATUS view is as before.
+
+GameTests: in `RelocationRunGameTests` `relocation_the_screen_names_a_mod_that_failed_in_the_jump`.
+
+## Small faults, part 3: fallen sand and gravel in a rollback (2026-12-27, unreleased)
+- [ ] A base under a sand or gravel slope jumps and the slope falls in: `/bsp relocation rollback <id>` lists none of it as built, and `confirm` runs without `replace`. The base is whole.
+- [ ] One plank among the sand: only the plank is listed, and it asks for `replace`.
+
+GameTests: in `RelocationRollbackGameTests` `relocation_rollback_takes_fallen_sand_for_ground`.
+
+## Small faults, part 4: a plasma network that is too big (2026-12-27, unreleased)
+- [ ] In creative, `/fill` a block of Illyrium cables of more than 900 beside a running Plasma Interface and open the map: the cables where it stops are red and read "too big", and the box at the side reads "Too big: cut at 900 blocks". The text fits its box.
+- [ ] Click a red one: "too big: no plasma past here".
+- [ ] Take cables away until it is under 900: a second later the marks are gone.
+- [ ] A shut Plasma Valve still reads "shut".
+
+GameTests: in `PlasmaNetworkGameTests` `plasma_map_shows_where_a_network_is_too_big`.
+
+## Small faults, part 5: plasma shares under 1 mB/t (2026-12-27, unreleased)
+- [ ] A Tank Extractor or valve letting only a few mB/t through to more Battery Chargers than that, each with its back to the cable: every charger's store rises slowly, and Jade shows 1 mB/t on the last cable, not "No plasma flowing".
+- [ ] A normal network: the figures are as before.
+
+GameTests: in `PlasmaNetworkGameTests` `plasma_shares_under_one_still_arrive`.
+
+## Small faults, part 6: a longer way of better cable (2026-12-27, unreleased)
+- [ ] A run of 17 Magnatite cables to a machine with one Tetrium cable in the middle, and three Magnatite cables round that one: the machine is fed, the plasma is seen going round, and the map does not say "out of reach".
+- [ ] Break the way round: a second later the machine is out of reach.
+
+GameTests: in `PlasmaNetworkGameTests` `plasma_reaches_by_a_longer_way_of_better_cable`.
+
+## Small faults, part 7: Dimensional Cells put down since a jump (2026-12-27, unreleased)
+- [ ] Jump a base without RFTools, put a Dimensional Cell with a card down at the landing and another cell with the same card elsewhere, then roll back: the cell at the landing is gone, and the other one still works and shows its network's energy.
+
+GameTests (`-PwithPipes`): in `RelocationRfToolsRollbackGameTests` `relocation_rollback_leaves_no_rftools_cell_listed_that_is_gone`.
+
+## Small faults, part 8: tests and scripts (2026-12-27, unreleased)
+Nothing to check in game. `harvest_waits_without_plasma_to_spare` and `harvest_waits_while_someone_stands_there` pass in a fresh world run on their own. Tests that move a base have at least 900 ticks, since a move may wait 600 for its chunks. `gen_plasma_assets.py` and `gen_plasma_lang.py` leave the repo's files as they are.

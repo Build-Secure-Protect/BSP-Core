@@ -470,7 +470,8 @@ public final class BSPCommands {
             ctx.getSource().sendSuccess(() -> Component.translatable("command.bsp_core.totem.locate.none", target.getDisplayName()), false);
             return 0;
         }
-        for (GlobalPos pos : positions) {
+        for (GlobalPos own : positions) {
+            GlobalPos pos = com.mrgregles.bsp_core.compat.BspMobileBridge.world(ctx.getSource().getServer(), own); // aboard a construct: where that is
             ctx.getSource().sendSuccess(() -> Component.translatable("command.bsp_core.totem.locate.entry",
                     target.getDisplayName(), pos.pos().getX(), pos.pos().getY(), pos.pos().getZ(), pos.dimension().location().toString()), false);
         }

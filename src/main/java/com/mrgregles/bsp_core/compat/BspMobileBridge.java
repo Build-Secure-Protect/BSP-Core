@@ -2,6 +2,8 @@ package com.mrgregles.bsp_core.compat;
 
 import com.mrgregles.bsp_core.BSPCore;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -18,7 +20,7 @@ import java.lang.invoke.MethodType;
  * positions from here. BSP-Mobile's {@code MobilePositions} is found by name: nothing of it is compiled against, and without
  * BSP-Mobile (or for anything not aboard) every call hands back the position it was given.
  *
- * <p>A position from here is for measuring only. The block itself is still at its own position: that one goes to
+ * <p>A position from here is for measuring, and for telling a player or an admin where something is. The block itself is still at its own position: that one goes to
  * {@code getBlockEntity}, the ledgers and anything that is remembered.
  */
 public final class BspMobileBridge {
@@ -96,6 +98,12 @@ public final class BspMobileBridge {
             failed(t);
             return pos;
         }
+    }
+
+    /** The place in the world a remembered block is drawn at, for a message or a list; {@code pos} itself when it is not aboard a construct. */
+    public static GlobalPos world(MinecraftServer server, GlobalPos pos) {
+        BlockPos at = world(server.getLevel(pos.dimension()), pos.pos());
+        return at.equals(pos.pos()) ? pos : GlobalPos.of(pos.dimension(), at);
     }
 
     /** The world position of a block's centre. */

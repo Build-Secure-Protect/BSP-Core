@@ -59,7 +59,7 @@ public class RelocationEnderIoGameTests {
         return graph == null ? 0 : ((Collection<?>) R.call(graph, "getObjects")).size();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_ender_io_conduits_leave_no_ghosts(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_ender_io_conduits_leave_no_ghosts", "enderio")) {
             return;

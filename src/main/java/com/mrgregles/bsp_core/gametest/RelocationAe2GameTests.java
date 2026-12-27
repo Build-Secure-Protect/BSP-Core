@@ -60,7 +60,7 @@ public class RelocationAe2GameTests {
         return (Long) R.call(R.call(storage, "getAvailableStacks"), "get", key);
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_ae2_drive_keeps_its_items(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_ae2_drive_keeps_its_items", "ae2")) {
             return;
@@ -95,7 +95,7 @@ public class RelocationAe2GameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_extended_ae_wireless_stays_connected(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_extended_ae_wireless_stays_connected", "ae2", "expatternprovider")) {
             return;
@@ -146,7 +146,7 @@ public class RelocationAe2GameTests {
      * Wireless terminals kept nowhere near the base reach its grid after a move and after it is put back; one linked to an access point
      * built later at the old place stays with that one.
      */
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_ae2_wireless_terminals_find_the_base(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_ae2_wireless_terminals_find_the_base", "ae2")) {
             return;

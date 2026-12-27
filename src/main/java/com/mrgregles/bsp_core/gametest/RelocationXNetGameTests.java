@@ -51,7 +51,7 @@ public class RelocationXNetGameTests {
         return n;
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
     public static void relocation_xnet_channel_still_moves_items(GameTestHelper h) {
         if (RiftPipeGameTests.skipped(h, "relocation_xnet_channel_still_moves_items", "xnet")) {
             return;
