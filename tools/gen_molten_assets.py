@@ -7,7 +7,8 @@ Writes the animated still and flowing textures in the "Bright Melt" look the own
 (tools/preview/totem_forge_concepts.html, section 1: smooth glowing bands flowing downward, brightest
 where they fold), the bucket models (Forge's fluid_container loader draws the fluid into the vanilla
 bucket), the fluid blocks' blockstates and models, the lang lines and the forge:molten_<metal> fluid
-tags. Only fluid tags: the metals stay off forge:ingots/..., forge:ores/... on purpose.
+tags. Only fluid tags here. The ores and raw metals stay off forge:ores/<metal> and
+forge:raw_materials/<metal> on purpose (ore doubling); the ingot, block and plate tags are plain files in data/forge/tags.
 """
 import json
 import math

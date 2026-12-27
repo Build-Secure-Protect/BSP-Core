@@ -22,9 +22,9 @@ public final class TotemFortifyHandler {
         if (!(player.level() instanceof ServerLevel level) || event.getPosition().isEmpty()) {
             return;
         }
-        int lvl = TotemAuras.fortifyLevelAt(level, event.getPosition().get(), player.getUUID());
-        if (lvl > 0 && !com.mrgregles.bsp_core.totem.Siege.active(player)) { // Siege: the raider mines at full speed for a while
-            event.setNewSpeed((float) (event.getNewSpeed() * TotemAuras.breakSpeedMultiplier(lvl)));
+        double speed = TotemAuras.breakSpeedMultiplier(level, event.getPosition().get(), player.getUUID(), player);
+        if (speed != 1.0) {
+            event.setNewSpeed((float) (event.getNewSpeed() * speed));
         }
     }
 
@@ -33,8 +33,10 @@ public final class TotemFortifyHandler {
         if (!(event.getLevel() instanceof ServerLevel level)) {
             return;
         }
-        // Explosions are resisted no matter who set them off, the totem's owner included.
-        var cubes = TotemAuras.fortifyCubes(level);
+        // Explosions are resisted no matter who set them off, the totem's owner included. Only a raider under Siege gets theirs past
+        // Fortify, on totems that are not their own, as with mining (BSP-Weapons request WP-R9).
+        Player besieger = event.getExplosion().getIndirectSourceEntity() instanceof Player p && com.mrgregles.bsp_core.totem.Siege.active(p) ? p : null;
+        var cubes = TotemAuras.fortifyCubes(level, besieger == null ? null : besieger.getUUID());
         if (cubes.isEmpty()) {
             return;
         }

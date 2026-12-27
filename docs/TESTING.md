@@ -1822,7 +1822,7 @@ No GameTest can see a screen: everything here is for the client. The fixes were 
 
 ## Molten metals (Totem Forge, task 1, 2026-10-27)
 
-Covered by GameTest `molten_metals_are_fluids_and_bsp_stays_off_material_tags` (each fluid's source and flowing form carry `forge:molten_<metal>`, the bucket holds the fluid, the block places a source; no `bsp_core` item or block is on a `forge:ingots/`, `nuggets/`, `ores/`, `dusts/`, `raw_materials/`, `storage_blocks/`, `gems/` or `plates/` tag). Untested: everything a client draws.
+Covered by GameTest `molten_metals_are_fluids_and_bsp_ores_stay_off_material_tags` (each fluid's source and flowing form carry `forge:molten_<metal>`, the bucket holds the fluid, the block places a source; no `bsp_core` item or block is on a `forge:ingots/`, `nuggets/`, `ores/`, `dusts/`, `raw_materials/`, `storage_blocks/`, `gems/` or `plates/` tag, except the four ingots, the Tetrium Plate and the Tetrium, Magnatite and Illyrium blocks). Untested: everything a client draws.
 
 - [ ] Creative tab: the three Molten buckets sit before the filters, each a vanilla bucket with the metal's colour inside, named "Molten Tetrium Bucket" and so on.
 - [ ] Empty each bucket on the ground: it spreads a short way like lava, glows, and its still and flowing surfaces move downward in the metal's colours (Tetrium violet, Illyrium turquoise, Magnatite blue-grey). The bucket picks it back up.
@@ -5658,3 +5658,16 @@ Needs BSP-Mobile and Valkyrien Skies 2. BSP-Mobile's own tests L1 to L8 cover th
 - [ ] Without BSP-Mobile: totems, steals, auras and the compass are as before.
 
 GameTests (class `MobileTotemGameTests`, batch `mobile_totems`, and `relocation_a_totem_aboard_a_construct_refuses_a_landing_near_the_construct`): run without BSP-Mobile. A stand-in class with the same two calls plays the construct and is found by name the same way.
+
+## Requests from other mods, and a repeater's reach (2026-12-27, unreleased)
+In the full pack, with JAOPCA, Tinkers' Construct and Almost Unified.
+- [ ] Nine Tetrium, Magnatite or Illyrium Ingots in a crafting table still make BSP-Core's own block, and the block gives nine back.
+- [ ] JEI, uses of the Tetrium, Magnatite, Illyrium and Charged Magnatite Ingot: no recipe gives back more metal than it takes, with Tinkers' melting and casting above all (it can't load in the test server).
+- [ ] JEI, uses of the raw metals and ores: nothing new, no dusts or doubled ore.
+- [ ] A Tetrium run of 15 cables into a repeater, then a cable and a machine: fed, a tenth less. With a 16th cable before the repeater: not fed, and the network map shows the machine out of reach.
+- [ ] Your own long runs: every machine behind a repeater is still fed.
+- [ ] Mining near an enemy's Fortify is as slow as before, and at full speed under Siege. Ward still weakens strangers only.
+- [ ] Near an enemy totem with a high Fortify light TNT: most blocks stay. Press Siege and light it again: they break. A second player's TNT at the same moment is still resisted. The same with BSP-Weapons' Siege Launcher.
+- [ ] The Siege power's line in the totem's upgrade tree and its page in the guide book fit their boxes.
+
+GameTests: `ModRequestGameTests`, and in `PlasmaNetworkGameTests` `plasma_repeater_has_to_be_within_reach` and `plasma_way_round_a_loop_keeps_to_its_reach`.

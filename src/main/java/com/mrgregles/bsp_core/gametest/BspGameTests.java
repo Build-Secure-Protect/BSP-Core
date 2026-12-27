@@ -8110,9 +8110,9 @@ public class BspGameTests {
 
     // ------------------------------------------------------------------ molten metals (Totem Forge, task 1)
 
-    /** The molten metals are fluids with blocks, buckets and their forge:molten_ tags, and no BSP item or block is on a material tag. */
+    /** The molten metals are fluids with blocks, buckets and their forge:molten_ tags, and no BSP item or block is on a material tag but the ingots, their blocks and the Tetrium Plate. */
     @GameTest(template = EMPTY)
-    public void molten_metals_are_fluids_and_bsp_stays_off_material_tags(GameTestHelper h) {
+    public void molten_metals_are_fluids_and_bsp_ores_stay_off_material_tags(GameTestHelper h) {
         for (var e : com.mrgregles.bsp_core.material.MoltenMetals.ALL.entrySet()) {
             String id = e.getKey().id();
             var m = e.getValue();
@@ -8123,11 +8123,14 @@ public class BspGameTests {
             h.setBlock(at, m.block().get().defaultBlockState());
             h.assertTrue(h.getBlockState(at).getFluidState().getType() == m.source().get(), id + ": the placed block is a source");
         }
-        // JAOPCA, Almost Unified, Mekanism and Thermal build ore doubling from these; the BSP machines must stay the only way
+        // JAOPCA, Almost Unified, Mekanism and Thermal build ore doubling from these; the BSP machines must stay the only way.
+        // Allowed (request WP-R3): what is metal already, so no recipe can make more of it
+        java.util.Set<String> shared = java.util.Set.of("tetrium_ingot ingots/tetrium", "magnatite_ingot ingots/magnatite", "charged_magnatite_ingot ingots/charged_magnatite",
+                "illyrium_ingot ingots/illyrium", "tetrium_plate plates/tetrium", "tetrium_block storage_blocks/tetrium", "magnatite_block storage_blocks/magnatite", "illyrium_block storage_blocks/illyrium");
         List<String> material = List.of("ingots/", "nuggets/", "ores/", "dusts/", "raw_materials/", "storage_blocks/", "gems/", "plates/");
         java.util.function.BiConsumer<net.minecraft.resources.ResourceLocation, java.util.stream.Stream<? extends net.minecraft.tags.TagKey<?>>> check = (key, tags) -> tags.forEach(t -> {
-            if (t.location().getNamespace().equals("forge") && material.stream().anyMatch(p -> t.location().getPath().startsWith(p))) {
-                h.fail(key + " is on " + t.location() + ": BSP metals stay off the material tags");
+            if (t.location().getNamespace().equals("forge") && material.stream().anyMatch(p -> t.location().getPath().startsWith(p)) && !shared.contains(key.getPath() + " " + t.location().getPath())) {
+                h.fail(key + " is on " + t.location() + ": it stays off the material tags");
             }
         });
         for (var e : net.minecraftforge.registries.ForgeRegistries.ITEMS.getEntries()) {

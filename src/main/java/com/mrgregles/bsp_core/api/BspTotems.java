@@ -172,6 +172,34 @@ public final class BspTotems {
         return fortify <= 0 ? 0.0 : Math.max(0.0, Math.min(1.0, com.mrgregles.bsp_core.totem.TotemAuras.explosionProtection(fortify)));
     }
 
+    /**
+     * What Fortify does to the speed {@code player} breaks the block at {@code pos} with, as BSP-Core applies it to mining: 1 where no
+     * Fortify covers it, for an owner of the totem, and while the player is online here and under Siege; otherwise the multiplier of the
+     * strongest Fortify there (config {@code fortifyBreakSpeed}, never below {@code limits.minIntruderMiningSpeed}). {@code pos} may be aboard a
+     * BSP-Mobile construct. Only loaded totems and Projectors count; loads no chunk. Server thread only. (BSP-Weapons request WP-R5.)
+     */
+    public static double fortifyBreakSpeedMultiplier(ServerLevel level, BlockPos pos, UUID player) {
+        return com.mrgregles.bsp_core.totem.TotemAuras.breakSpeedMultiplier(level, pos, player, level.getServer().getPlayerList().getPlayer(player));
+    }
+
+    /**
+     * Whether {@code pos} lies in a Ward that takes {@code player} for an intruder: a claimed totem's or a Projector's, where they are
+     * neither an owner nor let past the Ward (access list, team, allies). It asks about the place, not where the player stands, and does not
+     * look at their game mode: BSP-Core's own Ward leaves players in creative and spectator alone. Only loaded totems and Projectors count;
+     * loads no chunk. Server thread only. (BSP-Weapons request WP-R5.)
+     */
+    public static boolean isWardIntruder(ServerLevel level, BlockPos pos, UUID player) {
+        return com.mrgregles.bsp_core.totem.TotemAuras.isWardIntruder(level, pos, player);
+    }
+
+    /**
+     * The attack damage the Damage power gives {@code player} right now, as it is added to their melee hits: its level on the totem in
+     * their offhand, or on the cell of a Wave Emitter running there, times {@code damagePerLevel}; 0 with neither. (BSP-Weapons request WP-R2.)
+     */
+    public static double damageBonus(Player player) {
+        return TotemUpgrades.damageBonus(com.mrgregles.bsp_core.plasma.CarriedPowers.level(player, TotemUpgrades.Buff.DAMAGE));
+    }
+
     /** The steal in progress on any of the owner's placed totems, if there is one. Never loads a chunk: a steal needs a thief standing there. */
     public static Optional<Steal> beingStolen(MinecraftServer server, UUID owner) {
         for (GlobalPos where : placed(server, owner)) {

@@ -427,6 +427,94 @@ public class PlasmaNetworkGameTests {
                 .thenSucceed();
     }
 
+    /** {@code n} Tetrium cables from an extractor, there and back, into a repeater with a cable and an injector behind it; returns the injector. */
+    private static BlockPos throughARepeater(GameTestHelper h, int z, int n, List<BlockPos> run) {
+        BlockPos start = new BlockPos(1, 4, z);
+        source(h, start, Direction.EAST, 0, "reach" + z);
+        for (int i = 0; i < n; i++) {
+            BlockPos p = i < 10 ? new BlockPos(3 + i, 4, z) : i == 10 ? new BlockPos(12, 4, z + 1) : new BlockPos(12 - (i - 11), 4, z + 2);
+            h.setBlock(p, cable(Kind.TETRIUM));
+            run.add(p);
+        }
+        BlockPos repeater = run.get(n - 1).west();
+        repeater(h, repeater, Direction.WEST);
+        run.add(repeater);
+        h.setBlock(repeater.west(), cable(Kind.TETRIUM));
+        run.add(repeater.west());
+        return under(h, repeater.west());
+    }
+
+    /** A repeater is fed like a machine: at the last cable in reach it starts a fresh run, a cable further out nothing arrives, and the map says so for what stands behind it. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void plasma_repeater_has_to_be_within_reach(GameTestHelper h) {
+        int reach = Kind.TETRIUM.reach();
+        List<BlockPos> near = new ArrayList<>(), far = new ArrayList<>();
+        BlockPos fed = throughARepeater(h, 2, reach, near), beyond = throughARepeater(h, 8, reach + 1, far);
+        var owner = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        ((ShatterTotemBlockEntity) h.getBlockEntity(new BlockPos(1, 5, 8))).setOwner(new TotemOwner(owner.getUUID(), "reach"));
+        h.startSequence()
+                .thenWaitUntil(() -> check(rate(h, fed) == 90, "a repeater after " + reach + " cables passes nine tenths of 100: " + rate(h, fed)))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    check(rate(h, fed) == 90, "and goes on: " + rate(h, fed));
+                    check(rate(h, beyond) == 0, "one after " + (reach + 1) + " cables passes nothing: " + rate(h, beyond));
+                    for (BlockPos p : far.subList(0, reach + 1)) {
+                        check(flow(h, p) == 0, "nothing flows toward it: " + flow(h, p));
+                    }
+                    var v = scan(h, owner, far.get(0), com.mrgregles.bsp_core.plasma.PlasmaLines.Found.SHOWN);
+                    check(entry(h, v, beyond).off() && entry(h, v, far.get(reach + 1)) != null, "the map shows it, out of reach: " + entry(h, v, beyond));
+                    h.setBlock(far.get(3), cable(Kind.MAGNATITE)); // still held to its weakest cable
+                })
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    check(rate(h, beyond) == 0, "one better cable is not enough: " + rate(h, beyond));
+                    for (BlockPos p : far.subList(0, reach + 1)) {
+                        h.setBlock(p, cable(Kind.MAGNATITE));
+                    }
+                })
+                .thenWaitUntil(() -> check(rate(h, beyond) == 90, "with better cable all along it is: " + rate(h, beyond)))
+                .thenSucceed();
+    }
+
+    /** A second way round a loop, through a repeater of its own, relieves a crowded one only while that repeater is within reach. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void plasma_way_round_a_loop_keeps_to_its_reach(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 4, 7), split = start.east(2);
+        source(h, start, Direction.EAST, 5, "loop");
+        h.setBlock(split, cable(Kind.ILLYRIUM));
+        line(h, Kind.TETRIUM, split.east(), Direction.EAST, 2);
+        repeater(h, split.east(3), Direction.EAST);
+        line(h, Kind.ILLYRIUM, split.east(4), Direction.EAST, 4);
+        List<BlockPos> round = new ArrayList<>();
+        for (int i = 1; i <= 4; i++) {
+            round.add(split.north(i));
+        }
+        for (int i = 1; i <= 10; i++) {
+            round.add(split.north(4).east(i));
+        }
+        for (int i = 3; i >= 1; i--) {
+            round.add(split.north(i).east(10));
+        }
+        round.forEach(p -> h.setBlock(p, cable(Kind.TETRIUM)));
+        repeater(h, split.east(10), Direction.SOUTH);
+        line(h, Kind.ILLYRIUM, split.east(10).south(), Direction.WEST, 4);
+        BlockPos a = under(h, split.east(5)), b = under(h, split.east(6));
+        check(round.size() + 1 > Kind.TETRIUM.reach() && round.size() + 1 <= Kind.MAGNATITE.reach(), "the way round is out of reach of Tetrium cable only");
+        h.startSequence()
+                .thenWaitUntil(() -> check(rate(h, a) > 0 && rate(h, b) > 0, "both are fed"))
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    check(rate(h, a) + rate(h, b) <= 226, "250 through the short way, less a tenth: " + rate(h, a) + ", " + rate(h, b));
+                    round.forEach(p -> h.setBlock(p, cable(Kind.MAGNATITE)));
+                })
+                .thenWaitUntil(() -> check(rate(h, a) + rate(h, b) > 400, "with better cable the way round is used as well: " + rate(h, a) + ", " + rate(h, b)))
+                .thenSucceed();
+    }
+
+    private static void repeater(GameTestHelper h, BlockPos at, Direction out) {
+        h.setBlock(at, ModBlocks.PLASMA_REPEATER.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, out));
+    }
+
     /** A stranger's own interface on somebody's line is no way to read that line's map. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void plasma_scanner_is_not_let_in_by_an_idle_interface(GameTestHelper h) {

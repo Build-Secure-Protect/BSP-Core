@@ -60,7 +60,7 @@ public record AdminTotemActionPacket(BlockPos pos, Action action, String text, i
                 feedback(admin, totem.adminCancelSteal() ? "message.bsp_core.admin.steal_cancelled" : "message.bsp_core.admin.no_steal");
             }
             case FINISH_STEAL -> {
-                feedback(admin, totem.adminFinishSteal() ? "message.bsp_core.admin.steal_finished" : "message.bsp_core.admin.no_steal");
+                feedback(admin, totem.adminFinishSteal(admin.getGameProfile().getName()) ? "message.bsp_core.admin.steal_finished" : "message.bsp_core.admin.no_steal");
             }
             case RESET_BUFFS -> {
                 totem.resetUpgrades();

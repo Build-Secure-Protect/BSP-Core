@@ -908,7 +908,7 @@ public class TotemForgeBlockEntity extends MultiblockControllerBlockEntity {
         sendStatus(level, com.mrgregles.bsp_core.network.StealStatusPacket.OUTCOME_SUCCESS);
         steal = null;
         thiefPlayer = null;
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new com.mrgregles.bsp_core.api.event.TotemEvent.StealEnded(level.getServer(), here(), stolenFrom, done.thief(), done.thiefName(), true, ""));
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new com.mrgregles.bsp_core.api.event.TotemEvent.StealEnded(level.getServer(), here(), stolenFrom, done.thief(), done.thiefName(), true, "", 1, null)); // a forged totem is Tier I
         hand(p);
         com.mrgregles.bsp_core.totem.ShatterTotemBlockEntity.shield(p);
         if (stolenFrom != null) {
@@ -944,7 +944,7 @@ public class TotemForgeBlockEntity extends MultiblockControllerBlockEntity {
             com.mrgregles.bsp_core.storage.NetworkStorage.tell(level.getServer(), pourer, net.minecraft.network.chat.Component.translatable("message.bsp_core.steal.defended", done.thiefName())
                     .withStyle(net.minecraft.ChatFormatting.GREEN));
         }
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new com.mrgregles.bsp_core.api.event.TotemEvent.StealEnded(level.getServer(), here(), pourer, done.thief(), done.thiefName(), false, key));
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new com.mrgregles.bsp_core.api.event.TotemEvent.StealEnded(level.getServer(), here(), pourer, done.thief(), done.thiefName(), false, key, 1, null));
         com.mrgregles.bsp_core.BSPCore.LOGGER.info("Steal of {}'s forged totem at {} by {} ended: {}", pourerName, worldPosition, done.thiefName(), key);
     }
 

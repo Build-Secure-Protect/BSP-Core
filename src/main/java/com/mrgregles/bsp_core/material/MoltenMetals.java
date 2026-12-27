@@ -35,9 +35,9 @@ import java.util.function.Supplier;
 /**
  * Molten Tetrium, Illyrium and Magnatite: Forge fluids with a source and a flowing form, a block that
  * burns like lava and meets water as lava does, and a bucket a dispenser can use, so Tinkers, Thermal,
- * Mekanism, AE2 and every pipe mod can pump and store BSP metal. Each carries only the fluid tag {@code forge:molten_<metal>}; the metals stay off the
- * item material tags ({@code forge:ingots/...}, {@code forge:ores/...}), so no mod builds ore doubling for
- * them. What melts into them, and how much, is set by recipe data at the BSP machines' own yields.
+ * Mekanism, AE2 and every pipe mod can pump and store BSP metal. Each carries only the fluid tag {@code forge:molten_<metal>}. The ingots, their blocks and the
+ * Tetrium Plate have the shared item tags; the ores and raw metals stay off theirs ({@code forge:ores/<metal>},
+ * {@code forge:raw_materials/<metal>}), so no mod builds ore doubling for them. What melts into them, and how much, is set by recipe data at the BSP machines' own yields.
  */
 public final class MoltenMetals {
     public enum Metal {

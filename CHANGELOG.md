@@ -4,6 +4,14 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+### Added
+- **Shared item tags** for BSP-Core's metals, so other mods' recipes know them: `forge:ingots/tetrium`, `magnatite`, `charged_magnatite` and `illyrium`, `forge:plates/tetrium`, and `forge:storage_blocks/tetrium`, `magnatite` and `illyrium` (as items and blocks). Ores and raw metals stay out of theirs, so no mod doubles them. With JAOPCA installed, other mods' presses can make Tetrium Plates, one from one ingot as in the Combination Forge, and there is a block for Charged Magnatite.
+- For other mods (`docs/API.md`): `BspTotems.damageBonus` (what the Damage power adds to a player's hits), `BspTotems.fortifyBreakSpeedMultiplier` (what Fortify does to a player's mining at a block), `BspTotems.isWardIntruder` (whether a Ward there takes a player for an intruder), `BspScores.tierPoints` (the points a tier is worth), and on `TotemEvent.StealEnded` the totem's tier and the operator who finished the steal, if one did.
+
+### Changed
+- **Siege works on explosions too.** While a raider's Siege runs, an enemy's Fortify does not save blocks from explosions they set off, TNT and weapons alike. Everyone else's are resisted as before, and so are the raider's own near a totem they own.
+- **A Plasma Repeater has to be within reach of the cable leading to it,** like a machine. The network map shows what stands behind one that is not as out of reach. If a run stopped, put the repeater closer or use better cable.
+
 ## [1.35.0] - 2026-12-27
 
 Network protocol 31 (was 30): every server and every player needs this version together.

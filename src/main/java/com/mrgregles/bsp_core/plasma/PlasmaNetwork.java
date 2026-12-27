@@ -528,7 +528,8 @@ public final class PlasmaNetwork {
                     queue.add(new Node(p, n.run + 1, Math.min(n.reach, t.reach), n.repeaters, Math.min(n.cap, t.throughput))); // held to its weakest cable
                     nodeCap.put(p, t.throughput);
                 } else if (t.kind == REPEATER) {
-                    queue.add(new Node(p, 0, Integer.MAX_VALUE, n.repeaters + 1, n.cap)); // a fresh run starts after the repeater
+                    // a fresh run starts after a repeater within reach; what stands behind one that is not is walked for the map only
+                    queue.add(new Node(p, 0, n.run <= n.reach ? Integer.MAX_VALUE : -1, n.repeaters + 1, n.cap));
                 } else {
                     nodeCap.put(p, t.cap); // a valve counts as one cable of the run and caps what passes; shut, the run ends here
                     if (t.cap > 0) {
@@ -1034,7 +1035,7 @@ public final class PlasmaNetwork {
                     continue;
                 }
                 Seen t = memory.get(p);
-                if (t == null || t.kind == FACE || t.kind == VALVE) {
+                if (t == null || t.kind == FACE || t.kind == VALVE || t.kind == REPEATER && n.run > n.reach) {
                     continue;
                 }
                 int others = runs.getOrDefault(p, 0) - (own.contains(p) ? 1 : 0);

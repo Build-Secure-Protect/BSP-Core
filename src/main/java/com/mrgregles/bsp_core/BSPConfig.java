@@ -1005,7 +1005,7 @@ public final class BSPConfig {
         RECALL_PROMPT_SECONDS = BUILDER.comment("Seconds the Recall offer stays open.").defineInRange("recallPromptSeconds", 20, 3, 300);
         RECALL_COOLDOWN_MINUTES = BUILDER.comment("Minutes Recall rests after a use.").defineInRange("recallCooldownMinutes", 10, 0, 1440);
         THIEF_STEP_ALARM = BUILDER.comment("Thief's Step: an Alarm of this level or lower does not see or outline the carrier, by level. Footsteps are silent from level 1.").defineList("thiefStepHidesFromAlarm", List.of(2, 4, 6, 8), BSPConfig::isPositiveInt);
-        SIEGE_SECONDS = BUILDER.comment("Siege: seconds Fortify stops slowing the carrier's mining after the key is pressed, by level.").defineList("siegeSeconds", List.of(8, 12, 16, 20), BSPConfig::isPositiveInt);
+        SIEGE_SECONDS = BUILDER.comment("Siege: seconds Fortify stops slowing the carrier's mining and saving blocks from their explosions after the key is pressed, by level.").defineList("siegeSeconds", List.of(8, 12, 16, 20), BSPConfig::isPositiveInt);
         SIEGE_RECHARGE = BUILDER.comment("Siege: seconds before it may be used again, by level.").defineList("siegeRecharge", List.of(180, 150, 120, 90), BSPConfig::isPositiveInt);
         HARVEST_RADIUS = BUILDER.comment("Harvest: BSP ores mined within this many blocks of the totem grow back, by level.").defineList("harvestRadius", List.of(8, 12, 16, 24), BSPConfig::isPositiveInt);
         HARVEST_SECONDS = BUILDER.comment("Harvest: seconds between one ore growing back and the next, by level.").defineList("harvestSeconds", List.of(120, 90, 60, 30), BSPConfig::isPositiveInt);

@@ -462,4 +462,9 @@ public final class TotemUpgrades {
             stack.getOrCreateTag().put(TAG_UPGRADES, upgrades.copy());
         }
     }
+
+    /** The attack damage the Damage power adds at {@code level}: the totem and the Wave Emitter in the offhand, and the api. */
+    public static double damageBonus(int level) {
+        return level <= 0 ? 0.0 : BSPConfig.getOr(BSPConfig.DAMAGE_PER_LEVEL, 0.5) * level;
+    }
 }

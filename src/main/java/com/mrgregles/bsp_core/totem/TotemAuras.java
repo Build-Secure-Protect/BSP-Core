@@ -92,18 +92,21 @@ public final class TotemAuras {
     /** One Fortify cube in force: its centre in the world, how far it reaches and its level. */
     public record FortifyCube(BlockPos centre, int radius, int level) {}
 
-    /** Every Fortify cube in force in the level, whoever owns it: for a question about many blocks at once, so each totem's world position is worked out once. */
-    public static java.util.List<FortifyCube> fortifyCubes(ServerLevel level) {
+    /**
+     * Every Fortify cube in force in the level, whoever owns it, or with {@code only} those of the totems they are an owner of: for a
+     * question about many blocks at once, so each totem's world position is worked out once.
+     */
+    public static java.util.List<FortifyCube> fortifyCubes(ServerLevel level, @Nullable UUID only) {
         java.util.List<FortifyCube> out = new java.util.ArrayList<>();
         for (var projector : projectors(level)) {
             int lvl = projector.isRemoved() ? 0 : projector.level(TotemUpgrades.Buff.FORTIFY);
-            if (lvl > 0) {
+            if (lvl > 0 && (only == null || projector.isOwner(only))) {
                 out.add(new FortifyCube(BspMobileBridge.world(level, projector.getBlockPos()), TotemUpgrades.Buff.FORTIFY.radius(lvl), lvl));
             }
         }
         for (ShatterTotemBlockEntity totem : LOADED.getOrDefault(level.dimension(), Map.of()).values()) {
             int lvl = totem.isRemoved() ? 0 : totem.getUpgradeLevel(TotemUpgrades.Buff.FORTIFY);
-            if (lvl > 0) {
+            if (lvl > 0 && (only == null || totem.isOwner(only))) {
                 out.add(new FortifyCube(BspMobileBridge.world(level, totem.getBlockPos()), TotemUpgrades.Buff.FORTIFY.radius(lvl), lvl));
             }
         }
@@ -139,6 +142,33 @@ public final class TotemAuras {
     /** Never below {@code limits.minIntruderMiningSpeed}: blocks around a totem must always stay breakable. */
     public static double breakSpeedMultiplier(int fortifyLevel) {
         return Math.max(BSPConfig.MIN_INTRUDER_MINING_SPEED.get(), BSPConfig.levelValue(BSPConfig.FORTIFY_BREAK_SPEED.get(), fortifyLevel, 1.0));
+    }
+
+    /**
+     * What Fortify does to the speed {@code actor} breaks the block at {@code pos} with: 1 where no Fortify covers it, for an owner of the
+     * totem, and while {@code online} (the same player, if they are here) is under Siege.
+     */
+    public static double breakSpeedMultiplier(ServerLevel level, BlockPos pos, UUID actor, @Nullable net.minecraft.world.entity.player.Player online) {
+        int lvl = fortifyLevelAt(level, pos, actor);
+        return lvl <= 0 || online != null && Siege.active(online) ? 1.0 : breakSpeedMultiplier(lvl);
+    }
+
+    /** Whether a loaded totem or Projector has a Ward over {@code pos} that takes {@code player} for an intruder. */
+    public static boolean isWardIntruder(ServerLevel level, BlockPos pos, UUID player) {
+        BlockPos at = BspMobileBridge.world(level, pos);
+        for (var projector : projectors(level)) {
+            int r = projector.isRemoved() ? 0 : TotemUpgrades.Buff.WARD.reach(projector.level(TotemUpgrades.Buff.WARD));
+            if (r > 0 && projector.isWardIntruder(player) && inCube(at, BspMobileBridge.world(level, projector.getBlockPos()), r)) {
+                return true;
+            }
+        }
+        for (ShatterTotemBlockEntity totem : LOADED.getOrDefault(level.dimension(), Map.of()).values()) {
+            int r = totem.isRemoved() ? 0 : TotemUpgrades.Buff.WARD.reach(totem.getUpgradeLevel(TotemUpgrades.Buff.WARD));
+            if (r > 0 && totem.isWardIntruder(player) && inCube(at, BspMobileBridge.world(level, totem.getBlockPos()), r)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Highest level of a ranged base upgrade (Sanctuary, Overclock, ...) whose reach covers {@code pos}; 0 if none. */

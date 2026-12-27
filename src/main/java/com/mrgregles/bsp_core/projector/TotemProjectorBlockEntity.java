@@ -330,6 +330,11 @@ public class TotemProjectorBlockEntity extends BlockEntity {
         return access.editors.contains(player) || access.wardSafe.contains(player);
     }
 
+    /** Whether a Ward given out here weakens the player: not an owner, nor anyone the Ward leaves alone. */
+    public boolean isWardIntruder(UUID player) {
+        return !isTeam(player);
+    }
+
     /** Whether the player may change what this projector receives and its chunks: an owner (or an Upgrades friend) of a totem on its interface, or an admin. */
     public boolean mayEdit(Player player) {
         return access.editors.isEmpty() || access.editors.contains(player.getUUID()) || Admins.isAdmin(player);
@@ -388,7 +393,7 @@ public class TotemProjectorBlockEntity extends BlockEntity {
             if (isOwner(p.getUUID()) || p.isSpectator() || p.isCreative()) {
                 continue;
             }
-            if (ward > 0 && !access.wardSafe.contains(p.getUUID()) && TotemAuras.inCube(p, x, y, z, wardR)) {
+            if (ward > 0 && isWardIntruder(p.getUUID()) && TotemAuras.inCube(p, x, y, z, wardR)) {
                 p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, (ward - 1) / 2, true, false, true));
             }
             if (alarm > 0 && !access.alarmSafe.contains(p.getUUID()) && TotemAuras.inCube(p, x, y, z, alarmR)) {

@@ -154,7 +154,7 @@ public class ShatterTotemItem extends BlockItem {
         int level = TotemUpgrades.getLevel(stack, TotemUpgrades.Buff.DAMAGE);
         if (level > 0) {
             mods.put(Attributes.ATTACK_DAMAGE,
-                    new AttributeModifier(DAMAGE_MODIFIER_ID, "Shatter Totem damage", BSPConfig.getOr(BSPConfig.DAMAGE_PER_LEVEL, 0.5) * level, AttributeModifier.Operation.ADDITION));
+                    new AttributeModifier(DAMAGE_MODIFIER_ID, "Shatter Totem damage", TotemUpgrades.damageBonus(level), AttributeModifier.Operation.ADDITION));
         }
         int swift = TotemUpgrades.getLevel(stack, TotemUpgrades.Buff.SWIFTNESS);
         if (swift > 0) {

@@ -47,6 +47,11 @@ public final class BspScores {
         return score(server, player).map(Score::bestTier).orElse(0);
     }
 
+    /** The points one totem of {@code tier} is worth, 1 (Tier I) to 5 (Tier V) as in {@link #bestTier}, from {@code scoring.tierPoints}; 0 for any other number. */
+    public static int tierPoints(int tier) {
+        return tier < 1 || tier > 5 ? 0 : ScoreService.tierPoints(tier - 1);
+    }
+
     /** The whole board, best first. */
     public static List<Score> board(MinecraftServer server) {
         List<ScoreService.Entry> board = ScoreService.board();

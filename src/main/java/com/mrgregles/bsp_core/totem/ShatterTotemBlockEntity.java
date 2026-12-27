@@ -517,7 +517,7 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
             if (isOwner(p.getUUID()) || p.isSpectator() || p.isCreative()) {
                 continue;
             }
-            if (ward > 0 && !hasAccess(p.getUUID(), TotemAccess.WARD) && TotemAuras.inCube(p, cx, cy, cz, wardR)) {
+            if (ward > 0 && isWardIntruder(p.getUUID()) && TotemAuras.inCube(p, cx, cy, cz, wardR)) {
                 p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 60, (ward - 1) / 2, true, false, true));
             }
             int thief = com.mrgregles.bsp_core.plasma.CarriedPowers.level(p, TotemUpgrades.Buff.THIEF_STEP);
@@ -908,7 +908,7 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         steal = steal.withTick(ticksLeft, graceLeft, outside);
 
         if (ticksLeft <= 0) {
-            completeSteal(level, thief);
+            completeSteal(level, thief, null);
             return;
         }
         if (stateChanged || level.getGameTime() % SYNC_INTERVAL == 0) {
@@ -918,7 +918,7 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         }
     }
 
-    private void completeSteal(ServerLevel level, ServerPlayer thief) {
+    private void completeSteal(ServerLevel level, ServerPlayer thief, @Nullable String operator) {
         // the steal-back rule again at the end: a steal started before a kit handed the thief (or a teammate) a totem must not
         // finish after it; it fails like an interrupted one, and the thief is shown the same screen as a refused start
         UUID watched = owner == null ? null : StealBacks.refuses(level.getServer(), thief.getUUID(), totemId());
@@ -932,7 +932,7 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         sendStatus(level, StealStatusPacket.OUTCOME_SUCCESS);
         steal = null;
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new com.mrgregles.bsp_core.api.event.TotemEvent.StealEnded(level.getServer(),
-                GlobalPos.of(level.dimension(), worldPosition), previous == null ? null : previous.uuid(), finished.thief(), finished.thiefName(), true, ""));
+                GlobalPos.of(level.dimension(), worldPosition), previous == null ? null : previous.uuid(), finished.thief(), finished.thiefName(), true, "", getTier() + 1, operator));
         setOwner(new TotemOwner(thief.getUUID(), thief.getGameProfile().getName()));
         if (previous != null && !previous.uuid().equals(thief.getUUID())) {
             StealBacks.lost(level.getServer(), previous.uuid(), totemId()); // the steal-back rule remembers whose it was
@@ -984,7 +984,7 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         }
         BSPCore.LOGGER.info("Steal of totem at {} by {} ended: {}", worldPosition, steal.thiefName(), reasonKey);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new com.mrgregles.bsp_core.api.event.TotemEvent.StealEnded(level.getServer(),
-                GlobalPos.of(level.dimension(), worldPosition), owner == null ? null : owner.uuid(), steal.thief(), steal.thiefName(), false, reasonKey));
+                GlobalPos.of(level.dimension(), worldPosition), owner == null ? null : owner.uuid(), steal.thief(), steal.thiefName(), false, reasonKey, getTier() + 1, null));
         steal = null;
         setChanged();
         sync();
@@ -1234,6 +1234,11 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         return listed(player, flag) || isTeammate(player) || flag != TotemAccess.UPGRADES && (allyPerks(player) & flag) != 0;
     }
 
+    /** Whether this totem's Ward weakens the player: an unclaimed totem's weakens nobody, a claimed one's all but the owner and those with Ward access. */
+    public boolean isWardIntruder(UUID player) {
+        return owner != null && !isOwner(player) && !hasAccess(player, TotemAccess.WARD);
+    }
+
     /** Whether the player is on the access list with the flag. */
     private boolean listed(UUID player, int flag) {
         for (TotemAccess a : access) {
@@ -1456,21 +1461,21 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         return false;
     }
 
-    /** Operator: complete the steal in progress immediately. */
     /** Finishes the running steal for {@code thief} as if their time had run out next to it (tests; a thief not in the player list). */
     public boolean finishStealBy(ServerPlayer thief) {
         if (level instanceof ServerLevel serverLevel && steal != null && steal.thief().equals(thief.getUUID())) {
-            completeSteal(serverLevel, thief);
+            completeSteal(serverLevel, thief, null);
             return true;
         }
         return false;
     }
 
-    public boolean adminFinishSteal() {
+    /** Operator {@code operator}: complete the steal in progress immediately. */
+    public boolean adminFinishSteal(String operator) {
         if (level instanceof ServerLevel serverLevel && steal != null) {
             ServerPlayer thief = serverLevel.getServer().getPlayerList().getPlayer(steal.thief());
             if (thief != null) {
-                completeSteal(serverLevel, thief);
+                completeSteal(serverLevel, thief, operator);
             } else {
                 endSteal(serverLevel, StealStatusPacket.OUTCOME_FAILED, "message.bsp_core.steal.failed_thief_gone");
             }

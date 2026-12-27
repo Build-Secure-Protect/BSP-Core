@@ -110,7 +110,7 @@ Help you take other totems. They count when the totem that has them is in your o
 - Shroud: the owner is warned late
 - Recall Block: delays the owner's Recall
 - Thief's Step: silent steps, hidden from weak Alarms
-- Siege: mine at full speed inside Fortify for a while
+- Siege: mine and blast through Fortify for a while
 
 No upgrade can make a totem impossible to steal: blocks can always be mined, and a steal always has a time limit.
 
@@ -948,7 +948,7 @@ The higher-tier powers, one by one. Auras are cubes: a radius of 5 covers 11 by 
 
 **Thief's Step** (Raid, beside Recall Block, Tier IV): your footsteps make no sound, and an Alarm up to the level shown does not see you.
 
-**Siege** (Raid, after Thief's Step, Tier V): press its key and for a while Fortify does not slow your mining; then it recharges.
+**Siege** (Raid, after Thief's Step, Tier V): press its key and for a while Fortify does not slow your mining or resist explosions you set off; then it recharges.
 
 **Page 5: Sentinel and Harvest**
 

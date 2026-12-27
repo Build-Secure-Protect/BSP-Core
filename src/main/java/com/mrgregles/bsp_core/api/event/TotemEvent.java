@@ -119,9 +119,19 @@ public abstract class TotemEvent extends Event {
         private final String thiefName;
         private final boolean success;
         private final String reasonKey;
+        private final int tier;
+        @Nullable
+        private final String operator;
 
+        /** Without a tier (0) or an operator: kept for other mods' tests. */
         public StealEnded(MinecraftServer server, GlobalPos where, @Nullable UUID owner, UUID thief, String thiefName, boolean success, String reasonKey) {
+            this(server, where, owner, thief, thiefName, success, reasonKey, 0, null);
+        }
+
+        public StealEnded(MinecraftServer server, GlobalPos where, @Nullable UUID owner, UUID thief, String thiefName, boolean success, String reasonKey, int tier, @Nullable String operator) {
             super(server, where, owner);
+            this.tier = tier;
+            this.operator = operator;
             this.thief = thief;
             this.thiefName = thiefName;
             this.success = success;
@@ -143,6 +153,22 @@ public abstract class TotemEvent extends Event {
         /** A translation key for why it failed ("message.bsp_core.steal.failed_dead" and the like); empty on success. */
         public String getReasonKey() {
             return reasonKey;
+        }
+
+        /** The totem's tier, 1 (Tier I) to 5 (Tier V), as in {@code BspScores}; a set totem in a Totem Forge is 1. 0 when whoever posted the event gave none. */
+        public int getTier() {
+            return tier;
+        }
+
+        /** Whether an operator finished the steal from the admin panel instead of the thief standing it out. */
+        public boolean isByOperator() {
+            return operator != null;
+        }
+
+        /** The name of the operator who finished it; null when the thief did. */
+        @Nullable
+        public String getOperator() {
+            return operator;
         }
     }
 }

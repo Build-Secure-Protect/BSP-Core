@@ -136,7 +136,7 @@ public class WaveEmitterItem extends Item {
         ImmutableMultimap.Builder<Attribute, AttributeModifier> mods = ImmutableMultimap.builder();
         int damage = level(stack, Buff.DAMAGE), swift = level(stack, Buff.SWIFTNESS), vitality = level(stack, Buff.VITALITY);
         if (damage > 0) {
-            mods.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(DAMAGE_ID, "Wave Emitter damage", BSPConfig.getOr(BSPConfig.DAMAGE_PER_LEVEL, 0.5) * damage, AttributeModifier.Operation.ADDITION));
+            mods.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(DAMAGE_ID, "Wave Emitter damage", com.mrgregles.bsp_core.totem.TotemUpgrades.damageBonus(damage), AttributeModifier.Operation.ADDITION));
         }
         if (swift > 0) {
             mods.put(Attributes.MOVEMENT_SPEED, new AttributeModifier(SWIFT_ID, "Wave Emitter swiftness", BSPConfig.levelValue(BSPConfig.getOr(BSPConfig.SWIFTNESS_BONUS, List.<Double>of()), swift, 0.0), AttributeModifier.Operation.MULTIPLY_TOTAL));

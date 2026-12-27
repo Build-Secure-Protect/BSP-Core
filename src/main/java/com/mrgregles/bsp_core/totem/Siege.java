@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import java.util.List;
 
 /**
- * Siege, the carried Raid power: pressed, it lets the carrier mine at full speed inside an enemy Fortify for the level's seconds,
+ * Siege, the carried Raid power: pressed, it lets the carrier mine at full speed, and their explosions break blocks, inside an enemy Fortify for the level's seconds,
  * then rests for the level's recharge. Server-side timers in the player's persisted data, mirrored to the client for the ring
  * by the crosshair.
  */
