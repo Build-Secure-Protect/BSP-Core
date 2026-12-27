@@ -45,6 +45,7 @@ public class ShatterTotemMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, ModBlocks.SHATTER_TOTEM.get());
+        return access.evaluate((level, at) -> level.getBlockState(at).is(ModBlocks.SHATTER_TOTEM.get())
+                && com.mrgregles.bsp_core.compat.BspMobileBridge.distanceToSqr(player, at) <= 64.0, true);
     }
 }

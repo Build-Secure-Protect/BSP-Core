@@ -55,7 +55,7 @@ public class TotemProjectorRenderer implements BlockEntityRenderer<TotemProjecto
         }
         int maxDist = BSPConfig.AURA_SPHERE_VIEW_DISTANCE.get();
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        if (!com.mrgregles.bsp_core.BSPClientConfig.showAuras() || cam.distanceToSqr(Vec3.atCenterOf(projector.getBlockPos())) > (double) maxDist * maxDist) {
+        if (!com.mrgregles.bsp_core.BSPClientConfig.showAuras() || cam.distanceToSqr(com.mrgregles.bsp_core.compat.BspMobileBridge.centre(projector.getLevel(), projector.getBlockPos())) > (double) maxDist * maxDist) {
             return;
         }
         for (Buff b : new Buff[]{Buff.FORTIFY, Buff.HEALING}) {
@@ -93,6 +93,6 @@ public class TotemProjectorRenderer implements BlockEntityRenderer<TotemProjecto
         if (projector.auraRadius() > 0 && com.mrgregles.bsp_core.BSPClientConfig.showAuras()) {
             d = Math.max(d, BSPConfig.getOr(BSPConfig.AURA_SPHERE_VIEW_DISTANCE, d));
         }
-        return Vec3.atCenterOf(projector.getBlockPos()).closerThan(camera, d);
+        return com.mrgregles.bsp_core.compat.BspMobileBridge.centre(projector.getLevel(), projector.getBlockPos()).closerThan(camera, d);
     }
 }

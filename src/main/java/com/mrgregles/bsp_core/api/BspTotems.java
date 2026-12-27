@@ -1,6 +1,7 @@
 package com.mrgregles.bsp_core.api;
 
 import com.mrgregles.bsp_core.chunk.ChunkLoading;
+import com.mrgregles.bsp_core.compat.BspMobileBridge;
 import com.mrgregles.bsp_core.data.TotemLedger;
 import com.mrgregles.bsp_core.totem.ShatterTotemBlockEntity;
 import com.mrgregles.bsp_core.totem.StealState;
@@ -42,6 +43,8 @@ public final class BspTotems {
      * storage.serverId}; {@code local} is true for a steal on this server. {@code fractionLeft} is
      * exact for a local steal and, for a remote one, estimated from when it started and is expected
      * to end (a steal pauses while the thief is outside the radius, so it may run a little behind).
+     * {@code pos} is where the totem is in the world, for measuring: for a totem aboard a BSP-Mobile construct that is where the
+     * construct is (for a remote steal, where it was when the steal began), not the place of its block.
      */
     public record StealAnywhere(String serverId, boolean local, ResourceKey<Level> dimension, BlockPos pos, @Nullable UUID owner, UUID thief, String thiefName, float fractionLeft) {}
 
@@ -55,13 +58,17 @@ public final class BspTotems {
         return out;
     }
 
-    /** The placed totems within {@code radius} blocks of {@code pos} in {@code level} (straight-line distance). */
+    /**
+     * The placed totems within {@code radius} blocks of {@code pos} in {@code level} (straight-line distance, in the world: a totem
+     * aboard a BSP-Mobile construct counts where the construct is). {@code where} is each totem's own block, as in {@link #allPlaced}.
+     */
     public static java.util.List<Placed> placedNear(ServerLevel level, BlockPos pos, int radius) {
         java.util.List<Placed> out = new java.util.ArrayList<>();
         double r2 = (double) radius * radius;
+        BlockPos at = BspMobileBridge.world(level, pos);
         TotemLedger.get(level.getServer()).allPlaced().forEach((owner, set) -> {
             for (GlobalPos where : set) {
-                if (where.dimension() == level.dimension() && where.pos().distSqr(pos) <= r2) {
+                if (where.dimension() == level.dimension() && BspMobileBridge.world(level, where.pos()).distSqr(at) <= r2) {
                     out.add(new Placed(owner, where));
                 }
             }
@@ -140,6 +147,31 @@ public final class BspTotems {
         return level != null && level.isLoaded(where.pos()) && level.getBlockEntity(where.pos()) instanceof ShatterTotemBlockEntity be ? Optional.of(be) : Optional.empty();
     }
 
+    /**
+     * Whether {@code player} is a totem friend of {@code owner}: on the access list of any totem {@code owner} has placed on this
+     * server, with any flag. Teammates and allies are not looked at ({@link BspTeams#sameTeam}, {@link BspTeams#allied}), and a player
+     * is not their own friend. Never loads a chunk. Server thread only. (BSP-Mobile request M-R2.)
+     */
+    public static boolean isFriend(MinecraftServer server, UUID owner, UUID player) {
+        for (GlobalPos where : placed(server, owner)) {
+            if (com.mrgregles.bsp_core.totem.TotemFriends.of(server, where).contains(player)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The chance, 0 to 1, that Fortify saves the block at {@code pos} from a blast: that of the strongest Fortify cube covering it, a
+     * placed totem's or a Projector's, whoever owns it; 0 when none does. {@code pos} is a place in the world or the place of a block
+     * aboard a BSP-Mobile construct. Only loaded totems and Projectors protect, as for BSP-Core's own blasts. Server thread only.
+     * (BSP-Mobile request MR-B1.)
+     */
+    public static double blastProtection(ServerLevel level, BlockPos pos) {
+        int fortify = com.mrgregles.bsp_core.totem.TotemAuras.fortifyLevelAt(level, pos, (UUID) null);
+        return fortify <= 0 ? 0.0 : Math.max(0.0, Math.min(1.0, com.mrgregles.bsp_core.totem.TotemAuras.explosionProtection(fortify)));
+    }
+
     /** The steal in progress on any of the owner's placed totems, if there is one. Never loads a chunk: a steal needs a thief standing there. */
     public static Optional<Steal> beingStolen(MinecraftServer server, UUID owner) {
         for (GlobalPos where : placed(server, owner)) {
@@ -169,7 +201,7 @@ public final class BspTotems {
                 Optional<ShatterTotemBlockEntity> be = loadedTotemAt(server, where);
                 if (be.isPresent() && be.get().getSteal().isPresent()) {
                     StealState s = be.get().getSteal().get();
-                    out.add(new StealAnywhere(here, true, where.dimension(), where.pos(), owner, s.thief(), s.thiefName(), s.fractionLeft()));
+                    out.add(new StealAnywhere(here, true, where.dimension(), BspMobileBridge.world(server.getLevel(where.dimension()), where.pos()), owner, s.thief(), s.thiefName(), s.fractionLeft()));
                 }
             }
         });

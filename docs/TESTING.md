@@ -5640,3 +5640,21 @@ Network protocol 31: every server and every player needs the same build.
 - [ ] Coin Factory: start a press. The blank sits in the middle of its lane, becomes the coin halfway, and its edge fills round. Pointing at the lane says the coin is held there. Look at the controller with Jade.
 - [ ] Break the controller mid-press: the blank drops with the rest. The same with a coin being re-pressed: it drops with its old team stamp.
 - [ ] Both screens at every GUI scale.
+
+## Totems aboard a construct (BSP-Mobile requests M-R1, M-R2 and MR-B1; 2026-12-25, 1.35.0)
+Needs BSP-Mobile and Valkyrien Skies 2. BSP-Mobile's own tests L1 to L8 cover the same ground.
+- [ ] A Shatter Totem aboard a construct: its screen opens and stays open beside it, also after the construct has moved; it closes when you are left behind.
+- [ ] A second player steals it from beside the construct. The countdown waits while they are out of range, and goes on when they are back.
+- [ ] Fortify, Healing, Ward, Alarm and Tripwire work round the construct, also after it has moved. The aura cube is drawn round the construct.
+- [ ] A Totem Projector aboard: its powers reach players round the construct.
+- [ ] The Totem Compass points at the construct and follows it.
+- [ ] Recall brings the owner beside the construct.
+- [ ] TNT beside a construct and beside land covered by Fortify: both are spared as often as the level says.
+- [ ] A totem with Anchor aboard: its chunk map shows the land under the construct, and a chunk picked there stays loaded (`/bsp links held` lists it, with the chunk the block is stored in as one more).
+- [ ] Pick chunks on land, then assemble the construct, and take it apart again: see whether the picks came along or have to be made again.
+- [ ] Fly it with nobody near (or watch from another player's place): the construct goes on moving, the land ahead loads and the land behind is let go. Watch the server's tick time at full speed over land nobody has visited.
+- [ ] Restart the server with such a construct in the air: after the start its totem still holds the land under it.
+- [ ] A friend on a totem's access list may use a locked core of the owner (BSP-Mobile's side of `isFriend`).
+- [ ] Without BSP-Mobile: totems, steals, auras and the compass are as before.
+
+GameTests (class `MobileTotemGameTests`, batch `mobile_totems`, and `relocation_a_totem_aboard_a_construct_refuses_a_landing_near_the_construct`): run without BSP-Mobile. A stand-in class with the same two calls plays the construct and is found by name the same way.

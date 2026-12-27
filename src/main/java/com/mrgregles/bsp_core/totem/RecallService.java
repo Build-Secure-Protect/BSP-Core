@@ -2,6 +2,7 @@ package com.mrgregles.bsp_core.totem;
 
 import com.mrgregles.bsp_core.BSPConfig;
 import com.mrgregles.bsp_core.BSPCore;
+import com.mrgregles.bsp_core.compat.BspMobileBridge;
 import com.mrgregles.bsp_core.data.PlayerPersistent;
 import com.mrgregles.bsp_core.network.BSPNetwork;
 import com.mrgregles.bsp_core.network.RecallOfferPacket;
@@ -29,7 +30,13 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = BSPCore.MODID)
 public final class RecallService {
-    private record Offer(ServerLevel level, BlockPos totem, int radius, long expiresAt) {
+    /** {@code totem} is the totem's own place, {@code seenAt} where it was in the world when the offer was made (the same, unless it is aboard a construct). */
+    private record Offer(ServerLevel level, BlockPos totem, BlockPos seenAt, int radius, long expiresAt) {
+        /** Where the totem is in the world now; where it was at the offer when the construct that carried it is gone. */
+        BlockPos stands() {
+            BlockPos now = BspMobileBridge.world(level, totem);
+            return now.equals(totem) ? seenAt : now;
+        }
     }
 
     private static final Map<UUID, Offer> OFFERS = new HashMap<>();
@@ -74,13 +81,15 @@ public final class RecallService {
             player.displayClientMessage(Component.translatable("message.bsp_core.recall.resting", (ready - now) / 60_000 + 1).withStyle(ChatFormatting.YELLOW), true);
             return;
         }
-        if (player.level() == level && player.blockPosition().distSqr(pos) <= (double) r * r) {
+        BlockPos stands = BspMobileBridge.world(level, pos);
+        double distSqr = player.level() == level ? BspMobileBridge.world(level, player.blockPosition()).distSqr(stands) : -1;
+        if (distSqr >= 0 && distSqr <= (double) r * r) {
             return; // already close enough
         }
         int seconds = BSPConfig.getOr(BSPConfig.RECALL_PROMPT_SECONDS, 20);
-        OFFERS.put(owner, new Offer(level, pos.immutable(), r, level.getGameTime() + seconds * 20L));
-        double dist = player.level() == level ? Math.sqrt(player.blockPosition().distSqr(pos)) : -1;
-        BSPNetwork.sendTo(player, new RecallOfferPacket(pos, level.dimension().location().toString(), seconds, (int) dist, r));
+        OFFERS.put(owner, new Offer(level, pos.immutable(), stands.immutable(), r, level.getGameTime() + seconds * 20L));
+        double dist = distSqr >= 0 ? Math.sqrt(distSqr) : -1;
+        BSPNetwork.sendTo(player, new RecallOfferPacket(stands, level.dimension().location().toString(), seconds, (int) dist, r));
     }
 
     /**
@@ -90,7 +99,7 @@ public final class RecallService {
      */
     private static void offerRemote(ServerLevel level, BlockPos pos, UUID owner, int recallLevel) {
         int seconds = BSPConfig.getOr(BSPConfig.RECALL_PROMPT_SECONDS, 20) + REMOTE_EXTRA_SECONDS;
-        OFFERS.put(owner, new Offer(level, pos.immutable(), radius(recallLevel), level.getGameTime() + seconds * 20L));
+        OFFERS.put(owner, new Offer(level, pos.immutable(), BspMobileBridge.world(level, pos).immutable(), radius(recallLevel), level.getGameTime() + seconds * 20L));
         REMOTE.add(owner);
         BSPCore.LOGGER.info("Recall waits for {} (on another server or offline) for the totem at {}", owner, pos);
     }
@@ -134,9 +143,10 @@ public final class RecallService {
             return;
         }
         // land at the level's distance from the totem, on the side the owner is coming from (or any side from another dimension), on the surface, facing it
-        Vec3 from = player.level() == offer.level ? player.position() : new Vec3(offer.totem.getX() + 1, 0, offer.totem.getZ());
-        double dx = from.x - (offer.totem.getX() + 0.5), dz = from.z - (offer.totem.getZ() + 0.5), len = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
-        int tx = (int) Math.round(offer.totem.getX() + 0.5 + dx / len * (offer.radius - 1)), tz = (int) Math.round(offer.totem.getZ() + 0.5 + dz / len * (offer.radius - 1));
+        BlockPos totem = offer.stands();
+        Vec3 from = player.level() == offer.level ? BspMobileBridge.position(player) : new Vec3(totem.getX() + 1, 0, totem.getZ());
+        double dx = from.x - (totem.getX() + 0.5), dz = from.z - (totem.getZ() + 0.5), len = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
+        int tx = (int) Math.round(totem.getX() + 0.5 + dx / len * (offer.radius - 1)), tz = (int) Math.round(totem.getZ() + 0.5 + dz / len * (offer.radius - 1));
         int ty = offer.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, tx, tz);
         float yaw = (float) Math.toDegrees(Math.atan2(-(dx / len), dz / len)) + 180f;
         player.teleportTo(offer.level, tx + 0.5, ty, tz + 0.5, yaw, 10f);
@@ -147,7 +157,7 @@ public final class RecallService {
         PlayerPersistent.edited(player, TAG_READY);
         player.displayClientMessage(Component.translatable("message.bsp_core.recall.done", offer.radius).withStyle(ChatFormatting.AQUA), true);
         BSPNetwork.sendTo(player, RecallOfferPacket.clear());
-        BSPCore.LOGGER.info("{} recalled to {} near the totem at {}", player.getGameProfile().getName(), new BlockPos(tx, ty, tz), offer.totem);
+        BSPCore.LOGGER.info("{} recalled to {} near the totem at {}", player.getGameProfile().getName(), new BlockPos(tx, ty, tz), totem);
     }
 
     @SubscribeEvent

@@ -31,7 +31,7 @@ public final class ChunkMap {
     @Nullable
     private static DynamicTexture texture;
     @Nullable
-    private static BlockPos builtFor;
+    private static ChunkPos builtFor;
     private static long builtAt;
 
     private ChunkMap() {}
@@ -70,16 +70,17 @@ public final class ChunkMap {
             mc.getTextureManager().register(TEXTURE, texture);
         }
         long now = level.getGameTime();
-        if (pos.equals(builtFor) && now - builtAt < 40 && now >= builtAt) {
+        ChunkPos centre = new ChunkPos(pos);
+        if (centre.equals(builtFor) && now - builtAt < 40 && now >= builtAt) {
             return;
         }
-        builtFor = pos;
+        builtFor = centre;
         builtAt = now;
         NativeImage image = texture.getPixels();
         if (image == null) {
             return;
         }
-        int x0 = ((pos.getX() >> 4) - SPAN / 2) << 4, z0 = ((pos.getZ() >> 4) - SPAN / 2) << 4;
+        int x0 = (centre.x - SPAN / 2) << 4, z0 = (centre.z - SPAN / 2) << 4;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int px = 0; px < PIXELS; px++) {
             for (int pz = 0; pz < PIXELS; pz++) {
@@ -116,7 +117,7 @@ public final class ChunkMap {
         if (level == null) {
             return;
         }
-        ensure(level, v.pos());
+        ensure(level, com.mrgregles.bsp_core.compat.BspMobileBridge.world(level, v.pos())); // aboard a construct: the land it is over
         int size = tile * SPAN, cx = v.pos().getX() >> 4, cz = v.pos().getZ() >> 4;
         g.blit(TEXTURE, x, y, size, size, 0f, 0f, PIXELS, PIXELS, PIXELS, PIXELS);
         boolean edit = v.has(ChunkViewPacket.EDIT);

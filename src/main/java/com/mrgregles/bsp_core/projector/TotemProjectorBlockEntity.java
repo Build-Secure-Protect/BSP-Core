@@ -367,7 +367,8 @@ public class TotemProjectorBlockEntity extends BlockEntity {
     /** Healing Aura for the owners; Ward and Alarm for everyone else. The other powers are answered through TotemAuras. */
     private void effects(ServerLevel sl) {
         com.mrgregles.bsp_core.chamber.MobPowerEffects.tick(sl, this);
-        double x = worldPosition.getX() + 0.5, y = worldPosition.getY() + 0.5, z = worldPosition.getZ() + 0.5;
+        net.minecraft.world.phys.Vec3 centre = com.mrgregles.bsp_core.compat.BspMobileBridge.centre(sl, worldPosition);
+        double x = centre.x, y = centre.y, z = centre.z;
         int heal = levels[Buff.HEALING.ordinal()], ward = levels[Buff.WARD.ordinal()], alarm = levels[Buff.ALARM.ordinal()];
         if (heal > 0) {
             int r = Buff.HEALING.radius(heal);

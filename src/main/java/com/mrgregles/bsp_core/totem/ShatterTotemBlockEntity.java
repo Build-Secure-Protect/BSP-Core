@@ -3,6 +3,7 @@ package com.mrgregles.bsp_core.totem;
 import com.mrgregles.bsp_core.BSPConfig;
 import com.mrgregles.bsp_core.BSPCore;
 import com.mrgregles.bsp_core.chunk.ChunkLoading;
+import com.mrgregles.bsp_core.compat.BspMobileBridge;
 import com.mrgregles.bsp_core.data.TotemLedger;
 import com.mrgregles.bsp_core.network.BSPNetwork;
 import com.mrgregles.bsp_core.network.StealStatusPacket;
@@ -226,6 +227,7 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
             // placing it is not a change of owner: keep the time the item carried, its access list and its chunk choices
             ownedSince = tag.getLong(TotemOwner.TAG_OWNED_SINCE);
             access = TotemAccess.load(tag);
+            recordFriends();
             setChanged();
             ChunkLoading.totemChanged(this);
             ChunkLoading.restore(serverLevel, worldPosition, tag.getIntArray(TAG_CHUNK_PATTERN));
@@ -508,7 +510,8 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
             return;
         }
         int wardR = TotemUpgrades.Buff.WARD.reach(ward), alarmR = TotemUpgrades.Buff.ALARM.reach(alarm);
-        double cx = worldPosition.getX() + 0.5, cy = worldPosition.getY() + 0.5, cz = worldPosition.getZ() + 0.5;
+        net.minecraft.world.phys.Vec3 centre = BspMobileBridge.centre(level, worldPosition);
+        double cx = centre.x, cy = centre.y, cz = centre.z;
         java.util.Set<UUID> inside = new java.util.HashSet<>();
         for (ServerPlayer p : level.players()) {
             if (isOwner(p.getUUID()) || p.isSpectator() || p.isCreative()) {
@@ -550,12 +553,13 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         }
         int lvl = getUpgradeLevel(TotemUpgrades.Buff.SENTINEL);
         java.util.List<com.mrgregles.bsp_core.network.SentinelPacket.Intruder> list = new java.util.ArrayList<>();
+        net.minecraft.world.phys.Vec3 centre = BspMobileBridge.centre(level, worldPosition);
         for (UUID id : sentinelInside) {
             ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
             if (p == null) {
                 continue;
             }
-            int dist = (int) Math.round(Math.sqrt(p.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5)));
+            int dist = (int) Math.round(Math.sqrt(BspMobileBridge.position(p).distanceToSqr(centre)));
             list.add(new com.mrgregles.bsp_core.network.SentinelPacket.Intruder(lvl >= 2 ? p.getGameProfile().getName() : "", lvl >= 3 ? dist : -1,
                     lvl >= 4 ? p.getX() : 0, lvl >= 4 ? p.getY() : 0, lvl >= 4 ? p.getZ() : 0));
         }
@@ -641,8 +645,12 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
      * range in use is at or below the level its table gives.
      */
     public boolean tripsTripwire(net.minecraft.world.entity.player.Player p, int tripLevel) {
+        return tripsTripwire(p, tripLevel, BspMobileBridge.centre(level, worldPosition));
+    }
+
+    private boolean tripsTripwire(net.minecraft.world.entity.player.Player p, int tripLevel, net.minecraft.world.phys.Vec3 centre) {
         if (owner == null || tripLevel <= 0 || !p.isAlive() || p.isSpectator() || p.isCreative() || p.level() != level || isOwner(p.getUUID())
-                || !TotemAuras.inCube(p, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, TotemUpgrades.Buff.TRIPWIRE.reach(tripLevel))) {
+                || !TotemAuras.inCube(p, centre.x, centre.y, centre.z, TotemUpgrades.Buff.TRIPWIRE.reach(tripLevel))) {
             return false;
         }
         UUID id = p.getUUID();
@@ -665,8 +673,9 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         if (lvl <= 0 || owner == null) {
             tripUntil = 0;
         } else {
+            net.minecraft.world.phys.Vec3 centre = BspMobileBridge.centre(level, worldPosition);
             for (var p : players) {
-                if (tripsTripwire(p, lvl)) {
+                if (tripsTripwire(p, lvl, centre)) {
                     tripUntil = level.getGameTime() + Math.max(20, BSPConfig.getOr(BSPConfig.TRIPWIRE_HOLD_SECONDS, 3) * 20) + 1;
                     break;
                 }
@@ -982,9 +991,10 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         updateBlockState();
     }
 
-    private boolean isWithinRadius(ServerPlayer player) {
+    /** Whether the player is within the steal radius, measured in the world (a totem aboard a construct is stolen where it is seen). */
+    public boolean isWithinRadius(ServerPlayer player) {
         int r = BSPConfig.STEAL_RADIUS.get();
-        return player.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5) <= (double) r * r;
+        return BspMobileBridge.distanceToSqr(player, worldPosition) <= (double) r * r;
     }
 
     private void sendStatus(ServerLevel level, byte outcome) {
@@ -1046,7 +1056,8 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         if (ownerPlayer == null || ownerPlayer.level() != level || ownerPlayer.getHealth() >= ownerPlayer.getMaxHealth()) {
             return;
         }
-        if (!TotemAuras.inCube(ownerPlayer, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, TotemUpgrades.Buff.HEALING.radius(lvl))) {
+        net.minecraft.world.phys.Vec3 centre = BspMobileBridge.centre(level, worldPosition);
+        if (!TotemAuras.inCube(ownerPlayer, centre.x, centre.y, centre.z, TotemUpgrades.Buff.HEALING.radius(lvl))) {
             return;
         }
         double amount = BSPConfig.levelValue(BSPConfig.HEALING_PER_SECOND.get(), lvl, 0.0);
@@ -1201,6 +1212,14 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
                 }
             }
             ledger.recordLevels(here, levels);
+            recordFriends();
+        }
+    }
+
+    /** Keeps the ledger's friends of this totem current, so they can be asked for while its chunk is not loaded ({@link TotemFriends}). */
+    private void recordFriends() {
+        if (owner != null && level instanceof ServerLevel serverLevel) {
+            TotemLedger.get(serverLevel.getServer()).recordFriends(GlobalPos.of(serverLevel.dimension(), worldPosition), TotemFriends.listed(access));
         }
     }
 
@@ -1299,6 +1318,7 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
             return false;
         }
         access.add(new TotemAccess(id, name, TotemAccess.ALL));
+        recordFriends();
         setChanged();
         sync();
         return true;
@@ -1307,6 +1327,7 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
     public void removeAccess(int index) {
         if (index >= 0 && index < access.size()) {
             access.remove(index);
+            recordFriends();
             setChanged();
             sync();
         }
@@ -1316,6 +1337,7 @@ public class ShatterTotemBlockEntity extends BlockEntity implements com.mrgregle
         if (index >= 0 && index < access.size()) {
             TotemAccess a = access.get(index);
             access.set(index, a.with(flag, !a.has(flag)));
+            recordFriends();
             setChanged();
             sync();
         }

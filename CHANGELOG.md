@@ -9,6 +9,9 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 Network protocol 31 (was 30): every server and every player needs this version together.
 
 ### Added
+- **Totems aboard a BSP-Mobile construct.** With BSP-Mobile installed, everything measured round a Shatter Totem or Totem Projector aboard a construct is measured from where the construct is in the world, and moves with it: steals, the upgrades and powers with a range, screens, the Totem Compass and radiation, Recall, and a base move's distance from totems. Without BSP-Mobile nothing changes.
+- **Anchor follows a construct.** The chunks a totem or Totem Projector aboard keeps loaded are the land where the construct is, picked on the same map, and they move along as it travels. The chunk the block itself is stored in is kept loaded as well and does not count towards the allowance.
+- For other mods: `BspTotems.isFriend` (is this player on the access list of any of the owner's placed totems) and `BspTotems.blastProtection` (the chance that Fortify saves a block from a blast). See `docs/API.md`.
 - **A whole team on a Coin Vault.** The Access tab has a switch for the owner's team. While it is on, everyone in the team can open the vault, online or offline. New members get in at once and those who leave are out at once; the switch turns off when the owner leaves the team. The team takes none of the 8 places, allies are not let in, and the Alarm warns the team too.
 - **The Access tab shows who is online,** and lists the team beside the players added by name.
 - **The coin in a Coin Factory's press can be seen.** Each slice shows the coin it is making, with its edge filling round it, and the screen counts the coins being made. Pointing at a slice says the coin is held there and not lost, with the time left. Jade shows it too.

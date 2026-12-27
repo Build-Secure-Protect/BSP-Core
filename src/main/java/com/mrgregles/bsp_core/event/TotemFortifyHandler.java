@@ -34,8 +34,12 @@ public final class TotemFortifyHandler {
             return;
         }
         // Explosions are resisted no matter who set them off, the totem's owner included.
+        var cubes = TotemAuras.fortifyCubes(level);
+        if (cubes.isEmpty()) {
+            return;
+        }
         event.getAffectedBlocks().removeIf(pos -> {
-            int lvl = TotemAuras.fortifyLevelAt(level, pos, null);
+            int lvl = TotemAuras.fortifyLevelAt(level, pos, cubes);
             return lvl > 0 && level.random.nextDouble() < TotemAuras.explosionProtection(lvl);
         });
     }

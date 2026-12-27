@@ -1,6 +1,7 @@
 package com.mrgregles.bsp_core.totem;
 
 import com.mrgregles.bsp_core.BSPConfig;
+import com.mrgregles.bsp_core.compat.BspMobileBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -57,13 +58,14 @@ public final class TotemAuras {
      * (owners may work on their own base). 0 if none.
      */
     public static int fortifyLevelAt(ServerLevel level, BlockPos pos, @Nullable UUID actor) {
+        BlockPos at = BspMobileBridge.world(level, pos);
         Map<BlockPos, ShatterTotemBlockEntity> map = LOADED.getOrDefault(level.dimension(), Map.of());
         int best = 0;
         for (var projector : projectors(level)) {
             int lvl = projector.isRemoved() ? 0 : projector.level(TotemUpgrades.Buff.FORTIFY);
             if (lvl > best && !(actor != null && projector.isOwner(actor))) {
                 int r = TotemUpgrades.Buff.FORTIFY.radius(lvl);
-                if (inCube(pos, projector.getBlockPos(), r)) {
+                if (inCube(at, BspMobileBridge.world(level, projector.getBlockPos()), r)) {
                     best = lvl;
                 }
             }
@@ -80,8 +82,41 @@ public final class TotemAuras {
                 continue;
             }
             int r = TotemUpgrades.Buff.FORTIFY.radius(lvl);
-            if (inCube(pos, totem.getBlockPos(), r)) {
+            if (inCube(at, BspMobileBridge.world(level, totem.getBlockPos()), r)) {
                 best = lvl;
+            }
+        }
+        return best;
+    }
+
+    /** One Fortify cube in force: its centre in the world, how far it reaches and its level. */
+    public record FortifyCube(BlockPos centre, int radius, int level) {}
+
+    /** Every Fortify cube in force in the level, whoever owns it: for a question about many blocks at once, so each totem's world position is worked out once. */
+    public static java.util.List<FortifyCube> fortifyCubes(ServerLevel level) {
+        java.util.List<FortifyCube> out = new java.util.ArrayList<>();
+        for (var projector : projectors(level)) {
+            int lvl = projector.isRemoved() ? 0 : projector.level(TotemUpgrades.Buff.FORTIFY);
+            if (lvl > 0) {
+                out.add(new FortifyCube(BspMobileBridge.world(level, projector.getBlockPos()), TotemUpgrades.Buff.FORTIFY.radius(lvl), lvl));
+            }
+        }
+        for (ShatterTotemBlockEntity totem : LOADED.getOrDefault(level.dimension(), Map.of()).values()) {
+            int lvl = totem.isRemoved() ? 0 : totem.getUpgradeLevel(TotemUpgrades.Buff.FORTIFY);
+            if (lvl > 0) {
+                out.add(new FortifyCube(BspMobileBridge.world(level, totem.getBlockPos()), TotemUpgrades.Buff.FORTIFY.radius(lvl), lvl));
+            }
+        }
+        return out;
+    }
+
+    /** The highest level among {@code cubes} covering the block at {@code pos} (its own position, aboard a construct or not); 0 if none. */
+    public static int fortifyLevelAt(ServerLevel level, BlockPos pos, java.util.List<FortifyCube> cubes) {
+        BlockPos at = BspMobileBridge.world(level, pos);
+        int best = 0;
+        for (FortifyCube cube : cubes) {
+            if (cube.level() > best && inCube(at, cube.centre(), cube.radius())) {
+                best = cube.level();
             }
         }
         return best;
@@ -92,9 +127,13 @@ public final class TotemAuras {
         return r > 0 && Math.abs(pos.getX() - centre.getX()) <= r && Math.abs(pos.getY() - centre.getY()) <= r && Math.abs(pos.getZ() - centre.getZ()) <= r;
     }
 
-    /** The cube test for an entity, from the centre of the aura's block. */
+    /** The cube test for an entity, from the centre of the aura's block in the world ({@link BspMobileBridge#centre}). */
     public static boolean inCube(net.minecraft.world.entity.Entity e, double cx, double cy, double cz, int r) {
-        return r > 0 && Math.abs(e.getX() - cx) <= r + 0.5 && Math.abs(e.getY() - cy) <= r + 0.5 && Math.abs(e.getZ() - cz) <= r + 0.5;
+        if (r <= 0) {
+            return false;
+        }
+        net.minecraft.world.phys.Vec3 at = BspMobileBridge.position(e);
+        return Math.abs(at.x - cx) <= r + 0.5 && Math.abs(at.y - cy) <= r + 0.5 && Math.abs(at.z - cz) <= r + 0.5;
     }
 
     /** Never below {@code limits.minIntruderMiningSpeed}: blocks around a totem must always stay breakable. */
@@ -104,13 +143,14 @@ public final class TotemAuras {
 
     /** Highest level of a ranged base upgrade (Sanctuary, Overclock, ...) whose reach covers {@code pos}; 0 if none. */
     public static int levelInReach(ServerLevel level, BlockPos pos, TotemUpgrades.Buff buff) {
+        BlockPos at = BspMobileBridge.world(level, pos);
         Map<BlockPos, ShatterTotemBlockEntity> map = LOADED.getOrDefault(level.dimension(), Map.of());
         int best = 0;
         for (var projector : projectors(level)) {
             int lvl = projector.isRemoved() ? 0 : projector.level(buff);
             if (lvl > best) {
                 int r = buff.reach(lvl);
-                if (inCube(pos, projector.getBlockPos(), r)) {
+                if (inCube(at, BspMobileBridge.world(level, projector.getBlockPos()), r)) {
                     best = lvl;
                 }
             }
@@ -119,7 +159,7 @@ public final class TotemAuras {
             int lvl = totem.isRemoved() ? 0 : totem.getUpgradeLevel(buff);
             if (lvl > best) {
                 int r = buff.reach(lvl);
-                if (inCube(pos, totem.getBlockPos(), r)) {
+                if (inCube(at, BspMobileBridge.world(level, totem.getBlockPos()), r)) {
                     best = lvl;
                 }
             }
@@ -129,10 +169,11 @@ public final class TotemAuras {
 
     /** Every loaded, projecting Projector whose reach for {@code buff} covers {@code pos}. */
     public static java.util.List<com.mrgregles.bsp_core.projector.TotemProjectorBlockEntity> projectorsCovering(ServerLevel level, BlockPos pos, TotemUpgrades.Buff buff) {
+        BlockPos at = BspMobileBridge.world(level, pos);
         java.util.List<com.mrgregles.bsp_core.projector.TotemProjectorBlockEntity> out = new java.util.ArrayList<>();
         for (var projector : projectors(level)) {
             int lvl = projector.isRemoved() ? 0 : projector.level(buff);
-            if (lvl > 0 && inCube(pos, projector.getBlockPos(), buff.reach(lvl))) {
+            if (lvl > 0 && inCube(at, BspMobileBridge.world(level, projector.getBlockPos()), buff.reach(lvl))) {
                 out.add(projector);
             }
         }
@@ -141,10 +182,11 @@ public final class TotemAuras {
 
     /** Every loaded placed totem whose reach for {@code buff} covers {@code pos}. */
     public static java.util.List<ShatterTotemBlockEntity> totemsCovering(ServerLevel level, BlockPos pos, TotemUpgrades.Buff buff) {
+        BlockPos at = BspMobileBridge.world(level, pos);
         java.util.List<ShatterTotemBlockEntity> out = new java.util.ArrayList<>();
         for (ShatterTotemBlockEntity totem : LOADED.getOrDefault(level.dimension(), Map.of()).values()) {
             int lvl = totem.isRemoved() ? 0 : totem.getUpgradeLevel(buff);
-            if (lvl > 0 && inCube(pos, totem.getBlockPos(), buff.reach(lvl))) {
+            if (lvl > 0 && inCube(at, BspMobileBridge.world(level, totem.getBlockPos()), buff.reach(lvl))) {
                 out.add(totem);
             }
         }
