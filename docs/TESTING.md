@@ -5760,7 +5760,7 @@ GameTests: `RelocationGuideGameTests` (8).
 
 GameTests: `relocation_waiting_ticks_are_cleared_after_some_have_run` in `RelocationMoveGameTests`; `no_piston_moves_a_block_of_ours_that_holds_data` in `RelocationMultiblockGameTests`. `relocation_chiseled_blocks_keep_their_bits` and `relocation_xycraft_fields_go_with_their_blocks` (with their rolled back and stopped forms) in `RelocationExactModsGameTests`; `relocation_a_signal_during_a_walk_is_not_lost` in `RelocationRunGameTests`. All but the last only show the faults with those mods loaded.
 
-## Plasma Port (Illyrium Crucible, Illyrium Refinery, Magnetic Centrifuge)
+## Plasma Port (Illyrium Crucible, Illyrium Refinery, Magnetic Centrifuge) (2026-12-28, 1.38.0)
 
 - [ ] Craft one from a Plasma Injector and an Illyrium Casing.
 - [ ] On a finished machine of each kind, swap the casing in the middle of the back edge of the bottom layer for the port. Within a second the machine shows a violet socket at the back with a glass gauge on either side.
@@ -5774,7 +5774,7 @@ GameTests: `relocation_waiting_ticks_are_cleared_after_some_have_run` in `Reloca
 - [ ] JEI: hold Shift over the port and over each controller. The last step, "Optional: a Plasma Port", puts it in the casing's place. The information pages are not cut off.
 - [ ] With shaders on, and from more than 24 blocks away, the back of each machine still looks right.
 
-## Plasma Injector's barrel
+## Plasma Injector's barrel (2026-12-28, 1.38.0)
 
 - [ ] Feed an injector at a steady rate for a minute: the plasma stays in the glass barrel, and slugs of it run down the feed tubes.
 - [ ] Cut the cable: the barrel empties within a few seconds, and you can see through the empty glass.

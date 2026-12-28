@@ -4,6 +4,8 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.38.0] - 2026-12-28
+
 ### Added
 - **Plasma Port,** a plasma socket built into a machine. It takes the place of the casing in the middle of the back edge of the bottom layer on an Illyrium Crucible, Illyrium Refinery or Magnetic Centrifuge, and is optional. Join a plasma cable to it and the machine runs faster, on the same curve as a Plasma Injector (twice as fast at 300 mB/t, three times at 500 with the default config). Two glass gauges show how much plasma arrives. Injectors still work, and add to the port up to the same top speed. Crafted from a Plasma Injector and an Illyrium Casing.
 
