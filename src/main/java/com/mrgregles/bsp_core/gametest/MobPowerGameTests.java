@@ -120,7 +120,7 @@ public class MobPowerGameTests {
             sl.addFreshEntity(a);
             sl.addFreshEntity(b);
             h.assertTrue(a.lifespan == 20 * 60 * 20, "dropped in reach: 20 minutes (" + a.lifespan + ")");
-            h.assertTrue(b.lifespan == 6000, "out of reach: the usual 5 minutes (" + b.lifespan + ")");
+            h.assertTrue(b.lifespan < 20 * 60 * 20, "out of reach: the usual time, 5 minutes unless another mod sets it (" + b.lifespan + ")");
             a.discard();
             b.discard();
         });

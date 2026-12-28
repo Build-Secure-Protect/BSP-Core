@@ -4,6 +4,16 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.37.1] - 2026-12-28
+
+### Fixed
+- **Base Teleporter with the mod Canary:** a jump could stop as it began, with both places frozen until an admin restored it, when blocks in the base or at the landing had updates waiting (repeaters, buttons, many machines). Canary 0.3.3 fails when it is asked to drop such updates after some have run; BSP-Core now takes them out itself.
+- **Quark's "Pistons Move Tile Entities" and BSP-Core's blocks:** pistons no longer move a BSP-Core block that holds data, such as a machine, a cable or a Base Teleporter part. They behave as they do without Quark.
+- **Chisels & Bits blocks in a base:** a chiseled block vanished when the base jumped, was restored or was rolled back. It now keeps its bits.
+- **XyCraft's Hover Pylon, Collector, Light Field and Water Block** did nothing after a jump, and their effect stayed at the old place. It now goes with the block, and comes back with a restore or rollback.
+- **Relocation Triggers:** a redstone signal that came while the machine was being checked again, such as just after a part was placed, was refused and lost. The jump now starts as soon as the check is done.
+- **A jump whose landing is still loading** when the charge ends waits for it, up to 30 seconds, instead of being called off.
+
 ## [1.37.0] - 2026-12-28
 
 ### Added

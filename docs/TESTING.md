@@ -5749,3 +5749,13 @@ GameTests: `plasma_lines_stand_in_running_water` in `PlasmaNetworkGameTests`; `r
 - [ ] The Assembly Guides of other machines (Coin Factory, Totem Forge, Plasma Tank) look as before.
 
 GameTests: `RelocationGuideGameTests` (8).
+
+## Fixes found with the whole pack (2026-12-28, 1.37.1)
+- [ ] With Canary in the pack, on its usual settings: a base with a running redstone clock and working machines jumps, comes back with a restore, and comes back with a rollback. Nothing stays frozen, and the clock and machines go on.
+- [ ] With Quark in the pack: a piston pushes a chest, but not a Relocation Conduit, a plasma cable, a Totem Forge or a Relocation Energy Cell. A sticky piston does not pull them either.
+- [ ] With Chisels & Bits: carve a few blocks in a base, some of two materials. After a jump, a restore and a rollback each looks the same and can be carved on.
+- [ ] With XyCraft: a Hover Pylon, Collector, Light Field and Water Block in a base work at the landing after a jump, and do nothing at the old place. After a restore they work at home again.
+- [ ] Place a part on the machine and press a button at a Relocation Trigger at once: the jump still starts.
+- [ ] A jump to the Nether, to a place nobody is near, lands.
+
+GameTests: `relocation_waiting_ticks_are_cleared_after_some_have_run` in `RelocationMoveGameTests`; `no_piston_moves_a_block_of_ours_that_holds_data` in `RelocationMultiblockGameTests`. `relocation_chiseled_blocks_keep_their_bits` and `relocation_xycraft_fields_go_with_their_blocks` (with their rolled back and stopped forms) in `RelocationExactModsGameTests`; `relocation_a_signal_during_a_walk_is_not_lost` in `RelocationRunGameTests`. All but the last only show the faults with those mods loaded.

@@ -630,4 +630,48 @@ public class RelocationMoveGameTests {
             }
         });
     }
+
+    /**
+     * Clearing an area's scheduled ticks when its chunk has run some of those due at the same moment: what lies in the area goes, the rest
+     * stays with its time and order. The mod Canary's own clearing failed here and froze the jump (found with the whole pack, 2026-12-28).
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    public static void relocation_waiting_ticks_are_cleared_after_some_have_run(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos base = new BlockPos((h.absolutePos(BlockPos.ZERO).getX() & ~15) + 2, h.absolutePos(new BlockPos(0, 3, 0)).getY(), (h.absolutePos(BlockPos.ZERO).getZ() & ~15) + 2);
+        var chunk = level.getChunkAt(base);
+        @SuppressWarnings("unchecked")
+        var ticks = (net.minecraft.world.ticks.LevelChunkTicks<net.minecraft.world.level.block.Block>) chunk.getBlockTicks();
+        java.util.List<net.minecraft.world.ticks.ScheduledTick<net.minecraft.world.level.block.Block>> others = new java.util.ArrayList<>();
+        while (ticks.peek() != null) {
+            others.add(ticks.poll());
+        }
+        try {
+            long due = level.getGameTime() + 1000;
+            for (int x = 0; x < 6; x++) {
+                ticks.schedule(new net.minecraft.world.ticks.ScheduledTick<>(net.minecraft.world.level.block.Blocks.REPEATER, base.east(x), due, level.nextSubTickCount()));
+            }
+            if (!ticks.poll().pos().equals(base) || !ticks.poll().pos().equals(base.east(1))) {
+                throw new net.minecraft.gametest.framework.GameTestAssertException("two of the six run first");
+            }
+            com.mrgregles.bsp_core.relocation.WaitingTicks.clear(level, net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(base.east(3), base.east(4)));
+            java.util.List<BlockPos> left = new java.util.ArrayList<>();
+            while (ticks.peek() != null) {
+                var t = ticks.poll();
+                left.add(t.pos().subtract(base));
+                if (t.triggerTick() != due) {
+                    throw new net.minecraft.gametest.framework.GameTestAssertException("a tick left alone keeps its time");
+                }
+            }
+            if (!left.equals(java.util.List.of(new BlockPos(2, 0, 0), new BlockPos(5, 0, 0)))) {
+                throw new net.minecraft.gametest.framework.GameTestAssertException("those outside the area stay, in order: " + left);
+            }
+        } finally {
+            while (ticks.peek() != null) {
+                ticks.poll();
+            }
+            others.forEach(ticks::schedule);
+        }
+        h.succeed();
+    }
 }

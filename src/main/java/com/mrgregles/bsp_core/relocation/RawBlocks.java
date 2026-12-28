@@ -78,4 +78,18 @@ public final class RawBlocks {
     public static LevelChunk chunk(ServerLevel level, BlockPos pos) {
         return level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
     }
+
+    /**
+     * {@code be}, just given its data, is to be saved with its chunk and read again by comparators beside it. Chisels & Bits reads a
+     * block's bits on another thread, and told of a change before they are in it counts none and takes the block away: it isn't told.
+     */
+    static void changed(net.minecraft.world.level.block.entity.BlockEntity be) {
+        net.minecraft.resources.ResourceLocation type = net.minecraftforge.registries.ForgeRegistries.BLOCK_ENTITY_TYPES.getKey(be.getType());
+        if (type != null && type.getNamespace().equals("chiselsandbits") && be.getLevel() != null) {
+            be.getLevel().blockEntityChanged(be.getBlockPos());
+            be.getLevel().updateNeighbourForOutputSignal(be.getBlockPos(), be.getBlockState().getBlock());
+        } else {
+            be.setChanged();
+        }
+    }
 }

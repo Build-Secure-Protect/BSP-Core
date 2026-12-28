@@ -631,4 +631,24 @@ public class RelocationMultiblockGameTests {
         }
         h.succeed();
     }
+
+    /** No piston moves a BSP-Core block that holds data, whatever another mod lets pistons do (Quark lets them move block entities). */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 40)
+    public static void no_piston_moves_a_block_of_ours_that_holds_data(GameTestHelper h) {
+        BlockPos at = h.absolutePos(new BlockPos(3, 2, 3));
+        java.util.List<String> moved = new java.util.ArrayList<>();
+        int seen = 0;
+        for (var block : ModBlocks.BLOCKS.getEntries()) {
+            var state = block.get().defaultBlockState();
+            if (state.hasBlockEntity()) {
+                seen++;
+                if (net.minecraft.world.level.block.piston.PistonBaseBlock.isPushable(state, h.getLevel(), at, Direction.EAST, true, Direction.EAST)) {
+                    moved.add(block.getId().getPath());
+                }
+            }
+        }
+        check(seen > 40, "blocks with data looked at: " + seen);
+        check(moved.isEmpty(), "a piston moves " + moved);
+        h.succeed();
+    }
 }

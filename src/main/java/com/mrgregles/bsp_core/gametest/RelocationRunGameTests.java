@@ -1430,12 +1430,47 @@ public class RelocationRunGameTests {
         h.startSequence()
                 .thenWaitUntil(() -> ready(h))
                 .thenExecute(() -> power(h, TRIGGER, true))
-                .thenWaitUntil(() -> check(run(h).state() == RelocationRun.State.CHARGING, "the pulse starts it: " + run(h).state() + " " + run(h).last()))
+                .thenWaitUntil(() -> check(run(h).state() == RelocationRun.State.CHARGING, "the pulse starts it: " + run(h).state() + " " + run(h).last() + " " + com.mrgregles.bsp_core.relocation.region.RegionCheck.check(h.getLevel(), h.absolutePos(CORE))))
                 .thenExecute(() -> power(h, TRIGGER, false))
                 .thenIdle(30)
                 .thenExecute(() -> {
                     check(run(h).state() == RelocationRun.State.CHARGING, "the pulse ending does not cancel it: " + run(h).state() + " " + run(h).last());
                     RelocationRuns.cancel(h.getLevel(), h.absolutePos(CORE));
+                    RelocationRuns.ONLINE_FOR_TESTS.remove(owner);
+                    forget(h);
+                })
+                .thenSucceed();
+    }
+
+    /** A signal that comes while the machine is walked again (a part was just placed, a chunk of it just loaded) starts the charge once it is. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
+    public static void relocation_a_signal_during_a_walk_is_not_lost(GameTestHelper h) {
+        UUID owner = UUID.randomUUID();
+        RelocationCoreBlockEntity be = machine(h, owner, true);
+        RelocationRuns.ONLINE_FOR_TESTS.add(owner);
+        be.levelMode = false;
+        BlockPos core = h.absolutePos(CORE);
+        Runnable on = () -> {
+            com.mrgregles.bsp_core.relocation.machine.CoreStructures.dirty(h.getLevel(), core);
+            com.mrgregles.bsp_core.relocation.machine.CoreStructures.dirty(h.getLevel(), core); // twice: another walk follows the first
+            power(h, TRIGGER, true);
+        };
+        h.startSequence()
+                .thenWaitUntil(() -> ready(h))
+                .thenExecute(on)
+                .thenIdle(2)
+                .thenExecute(() -> power(h, TRIGGER, false))
+                .thenWaitUntil(() -> check(run(h).state() == RelocationRun.State.CHARGING, "a pulse: " + run(h).state() + " " + run(h).last()))
+                .thenExecute(() -> {
+                    RelocationRuns.cancel(h.getLevel(), core);
+                    be.levelMode = true;
+                    be.triggerLevel = 1;
+                })
+                .thenIdle(40)
+                .thenExecute(on)
+                .thenWaitUntil(() -> check(run(h).state() == RelocationRun.State.CHARGING, "a level: " + run(h).state() + " " + run(h).last()))
+                .thenExecute(() -> {
+                    RelocationRuns.cancel(h.getLevel(), core);
                     RelocationRuns.ONLINE_FOR_TESTS.remove(owner);
                     forget(h);
                 })
@@ -1829,7 +1864,7 @@ public class RelocationRunGameTests {
                     run(h).fastForward();
                 })
                 .thenWaitUntil(() -> check(nether.getBlockState(b).getBlock() instanceof RelocationCoreBlock && run(h).state() == RelocationRun.State.IDLE,
-                        "the base lands in the Nether: " + run(h).state() + " " + run(h).last()))
+                        "the base lands in the Nether: " + run(h).state() + " " + run(h).last() + " " + landingProblems(h)))
                 .thenExecute(() -> {
                     try {
                         check(h.getLevel().getBlockState(c).isAir(), "the old place is empty");

@@ -139,8 +139,7 @@ public final class PlaceCopy {
     /** Gives {@code box} back its blocks. What mods keep of it and its mobs come next ({@link #backInside}), once every place has its blocks. */
     public static void backBlocks(ServerLevel level, Box box, CompoundTag saved) {
         Capture c = capture(box, saved);
-        level.getBlockTicks().clearArea(box.boundingBox());
-        level.getFluidTicks().clearArea(box.boundingBox());
+        WaitingTicks.clear(level, box.boundingBox());
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         Set<Integer> asItStands = new HashSet<>();
         for (int i = 0; i < (int) box.volume(); i++) {
@@ -179,7 +178,7 @@ public final class PlaceCopy {
             }
             LevelChunk chunk = RawBlocks.chunk(level, pos);
             chunk.addAndRegisterBlockEntity(be);
-            be.setChanged();
+            RawBlocks.changed(be);
             BspCoreHandler.listAgain(level, pos);
         });
         long now = level.getGameTime();

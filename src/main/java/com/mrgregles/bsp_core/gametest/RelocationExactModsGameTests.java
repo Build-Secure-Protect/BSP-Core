@@ -609,4 +609,85 @@ public class RelocationExactModsGameTests {
     public static void relocation_rftools_bare_receiver_moves_exactly_rolled_back_the_other_half(GameTestHelper h) {
         relocation_rftools_bare_receiver_moves_exactly(h, ExactMoves.Stop.ROLLED_BACK_THE_OTHER_HALF);
     }
+
+    /** Chisels & Bits: a chiseled block keeps its bits; its data is read on another thread as it loads. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void relocation_chiseled_blocks_keep_their_bits(GameTestHelper h) {
+        chiseled(h, null);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 900)
+    public static void relocation_chiseled_blocks_keep_their_bits_rolled_back(GameTestHelper h) {
+        chiseled(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    private static void chiseled(GameTestHelper h, @javax.annotation.Nullable ExactMoves.Stop stop) {
+        if (RiftPipeGameTests.skipped(h, "relocation_chiseled_blocks_keep_their_bits", "chiselsandbits")) {
+            return;
+        }
+        ExactMoves.Plan plan = plan(h);
+        BlockPos[] at = {new BlockPos(3, 2, 3), new BlockPos(5, 2, 5)};
+        for (int i = 0; i < at.length; i++) {
+            h.setBlock(at[i], RiftPipeGameTests.block("chiselsandbits:chiseledrock"));
+            Object be = h.getBlockEntity(at[i]);
+            try {
+                Class<?> info = Class.forName("mod.chiselsandbits.api.blockinformation.IBlockInformation");
+                Object bits = Class.forName("mod.chiselsandbits.blockinformation.BlockInformation")
+                        .getConstructor(net.minecraft.world.level.block.state.BlockState.class, java.util.Optional.class).newInstance((i == 0 ? Blocks.STONE : Blocks.GOLD_BLOCK).defaultBlockState(), java.util.Optional.empty());
+                AutoCloseable batch = (AutoCloseable) be.getClass().getMethod("batch").invoke(be); // else a whole block of bits turns into the plain block at once
+                be.getClass().getMethod("initializeWith", info).invoke(be, bits);
+                for (int cut = 0; cut < 5; cut++) {
+                    be.getClass().getMethod("clearInAreaTarget", net.minecraft.world.phys.Vec3.class).invoke(be, new net.minecraft.world.phys.Vec3(0.03 + cut / 16.0, 0.97, 0.03));
+                }
+                batch.close();
+            } catch (Exception e) {
+                throw new GameTestAssertException("Chisels & Bits: " + e + " " + e.getCause());
+            }
+        }
+        ExactMoves.moveOrStop(h, plan, stop, 40, () -> {
+            for (BlockPos p : at) {
+                check(h.getBlockEntity(p) != null && h.getBlockEntity(p).saveWithoutMetadata().toString().length() > 100, "the block at " + p + " holds its bits before the jump");
+            }
+        }, 0, m -> {});
+    }
+
+    /** XyCraft: what a Hover Pylon, Collector, Light Field and Water Block do goes along, and nothing of it stays behind. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void relocation_xycraft_fields_go_with_their_blocks(GameTestHelper h) {
+        fields(h, null);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 900)
+    public static void relocation_xycraft_fields_go_with_their_blocks_rolled_back(GameTestHelper h) {
+        fields(h, ExactMoves.Stop.ROLLED_BACK);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 900)
+    public static void relocation_xycraft_fields_go_with_their_blocks_stopped_partway_through_place(GameTestHelper h) {
+        fields(h, ExactMoves.Stop.PARTWAY_THROUGH_PLACE);
+    }
+
+    private static void fields(GameTestHelper h, @javax.annotation.Nullable ExactMoves.Stop stop) {
+        if (RiftPipeGameTests.skipped(h, "relocation_xycraft_fields_go_with_their_blocks", "xycraft_machines")) {
+            return;
+        }
+        ExactMoves.Plan plan = plan(h);
+        String[] blocks = {"hover_pylon", "collector", "light_field", "water_block"};
+        String[] lists = {"machines.content.capabilities.volumes.HoverVolumeCache", "machines.content.capabilities.volumes.CollectorVolumeCache",
+                "machines.content.capabilities.volumes.LightFieldVolumeCache", "core.content.capabilities.volumes.HydrationVolumeCache"};
+        for (int i = 0; i < blocks.length; i++) {
+            h.setBlock(new BlockPos(2 + 2 * i, 2, 4), RiftPipeGameTests.block("xycraft_machines:" + blocks[i]));
+        }
+        java.util.function.BiPredicate<Integer, Vec3i> listed = (i, by) -> R.call(R.callStatic(R.cls("tv.soaryn.xycraft." + lists[i]), "of", h.getLevel()), "get",
+                h.absolutePos(new BlockPos(2 + 2 * i, 2, 4).offset(by))) != null;
+        ExactMoves.moveOrStop(h, plan, stop, 10, () -> {
+            for (int i = 0; i < blocks.length; i++) {
+                check(listed.test(i, Vec3i.ZERO), blocks[i] + " works before the jump");
+            }
+        }, 0, m -> {
+            for (int i = 0; i < blocks.length; i++) {
+                check(listed.test(i, EAST) && !listed.test(i, Vec3i.ZERO), blocks[i] + " works at the landing, and not at the old place");
+            }
+        });
+    }
 }

@@ -84,6 +84,9 @@ public final class RelocationRun {
     private long triedAt = Long.MIN_VALUE;
     public static final int WALK_WAIT = 200;
     private int waited;
+    /** How long a jump that is due waits for its landing's chunks to be in, before it is called off. */
+    private static final int LOAD_WAIT = 600;
+    private int loadWaited;
     @Nullable
     private ChunkHold hold, landingHold;
     /** The charge's boss bar, for the team within {@link #NEAR} blocks of either place (Q55; RL-12). */
@@ -291,6 +294,7 @@ public final class RelocationRun {
                 ServerLevel landingLevel = level.getServer().getLevel(beacon.dimension());
                 landingHold = new ChunkHold(landingLevel == null ? level : landingLevel);
                 landingHold.add(check.landingBox());
+                loadWaited = 0;
                 state = State.CHARGING;
             }
             case CHARGING -> {
@@ -299,7 +303,7 @@ public final class RelocationRun {
                 if (ticks % 20 == 0 && watch()) {
                     return;
                 }
-                if (ticks >= total && !walking()) {
+                if (ticks >= total && !walking() && !landingLoads()) {
                     jump();
                 }
             }
@@ -314,6 +318,14 @@ public final class RelocationRun {
      */
     private boolean walking() {
         return CoreStructures.get(level, core) == null && ++waited <= WALK_WAIT;
+    }
+
+    /**
+     * Whether the landing's chunks are not all in yet though the charge is over (a short charge on a busy server): the jump waits for
+     * them, up to {@link #LOAD_WAIT} ticks, as its last look at the landing would call it off for no reason a player could see.
+     */
+    private boolean landingLoads() {
+        return landingHold != null && !landingHold.ready() && ++loadWaited <= LOAD_WAIT;
     }
 
     /** The boss bar's words: the phase (Charging, Anchoring, Jumping, as the screen's bar) and the time left. */

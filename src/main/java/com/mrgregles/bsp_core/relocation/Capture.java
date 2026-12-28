@@ -146,8 +146,7 @@ public final class Capture {
      * anything) and its block set to air. The rest of the old blocks stay until the landing is built, then are cleared.
      */
     void lift(ServerLevel level, @javax.annotation.Nullable Mask mask) {
-        level.getBlockTicks().clearArea(box.boundingBox());
-        level.getFluidTicks().clearArea(box.boundingBox());
+        WaitingTicks.clear(level, box.boundingBox());
         if (mask != null) {
             // the box's ticks are cleared as a whole: the ones outside the region stay where they were
             long now = level.getGameTime();
@@ -195,8 +194,7 @@ public final class Capture {
      * ticks, read with it ({@code c}), before the move builds over it.
      */
     static void clearTicks(ServerLevel level, Capture c, @javax.annotation.Nullable java.util.function.Predicate<BlockPos> inside) {
-        level.getBlockTicks().clearArea(c.box.boundingBox());
-        level.getFluidTicks().clearArea(c.box.boundingBox());
+        WaitingTicks.clear(level, c.box.boundingBox());
         if (inside != null) {
             long now = level.getGameTime();
             for (Tick<Block> t : c.blockTicks) {

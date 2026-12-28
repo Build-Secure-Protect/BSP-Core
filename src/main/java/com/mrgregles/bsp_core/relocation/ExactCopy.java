@@ -162,6 +162,9 @@ public final class ExactCopy {
                         if (tag.getString("id").equals("pneumaticcraft:heat_sink")) {
                             tag.remove("airExchanger"); // the air's temperature where it stands: set anew each tick and as it loads
                         }
+                        if (tag.getString("id").startsWith("xycraft_machines:")) {
+                            tag.remove("seed"); // a number made from where it stands, for its next product's chance
+                        }
                         air(tag);
                         n.flat(tag, "be " + where, level.dimension(), out);
                         caps(n, be, "cap " + where, level.dimension(), out);
@@ -179,6 +182,7 @@ public final class ExactCopy {
         pois(n, level, out);
         entities(n, level, out);
         records(n, level.getServer(), out);
+        out.keySet().removeIf(k -> k.startsWith("record ") && k.contains("/bsp_server_utilities_chunks ")); // when someone was last in a chunk
         out.keySet().removeIf(k -> k.startsWith("record ") && k.contains("/" + MovedLinks.DATA_NAME + " ")); // a history of moves: it names old places on purpose
         chunkRecords(n, level, out);
         return s;
@@ -436,6 +440,10 @@ public final class ExactCopy {
         entity.remove("Pos");
         entity.remove("Motion");
         entity.remove("FallDistance");
+        entity.remove("Void TotemLastSaveBlockPos"); // Void Totem's note of where it last stood: written anew as it moves
+        for (Tag offer : entity.getCompound("Offers").getList("Recipes", Tag.TAG_COMPOUND)) {
+            ((CompoundTag) offer).remove("quark:tier"); // Quark's own mark, put on every trade as a villager is loaded
+        }
         com.mrgregles.bsp_core.data.PlayerPersistent.dropRootKey(entity, AwayLedger.STAMP); // FR-8: which rollback made it again
         if (entity.contains("Attributes", Tag.TAG_LIST)) { // kept in no order: it changes from one load to the next
             ListTag sorted = new ListTag();
@@ -513,6 +521,7 @@ public final class ExactCopy {
                 } catch (RuntimeException e) {
                     continue;
                 }
+                found.replaceAll(ExactCopy::own);
                 java.util.Collections.sort(found);
                 for (String r : found) {
                     String k = name + " " + Integer.toHexString(r.hashCode());
@@ -535,6 +544,20 @@ public final class ExactCopy {
             }
         });
         return out;
+    }
+
+    /** Ballistix and XyCraft keep every such block of a world on one list: only this place's count, whatever other places have on it meanwhile. */
+    private static String own(String record) {
+        if (!record.contains("/ballistix:siloregistry/") && !(record.contains(" under /xycraft_") && record.contains("_volume_cache")) && !record.contains(" under /xycraft_machines:light_field_cache")) {
+            return record;
+        }
+        java.util.List<String> here = new java.util.ArrayList<>();
+        java.util.regex.Matcher at = java.util.regex.Pattern.compile("@\\(-?\\d+,-?\\d+,-?\\d+\\)").matcher(record);
+        while (at.find()) {
+            here.add(at.group());
+        }
+        java.util.Collections.sort(here);
+        return "on it: " + here + record.substring(record.indexOf(" under "));
     }
 
     private static void records(Norm n, MinecraftServer server, Map<String, String> out) {
@@ -562,6 +585,7 @@ public final class ExactCopy {
                     out.put(name + " unreadable", e.getClass().getSimpleName());
                     continue;
                 }
+                found.replaceAll(ExactCopy::own);
                 java.util.Collections.sort(found);
                 for (String r : found) {
                     String k = name + " " + Integer.toHexString(r.hashCode());
@@ -590,6 +614,7 @@ public final class ExactCopy {
                 }
             }
         }
+        found.replaceAll(ExactCopy::own);
         java.util.Collections.sort(found);
         for (String r : found) {
             String name = "record chunk capability " + Integer.toHexString(r.hashCode()), k = name;

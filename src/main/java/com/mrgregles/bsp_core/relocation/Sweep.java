@@ -50,6 +50,7 @@ public final class Sweep {
     private static final Map<String, String> SKIP = Map.ofEntries(
             Map.entry("enderio:powered_light", "a light is checked lit, with its nodes, by its own exact test (relocation_ender_io_lit_light_and_its_nodes_move_exactly)"),
             Map.entry("enderio:light", "a light is checked lit, with its nodes, by its own exact test (relocation_ender_io_lit_light_and_its_nodes_move_exactly)"),
+            Map.entry("chiselsandbits:chiseled", "one with no bits in it, as placed here, takes itself away once it is loaded (real ones: relocation_chiseled_blocks_keep_their_bits)"),
             Map.entry("ae2:debug_", "a debug block with random contents"),
             Map.entry("titanium:block_test", "Titanium's test block (client classes on a server)"),
             Map.entry("create:large_water_wheel", "schedules a tick of its own as it loads (harmless; seen in the pipes run)"),
@@ -210,8 +211,7 @@ public final class Sweep {
                     level.removeBlockEntity(p);
                 }
             }
-            level.getBlockTicks().clearArea(b.boundingBox());
-            level.getFluidTicks().clearArea(b.boundingBox());
+            WaitingTicks.clear(level, b.boundingBox());
             for (Entity e : level.getEntities((Entity) null, b.aabb().inflate(1), x -> !(x instanceof Player))) {
                 e.discard();
             }
@@ -221,12 +221,14 @@ public final class Sweep {
     /** Everything at the landing broken, but for its floor, as {@link #clear} breaks it; what it spills is taken. */
     private void raid() {
         Box to = haltPositions >= 2 ? from : this.to;
-        for (BlockPos p : BlockPos.betweenClosed(to.min().above(), to.max())) {
-            if (!level.getBlockState(p).isAir()) {
-                try {
-                    level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
-                } catch (RuntimeException e) {
-                    RawBlocks.set(level, RawBlocks.chunk(level, p), p.immutable(), Blocks.AIR.defaultBlockState());
+        for (int pass = 0; pass < 2; pass++) { // twice: tomatoes on a rope leave the rope, which a rollback would take for built there since
+            for (BlockPos p : BlockPos.betweenClosed(to.min().above(), to.max())) {
+                if (!level.getBlockState(p).isAir()) {
+                    try {
+                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                    } catch (RuntimeException e) {
+                        RawBlocks.set(level, RawBlocks.chunk(level, p), p.immutable(), Blocks.AIR.defaultBlockState());
+                    }
                 }
             }
         }
@@ -279,8 +281,21 @@ public final class Sweep {
                             // an owner lookup the test server cannot answer: placed without it
                         }
                     } catch (RuntimeException | LinkageError e) {
-                        results.add(new Result(id(b), "error placing: " + e));
-                        RawBlocks.set(level, RawBlocks.chunk(level, p), p, Blocks.AIR.defaultBlockState());
+                        BSPCore.LOGGER.warn("BSP-Core relocation sweep: {} could not be placed", id(b), e);
+                        // its own placing failed (a framed rail given a block entity as it broke off): stood there directly, so its move is checked
+                        try {
+                            var chunk = RawBlocks.chunk(level, p);
+                            RawBlocks.set(level, chunk, p, Blocks.AIR.defaultBlockState());
+                            RawBlocks.set(level, chunk, p, b.defaultBlockState());
+                            var be = b instanceof net.minecraft.world.level.block.EntityBlock made ? made.newBlockEntity(p, b.defaultBlockState()) : null;
+                            if (be != null) {
+                                chunk.addAndRegisterBlockEntity(be);
+                            }
+                            round.put(p, b);
+                        } catch (RuntimeException | LinkageError again) {
+                            results.add(new Result(id(b), "error placing: " + again));
+                            RawBlocks.set(level, RawBlocks.chunk(level, p), p, Blocks.AIR.defaultBlockState());
+                        }
                     }
                 }
                 // a block in the air (the upper layer) that would fall stands on stone, which goes with the round (only those: a stone

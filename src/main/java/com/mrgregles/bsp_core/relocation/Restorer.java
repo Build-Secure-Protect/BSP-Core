@@ -1268,13 +1268,13 @@ public final class Restorer {
     private void dropWaiting(ServerLevel in, List<Capture.Tick<Block>> blocks, List<Capture.Tick<Fluid>> fluids, java.util.function.Predicate<BlockPos> shape) {
         for (Capture.Tick<Block> t : blocks) {
             if (shape.test(t.pos())) {
-                in.getBlockTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(t.pos()));
+                WaitingTicks.clearBlock(in, t.pos());
                 Capture.toBeSaved(in, t.pos());
             }
         }
         for (Capture.Tick<Fluid> t : fluids) {
             if (shape.test(t.pos())) {
-                in.getFluidTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(t.pos()));
+                WaitingTicks.clearFluid(in, t.pos());
                 Capture.toBeSaved(in, t.pos());
             }
         }
@@ -1687,7 +1687,7 @@ public final class Restorer {
         for (Capture.Tick<Block> t : landingBlockTicks) {
             BlockPos home = t.pos().subtract(offset);
             if (cameHome(home, t.pos(), x -> x.is(t.type()))) {
-                toLevel.getBlockTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(t.pos()));
+                WaitingTicks.clearBlock(toLevel, t.pos());
                 Capture.toBeSaved(toLevel, t.pos());
                 Capture.queueBlockTick(level, t, home, now);
             }
@@ -1695,7 +1695,7 @@ public final class Restorer {
         for (Capture.Tick<Fluid> t : landingFluidTicks) {
             BlockPos home = t.pos().subtract(offset);
             if (cameHome(home, t.pos(), x -> x.getFluidState().is(t.type()))) {
-                toLevel.getFluidTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(t.pos()));
+                WaitingTicks.clearFluid(toLevel, t.pos());
                 Capture.toBeSaved(toLevel, t.pos());
                 Capture.queueFluidTick(level, t, home, now);
             }
@@ -1755,7 +1755,7 @@ public final class Restorer {
             return;
         }
         chunk.addAndRegisterBlockEntity(be);
-        be.setChanged();
+        RawBlocks.changed(be);
     }
 
     /** The journal this restore writes (its own copy in memory). */

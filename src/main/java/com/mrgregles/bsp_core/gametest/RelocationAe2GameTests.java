@@ -136,6 +136,17 @@ public class RelocationAe2GameTests {
         return R.call(terminal.getItem(), "getLinkedGrid", terminal, h.getLevel(), MockPlayers.serverPlayer(h, net.minecraft.world.level.GameType.CREATIVE));
     }
 
+    /** What the add-on says of a terminal's grid, for a failure's message. */
+    private static String status(GameTestHelper h, ItemStack terminal) {
+        try {
+            var m = Class.forName("de.mari_023.ae2wtlib.terminal.ItemWT").getDeclaredMethod("getLinkedGrid", ItemStack.class, net.minecraft.world.level.Level.class);
+            m.setAccessible(true);
+            return m.invoke(terminal.getItem(), terminal, h.getLevel()) + " " + terminal.getTag();
+        } catch (ReflectiveOperationException e) {
+            return e.toString();
+        }
+    }
+
     private static Object grid(GameTestHelper h, BlockPos rel) {
         BlockEntity be = h.getBlockEntity(rel);
         check(be != null, "an AE2 block at " + rel);
@@ -156,6 +167,10 @@ public class RelocationAe2GameTests {
         net.minecraft.core.GlobalPos home = net.minecraft.core.GlobalPos.of(h.getLevel().dimension(), h.absolutePos(point));
         h.setBlock(cell, RiftPipeGameTests.block("ae2:creative_energy_cell"));
         h.setBlock(point, RiftPipeGameTests.block("ae2:wireless_access_point"));
+        for (BlockPos store : new BlockPos[] {point.south(), point.below()}) { // an access point joins at its back alone; the add-on asks for a powered network
+            h.setBlock(store, RiftPipeGameTests.block("ae2:dense_energy_cell"));
+            R.call(h.getBlockEntity(store), "injectAEPower", 100_000.0, R.getStatic(R.cls("appeng.api.config.Actionable"), "MODULATE"));
+        }
         h.setBlock(chest, Blocks.CHEST);
         String addon = net.minecraftforge.fml.ModList.get().isLoaded("ae2wtlib") ? "ae2wtlib:wireless_pattern_encoding_terminal" : "ae2:wireless_crafting_terminal";
         ItemStack[] t = {terminal("ae2:wireless_terminal", home), terminal(addon, home), null};
@@ -165,12 +180,16 @@ public class RelocationAe2GameTests {
         com.mrgregles.bsp_core.relocation.Restorer[] r = new com.mrgregles.bsp_core.relocation.Restorer[1];
         h.startSequence()
                 .thenWaitUntil(() -> check(grid(h, point) != null && reaches(h, t[0]) == grid(h, point), "it reaches the grid before the move"))
+                .thenWaitUntil(() -> {
+                    ItemStack one = terminal(addon, home);
+                    check(reaches(h, one) == grid(h, point), addon + " reaches it before the move: " + status(h, one));
+                })
                 .thenExecute(() -> m[0] = move(h, new BlockPos(1, 1, 2), new BlockPos(4, 3, 4)))
                 .thenWaitUntil(() -> moved(m[0]))
                 .thenWaitUntil(() -> check(grid(h, landed) != null, "the access point at the landing is on a grid"))
+                .thenWaitUntil(() -> check(reaches(h, t[1]) == grid(h, landed), addon + " reaches the base: " + status(h, t[1]))) // the add-on asks for power too, which comes a moment later
                 .thenExecute(() -> {
                     check(reaches(h, t[0]) == grid(h, landed), "a terminal kept elsewhere reaches the base");
-                    check(reaches(h, t[1]) == grid(h, landed), addon + " does too");
                     ItemStack inside = ((net.minecraft.world.Container) h.getBlockEntity(chest.offset(EAST))).getItem(0);
                     check(reaches(h, inside) == grid(h, landed), "and one in the base's own chest");
                     h.setBlock(point, RiftPipeGameTests.block("ae2:wireless_access_point")); // someone else's

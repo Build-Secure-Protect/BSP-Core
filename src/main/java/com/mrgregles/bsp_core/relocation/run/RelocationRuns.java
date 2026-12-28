@@ -36,6 +36,8 @@ public final class RelocationRuns {
     /** Per trigger: its last signal, and when it last turned on. */
     private static final Map<GlobalPos, int[]> SIGNAL = new HashMap<>();
     private static final Map<GlobalPos, long[]> PULSED = new HashMap<>();
+    /** Per core: until when a signal waits for its machine to be read ({@link #beingRead}). */
+    private static final Map<GlobalPos, Long> WAITING = new HashMap<>();
     /** Per core: whether its trigger condition held last tick (LEVEL fires as it becomes true). */
     private static final Map<GlobalPos, Boolean> HELD = new HashMap<>();
 
@@ -116,6 +118,17 @@ public final class RelocationRuns {
         RelocationRun run = of(level, core);
         // review A5.8: a level already there when a trigger is first seen (after a restart, or its chunk loading) is not a signal turning on
         boolean turnedOn = condition && !was && !(be.levelMode && fresh);
+        // a signal that comes while the machine is walked or its region counted again waits for that: refused, it would be lost
+        Long until = WAITING.remove(key);
+        if (until != null && run.state() == RelocationRun.State.IDLE && (condition || !be.levelMode)) {
+            turnedOn = true;
+        } else {
+            until = null;
+        }
+        if (turnedOn && run.state() == RelocationRun.State.IDLE && !run.triedLately() && beingRead(level, core) && (until == null || now < until)) {
+            WAITING.put(key, until == null ? now + RelocationRun.WALK_WAIT : until);
+            return;
+        }
         if (turnedOn && be.levelMode && run.state() == RelocationRun.State.IDLE && run.triedLately()) {
             HELD.put(key, false); // a start was tried less than a second ago: a level still on then starts it
         } else if (turnedOn && run.state() == RelocationRun.State.IDLE && !run.triedLately() && operatorOnline(level, be.owner())) {
@@ -130,6 +143,12 @@ public final class RelocationRuns {
                 && (run.state() == RelocationRun.State.CHARGING || run.state() == RelocationRun.State.CHECKING)) {
             run.cancel(new RelocationRun.Reason(RelocationRun.Why.SIGNAL_LOST, 0), false, null);
         }
+    }
+
+    /** Whether the core's machine is walked again, or its region counted: over in a moment, unless part of the region isn't loaded. */
+    private static boolean beingRead(ServerLevel level, BlockPos core) {
+        var c = com.mrgregles.bsp_core.relocation.region.RegionCounts.get(level, core);
+        return CoreStructures.get(level, core) == null || c != null && !c.complete() && !c.waiting();
     }
 
     /**
@@ -150,6 +169,7 @@ public final class RelocationRuns {
         SIGNAL.clear();
         PULSED.clear();
         HELD.clear();
+        WAITING.clear();
     }
 
     /** GameTests: owners whose team counts as online (the test server's mock players are in no player list). */
@@ -177,5 +197,6 @@ public final class RelocationRuns {
         SIGNAL.clear();
         PULSED.clear();
         HELD.clear();
+        WAITING.clear();
     }
 }

@@ -20,6 +20,7 @@
     "FrozenWaterloggedMixin",
     "HarvestChunkMixin",
     "InventoryLinkMenuMixin",
+    "PistonsLeaveMachinesMixin",
     "RemoteMenuPacketsMixin",
     "RemoteMenuPlayerMixin",
     "RemoteMenuServerPlayerMixin",

@@ -1096,7 +1096,7 @@ public final class BlockMover {
             for (BlockPos pos : landed) {
                 BlockEntity be = toLevel.getBlockEntity(pos);
                 if (be != null) {
-                    be.setChanged();
+                    RawBlocks.changed(be);
                 }
             }
             // both ways across the landing's faces; outward only from the old place (its blocks are air now)

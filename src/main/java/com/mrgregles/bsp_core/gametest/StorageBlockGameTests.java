@@ -132,7 +132,7 @@ public class StorageBlockGameTests {
         var level = h.getLevel();
         var block = ModBlocks.MAGNATITE_BLOCK.get();
         h.setBlock(rel, block);
-        level.getBlockTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(abs));
+        com.mrgregles.bsp_core.relocation.WaitingTicks.clearBlock(level, abs);
         h.assertFalse(level.getBlockTicks().hasScheduledTick(abs, block), "a pasted block starts without a tick");
         h.assertTrue(block.isRandomlyTicking(block.defaultBlockState()), "the block takes random ticks");
         block.randomTick(block.defaultBlockState(), level, abs, level.random);

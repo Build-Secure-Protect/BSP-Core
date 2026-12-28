@@ -93,6 +93,7 @@ public final class RelocationHandlers {
         whenLoaded("ae2things", "AE2 Things", () -> new com.mrgregles.bsp_core.relocation.compat.Ae2ThingsHandler()); // FR-7
         whenLoaded("industrialforegoing", "Industrial Foregoing backpacks", () -> new com.mrgregles.bsp_core.relocation.compat.IndustrialBackpacksHandler()); // FR-7
         whenLoaded("deepresonance", "Deep Resonance", () -> new com.mrgregles.bsp_core.relocation.compat.DeepResonanceHandler()); // FR-7
+        whenLoaded("xycraft_core", "XyCraft fields", () -> new com.mrgregles.bsp_core.relocation.compat.XyCraftHandler(), "xycraft_core", "xycraft_machines");
         whenLoaded("xnet", "XNet", () -> new com.mrgregles.bsp_core.relocation.compat.XNetHandler());
         whenLoaded("waystones", "Waystones", () -> new com.mrgregles.bsp_core.relocation.compat.WaystonesHandler());
         whenLoaded("thermal_dynamics", "Thermal Dynamics", () -> new com.mrgregles.bsp_core.relocation.compat.ThermalHandler());
