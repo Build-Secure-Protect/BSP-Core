@@ -64,6 +64,7 @@ public final class ModBlocks {
             .strength(1.0F, 6.0F).sound(SoundType.GLASS).noOcclusion().isViewBlocking((st, l, pos) -> false).isSuffocating((st, l, pos) -> false)));
     public static final RegistryObject<Block> BATTERY_CHARGER = BLOCKS.register("battery_charger", com.mrgregles.bsp_core.plasma.BatteryChargerBlock::new);
     public static final RegistryObject<Block> PLASMA_INJECTOR = BLOCKS.register("plasma_injector", com.mrgregles.bsp_core.plasma.PlasmaInjectorBlock::new);
+    public static final RegistryObject<Block> PLASMA_PORT = BLOCKS.register("plasma_port", com.mrgregles.bsp_core.plasma.PlasmaPortBlock::new);
     public static final RegistryObject<Block> PROJECTOR_BASE = BLOCKS.register("projector_base", com.mrgregles.bsp_core.plasma.ProjectorBaseBlock::new);
     /** The Plasma Accelerator (a ring of an Intake and seven Frames) and the Plasma Decelerator (a Core with a Port behind it): plasma between worlds. */
     public static final RegistryObject<Block> ACCELERATOR_INTAKE = BLOCKS.register("accelerator_intake", com.mrgregles.bsp_core.link.AcceleratorIntakeBlock::new);

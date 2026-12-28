@@ -190,6 +190,9 @@ public class AssemblyGuideScreen extends Screen implements ScreenFit.Fitted {
         for (int s = 0; s <= step && s < guide.steps().size(); s++) {
             float size = s < step ? 1f : pulse;
             for (AssemblyGuide.Placed p : guide.steps().get(s).blocks()) {
+                if (standing.get(p.rel()) != p.state()) {
+                    continue; // a later step put another block here
+                }
                 pose.pushPose();
                 pose.translate(p.rel().getX() + 0.5, p.rel().getY() + 0.5, p.rel().getZ() + 0.5);
                 pose.scale(size, size, size);
@@ -204,6 +207,9 @@ public class AssemblyGuideScreen extends Screen implements ScreenFit.Fitted {
         net.minecraft.client.renderer.MultiBufferSource faint = type -> new Faint(g.bufferSource().getBuffer(type), GHOST_ALPHA);
         for (int s = step + 1; s < guide.steps().size(); s++) {
             for (AssemblyGuide.Placed p : guide.steps().get(s).blocks()) {
+                if (standing.containsKey(p.rel())) {
+                    continue; // it will take the place of a block that is already there
+                }
                 pose.pushPose();
                 pose.translate(p.rel().getX(), p.rel().getY(), p.rel().getZ());
                 if (!part(p, Map.of(p.rel(), p.state()), pose, type -> faint.getBuffer(net.minecraft.client.renderer.Sheets.translucentCullBlockSheet()))) {

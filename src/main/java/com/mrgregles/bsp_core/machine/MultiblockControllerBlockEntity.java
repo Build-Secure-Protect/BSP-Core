@@ -120,6 +120,9 @@ public abstract class MultiblockControllerBlockEntity extends MachineBlockEntity
     public void serverTick(ServerLevel level) {
         if (level.getGameTime() % 20 == 0) {
             boolean ok = checkStructure(level);
+            if (ok) {
+                fitPlasmaPort(level);
+            }
             if (ok != formed) {
                 formed = ok;
                 showParts(ok);
@@ -187,6 +190,51 @@ public abstract class MultiblockControllerBlockEntity extends MachineBlockEntity
 
     public record Part(BlockPos pos, Block block) {}
 
+    /** Whether a Plasma Port may stand in place of the casing in the middle of the back edge of the bottom layer. */
+    public boolean takesPlasmaPort() {
+        return false;
+    }
+
+    /** Where this machine takes a Plasma Port, or null if it takes none. */
+    @Nullable
+    public BlockPos plasmaPortPos() {
+        if (!takesPlasmaPort()) {
+            return null;
+        }
+        Direction facing = getBlockState().hasProperty(MachineBlock.FACING) ? getBlockState().getValue(MachineBlock.FACING) : Direction.NORTH;
+        return worldPosition.relative(facing.getOpposite(), 2);
+    }
+
+    /** The Plasma Port of this machine while it is formed, on either side; null without one. A port that serves another machine is not this one's. */
+    @Nullable
+    public com.mrgregles.bsp_core.plasma.PlasmaPortBlockEntity plasmaPort() {
+        BlockPos at = plasmaPortPos();
+        return at != null && formed && level != null && level.isLoaded(at) && level.getBlockEntity(at) instanceof com.mrgregles.bsp_core.plasma.PlasmaPortBlockEntity port
+                && com.mrgregles.bsp_core.plasma.PlasmaPortBlock.inMachine(port.getBlockState())
+                && com.mrgregles.bsp_core.plasma.PlasmaPortBlock.controller(at, port.getBlockState()).equals(worldPosition) ? port : null;
+    }
+
+    /** Whether {@code there} will do for this part: its block, or a Plasma Port where the machine takes one. */
+    public boolean fits(Part part, BlockState there) {
+        return there.is(part.block()) || there.getBlock() instanceof com.mrgregles.bsp_core.plasma.PlasmaPortBlock && part.pos().equals(plasmaPortPos());
+    }
+
+    /**
+     * Takes the port into the machine: its socket turned outward and its own block hidden. Looked at every second, because a port can take the
+     * casing's place between two checks of the structure. One that is already part of a machine (two can share a back edge) is left alone.
+     */
+    private void fitPlasmaPort(ServerLevel level) {
+        BlockPos at = plasmaPortPos();
+        if (at == null) {
+            return;
+        }
+        BlockState st = level.getBlockState(at);
+        if (st.getBlock() instanceof com.mrgregles.bsp_core.plasma.PlasmaPortBlock && !com.mrgregles.bsp_core.plasma.PlasmaPortBlock.inMachine(st)) {
+            Direction facing = getBlockState().getValue(MachineBlock.FACING);
+            level.setBlock(at, st.setValue(com.mrgregles.bsp_core.plasma.PlasmaPortBlock.FACING, facing.getOpposite()).setValue(StructurePartBlock.FORMED, true), 3);
+        }
+    }
+
     /** Every position of the structure with the block it requires, worked out from the controller's facing. */
     public java.util.List<Part> parts() {
         java.util.List<Part> out = new java.util.ArrayList<>();
@@ -221,7 +269,7 @@ public abstract class MultiblockControllerBlockEntity extends MachineBlockEntity
         java.util.List<Part> missing = new java.util.ArrayList<>();
         if (level != null) {
             for (Part part : parts()) {
-                if (!level.getBlockState(part.pos()).is(part.block())) {
+                if (!fits(part, level.getBlockState(part.pos()))) {
                     missing.add(part);
                 }
             }
@@ -232,7 +280,7 @@ public abstract class MultiblockControllerBlockEntity extends MachineBlockEntity
     private boolean checkStructure(ServerLevel level) {
         boolean ok = true;
         for (Part part : parts()) {
-            if (!level.getBlockState(part.pos()).is(part.block())) {
+            if (!fits(part, level.getBlockState(part.pos()))) {
                 ok = false;
             } else if (level.getBlockEntity(part.pos()) instanceof MachinePortBlockEntity port) {
                 port.link(worldPosition);

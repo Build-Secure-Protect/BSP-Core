@@ -47,7 +47,19 @@ public class PlasmaInjectorBlockEntity extends BlockEntity implements PlasmaRece
     private boolean spoken;
 
     public PlasmaInjectorBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.PLASMA_INJECTOR.get(), pos, state);
+        this(ModBlockEntities.PLASMA_INJECTOR.get(), pos, state);
+    }
+
+    protected PlasmaInjectorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    /**
+     * Client side: mB/t arriving, for the renderers. The server sends every change, the end of the feed included, and nothing while the
+     * rate stands still, so the last figure holds however long ago it came ({@link #rate} would run out after {@link #FEED_TICKS}).
+     */
+    public int shownRate() {
+        return rate;
     }
 
     /** The block this injector serves. */

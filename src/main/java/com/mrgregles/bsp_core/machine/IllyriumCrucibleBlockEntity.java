@@ -91,6 +91,11 @@ public class IllyriumCrucibleBlockEntity extends MultiblockControllerBlockEntity
     }
 
     @Override
+    public boolean takesPlasmaPort() {
+        return true;
+    }
+
+    @Override
     protected int tankCapacity() {
         return BSPConfig.ICRUC_TANK.get();
     }

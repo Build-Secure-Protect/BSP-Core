@@ -68,6 +68,7 @@ public class IllyriumRefineryRenderer extends MultiblockGhostRenderer<IllyriumRe
         pose.translate(-1, 0, 0);
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
         MachineKit k = new MachineKit(pose, buffers, light);
+        var port = PlasmaPortDraw.of(r);
         pose = k.still(true);
 
         // deck
@@ -198,6 +199,7 @@ public class IllyriumRefineryRenderer extends MultiblockGhostRenderer<IllyriumRe
             k.translucent(buffers, 16, 22.2f, 16, 32, 22.2f + 25.4f * water, 32, WATER, 0.55f);
         }
         k.translucent(buffers, 15.6f, 22, 15.6f, 32.4f, 48, 32.4f, GLASS, 0.16f);
+        PlasmaPortDraw.draw(k, buffers, port, t, true, full);
         k.finish();
     }
 }

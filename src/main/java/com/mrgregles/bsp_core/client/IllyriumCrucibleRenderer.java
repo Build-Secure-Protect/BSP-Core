@@ -64,7 +64,8 @@ public class IllyriumCrucibleRenderer extends MultiblockGhostRenderer<IllyriumCr
         pose.translate(-1, 0, 0);
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
         MachineKit k = new MachineKit(pose, buffers, light);
-        pose = k.still();
+        var port = PlasmaPortDraw.of(c);
+        pose = k.still(port != null);
 
         // deck
         k.box(0, 0, 0, 48, 6, 48, Mat.HULL2);
@@ -206,6 +207,7 @@ public class IllyriumCrucibleRenderer extends MultiblockGhostRenderer<IllyriumCr
         pose = k.endPart();
         pose.popPose();
 
+        PlasmaPortDraw.draw(k, buffers, port, t, true, full);
         k.finish();
     }
 }

@@ -5759,3 +5759,23 @@ GameTests: `RelocationGuideGameTests` (8).
 - [ ] A jump to the Nether, to a place nobody is near, lands.
 
 GameTests: `relocation_waiting_ticks_are_cleared_after_some_have_run` in `RelocationMoveGameTests`; `no_piston_moves_a_block_of_ours_that_holds_data` in `RelocationMultiblockGameTests`. `relocation_chiseled_blocks_keep_their_bits` and `relocation_xycraft_fields_go_with_their_blocks` (with their rolled back and stopped forms) in `RelocationExactModsGameTests`; `relocation_a_signal_during_a_walk_is_not_lost` in `RelocationRunGameTests`. All but the last only show the faults with those mods loaded.
+
+## Plasma Port (Illyrium Crucible, Illyrium Refinery, Magnetic Centrifuge)
+
+- [ ] Craft one from a Plasma Injector and an Illyrium Casing.
+- [ ] On a finished machine of each kind, swap the casing in the middle of the back edge of the bottom layer for the port. Within a second the machine shows a violet socket at the back with a glass gauge on either side.
+- [ ] Join a plasma cable to the socket. The gauges fill: to the violet mark at 300 mB/t (twice as fast), to the top at 500 (three times). Jade on the machine shows the rate and the speed.
+- [ ] Take the cable away: the gauges empty.
+- [ ] Add a Plasma Injector against the same machine: the speeds add up, and stop at three times.
+- [ ] A machine built with plain casing there works as before.
+- [ ] The Plasma Interface's map and the handheld scanner show the port in its own place, with its machine's name.
+- [ ] Break the controller: the port is an ordinary block again, takes no plasma, and drops itself when broken.
+- [ ] A centrifuge of two or more layers has the port on the bottom layer only.
+- [ ] JEI: hold Shift over the port and over each controller. The last step, "Optional: a Plasma Port", puts it in the casing's place. The information pages are not cut off.
+- [ ] With shaders on, and from more than 24 blocks away, the back of each machine still looks right.
+
+## Plasma Injector's barrel
+
+- [ ] Feed an injector at a steady rate for a minute: the plasma stays in the glass barrel, and slugs of it run down the feed tubes.
+- [ ] Cut the cable: the barrel empties within a few seconds, and you can see through the empty glass.
+- [ ] Look at an injector from every side, in the hand and in JEI, and with shaders on: no part is missing.

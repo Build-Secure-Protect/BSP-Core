@@ -1,0 +1,22 @@
+{
+  "name": "The Plasma Port",
+  "category": "bsp_core:totem",
+  "icon": "bsp_core:plasma_port",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:plasma_port",
+      "text": "A $(item)Plasma Port$() is a plasma socket built into a machine. It takes the place of one casing on an $(l:machines/illyrium_crucible)Illyrium Crucible$(), $(l:machines/illyrium_refinery)Illyrium Refinery$() or $(l:machines/magnetic_centrifuge)Magnetic Centrifuge$(): the one in the middle of the back edge of the bottom layer. The machine works with or without it."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "Join a plasma cable to the violet socket at the back. Two glass gauges beside it fill with the plasma that arrives: at the violet mark the machine runs twice as fast (300 mB/t), at the top three times (500 mB/t).$(br2)Plasma Injectors standing against the same machine add to what the port gets, up to the same top speed.",
+      "title": "Reading the gauges"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:plasma_port"
+    }
+  ]
+}

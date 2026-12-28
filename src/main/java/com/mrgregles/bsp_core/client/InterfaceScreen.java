@@ -473,6 +473,12 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
                         out.add(new Line(tr("on", on.getBlock().getName()), MUTED));
                     }
                 }
+                if (com.mrgregles.bsp_core.plasma.PlasmaPortBlock.inMachine(state) && state.getBlock() instanceof com.mrgregles.bsp_core.plasma.PlasmaPortBlock) {
+                    BlockState of = minecraft.level.getBlockState(com.mrgregles.bsp_core.plasma.PlasmaPortBlock.controller(e.pos(), state));
+                    if (!of.isAir()) {
+                        out.add(new Line(tr("on", of.getBlock().getName()), MUTED));
+                    }
+                }
                 if (e.off()) {
                     out.add(new Line(tr("far.help"), BAD));
                 } else if (e.need() < 0) {

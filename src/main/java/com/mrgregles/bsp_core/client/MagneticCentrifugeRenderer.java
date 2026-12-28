@@ -65,7 +65,8 @@ public class MagneticCentrifugeRenderer extends MultiblockGhostRenderer<Magnetic
         pose.translate(-1, 0, 0);
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);
         MachineKit k = new MachineKit(pose, buffers, light);
-        pose = k.still();
+        var port = PlasmaPortDraw.of(c);
+        pose = k.still(port != null);
 
         for (int i = 0; i < layers; i++) {
             pose.pushPose();
@@ -162,6 +163,7 @@ public class MagneticCentrifugeRenderer extends MultiblockGhostRenderer<Magnetic
         k.glow(-1.6f, 5.5f, 20, -1.2f, 10.5f, 28, ITEM, 1f);
         k.box(48, 4, 17, 49.2f, 12, 31, Mat.HULL);
         k.glow(49.2f, 5.5f, 20, 49.6f, 10.5f, 28, RF, c.energyStored() > 0 || c.isDemo() ? 1f : 0.35f);
+        PlasmaPortDraw.draw(k, buffers, port, t, false, full);
         k.finish();
     }
 

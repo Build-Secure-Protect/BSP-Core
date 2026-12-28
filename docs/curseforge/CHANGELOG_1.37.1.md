@@ -1,10 +1,10 @@
-# BSP-Core 1.37.0
+# BSP-Core 1.37.1
 
-Pick up your whole base and set it down somewhere else! The new **Base Teleporter** is a machine you build block by block. It moves everything around it in one jump: walls, machines, chests, networks, pets and players. The new **Rift Chest** gives your team one shared store, open from any Rift Chest on any server of the network. Plasma lines feed every machine what it needs and show you where they fall short, your teammates appear on JourneyMap, and big machine halls run smoother. This file covers everything since 1.32.0: versions 1.33.0, 1.34.0, 1.35.0, 1.36.0 and 1.37.0.
+Pick up your whole base and set it down somewhere else! The new **Base Teleporter** is a machine you build block by block. It moves everything around it in one jump: walls, machines, chests, networks, pets and players. The new **Rift Chest** gives your team one shared store, open from any Rift Chest on any server of the network. Plasma lines feed every machine what it needs and show you where they fall short, your teammates appear on JourneyMap, and big machine halls run smoother. This file covers everything since 1.32.0: versions 1.33.0, 1.34.0, 1.35.0, 1.36.0, 1.37.0 and 1.37.1.
 
 **Existing worlds:** nothing to do by hand. Illyrium alloying gives more than before (see "Illyrium"), and a plasma run with a repeater beyond its cable's reach stops until the repeater is moved closer or the cable is better (see "Plasma").
 
-**Every player needs 1.37.0 as well as the servers** (the network protocol changed, and new blocks and items are added). On a network, update every server together.
+**Every player needs 1.37.1 as well as the servers** (the network protocol changed, and new blocks and items are added). On a network, update every server together.
 
 ## For players: the Base Teleporter
 
@@ -31,7 +31,7 @@ Pick up your whole base and set it down somewhere else! The new **Base Teleporte
   - **Shock Dampener I, II and III:** less breaks when pylons fall.
 - **The core tells you what's missing.** Its five views show the region, what the jump needs, the landing, your chips and the status. SHOW OUTLINE draws the region and the landing in the world.
 - **Some things hold a jump back:** another team's claim, another player's totem in the region or within 48 blocks of the landing, a steal within 150 blocks, unbreakable blocks, and a machine or network cut in two by the region's edge. The core says why.
-- **Other mods come along.** Refined Storage, Applied Energistics 2, Create, Mekanism, Ender IO, Sophisticated Storage, Functional Storage, XNet, Waystones, Thermal, Integrated Dynamics, Compact Machines, RFTools, Powah, Flux Networks, Industrial Foregoing, PneumaticCraft, Botania and more arrive joined up as they were. Some blocks can't move, and the core names any that stop a jump. Among them:
+- **Other mods come along.** Refined Storage, Applied Energistics 2, Create, Mekanism, Ender IO, Sophisticated Storage, Functional Storage, XNet, Waystones, Thermal, Integrated Dynamics, Compact Machines, RFTools, Powah, Flux Networks, Industrial Foregoing, PneumaticCraft, Botania and more arrive joined up as they were. Chisels & Bits blocks keep their shape, and XyCraft's Hover Pylons, Collectors, Light Fields and Water Blocks work where they land. Some blocks can't move, and the core names any that stop a jump. Among them:
   - Create's train and logistics blocks, and Steam 'n' Rails;
   - Railcraft signals and switch motors;
   - Electrodynamics' quarry rigs;
@@ -93,6 +93,7 @@ Pick up your whole base and set it down somewhere else! The new **Base Teleporte
 - Jade no longer says "No plasma flowing" on a cable that carries plasma, and a cut-off cable no longer keeps showing its last figure.
 - Two plasma sources on one run add up, on screens and in machines.
 - Looking at a Power Cell, a Plasma Battery or an empty Wave Emitter no longer changes the item.
+- With Quark, pistons no longer move BSP-Core's machines, plasma cables and other blocks that hold data.
 - With MFFS, a server no longer hangs as it stops while new land is being made near an MFFS machine.
 - With Ballistix, removing a launch silo no longer takes a silo at the same coordinates in another world off the laser designator's list.
 

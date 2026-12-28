@@ -26,7 +26,7 @@ public class PlasmaInjectorRenderer implements BlockEntityRenderer<PlasmaInjecto
 
     @Override
     public void render(PlasmaInjectorBlockEntity injector, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        int rate = injector.rate();
+        int rate = injector.shownRate();
         if (rate <= 0 || injector.getLevel() == null || !injector.getBlockState().hasProperty(PlasmaInjectorBlock.FACING)) {
             return;
         }

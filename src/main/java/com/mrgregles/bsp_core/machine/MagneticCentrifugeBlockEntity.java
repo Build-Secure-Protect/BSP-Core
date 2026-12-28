@@ -153,6 +153,11 @@ public class MagneticCentrifugeBlockEntity extends MultiblockControllerBlockEnti
     }
 
     @Override
+    public boolean takesPlasmaPort() {
+        return true;
+    }
+
+    @Override
     protected boolean isItemPort(Block block) {
         return block == ModBlocks.ITEM_HATCH.get();
     }

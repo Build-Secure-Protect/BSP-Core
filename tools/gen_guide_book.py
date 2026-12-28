@@ -210,6 +210,11 @@ ENTRIES = [
         picture("Injector on a crucible", "plasma_injector", "The cable comes in at the far end, the nozzle end touches the machine. The barrel fills as high as the rate, and a slug of plasma runs down each feed tube while it works."),
         text("$(l)Overclock$() on a totem travels with the plasma. Every injector fed from that totem's extractors, however far the cables run, is stronger: the speed-up above normal is multiplied by 1.25, 1.5, 1.75 or 2 by level, so a run that gives a machine twice its speed gives three times at Overclock IV. Plasma from a tank keeps the Overclock of the totem that filled it, and a projector cannot send it.", "Overclock"),
     ]),
+    ("totem", "plasma_port", "The Plasma Port", "bsp_core:plasma_port", 11, [
+        spot("bsp_core:plasma_port", "A $(item)Plasma Port$() is a plasma socket built into a machine. It takes the place of one casing on an $(l:machines/illyrium_crucible)Illyrium Crucible$(), $(l:machines/illyrium_refinery)Illyrium Refinery$() or $(l:machines/magnetic_centrifuge)Magnetic Centrifuge$(): the one in the middle of the back edge of the bottom layer. The machine works with or without it."),
+        text("Join a plasma cable to the violet socket at the back. Two glass gauges beside it fill with the plasma that arrives: at the violet mark the machine runs twice as fast (300 mB/t), at the top three times (500 mB/t).$(br2)Plasma Injectors standing against the same machine add to what the port gets, up to the same top speed.", "Reading the gauges"),
+        craft("plasma_port"),
+    ]),
     ("totem", "accelerator", "Plasma Across Worlds", "bsp_core:accelerator_intake", 13, [
         spot("bsp_core:accelerator_intake", "Wave Plasma can cross into another world on the same server, the Nether, the End or a mining world, so a $(item)Projector$() there keeps chunks loaded with $(l)Anchor$() from a totem that stays safe at home. The $(item)Plasma Accelerator$() sends it; a $(item)Plasma Decelerator$() receives it. Plasma goes one way only, and every power it carried arrives with it."),
         text("The accelerator is a ring, three blocks high and wide, one deep: an $(item)Accelerator Intake$() at the bottom middle, placed facing you, and seven $(item)Accelerator Frames$() round it with the middle left empty. It forms within a second, the blocks vanish and the ring takes their place. Run a plasma cable into the intake (any face) and RF into any frame. It takes up to 3,000 mB/t over every run feeding it.", "The ring"),
@@ -378,6 +383,7 @@ ENTRIES = [
         text("Put another Rotor on top of the first and ring it with eight Casing to add a layer, up to six layers.$(br2)$(li)More layers: more nuggets from each ore, up to 7 to 9 with six.$(li)More layers: a better chance to charge an ingot, from 1 in 6 up to 1 in 2 with five.$(li)Six layers: each charging try is much quicker.$(br2)Every layer draws power, and charging draws far more than separating.", "Stacking"),
         craft("centrifuge_casing", "centrifuge_rotor"),
         craft("centrifuge_power_port", "magnetic_centrifuge"),
+        text("The centrifuge runs without plasma. To make it faster, put a $(l:totem/plasma_port)Plasma Port$() in place of the casing in the middle of the back edge of its bottom layer, and join a plasma cable to the violet socket: twice as fast at 300 mB/t, three times at 500.$(br2)A $(l:totem/injector)Plasma Injector$() against any of its blocks does the same.", "Faster with plasma"),
     ]),
     ("machines", "components", "Machine Parts", "bsp_core:machine_chassis", 0, [
         text("Every machine block is built from the same few parts. Make these first:$(br2)$(li)$(item)Slag Brick$(): smelt Tetrium Slag.$(li)$(item)Tetrium Plate$(): put a Tetrium Ingot in the Combination Forge.$(li)$(item)Machine Chassis$(), $(item)Tetrium Coil$(), $(item)Drive Motor$() and the $(item)Basic Control Circuit$(): see the next pages."),
@@ -394,6 +400,7 @@ ENTRIES = [
         craft("illyrium_casing", "illyrium_core"),
         craft("lava_pylon", "item_hatch"),
         craft("illyrium_crucible"),
+        text("The crucible runs without plasma. To make it faster, put a $(l:totem/plasma_port)Plasma Port$() in place of the casing in the middle of the back edge of its bottom layer, and join a plasma cable to the violet socket: twice as fast at 300 mB/t, three times at 500.$(br2)A $(l:totem/injector)Plasma Injector$() against any of its blocks does the same.", "Faster with plasma"),
         craft("alloy_yield_module", None, "Up to three $(item)Alloy Yield Modules$() fit an Illyrium Crucible. Each adds one Illyrium Nugget to every alloy job: three nuggets become six with all three."),
     ]),
     ("machines", "illyrium_refinery", "Illyrium Refinery", "bsp_core:illyrium_refinery", 2, [
@@ -401,6 +408,7 @@ ENTRIES = [
         build("Illyrium Refinery", REFINERY, "bsp_core:illyrium_refinery", "Controller at the bottom front centre. 8 Casing, 1 Core, 2 Tank Glass, 1 Item Hatch, 1 Pump."),
         craft("refinery_control_circuit", "illyrium_glass"),
         craft("refinery_pump", "illyrium_refinery"),
+        text("The refinery runs without plasma. To make it faster, put a $(l:totem/plasma_port)Plasma Port$() in place of the casing in the middle of the back edge of its bottom layer, and join a plasma cable to the violet socket: twice as fast at 300 mB/t, three times at 500.$(br2)A $(l:totem/injector)Plasma Injector$() against any of its blocks does the same.", "Faster with plasma"),
         craft("refining_yield_module", None, "Up to three $(item)Refining Yield Modules$() fit an Illyrium Refinery. Each gives every job a one in six chance of a second Pure Illyrium Dust; three make it one in two."),
     ]),
     ("machines", "rf_upgrades", "RF Upgrades", "bsp_core:rf_upgrade_mk1", 3, [

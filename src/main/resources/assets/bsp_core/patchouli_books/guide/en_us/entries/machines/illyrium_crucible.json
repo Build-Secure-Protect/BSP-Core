@@ -37,6 +37,11 @@
       "recipe": "bsp_core:illyrium_crucible"
     },
     {
+      "type": "patchouli:text",
+      "text": "The crucible runs without plasma. To make it faster, put a $(l:totem/plasma_port)Plasma Port$() in place of the casing in the middle of the back edge of its bottom layer, and join a plasma cable to the violet socket: twice as fast at 300 mB/t, three times at 500.$(br2)A $(l:totem/injector)Plasma Injector$() against any of its blocks does the same.",
+      "title": "Faster with plasma"
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "bsp_core:alloy_yield_module",
       "text": "Up to three $(item)Alloy Yield Modules$() fit an Illyrium Crucible. Each adds one Illyrium Nugget to every alloy job: three nuggets become six with all three."

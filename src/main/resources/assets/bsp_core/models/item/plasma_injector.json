@@ -1,6 +1,6 @@
 {
  "parent": "minecraft:block/block",
- "render_type": "minecraft:cutout",
+ "render_type": "minecraft:translucent",
  "ambientocclusion": false,
  "textures": {
   "atlas": "bsp_core:block/machine_atlas",

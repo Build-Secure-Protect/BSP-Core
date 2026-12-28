@@ -83,7 +83,7 @@ public record AssemblyGuide(Component title, Direction facing, List<Step> steps,
             return teleporter(demo);
         }
         Block controller = switch (id) {
-            case "illyrium_crucible", "illyrium_casing", "illyrium_core", "lava_pylon", "item_hatch" -> ModBlocks.ILLYRIUM_CRUCIBLE.get();
+            case "illyrium_crucible", "illyrium_casing", "illyrium_core", "lava_pylon", "item_hatch", "plasma_port" -> ModBlocks.ILLYRIUM_CRUCIBLE.get();
             case "illyrium_refinery", "illyrium_glass", "refinery_pump" -> ModBlocks.ILLYRIUM_REFINERY.get();
             case "shatter_coin_factory", "factory_frame", "factory_press", "factory_blank_hatch", "factory_power_port", "factory_motivator" -> ModBlocks.COIN_FACTORY.get();
             case "magnetic_centrifuge", "centrifuge_casing", "centrifuge_rotor", "centrifuge_power_port" -> ModBlocks.MAGNETIC_CENTRIFUGE.get();
@@ -184,6 +184,11 @@ public record AssemblyGuide(Component title, Direction facing, List<Step> steps,
                     .sorted(Comparator.comparingInt(e -> ORDER.indexOf(path(e.getKey()))))
                     .forEach(e -> steps.add(step(machine, dy, e.getKey(), e.getValue()))));
             Direction facing = c.getBlockState().hasProperty(MachineBlock.FACING) ? c.getBlockState().getValue(MachineBlock.FACING) : Direction.NORTH;
+            if (c.plasmaPortPos() != null) { // it takes the place of a casing placed in an earlier step
+                BlockState port = ModBlocks.PLASMA_PORT.get().defaultBlockState().setValue(com.mrgregles.bsp_core.plasma.PlasmaPortBlock.FACING, facing.getOpposite());
+                steps.add(new Step(port.getBlock(), List.of(new Placed(c.plasmaPortPos().subtract(origin), port)), Component.translatable("guide.bsp_core.plasma_port"),
+                        tip("guide.bsp_core.plasma_port.tip")));
+            }
             return new AssemblyGuide(Component.translatable(c.titleKey()), facing, steps);
         }
         if (be instanceof CoinFactoryBlockEntity f) {

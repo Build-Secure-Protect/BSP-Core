@@ -29,7 +29,7 @@ import java.util.UUID;
 @GameTestHolder(BSPCore.MODID)
 @PrefixGameTestTemplate(false)
 public class PlasmaNetworkGameTests {
-    private static final String EMPTY = "empty", BATCH = "plasma_network";
+    static final String EMPTY = "empty", BATCH = "plasma_network";
 
     private static void check(boolean ok, String what) {
         if (!ok) {
@@ -37,7 +37,7 @@ public class PlasmaNetworkGameTests {
         }
     }
 
-    private static Block cable(Kind kind) {
+    static Block cable(Kind kind) {
         return ModBlocks.TOTEM_CABLES.get(kind).get();
     }
 
@@ -82,7 +82,7 @@ public class PlasmaNetworkGameTests {
         }
     }
 
-    private static void source(GameTestHelper h, BlockPos at, Direction out, int output, String owner) {
+    static void source(GameTestHelper h, BlockPos at, Direction out, int output, String owner) {
         keepDry(h);
         h.setBlock(at, ModBlocks.PLASMA_EXTRACTOR.get());
         h.setBlock(at.above(), ModBlocks.SHATTER_TOTEM.get());
@@ -775,5 +775,42 @@ public class PlasmaNetworkGameTests {
                     check(h.getLevel().getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation(BSPCore.MODID, "plasma_network_scanner")).isPresent(), "the scanner can be crafted");
                 })
                 .thenSucceed();
+    }
+
+    /** What a client was last told stays on show while the feed is steady (nothing more is sent then), and the end of the feed clears it. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 900)
+    public static void an_injector_fed_steadily_goes_on_showing_its_plasma(GameTestHelper h) {
+        source(h, new BlockPos(5, 1, 11), Direction.EAST, 3, "injector_barrel");
+        BlockPos feed = new BlockPos(7, 1, 11), at = new BlockPos(8, 1, 11);
+        h.setBlock(feed, cable(Kind.ILLYRIUM));
+        h.setBlock(at, ModBlocks.PLASMA_INJECTOR.get().defaultBlockState().setValue(PlasmaInjectorBlock.FACING, Direction.EAST));
+        PlasmaInjectorBlockEntity[] client = {null};
+        int[] told = {0};
+        long[] since = {0, 0};
+        h.onEachTick(() -> {
+            PlasmaInjectorBlockEntity real = (PlasmaInjectorBlockEntity) h.getBlockEntity(at);
+            long now = h.getTick();
+            if (since[1] > 0) {
+                if (real.rate() == 0) {
+                    client[0].load(real.getUpdateTag());
+                    if (client[0].shownRate() != 0) {
+                        h.fail("the end of the feed clears the barrel, still " + client[0].shownRate());
+                    }
+                    h.succeed();
+                }
+            } else if (real.rate() > 0 && (client[0] == null || real.rate() != told[0])) { // the rate changed: the server sends it
+                told[0] = real.rate();
+                since[0] = now;
+                client[0] = new PlasmaInjectorBlockEntity(real.getBlockPos(), real.getBlockState());
+                client[0].setLevel(h.getLevel());
+                client[0].load(real.getUpdateTag());
+            } else if (client[0] != null && now - since[0] >= 120) { // six seconds without a change
+                if (client[0].shownRate() != told[0]) {
+                    h.fail("steady at " + told[0] + " mB/t, the client shows " + client[0].shownRate());
+                }
+                since[1] = now;
+                h.setBlock(feed, net.minecraft.world.level.block.Blocks.AIR);
+            }
+        });
     }
 }

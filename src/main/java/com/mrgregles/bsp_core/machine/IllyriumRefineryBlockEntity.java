@@ -72,6 +72,11 @@ public class IllyriumRefineryBlockEntity extends MultiblockControllerBlockEntity
     }
 
     @Override
+    public boolean takesPlasmaPort() {
+        return true;
+    }
+
+    @Override
     protected int tankCapacity() {
         return BSPConfig.REFINERY_TANK.get();
     }

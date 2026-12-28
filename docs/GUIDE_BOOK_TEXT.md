@@ -712,6 +712,20 @@ The cable comes in at the far end, the nozzle end touches the machine. The barre
 
 **Overclock** on a totem travels with the plasma. Every injector fed from that totem's extractors, however far the cables run, is stronger: the speed-up above normal is multiplied by 1.25, 1.5, 1.75 or 2 by level, so a run that gives a machine twice its speed gives three times at Overclock IV. Plasma from a tank keeps the Overclock of the totem that filled it, and a projector cannot send it.
 
+## The Plasma Port
+
+**Page 1**  `[item shown] plasma_port`
+
+A *Plasma Port* is a plasma socket built into a machine. It takes the place of one casing on an Illyrium Crucible, Illyrium Refinery or Magnetic Centrifuge: the one in the middle of the back edge of the bottom layer. The machine works with or without it.
+
+**Page 2: Reading the gauges**
+
+Join a plasma cable to the violet socket at the back. Two glass gauges beside it fill with the plasma that arrives: at the violet mark the machine runs twice as fast (300 mB/t), at the top three times (500 mB/t).
+
+Plasma Injectors standing against the same machine add to what the port gets, up to the same top speed.
+
+**Page 3**  `[recipe] plasma_port`
+
 ## Letting Friends In
 
 **Page 1**
@@ -1167,7 +1181,13 @@ Controller at the bottom front centre. 12 Casing, 8 Lava Pylons, 2 Item Hatches,
 
 **Page 6**  `[recipe] illyrium_crucible`
 
-**Page 7**  `[recipe] alloy_yield_module`
+**Page 7: Faster with plasma**
+
+The crucible runs without plasma. To make it faster, put a Plasma Port in place of the casing in the middle of the back edge of its bottom layer, and join a plasma cable to the violet socket: twice as fast at 300 mB/t, three times at 500.
+
+A Plasma Injector against any of its blocks does the same.
+
+**Page 8**  `[recipe] alloy_yield_module`
 
 Up to three *Alloy Yield Modules* fit an Illyrium Crucible. Each adds one Illyrium Nugget to every alloy job: three nuggets become six with all three.
 
@@ -1189,7 +1209,13 @@ Controller at the bottom front centre. 8 Casing, 1 Core, 2 Tank Glass, 1 Item Ha
 
 **Page 4**  `[recipe] refinery_pump, illyrium_refinery`
 
-**Page 5**  `[recipe] refining_yield_module`
+**Page 5: Faster with plasma**
+
+The refinery runs without plasma. To make it faster, put a Plasma Port in place of the casing in the middle of the back edge of its bottom layer, and join a plasma cable to the violet socket: twice as fast at 300 mB/t, three times at 500.
+
+A Plasma Injector against any of its blocks does the same.
+
+**Page 6**  `[recipe] refining_yield_module`
 
 Up to three *Refining Yield Modules* fit an Illyrium Refinery. Each gives every job a one in six chance of a second Pure Illyrium Dust; three make it one in two.
 
@@ -1231,6 +1257,12 @@ Every layer draws power, and charging draws far more than separating.
 **Page 4**  `[recipe] centrifuge_casing, centrifuge_rotor`
 
 **Page 5**  `[recipe] centrifuge_power_port, magnetic_centrifuge`
+
+**Page 6: Faster with plasma**
+
+The centrifuge runs without plasma. To make it faster, put a Plasma Port in place of the casing in the middle of the back edge of its bottom layer, and join a plasma cable to the violet socket: twice as fast at 300 mB/t, three times at 500.
+
+A Plasma Injector against any of its blocks does the same.
 
 ## The Totem Forge
 

@@ -48,6 +48,12 @@ public final class PlasmaBoost {
         return rates.isEmpty() ? 500 : rates.get(rates.size() - 1);
     }
 
+    /** The mB/t at the first point of the curve, where a port's gauges have their mark. */
+    public static int markRate() {
+        List<? extends Integer> rates = BSPConfig.getOr(BSPConfig.INJECTOR_RATES, List.of(300, 500));
+        return rates.isEmpty() ? topRate() : rates.get(0);
+    }
+
     /** The strongest Overclock scale among the fed injectors that stand against {@code machine}'s blocks and point at it; 1.0 if none. */
     public static double scale(ServerLevel level, Iterable<BlockPos> machine) {
         double best = 1.0;

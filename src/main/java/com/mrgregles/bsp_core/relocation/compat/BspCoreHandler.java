@@ -150,6 +150,10 @@ public final class BspCoreHandler implements RelocationHandler {
         if (be instanceof MachinePortBlockEntity p && p.controller() != null && !com.mrgregles.bsp_core.relocation.RelocationHandlers.goes(box, p.controller())) {
             return String.format(cut, "machine");
         }
+        if (be instanceof com.mrgregles.bsp_core.plasma.PlasmaPortBlockEntity p && com.mrgregles.bsp_core.plasma.PlasmaPortBlock.inMachine(p.getBlockState())
+                && !com.mrgregles.bsp_core.relocation.RelocationHandlers.goes(box, com.mrgregles.bsp_core.plasma.PlasmaPortBlock.controller(at, p.getBlockState()))) {
+            return String.format(cut, "machine");
+        }
         if (be instanceof CoinFactoryBlockEntity f && f.isFormed()) {
             for (CoinFactoryBlockEntity.Part part : f.parts()) {
                 if (!com.mrgregles.bsp_core.relocation.RelocationHandlers.goes(box, part.pos())) {

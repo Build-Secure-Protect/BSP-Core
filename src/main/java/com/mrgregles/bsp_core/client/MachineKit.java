@@ -144,8 +144,8 @@ public final class MachineKit {
         if (notes != null) {
             draw(notes, place);
             notes = null;
-            for (Glass g : held) {
-                g.send();
+            for (Runnable g : held) {
+                g.run();
             }
             held.clear();
         }
@@ -256,14 +256,28 @@ public final class MachineKit {
         }
     }
 
-    private record Glass(MultiBufferSource buffers, Matrix4f at, Matrix3f normal, float x0, float y0, float z0, float x1, float y1, float z1, int rgb, float alpha) {
-        void send() {
+    /** A box of Wave Plasma, in its own moving texture as in the cables. A machine that draws one passes {@code true} to {@link #still(boolean)}. */
+    public void plasma(MultiBufferSource buffers, float x0, float y0, float z0, float x1, float y1, float z1) {
+        PoseStack at = new PoseStack();
+        at.last().pose().set(seen());
+        at.last().normal().set(pose.last().normal());
+        Runnable draw = () -> PlasmaRender.box(PlasmaRender.buffer(buffers), at, PlasmaRender.sprite(), x0, y0, z0, x1, y1, z1, 250, 240);
+        if (notes != null) {
+            held.add(draw);
+        } else {
+            draw.run();
+        }
+    }
+
+    private record Glass(MultiBufferSource buffers, Matrix4f at, Matrix3f normal, float x0, float y0, float z0, float x1, float y1, float z1, int rgb, float alpha) implements Runnable {
+        @Override
+        public void run() {
             translucent(buffers, at, normal, x0, y0, z0, x1, y1, z1, rgb, alpha);
         }
     }
 
     /** See-through parts waiting for {@link #finish}. */
-    private final java.util.List<Glass> held = new java.util.ArrayList<>(0);
+    private final java.util.List<Runnable> held = new java.util.ArrayList<>(0);
 
     private static void translucent(MultiBufferSource buffers, Matrix4f m, Matrix3f nm, float x0, float y0, float z0, float x1, float y1, float z1, int rgb, float alpha) {
         StoredMeshes.beforeGlass();

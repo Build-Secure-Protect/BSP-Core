@@ -202,6 +202,11 @@ public final class ModBlockEntities {
                     .of(com.mrgregles.bsp_core.plasma.PlasmaInjectorBlockEntity::new, ModBlocks.PLASMA_INJECTOR.get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.plasma.PlasmaPortBlockEntity>> PLASMA_PORT =
+            BLOCK_ENTITIES.register("plasma_port", () -> BlockEntityType.Builder
+                    .of(com.mrgregles.bsp_core.plasma.PlasmaPortBlockEntity::new, ModBlocks.PLASMA_PORT.get()).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_core.projector.TotemProjectorBlockEntity>> TOTEM_PROJECTOR =
             BLOCK_ENTITIES.register("totem_projector", () -> BlockEntityType.Builder
                     .of(com.mrgregles.bsp_core.projector.TotemProjectorBlockEntity::new, ModBlocks.TOTEM_PROJECTOR.get()).build(null));

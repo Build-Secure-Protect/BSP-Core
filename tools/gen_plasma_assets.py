@@ -270,6 +270,24 @@ def injector():
     return e
 
 
+# ----------------------------------------------------------------------------- port: a casing with a socket and two gauges
+def port():
+    """Model points north: the socket and the gauges on z 0. A casing cube (frame bars round sunk plates); the front holds the violet-rimmed
+    socket between two empty glass gauges with a violet band where the speed curve has its first point. In a machine the machine's
+    renderer draws the port instead (PlasmaPortDraw)."""
+    e = [mbox([0.6, 0.6, 1.6], [15.4, 15.4, 15.4], "mid")]
+    for a in (0, 14.4):
+        for b in (0, 14.4):
+            e += [mbox([a, b, 0], [a + 1.6, b + 1.6, 16], "hull2"), mbox([a, 1.6, b], [a + 1.6, 14.4, b + 1.6], "hull2"), mbox([1.6, a, b], [14.4, a + 1.6, b + 1.6], "hull2")]
+    e += [mbox([4.6, 4.6, 0.8], [11.4, 11.4, 1.6], "hull"), mbox([5.4, 5.4, 0.2], [10.6, 6.2, 0.8], "violet"), mbox([5.4, 9.8, 0.2], [10.6, 10.6, 0.8], "violet"),
+          mbox([5.4, 6.2, 0.2], [6.2, 9.8, 0.8], "violet"), mbox([9.8, 6.2, 0.2], [10.6, 9.8, 0.8], "violet"), mbox([6.2, 6.2, 0.6], [9.8, 9.8, 0.8], "hull")]
+    for x in (3.1, 12.9):
+        e += [mbox([x - 1.2, 2.4, 0.2], [x + 1.2, 3, 1.6], "trim"), mbox([x - 1.2, 13, 0.2], [x + 1.2, 13.6, 1.6], "trim"), mbox([x - 0.9, 3, 0.5], [x + 0.9, 13, 1.6], "hull"),
+              mbox([x - 0.7, 3.6, 0.4], [x - 0.4, 12.4, 0.5], "panel"),  # empty glass: dark, with a highlight. See-through glass this close to the plate behind it would tear holes in it
+              mbox([x - 1.1, 8.8, 0.3], [x + 1.1, 9.2, 1.6], "violet")]
+    return e
+
+
 # ----------------------------------------------------------------------------- charger: the open cradle
 def charger():
     e = [mbox([0, 0, 0], [16, 2, 16], "hull2"), mbox([0, 2, 12], [16, 16, 16], "hull2"), mbox([0, 2, 4], [3, 11, 16], "hull2"), mbox([13, 2, 4], [16, 11, 16], "hull2"), mbox([3, 13, 8], [13, 15, 14], "hull2"),
@@ -425,12 +443,26 @@ def main():
     write(ASSETS / "models/item/battery_charger.json", model(charger(), PLASMA))
     loot("battery_charger")
     injector_tex = dict(PLASMA, glass="bsp_core:block/tank_glass")
-    write(ASSETS / "models/block/plasma_injector.json", model(injector(), injector_tex, gui=False))
+
+    def glazed(elements, gui=True):
+        """An injector model, its glass see-through: in the cutout layer it would hide the plasma behind it."""
+        m = model(elements, injector_tex, gui=gui)
+        m["render_type"] = "minecraft:translucent"
+        return m
+
+    write(ASSETS / "models/block/plasma_injector.json", glazed(injector(), gui=False))
     write(ASSETS / "blockstates/plasma_injector.json", {"variants": {"facing=north": {"model": "bsp_core:block/plasma_injector"}, "facing=east": {"model": "bsp_core:block/plasma_injector", "y": 90},
                                                                      "facing=south": {"model": "bsp_core:block/plasma_injector", "y": 180}, "facing=west": {"model": "bsp_core:block/plasma_injector", "y": 270},
                                                                      "facing=down": {"model": "bsp_core:block/plasma_injector", "x": 90}, "facing=up": {"model": "bsp_core:block/plasma_injector", "x": 270}}})
-    write(ASSETS / "models/item/plasma_injector.json", model(injector(), injector_tex))
+    write(ASSETS / "models/item/plasma_injector.json", glazed(injector()))
     loot("plasma_injector")
+    write(ASSETS / "models/block/plasma_port.json", model(port(), PLASMA, gui=False))
+    write(ASSETS / "blockstates/plasma_port.json", {"variants": {"facing=north": {"model": "bsp_core:block/plasma_port"}, "facing=east": {"model": "bsp_core:block/plasma_port", "y": 90},
+                                                                 "facing=south": {"model": "bsp_core:block/plasma_port", "y": 180}, "facing=west": {"model": "bsp_core:block/plasma_port", "y": 270}}})
+    write(ASSETS / "models/item/plasma_port.json", model(port(), PLASMA))
+    loot("plasma_port")
+    write(DATA / "bsp_core/recipes/plasma_port.json", {"type": "minecraft:crafting_shapeless", "category": "misc",
+                                                       "ingredients": [{"item": "bsp_core:plasma_injector"}, {"item": "bsp_core:illyrium_casing"}], "result": {"item": "bsp_core:plasma_port"}})
     for name, colour in CELLS.items():
         write_png(ASSETS / f"textures/item/{name}.png", 16, 16, cell_sprite(colour))
         item_model(name)
@@ -477,7 +509,7 @@ def main():
     loot("plasma_valve")
     for name in ("plasma_extractor", "plasma_interface", "plasma_repeater"):
         loot(name)
-    for tag, blocks in (("mineable/pickaxe", ["plasma_extractor", "plasma_interface", "plasma_repeater", "plasma_valve", "battery_charger", "projector_base", "plasma_injector"] + list(TIERS)), ("needs_iron_tool", ["plasma_extractor", "plasma_interface", "plasma_valve", "battery_charger", "projector_base", "plasma_injector"])):
+    for tag, blocks in (("mineable/pickaxe", ["plasma_extractor", "plasma_interface", "plasma_repeater", "plasma_valve", "battery_charger", "projector_base", "plasma_injector", "plasma_port"] + list(TIERS)), ("needs_iron_tool", ["plasma_extractor", "plasma_interface", "plasma_valve", "battery_charger", "projector_base", "plasma_injector", "plasma_port"])):
         path = DATA / f"minecraft/tags/blocks/{tag}.json"
         data = json.loads(path.read_text())
         data["values"] = [v for v in data["values"] if v != "bsp_core:totem_generator"]
