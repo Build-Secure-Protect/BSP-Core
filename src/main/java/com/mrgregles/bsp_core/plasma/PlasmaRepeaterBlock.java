@@ -31,7 +31,7 @@ public class PlasmaRepeaterBlock extends Block implements net.minecraft.world.le
     private static final VoxelShape X = Block.box(0, 3.5, 3.5, 16, 12.5, 12.5), Y = Block.box(3.5, 0, 3.5, 12.5, 16, 12.5), Z = Block.box(3.5, 3.5, 0, 12.5, 12.5, 16);
 
     public PlasmaRepeaterBlock() {
-        super(Properties.of().mapColor(MapColor.COLOR_ORANGE).requiresCorrectToolForDrops().strength(2.5F, 6.0F).sound(SoundType.COPPER).noOcclusion());
+        super(Properties.of().mapColor(MapColor.COLOR_ORANGE).requiresCorrectToolForDrops().strength(2.5F, 6.0F).sound(SoundType.COPPER).noOcclusion().forceSolidOn());
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.EAST));
     }
 

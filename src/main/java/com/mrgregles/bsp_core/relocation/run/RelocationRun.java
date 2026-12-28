@@ -57,7 +57,12 @@ public final class RelocationRun {
     public enum Why { NOT_HERE, NOT_ALLOWED, COOLDOWN, BUSY, NO_TARGET, REGION, ENERGY, PLASMA, ANCHORS, LANDING,
         PYLONS, BEACON_GONE, STEAL, SIGNAL_LOST, CANCELLED, ENGINE, BACKUP }
 
-    public record Reason(Why why, long value) {}
+    /** {@code detail}: what stopped it, a sentence of the move engine's or a mod's; empty when {@code why} says it all. */
+    public record Reason(Why why, long value, String detail) {
+        public Reason(Why why, long value) {
+            this(why, value, "");
+        }
+    }
 
     public final ServerLevel level;
     public final BlockPos core;
@@ -71,6 +76,10 @@ public final class RelocationRun {
     private long paidFE, paidMB, counted;
     /** What really left the cells and reservoirs for it (a far one gives twice what counts): what a cancel or a restart gives back from. */
     private long takenFE, takenMB;
+    /** What the last stop gave back, and of how much that was paid. */
+    public record Back(long fe, long ofFE, long mb, long ofMB) {}
+    @Nullable
+    private Back back;
     /** The game time of the last start that got as far as its checks: at most one a second from a player or a trigger (review A5.4). */
     private long triedAt = Long.MIN_VALUE;
     public static final int WALK_WAIT = 200;
@@ -157,6 +166,7 @@ public final class RelocationRun {
 
     private Reason refuse(Why w, long v) {
         last = new Reason(w, v);
+        back = null; // an earlier try's figures
         return last;
     }
 
@@ -195,6 +205,7 @@ public final class RelocationRun {
         check = LandingChecks.start(level, core, to);
         state = State.CHECKING;
         last = null;
+        back = null;
         return null;
     }
 
@@ -228,9 +239,12 @@ public final class RelocationRun {
         }
         // RL-16 S4: what the move engine itself would refuse is refused before anything is paid
         ServerLevel toLevel = level.getServer().getLevel(to.dimension());
-        if (toLevel != null && BlockMover.refusal(level, regionBox(), toLevel, to.pos().subtract(core),
-                new com.mrgregles.bsp_core.relocation.Mask(be.region(), core, be.facing())) != null) {
-            return refuse(Why.ENGINE, 0);
+        String no = toLevel == null ? null : BlockMover.refusal(level, regionBox(), toLevel, to.pos().subtract(core),
+                new com.mrgregles.bsp_core.relocation.Mask(be.region(), core, be.facing()));
+        if (no != null) {
+            refuse(Why.ENGINE, 0);
+            last = new Reason(Why.ENGINE, 0, no);
+            return last;
         }
         return null;
     }
@@ -473,9 +487,17 @@ public final class RelocationRun {
         return mb - Math.max(0, left);
     }
 
-    /** Gives back {@code fe} and {@code mb} to the core's cells and reservoirs, as far as they have room. */
-    private void refund(long fe, long mb) {
+    /** What the last stop gave back; null when nothing was paid, or a new try has begun. */
+    @Nullable
+    public Back back() {
+        return back;
+    }
+
+    /** Gives back {@code fe} and {@code mb}, of what was paid, to the core's cells and reservoirs, as far as they have room; {@link #back()} says how much that was. */
+    private void refund(long fe, long mb, long paidFE, long paidMB) {
         CoreStructure s = CoreStructures.last(level, core);
+        long wantFE = fe, wantMB = mb;
+        back = paidFE > 0 || paidMB > 0 ? new Back(0, paidFE, 0, paidMB) : null;
         if (s == null) {
             return;
         }
@@ -489,13 +511,16 @@ public final class RelocationRun {
                 mb -= r.fill((int) Math.min(Integer.MAX_VALUE, mb));
             }
         }
+        if (back != null) {
+            back = new Back(wantFE - fe, paidFE, wantMB - mb, paidMB);
+        }
     }
 
     /** Stops a check or a charge: half the energy and plasma back (Q34); with {@code damage}, blocks break (Q31). */
     void cancel(Reason why, boolean damage, @Nullable RandomSource random) {
         endEffects("IDLE");
         if (state == State.CHARGING) {
-            refund(takenFE / 2, takenMB / 2);
+            refund(takenFE / 2, takenMB / 2, takenFE, takenMB);
             broken.clear();
             if (damage) {
                 CoreStructure s = CoreStructures.last(level, core);
@@ -531,7 +556,7 @@ public final class RelocationRun {
         RelocationCoreBlockEntity be = be();
         if (state == State.IDLE && be != null && (be.paidFE > 0 || be.paidMB > 0) && CoreStructures.get(level, core) != null
                 && !CoreStructures.get(level, core).partial()) { // RL-A9h: into every cell of the machine, once its chunks are loaded
-            refund(be.paidFE, be.paidMB);
+            refund(be.paidFE, be.paidMB, be.paidFE, be.paidMB);
             clearPaid();
         }
     }
@@ -630,7 +655,7 @@ public final class RelocationRun {
         if (no != null) {
             putBeacon(to, beacon, beaconState, beaconName, beaconPlacer); // not the team's doing: the beacon goes back
             BSPCore.LOGGER.warn("Base Teleporter at {} could not jump: {}", core, no);
-            cancel(new Reason(Why.ENGINE, 0), false, null); // RL-16 S4: half back, as any cancel (most refusals are caught before paying)
+            cancel(new Reason(Why.ENGINE, 0, no), false, null); // RL-16 S4: half back, as any cancel (most refusals are caught before paying)
             return;
         }
         endEffects("MOVING");
@@ -682,7 +707,7 @@ public final class RelocationRun {
                             still.setChanged();
                             refundAfterRestart(); // all of it; now, or once the machine's chunks are there
                         }
-                        this.last = new Reason(m.backupFailed() ? Why.BACKUP : Why.ENGINE, 0);
+                        this.last = new Reason(m.backupFailed() ? Why.BACKUP : Why.ENGINE, 0, m.refusal() == null ? "" : m.refusal());
                     }
                 }).owner(be.owner());
     }

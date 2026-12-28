@@ -42,11 +42,53 @@ public class PlasmaNetworkGameTests {
     }
 
     /** An owned totem on an extractor at {@code at}, and an interface on side {@code out} of it. */
+    private static final List<BlockPos> TOTEMS = new ArrayList<>();
+
+    /** The totems these tests put down go once all of them ran: a base can't land near one, so a jump tested beside them later would fail. */
+    @net.minecraft.gametest.framework.AfterBatch(batch = BATCH)
+    public static void takeTotemsAway(net.minecraft.server.level.ServerLevel level) {
+        for (BlockPos p : TOTEMS) {
+            if (level.getBlockEntity(p) instanceof ShatterTotemBlockEntity totem) {
+                totem.setOwner(null); // not sent back to its made-up owner
+                level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+        BSPCore.LOGGER.info("GameTest: {} totems of the plasma tests taken away", TOTEMS.size());
+        TOTEMS.clear();
+    }
+
+    /**
+     * Barriers round the test space where nothing stands yet: the test world is ordinary ground, and water from a pool beside or above the
+     * place cleared for a test runs in and washes its cables away. They stand inside that space, so the next test there clears them.
+     */
+    private static void keepDry(GameTestHelper h) {
+        for (int a = 0; a <= 23; a++) {
+            for (int b = 0; b <= 23; b++) {
+                dry(h, new BlockPos(a, 9, b));
+                if (b >= 1 && b < 9) {
+                    dry(h, new BlockPos(a, b, 0));
+                    dry(h, new BlockPos(a, b, 23));
+                    dry(h, new BlockPos(0, b, a));
+                    dry(h, new BlockPos(23, b, a));
+                }
+            }
+        }
+    }
+
+    private static void dry(GameTestHelper h, BlockPos p) {
+        var there = h.getBlockState(p);
+        if (there.isAir() || there.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
+            h.setBlock(p, net.minecraft.world.level.block.Blocks.BARRIER);
+        }
+    }
+
     private static void source(GameTestHelper h, BlockPos at, Direction out, int output, String owner) {
+        keepDry(h);
         h.setBlock(at, ModBlocks.PLASMA_EXTRACTOR.get());
         h.setBlock(at.above(), ModBlocks.SHATTER_TOTEM.get());
         ShatterTotemBlockEntity totem = (ShatterTotemBlockEntity) h.getBlockEntity(at.above());
         totem.setOwner(new TotemOwner(UUID.nameUUIDFromBytes(owner.getBytes()), owner));
+        TOTEMS.add(h.absolutePos(at.above()));
         totem.setUpgradeLevel(TotemUpgrades.Buff.OUTPUT, output);
         h.setBlock(at.relative(out), ModBlocks.PLASMA_INTERFACE.get());
     }
@@ -680,6 +722,37 @@ public class PlasmaNetworkGameTests {
                 })
                 .thenWaitUntil(() -> check(rate(h, a) + rate(h, b) > 400, "with better cable the way round is used as well: " + rate(h, a) + ", " + rate(h, b)))
                 .thenSucceed();
+    }
+
+    /** Running water goes round every part of a plasma line, and every other solid block of ours: none is washed away. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public static void plasma_lines_stand_in_running_water(GameTestHelper h) {
+        keepDry(h);
+        List<String> weak = new ArrayList<>(), others = new ArrayList<>();
+        for (var e : net.minecraftforge.registries.ForgeRegistries.BLOCKS.getEntries()) {
+            var block = e.getValue();
+            if (!e.getKey().location().getNamespace().equals(BSPCore.MODID) || block instanceof net.minecraft.world.level.block.LiquidBlock || block instanceof net.minecraft.world.level.block.LiquidBlockContainer
+                    || block.getStateDefinition().getPossibleStates().stream().allMatch(net.minecraft.world.level.block.state.BlockState::blocksMotion)) {
+                continue;
+            }
+            (block instanceof com.mrgregles.bsp_core.projector.TotemCableBlock || block.getClass().getPackageName().endsWith(".plasma") ? weak : others).add(e.getKey().location().getPath());
+        }
+        BSPCore.LOGGER.info("GameTest: plasma parts water washes away: {}; other blocks: {}", weak, others);
+        BlockPos at = new BlockPos(4, 2, 4), rep = at.east(3);
+        h.setBlock(at.below(), net.minecraft.world.level.block.Blocks.STONE);
+        h.setBlock(rep.below(), net.minecraft.world.level.block.Blocks.STONE);
+        h.setBlock(at, cable(Kind.TETRIUM));
+        repeater(h, rep, Direction.EAST);
+        h.setBlock(at.above(), net.minecraft.world.level.block.Blocks.WATER);
+        h.setBlock(rep.above(), net.minecraft.world.level.block.Blocks.WATER);
+        h.startSequence().thenIdle(60).thenExecute(() -> {
+            check(h.getBlockState(at).getBlock() instanceof com.mrgregles.bsp_core.projector.TotemCableBlock, "the cable stands: " + h.getBlockState(at));
+            check(h.getBlockState(rep).is(ModBlocks.PLASMA_REPEATER.get()), "the repeater stands: " + h.getBlockState(rep));
+            check(weak.isEmpty(), "no plasma part gives way: " + weak);
+            check(others.isEmpty(), "nor any other block of ours: " + others);
+            h.setBlock(at.above(), net.minecraft.world.level.block.Blocks.AIR);
+            h.setBlock(rep.above(), net.minecraft.world.level.block.Blocks.AIR);
+        }).thenSucceed();
     }
 
     private static void repeater(GameTestHelper h, BlockPos at, Direction out) {

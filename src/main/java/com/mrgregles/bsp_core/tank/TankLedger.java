@@ -182,14 +182,22 @@ public class TankLedger extends SavedData {
 
     /**
      * Dormant tanks whose standing shell blocks went with a relocation (now at their new place in {@code there}) follow it, and the
-     * Anchor totem their plasma carried follows a moved totem. Returns how many tanks moved.
+     * Anchor totem their plasma carried follows a moved totem. One that went to another world leaves this world's list for that one's.
+     * Returns how many tanks moved.
      */
     public int relocate(com.mrgregles.bsp_core.relocation.Shift shift, ServerLevel there) {
         int n = 0;
-        for (Entry e : entries) {
+        TankLedger other = get(there);
+        for (Iterator<Entry> it = entries.iterator(); it.hasNext(); ) {
+            Entry e = it.next();
             if (e.shell().stream().anyMatch(p -> shift.covers(p) && there.getBlockState(shift.apply(p)).getBlock() instanceof TankBlock)) {
                 e.min = shift.apply(e.min);
                 n++;
+                if (other != this) {
+                    it.remove();
+                    other.entries.add(e);
+                    other.setDirty();
+                }
             }
             if (e.anchor != null && shift.covers(e.anchor.totem())) {
                 e.anchor = new com.mrgregles.bsp_core.plasma.Anchor(shift.apply(e.anchor.totem()), e.anchor.owner(), e.anchor.editors());

@@ -78,7 +78,9 @@ public final class RollbackPreview {
         RollbackPreview p = new RollbackPreview(server, id, undo, done);
         p.refused = undo ? Restorer.undoRefusal(server, id) : Restorer.rollbackRefusal(server, id);
         if (p.refused == null) {
-            p.goesOn = Backups.journal(server, id).state.unfinished();
+            RelocationJournal j = Backups.journal(server, id);
+            p.goesOn = j.state.unfinished();
+            p.failed = j.handlerErrors();
         }
         if (p.refused != null || p.goesOn) {
             done.accept(p);
@@ -239,6 +241,9 @@ public final class RollbackPreview {
         };
     }
 
+    /** What the record says mods could not do. */
+    private List<String> failed = List.of();
+
     /** For staff: what it does, in sentences; how to go on is the caller's to say. */
     public List<String> lines() {
         List<String> out = new ArrayList<>();
@@ -279,6 +284,9 @@ public final class RollbackPreview {
             out.add(linked + " linked storages share what is in them with other places: they come back linked, and their contents stay as they are now.");
         }
         out.addAll(warnings);
+        if (!failed.isEmpty()) {
+            out.add("Mods that failed in the jump, or as it was put back since: " + String.join("; ", failed) + ".");
+        }
         if (!notCovered.isEmpty()) {
             Map<String, Long> n = new TreeMap<>();
             notCovered.forEach((k, v) -> n.put(k, (long) v));

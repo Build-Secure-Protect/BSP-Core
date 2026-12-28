@@ -87,14 +87,6 @@ public final class BspCoreHandler implements RelocationHandler {
         if (why != null) {
             return why;
         }
-        if (!from.dimension().equals(to.dimension())) {
-            // a Plasma Tank's record is kept per world (TankLedger): it cannot cross yet (RL-9b)
-            BlockPos tank = com.mrgregles.bsp_core.relocation.RelocationHandlers.find(level, from,
-                    st -> st.getBlock() instanceof com.mrgregles.bsp_core.tank.TankBlock || st.getBlock() instanceof com.mrgregles.bsp_core.tank.TankExtractorBlock);
-            if (tank != null) {
-                return "The Plasma Tank at " + tank.toShortString() + " cannot move to another world yet.";
-            }
-        }
         for (BlockEntity be : blockEntities(level, from)) {
             why = blockEntity(be, from);
             if (why != null) {
@@ -129,10 +121,10 @@ public final class BspCoreHandler implements RelocationHandler {
     private static String blockEntity(BlockEntity be, Box box) {
         BlockPos at = be.getBlockPos();
         if (be instanceof ShatterTotemBlockEntity t && t.getSteal().isPresent()) {
-            return "The Shatter Totem at " + at.toShortString() + " is being stolen.";
+            return "The Shatter Totem at " + com.mrgregles.bsp_core.compat.BspMobileBridge.world(be.getLevel(), at).toShortString() + " is being stolen.";
         }
         if (be instanceof TotemForgeBlockEntity f && f.stealing()) {
-            return "The Totem Forge at " + at.toShortString() + " is being stolen.";
+            return "The Totem Forge at " + com.mrgregles.bsp_core.compat.BspMobileBridge.world(be.getLevel(), at).toShortString() + " is being stolen.";
         }
         String cut = "The %s at " + at.toShortString() + " is cut by the edge of the box: move all of it or none.";
         if (be instanceof TankPartBlockEntity p && p.master() != null) {

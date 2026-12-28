@@ -540,8 +540,9 @@ public class CoinVaultBlockEntity extends BlockEntity {
         pickTotal = pickLeft = pickSeconds() * 20;
         player.displayClientMessage(Component.translatable("message.bsp_core.vault.pick_started", ownerName, pickSeconds()).withStyle(ChatFormatting.GOLD), false);
         if (alarm > 0) {
+            BlockPos at = com.mrgregles.bsp_core.compat.BspMobileBridge.world(sl, worldPosition); // aboard a construct: where that is
             warnKeyholders(sl, Component.translatable("message.bsp_core.vault.alarm", player.getGameProfile().getName(),
-                    worldPosition.getX(), worldPosition.getY(), worldPosition.getZ()).withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+                    at.getX(), at.getY(), at.getZ()).withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
         }
         BSPCore.LOGGER.info("{} started lockpicking {}'s vault at {}", player.getGameProfile().getName(), ownerName, worldPosition);
     }

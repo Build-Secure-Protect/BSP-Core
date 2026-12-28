@@ -79,7 +79,7 @@ public class RelocationFollowGameTests {
     }
 
     /** A 3 x 3 x 3 Plasma Tank with 5,000 mB, its lowest corner at {@code o}. */
-    private static void tank(GameTestHelper h, BlockPos o) {
+    static void tank(GameTestHelper h, BlockPos o) {
         for (BlockPos p : BlockPos.betweenClosed(o, o.offset(2, 2, 2))) {
             int edges = (p.getX() != o.getX() + 1 ? 1 : 0) + (p.getY() != o.getY() + 1 ? 1 : 0) + (p.getZ() != o.getZ() + 1 ? 1 : 0);
             if (edges > 0) {
@@ -209,12 +209,14 @@ public class RelocationFollowGameTests {
         check(why != null && why.contains("admin block"), "the whole box is refused: " + why);
         why = RelocationHandlers.refusal(level, b, b.offset(EAST), ball);
         check(why == null, "the sphere is not: " + why);
-        h.setBlock(corner, ModBlocks.TANK_CASING.get());
-        Box there = new Box(Level.NETHER, b.min(), b.max());
-        why = RelocationHandlers.refusal(level, b, there);
-        check(why != null && why.contains("Plasma Tank"), "to another world the whole box is refused: " + why);
-        why = RelocationHandlers.refusal(level, b, there, ball);
-        check(why == null, "the sphere is not: " + why);
+        if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism")) { // a mod whose blocks stay in one world
+            h.setBlock(corner, RiftPipeGameTests.block("mekanism:dynamic_tank"));
+            Box there = new Box(Level.NETHER, b.min(), b.max());
+            why = RelocationHandlers.refusal(level, b, there);
+            check(why != null && why.contains("another world"), "to another world the whole box is refused: " + why);
+            why = RelocationHandlers.refusal(level, b, there, ball);
+            check(why == null, "the sphere is not: " + why);
+        }
         h.setBlock(corner, Blocks.SPONGE);
         var was = BSPConfig.RELOCATION_NOT_SAFE.get();
         boolean[] goes = new boolean[2];

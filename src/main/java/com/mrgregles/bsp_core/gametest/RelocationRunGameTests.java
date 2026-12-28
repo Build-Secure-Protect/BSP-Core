@@ -793,6 +793,8 @@ public class RelocationRunGameTests {
                 .thenExecute(() -> {
                     RelocationRun.Reason r = RelocationRuns.start(h.getLevel(), h.absolutePos(CORE), null, target(h));
                     check(r != null && r.why() == RelocationRun.Why.ENGINE, "a block the engine never moves refuses the start: " + r);
+                    String said = com.mrgregles.bsp_core.relocation.screen.CoreView.build(h.getLevel(), h.absolutePos(CORE)).getString("Detail");
+                    check(said.contains("Command Block at") || said.contains("command_block"), "the screen says which: " + said);
                     check(cell(h).getEnergyStored() == 1_000_000 && res(h).stored() == 10_000, "nothing paid");
                     h.setBlock(command, Blocks.AIR);
                     forget(h);
@@ -816,13 +818,48 @@ public class RelocationRunGameTests {
                 .thenWaitUntil(() -> check(run(h).state() == RelocationRun.State.IDLE && run(h).last() != null, "the jump ends: " + run(h).state()))
                 .thenExecute(() -> {
                     check(run(h).last().why() == RelocationRun.Why.ENGINE, "refused by the engine at the jump: " + run(h).last());
+                    String said = com.mrgregles.bsp_core.relocation.screen.CoreView.build(h.getLevel(), h.absolutePos(CORE)).getString("Detail");
+                    check(said.contains("Command Block at") || said.contains("command_block"), "the screen says which: " + said);
                     // 10 blocks at the start and the 11th at the jump: 11,000 FE and 110 mB paid, half back
                     check(cell(h).getEnergyStored() == 1_000_000 - 5_500, "half of 11,000 FE back: " + cell(h).getEnergyStored());
                     check(res(h).stored() == 10_000 - 55, "half of 110 mB back: " + res(h).stored());
+                    gaveBack(h, 5_500, 11_000, 55, 110);
                     check(h.getBlockEntity(BEACON) instanceof LandingBeaconBlockEntity b && "Hill Fort".equals(b.name()) && owner.equals(b.placer()),
                             "the beacon stands again with its name and placer");
                     check(BeaconLedger.get(h.getLevel().getServer()).at(target(h)) != null, "and is listed again");
                     h.setBlock(command, Blocks.AIR);
+                    forget(h);
+                })
+                .thenSucceed();
+    }
+
+    /** What the core's screen says came back, of what was paid. */
+    private static void gaveBack(GameTestHelper h, long fe, long ofFE, long mb, long ofMB) {
+        var v = com.mrgregles.bsp_core.relocation.screen.CoreView.build(h.getLevel(), h.absolutePos(CORE));
+        check(v.contains("Back"), "the screen says what came back");
+        var b = v.getCompound("Back");
+        check(b.getLong("FE") == fe && b.getLong("OfFE") == ofFE && b.getLong("MB") == mb && b.getLong("OfMB") == ofMB, "what really came back: " + b);
+    }
+
+    /** Only what the cells and reservoirs had room for came back, and the screen says that; a new try clears it. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
+    public static void relocation_the_screen_says_what_really_came_back(GameTestHelper h) {
+        machine(h, UUID.randomUUID(), true);
+        h.startSequence()
+                .thenWaitUntil(() -> ready(h))
+                .thenExecute(() -> begins(h, RelocationRuns.start(h.getLevel(), h.absolutePos(CORE), null, target(h))))
+                .thenWaitUntil(() -> check(run(h).state() == RelocationRun.State.CHARGING, "charging: " + run(h).state()))
+                .thenExecute(() -> {
+                    check(!com.mrgregles.bsp_core.relocation.screen.CoreView.build(h.getLevel(), h.absolutePos(CORE)).contains("Back"), "nothing came back yet");
+                    int full = cell(h).getMaxEnergyStored();
+                    while (cell(h).getEnergyStored() < full - 1_000 && cell(h).receiveEnergy(full - 1_000 - cell(h).getEnergyStored(), false) > 0) {
+                        // topped up meanwhile: 1,000 FE of room is left
+                    }
+                    check(cell(h).getEnergyStored() == full - 1_000, "room for 1,000: " + cell(h).getEnergyStored() + " of " + full);
+                    RelocationRuns.cancel(h.getLevel(), h.absolutePos(CORE));
+                    gaveBack(h, 1_000, 10_000, 50, 100);
+                    RelocationRuns.start(h.getLevel(), h.absolutePos(CORE), null, null);
+                    check(!com.mrgregles.bsp_core.relocation.screen.CoreView.build(h.getLevel(), h.absolutePos(CORE)).contains("Back"), "a new try: the old figures go");
                     forget(h);
                 })
                 .thenSucceed();

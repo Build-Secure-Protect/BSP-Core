@@ -333,6 +333,13 @@ public class RelocationCoreScreen extends Screen {
         if (v.contains("Last")) {
             CompoundTag l = v.getCompound("Last");
             yy += CashMachine.wrap(g, font, tr("why." + l.getString("K").toLowerCase(java.util.Locale.ROOT), num(l.getLong("V"))), x, yy, w, BAD & 0xFFFFFF) + 3;
+            if (v.contains("Detail")) { // which block or mod stopped it
+                yy += CashMachine.wrap(g, font, Component.literal(v.getString("Detail")), x, yy, w, BAD & 0xFFFFFF) + 3;
+            }
+        }
+        if (v.contains("Back")) {
+            CompoundTag b = v.getCompound("Back");
+            yy += CashMachine.wrap(g, font, tr("given_back", num(b.getLong("FE")), num(b.getLong("OfFE")), num(b.getLong("MB")), num(b.getLong("OfMB"))), x, yy, w, TQ & 0xFFFFFF) + 3;
         }
         if (v.contains("MoveErrors")) {
             yy += CashMachine.wrap(g, font, tr("move_errors", v.getString("MoveErrors"), v.getString("MoveBackup")), x, yy, w, BAD & 0xFFFFFF) + 3;

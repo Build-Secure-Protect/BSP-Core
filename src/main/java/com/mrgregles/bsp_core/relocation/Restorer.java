@@ -1054,7 +1054,7 @@ public final class Restorer {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int i = 0; i < (int) from.volume(); i++) {
             from.pos(i, at);
-            if (inShape(at) && !free(level.getBlockState(at)) && !fellIn(level.getBlockState(at)) && !(inPlace && level.getBlockState(at).is(origin.state(i).getBlock())) && (ground == null || !level.getBlockState(at).is(ground.state(i).getBlock()))) {
+            if (inShape(at) && !open(level.getBlockState(at)) && !(inPlace && level.getBlockState(at).is(origin.state(i).getBlock())) && (ground == null || !level.getBlockState(at).is(ground.state(i).getBlock()))) {
                 built.add(at.immutable());
             }
         }
@@ -1286,7 +1286,12 @@ public final class Restorer {
         return RawBlocks.empty(s) || s.canBeReplaced() && !s.hasBlockEntity();
     }
 
-    /** Sand or gravel, which falls into the hole a base leaves: ground, so a rollback replaces it without asking (it is in the undo copy). */
+    /** Whether the base's block may come home here without asking: nothing was built in the way. */
+    private static boolean open(BlockState s) {
+        return free(s) || fellIn(s);
+    }
+
+    /** Sand or gravel, which falls into the hole a base leaves: ground, so it is replaced without asking (a rollback has it in the undo copy). */
     private static boolean fellIn(BlockState s) {
         return s.getBlock() instanceof net.minecraft.world.level.block.Fallable && !s.hasBlockEntity()
                 && (s.is(net.minecraftforge.common.Tags.Blocks.SAND) || s.is(net.minecraftforge.common.Tags.Blocks.GRAVEL));
@@ -1377,7 +1382,7 @@ public final class Restorer {
             }
             BlockState l = toLevel.getBlockState(there);
             if (RawBlocks.empty(b)) {
-                if (placedAll && !RawBlocks.empty(l) && l != lb && free(level.getBlockState(here))) {
+                if (placedAll && !RawBlocks.empty(l) && l != lb && open(level.getBlockState(here))) {
                     // RL-A3: after a finished move the region at the landing is the base: what stands there now comes home
                     bringHome(i, here, there, l, lb);
                     restored.set(i);
@@ -1400,7 +1405,7 @@ public final class Restorer {
                 home.add(there.asLong()); // never moved, or moved back by an earlier run that stopped
                 continue;
             }
-            if (!free(level.getBlockState(here))) {
+            if (!open(level.getBlockState(here))) {
                 keep(here); // built over since the move: the base's block stays at the landing, if it is there
                 continue;
             }
@@ -1517,10 +1522,7 @@ public final class Restorer {
             }
             errors.addAll(0, handlerErrors);
             handlerErrors = errors;
-            if (!errors.isEmpty()) {
-                journal.step(RelocationJournal.State.RESTORING, "handler errors: " + String.join("; ", errors));
-                Backups.writeJournalOrLog(level.getServer(), journal);
-            }
+            noteErrors();
             cursor = 0;
             phase = Phase.ENTITIES;
         }
@@ -1539,6 +1541,18 @@ public final class Restorer {
         fromLanding.set(i);
         report.movedBack++;
         home.add(there.asLong());
+    }
+
+    private int noted;
+
+    /** Writes the errors since the last call into the move's record. */
+    private void noteErrors() {
+        handlerErrors = RelocationHandlers.heard(handlerErrors);
+        if (handlerErrors.size() > noted) {
+            journal.step(RelocationJournal.State.RESTORING, RelocationJournal.ERRORS + String.join("; ", handlerErrors.subList(noted, handlerErrors.size())));
+            Backups.writeJournalOrLog(level.getServer(), journal);
+            noted = handlerErrors.size();
+        }
     }
 
     private void landing(int max) {
@@ -1569,10 +1583,9 @@ public final class Restorer {
                 if (!errors.isEmpty()) {
                     handlerErrors = new ArrayList<>(handlerErrors);
                     handlerErrors.addAll(errors);
-                    journal.step(RelocationJournal.State.RESTORING, "handler errors: " + String.join("; ", errors));
-                    Backups.writeJournalOrLog(level.getServer(), journal);
                 }
             }
+            noteErrors();
             phase = Phase.WAKE;
         }
     }
@@ -1720,6 +1733,7 @@ public final class Restorer {
             RawBlocks.set(in, chunk, pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         }
         RawBlocks.set(in, chunk, pos, state);
+        handlerErrors = RelocationHandlers.heard(handlerErrors); // a mod that failed as its block was lifted here
         if (!state.hasBlockEntity() && chunk.getBlockEntities().containsKey(pos)) {
             in.removeBlockEntity(pos); // FR-7: one a mod's broken block left behind (Ender IO's painted stairs)
         }

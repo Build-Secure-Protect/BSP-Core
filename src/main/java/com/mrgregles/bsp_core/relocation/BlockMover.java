@@ -263,7 +263,7 @@ public final class BlockMover {
         return refusal;
     }
 
-    /** Errors the handlers hit after building (the move went on). */
+    /** Errors the handlers hit as the blocks were lifted and after building (the move went on). */
     public List<String> handlerErrors() {
         return handlerErrors;
     }
@@ -634,6 +634,7 @@ public final class BlockMover {
         }
         poiClaims = PoiClaims.read(level, from, mask == null ? null : mask::test);
         events = BlockEvents.take(level, from, this::goes);
+        RelocationHandlers.heard(); // an earlier restore's or move's: not this one's
         capture.lift(level, mask);
         // RL-A7e: what the handlers noted as the blocks were lifted goes in the journal too (they hold it in memory only)
         java.util.Map<String, String> notes = RelocationHandlers.notes(level, from);
@@ -641,6 +642,7 @@ public final class BlockMover {
             journal.handlerNotes = notes;
             Backups.writeJournalOrLog(level.getServer(), journal);
         }
+        handlerErrors = RelocationHandlers.heard(); // the move goes on; told with what fails at the landing
         // RL-A3 G18: ticks the landing had queued belong to what the move replaces there; left, one could act on a moved block of
         // the same kind (a terrain sand tick making the base's sand fall). They are in the landing's backup.
         Capture.clearTicks(toLevel, landing, mask == null ? null : p -> mask.test(p.subtract(offset)));
@@ -736,10 +738,13 @@ public final class BlockMover {
             // everything stands at the landing: what the mods keep by position follows, in the tick the journal says PLACED
             PoiClaims.apply(toLevel, poiClaims, p -> p.offset(offset)); // RL-A3 G3
             journal.spawns = SpawnPoints.moved(level.getServer(), shift); // RL-A3 G4
-            handlerErrors = RelocationHandlers.moved(level, shift);
+            List<String> errors = new ArrayList<>(RelocationHandlers.heard(handlerErrors)); // with what stood at the landing
+            errors.addAll(RelocationHandlers.moved(level, shift));
+            handlerErrors = errors;
             phase = Phase.ENTITIES;
-            step(RelocationJournal.State.PLACED, handlerErrors.isEmpty() ? null : "handler errors: " + String.join("; ", handlerErrors));
+            step(RelocationJournal.State.PLACED, handlerErrors.isEmpty() ? null : RelocationJournal.ERRORS + String.join("; ", handlerErrors));
         }
+        handlerErrors = RelocationHandlers.heard(handlerErrors);
         return n;
     }
 

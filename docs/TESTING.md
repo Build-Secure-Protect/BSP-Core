@@ -2003,7 +2003,7 @@ Covered by GameTest `molten_metals_pour_from_dispensers_and_cool_in_water` (a po
 - [ ] A dispenser with a Molten Magnatite bucket, powered: a source in front, an empty bucket left; powered again with the empty bucket facing the pool: it fills.
 - [ ] Pour water next to a Molten Illyrium pool: the source turns to Obsidian with lava's hiss. Water reaching a flowing edge turns it to Cobblestone. Pour the metal next to standing water: the same.
 - [ ] Field Guide, Materials, "Molten Metals": the new "Spills" page.
-- [ ] Owner's check (D6): put an output augment (and a fluid or secondary augment, if any) in a Thermal Magma Crucible melting a Tetrium Ingot, and in a Blast Chiller casting from 90 mB. If the crucible gives more than 90 mB or the chiller more than one ingot, tell Claude: every Thermal molten recipe is then removed (Tinkers stays).
+- [x] (D6) Augments in Thermal's Magma Crucible and Blast Chiller don't multiply molten metal or ingots: settled 2026-12-27 from Thermal's code, no check in game needed.
 
 ## Totem Forge efficiency and hygiene (Totem Forge audit, fix task 8, 2026-10-27)
 
@@ -4901,7 +4901,7 @@ GameTests (class `RelocationRunGameTests`, batch `relocation_run`): too little e
 ## Relocation, part 22: shaped regions and other worlds (2026-12-18, 1.34.0, protocol 30)
 - [ ] A sphere-shaped region round a base: after the jump, the corners of its box (outside the sphere) are still at the old place, and the landing's own blocks outside the sphere are untouched.
 - [ ] A jump to a beacon in the Nether (inside range: Nether places count their x and z times 8): it costs twice the energy and plasma; the base, its chests' contents, players and mobs inside arrive in the Nether.
-- [ ] A base with a Refined Storage, Mekanism, Create or other modded machine, or a Plasma Tank, jumping to another world is refused, naming the block.
+- [ ] A base with a Refined Storage, Mekanism, Create or other modded machine jumping to another world is refused, naming the block.
 - [ ] `/bsp relocation restore` of a jump to another world brings the base back from there.
 
 GameTests (class `RelocationEngineShapesGameTests`, batch `relocation_engine_shapes`): only a sphere moves out of its box, the landing's corner is untouched, and a restore puts back just the sphere; a box with a chest of 7 diamonds, a stone and a pig moves to the Nether above its roof and a restore brings it all back; a Plasma Tank refuses another world but may move within one. 934/934 twice plain and twice with `-PwithPipes`. Not covered: a whole charge through the Base Teleporter to another world (its landing check needs generated Nether land near the test), a player crossing, and modded machines crossing (refused until their handlers learn).
@@ -5723,3 +5723,18 @@ GameTests (`-PwithPipes`): in `RelocationRfToolsRollbackGameTests` `relocation_r
 
 ## Small faults, part 8: tests and scripts (2026-12-27, unreleased)
 Nothing to check in game. `harvest_waits_without_plasma_to_spare` and `harvest_waits_while_someone_stands_there` pass in a fresh world run on their own. Tests that move a base have at least 900 ticks, since a move may wait 600 for its chunks. `gen_plasma_assets.py` and `gen_plasma_lang.py` leave the repo's files as they are.
+
+## Small faults, part 9: four finds (2026-12-27, unreleased)
+- [ ] Aboard a flying construct, let a stranger pick the lock of a Coin Vault with an alarm: the message gives the place the construct is at.
+- [ ] Put a command block in a base and start a jump: the core's STATUS view says "The move could not start" and, under it, which block and where. The text fits its box.
+- [ ] Jump a base away from under a sand dune, let the sand fall, then `/bsp relocation restore`: the base comes home whole and the sand in its way is gone. Something built there still keeps its block at the landing.
+
+GameTests: in `MobileTotemGameTests` `the_vault_alarm_and_a_refused_jump_name_the_place_of_the_construct`; in `RelocationRollbackGameTests` `relocation_restore_takes_fallen_sand_for_ground` and `relocation_errors_from_before_the_landing_are_told`; in `RelocationRunGameTests` two tests check the reason on the screen.
+
+## Small faults, part 10: water, refunds, errors for staff, tanks (2026-12-27, unreleased)
+- [ ] Pour water over a run of plasma cable, a Plasma Repeater, a placed Plasma Battery and a Factory Motivator: all stand, and plasma still flows.
+- [ ] Start a jump and cancel it during the charge: the core's STATUS view says how much of the FE and plasma it took came back (half). With the cells nearly full, it says the smaller amount that fitted. The line fits its box. Starting again clears it.
+- [ ] If a restore or rollback ends with a mod's error, the message in chat, on `/su` BASES and on the web panel names it.
+- [ ] Jump a base with a filled Plasma Tank to the Nether and restore it: the plasma is there both times.
+
+GameTests: `plasma_lines_stand_in_running_water` in `PlasmaNetworkGameTests`; `relocation_the_screen_says_what_really_came_back` in `RelocationRunGameTests`; `relocation_errors_from_before_the_landing_are_told` in `RelocationRollbackGameTests`; `relocation_plasma_tanks_go_to_another_world_and_back` in `RelocationEngineShapesGameTests`.

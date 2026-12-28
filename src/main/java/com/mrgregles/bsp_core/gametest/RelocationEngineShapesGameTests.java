@@ -145,20 +145,57 @@ public class RelocationEngineShapesGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 60)
-    public static void relocation_a_plasma_tank_refuses_another_world(GameTestHelper h) {
+    /** A formed Plasma Tank and one with a block missing go to another world and come home, each with its plasma. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
+    public static void relocation_plasma_tanks_go_to_another_world_and_back(GameTestHelper h) {
         ServerLevel level = h.getLevel(), nether = level.getServer().getLevel(Level.NETHER);
-        h.setBlock(new BlockPos(2, 2, 2), ModBlocks.TANK_CASING.get());
-        BlockPos a = h.absolutePos(new BlockPos(2, 2, 2));
-        Box box = Box.of(level.dimension(), a, a);
-        String why = BlockMover.refusal(level, box, nether, new Vec3i(0, 200 - a.getY(), 0));
-        // the Nether's chunks there may not be loaded: then the handlers are asked in the move's read tick instead; ask them directly
-        if (why == null) {
-            why = com.mrgregles.bsp_core.relocation.RelocationHandlers.refusal(level, box, BlockMover.landing(box, nether, new Vec3i(0, 200 - a.getY(), 0)));
+        BlockPos whole = new BlockPos(1, 1, 1), parted = new BlockPos(5, 1, 5);
+        RelocationFollowGameTests.tank(h, whole);
+        RelocationFollowGameTests.tank(h, parted);
+        h.setBlock(parted, Blocks.AIR); // its lowest corner, by which it is on record
+        BlockPos a = h.absolutePos(new BlockPos(1, 1, 1)), b = h.absolutePos(new BlockPos(7, 3, 7));
+        Box box = Box.of(level.dimension(), a, b);
+        Vec3i offset = new Vec3i(0, 200 - a.getY(), 0);
+        for (BlockPos p : BlockPos.betweenClosed(a.offset(offset), b.offset(offset))) {
+            nether.setBlock(p, Blocks.AIR.defaultBlockState(), 2); // an earlier run that stopped leaves its blocks there
         }
-        check(why != null && why.contains("Plasma Tank"), "a Plasma Tank cannot cross yet: " + why);
-        check(BlockMover.refusal(level, box, level, new Vec3i(10, 0, 0)) == null, "within one world it may move");
-        h.succeed();
+        java.util.Set<net.minecraft.world.level.ChunkPos> held = new java.util.HashSet<>();
+        for (BlockPos p : new BlockPos[]{a, b, new BlockPos(a.getX(), 0, b.getZ()), new BlockPos(b.getX(), 0, a.getZ())}) {
+            held.add(new net.minecraft.world.level.ChunkPos(p));
+        }
+        held.forEach(c -> nether.setChunkForced(c.x, c.z, true));
+        java.util.function.BiConsumer<ServerLevel, Vec3i> stand = (at, by) -> {
+            check(at.getBlockEntity(h.absolutePos(whole).offset(by)) instanceof com.mrgregles.bsp_core.tank.TankPartBlockEntity t && t.isMaster() && t.pools().total() == 5_000,
+                    "the formed tank stands with its plasma in " + at.dimension().location());
+            BlockPos corner = h.absolutePos(parted).offset(by);
+            at.setBlock(corner, ModBlocks.TANK_CASING.get().defaultBlockState(), 3);
+            check(at.getBlockEntity(corner) instanceof com.mrgregles.bsp_core.tank.TankPartBlockEntity t && t.isMaster() && t.pools().total() == 5_000,
+                    "the other one forms again with its plasma in " + at.dimension().location());
+        };
+        BlockMover m = BlockMover.start(level, box, nether, offset, null, 64, "gametest", null);
+        Restorer[] back = new Restorer[1];
+        h.startSequence()
+                .thenWaitUntil(() -> check(m.finished(), "the move finished"))
+                .thenExecute(() -> {
+                    check(m.phase() == BlockMover.Phase.DONE && m.handlerErrors().isEmpty(), "it moved: " + m.phase() + " " + m.refusal() + " " + m.handlerErrors());
+                    stand.accept(nether, offset);
+                    nether.setBlock(h.absolutePos(parted).offset(offset), Blocks.AIR.defaultBlockState(), 3); // apart again for the way home
+                    check(com.mrgregles.bsp_core.tank.TankLedger.get(level).at(p -> box.contains(p) || box.contains(p.subtract(offset))).getList("Tanks", 10).isEmpty(), "nothing is remembered where it left");
+                    try {
+                        back[0] = Restorer.start(level.getServer(), m.id, 64, "gametest", null);
+                    } catch (IOException e) {
+                        throw new GameTestAssertException("backup unreadable: " + e);
+                    }
+                })
+                .thenWaitUntil(() -> check(back[0] != null && back[0].finished(), back[0] == null ? "the restore never started" : "still restoring"))
+                .thenExecute(() -> {
+                    check(back[0].handlerErrors().isEmpty(), "no handler failed on the way home: " + back[0].handlerErrors());
+                    stand.accept(level, Vec3i.ZERO);
+                    check(com.mrgregles.bsp_core.tank.TankLedger.get(nether).at(p -> box.contains(p) || box.contains(p.subtract(offset))).getList("Tanks", 10).isEmpty(), "nothing is remembered in the Nether");
+                    held.forEach(c -> nether.setChunkForced(c.x, c.z, false));
+                    Backups.forget(level.getServer(), m.id);
+                })
+                .thenSucceed();
     }
 
     /**

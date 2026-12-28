@@ -126,6 +126,14 @@ public final class RelocationJournal {
     /** The most common blocks in the box, most first (up to 10). */
     public Map<String, Integer> topBlocks = new LinkedHashMap<>();
     public List<Step> steps = new ArrayList<>();
+
+    /** How a step's note begins when mods failed in it. */
+    static final String ERRORS = "handler errors: ";
+
+    /** What mods could not do in the jump and as it was put back since, as the record has it. */
+    List<String> handlerErrors() {
+        return steps.stream().filter(s -> s.note != null && s.note.startsWith(ERRORS)).map(s -> s.note.substring(ERRORS.length())).distinct().toList();
+    }
     /** Indices (in the box) of block entities that did not load at the landing: a restore puts the backup's data back (RL-16 S12). */
     public List<Integer> failedBlockEntities = new ArrayList<>();
     /** The entities the move carried (RL-16 S11, S14): a restore brings back these only; null for a backup made before. */

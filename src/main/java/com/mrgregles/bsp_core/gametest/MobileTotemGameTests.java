@@ -207,6 +207,53 @@ public class MobileTotemGameTests {
         h.succeed();
     }
 
+    /** A Coin Vault aboard whose lock is picked, and what refuses a base's jump while its totem or forge is being stolen, name the construct's place. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void the_vault_alarm_and_a_refused_jump_name_the_place_of_the_construct(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        List<net.minecraft.network.protocol.Packet<?>> told = new java.util.ArrayList<>();
+        ServerPlayer owner = MockPlayers.recorded(h, GameType.SURVIVAL, told), thief = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        BlockPos at = TOTEM.east(), forgeAt = TOTEM.west();
+        try (StandInConstruct c = construct(h)) {
+            online(h).put(owner.getUUID(), owner);
+            online(h).put(thief.getUUID(), thief);
+            h.setBlock(at, ModBlocks.COIN_VAULT.get());
+            var vault = (com.mrgregles.bsp_core.vault.CoinVaultBlockEntity) h.getBlockEntity(at);
+            vault.setOwner(owner);
+            var tag = vault.saveWithoutMetadata();
+            tag.putInt("Alarm", 1);
+            vault.load(tag);
+            vault.startPick(thief);
+            h.assertTrue(MockPlayers.places(told, "message.bsp_core.vault.alarm").equals(List.of(c.drawn(h, at))), "the vault's alarm: " + MockPlayers.places(told, "message.bsp_core.vault.alarm"));
+
+            ShatterTotemBlockEntity be = totem(h, TOTEM, owner.getUUID());
+            stand(thief, c.drawn(h, TOTEM).east());
+            be.tryStartSteal(thief);
+            var box = com.mrgregles.bsp_core.relocation.Box.of(level.dimension(), h.absolutePos(TOTEM), h.absolutePos(TOTEM));
+            var to = box.offset(new net.minecraft.core.Vec3i(0, 40, 0));
+            String why = com.mrgregles.bsp_core.relocation.RelocationHandlers.refusal(level, box, to);
+            h.assertTrue(("The Shatter Totem at " + c.drawn(h, TOTEM).toShortString() + " is being stolen.").equals(why), "the totem's: " + why);
+
+            h.setBlock(forgeAt, ModBlocks.TOTEM_FORGE.get());
+            var steal = com.mrgregles.bsp_core.machine.TotemForgeBlockEntity.class.getDeclaredField("steal");
+            steal.setAccessible(true);
+            steal.set(h.getBlockEntity(forgeAt), be.getSteal().get());
+            var forge = com.mrgregles.bsp_core.relocation.Box.of(level.dimension(), h.absolutePos(forgeAt), h.absolutePos(forgeAt));
+            why = com.mrgregles.bsp_core.relocation.RelocationHandlers.refusal(level, forge, forge.offset(new net.minecraft.core.Vec3i(0, 40, 0)));
+            steal.set(h.getBlockEntity(forgeAt), null);
+            h.assertTrue(("The Totem Forge at " + c.drawn(h, forgeAt).toShortString() + " is being stolen.").equals(why), "the forge's: " + why);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            clear(h, TOTEM);
+            h.setBlock(at, Blocks.AIR);
+            h.setBlock(forgeAt, Blocks.AIR);
+            online(h).remove(thief.getUUID());
+            online(h).remove(owner.getUUID());
+        }
+        h.succeed();
+    }
+
     /** The admin panel's list, the admin's look at a player's score and a decoy's message name the construct's place too; on land nothing changes. */
     @GameTest(template = EMPTY, batch = BATCH)
     public void lists_and_the_decoy_name_the_place_of_the_construct(GameTestHelper h) {

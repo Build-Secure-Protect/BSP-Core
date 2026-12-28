@@ -26,7 +26,8 @@ public class MotivatorBlock extends StructurePartBlock {
     private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 8, 13);
 
     public MotivatorBlock() {
-        super(Properties.of().mapColor(MapColor.COLOR_PURPLE).requiresCorrectToolForDrops().strength(3.0F, 6.0F).sound(SoundType.METAL).lightLevel(s -> 7).noOcclusion());
+        super(Properties.of().mapColor(MapColor.COLOR_PURPLE).requiresCorrectToolForDrops().strength(3.0F, 6.0F).sound(SoundType.METAL).lightLevel(s -> 7).noOcclusion()
+                .forceSolidOn()); // running water goes round it
     }
 
     @Override

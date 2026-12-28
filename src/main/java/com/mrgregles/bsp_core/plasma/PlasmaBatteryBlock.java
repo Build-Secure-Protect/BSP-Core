@@ -38,7 +38,7 @@ public class PlasmaBatteryBlock extends BaseEntityBlock {
     public final int tier;
 
     public PlasmaBatteryBlock(int tier) {
-        super(Properties.of().mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(2.0F, 6.0F).sound(SoundType.METAL).noOcclusion());
+        super(Properties.of().mapColor(MapColor.COLOR_BLACK).requiresCorrectToolForDrops().strength(2.0F, 6.0F).sound(SoundType.METAL).noOcclusion().forceSolidOn());
         this.tier = tier;
         registerDefaultState(stateDefinition.any().setValue(BlockStateProperties.HORIZONTAL_AXIS, Direction.Axis.X));
     }

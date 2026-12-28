@@ -160,6 +160,17 @@ public final class CoreView {
         t.putDouble("Progress", run.progress());
         if (run.last() != null) {
             t.put("Last", kv(run.last().why().name(), run.last().value()));
+            if (!run.last().detail().isEmpty()) {
+                t.putString("Detail", run.last().detail());
+            }
+        }
+        if (run.back() != null) {
+            CompoundTag b = new CompoundTag();
+            b.putLong("FE", run.back().fe());
+            b.putLong("OfFE", run.back().ofFE());
+            b.putLong("MB", run.back().mb());
+            b.putLong("OfMB", run.back().ofMB());
+            t.put("Back", b);
         }
         if (!be.moveErrors().isEmpty() && java.nio.file.Files.isDirectory(com.mrgregles.bsp_core.relocation.Backups.dir(level.getServer(), be.moveBackup()))) {
             t.putString("MoveErrors", be.moveErrors()); // while an admin can still do something about it

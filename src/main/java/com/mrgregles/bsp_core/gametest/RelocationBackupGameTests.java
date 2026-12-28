@@ -452,9 +452,25 @@ public class RelocationBackupGameTests {
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void relocation_a_damaged_backup_changes_nothing(GameTestHelper h) {
         badBackup(h, "gametest damaged", Backups.ORIGIN, p -> rewrite(p, all -> {
-            all[all.length / 2] ^= 0x55;
-            return all;
+            byte[] sound = unzipped(all);
+            for (int i = all.length / 2; i < all.length; i++) {
+                byte[] damaged = all.clone();
+                damaged[i] ^= 0x55;
+                if (!java.util.Arrays.equals(sound, unzipped(damaged))) {
+                    return damaged;
+                }
+            } // now and then a changed byte still unpacks to the very same: that backup is as good as before, and the move rightly goes on
+            throw new GameTestAssertException("no byte whose damage shows");
         }));
+    }
+
+    /** What a gzipped file holds; null when it cannot be read. */
+    private static byte[] unzipped(byte[] file) {
+        try (var in = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(file))) {
+            return in.readAllBytes();
+        } catch (java.io.IOException e) {
+            return null;
+        }
     }
 
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)

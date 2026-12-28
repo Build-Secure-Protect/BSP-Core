@@ -750,7 +750,11 @@ public class RiftPipeGameTests {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
-        Object info = R.call(controller, "createConnector", 0, sided);
+        java.util.Map<?, ?> made = (java.util.Map<?, ?>) R.call(((Object[]) R.call(controller, "getChannels"))[0], "getConnectors");
+        java.util.Set<Object> before = new java.util.HashSet<>(made.keySet());
+        R.call(controller, "createConnector", 0, sided); // gives the connector back up to XNet 6.1.9, nothing in 6.1.11
+        Object info = made.entrySet().stream().filter(e -> !before.contains(e.getKey())).findFirst()
+                .orElseThrow(() -> new IllegalStateException("XNet made no connector for " + block.toShortString())).getValue();
         Object settings = R.call(info, "getConnectorSettings");
         R.set(settings, "itemMode", R.enumValue("mcjty.xnet.apiimpl.enums.InsExtMode", extract ? "EXT" : "INS"));
     }

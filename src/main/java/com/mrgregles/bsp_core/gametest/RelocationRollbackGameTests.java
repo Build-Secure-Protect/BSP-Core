@@ -204,6 +204,103 @@ public class RelocationRollbackGameTests {
         }).thenSucceed();
     }
 
+    /** An ordinary restore takes them for ground too: the base's blocks come home in their place. A build still keeps its block at the landing. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
+    public static void relocation_restore_takes_fallen_sand_for_ground(GameTestHelper h) {
+        Before b = RelocationBackupGameTests.build(h);
+        BlockMover m = move(h, b.from(), EAST);
+        Restorer[] r = new Restorer[1];
+        BlockPos fell = FREE.below(3); // where the sand comes to lie; the base has air there
+        h.startSequence().thenWaitUntil(() -> moved(m)).thenExecute(() -> {
+            h.setBlock(new BlockPos(CHEST.getX(), 0, CHEST.getZ()), Blocks.STONE); // the ground under the base
+            h.setBlock(CHEST.above(2), Blocks.SAND);
+            h.setBlock(CHEST.above(3), Blocks.GRAVEL);
+            h.setBlock(FREE.below(5), Blocks.STONE);
+            h.setBlock(FREE, Blocks.SAND);
+            h.setBlock(FREE.below(4), Blocks.RED_CONCRETE_POWDER);
+            h.setBlock(fell.offset(EAST), Blocks.GOLD_BLOCK); // added at the landing: comes home as well
+        }).thenIdle(30).thenExecute(() -> {
+            check(standing(h, b, Blocks.SAND) == 2 && standing(h, b, Blocks.GRAVEL) == 1 && standing(h, b, Blocks.RED_CONCRETE_POWDER) == 1, "they lie where the base was");
+            h.assertBlockPresent(Blocks.SAND, fell);
+            try {
+                r[0] = Restorer.start(server(h), m.id, BUDGET, "gametest", null);
+            } catch (IOException e) {
+                throw new GameTestAssertException("backup unreadable: " + e);
+            }
+        }).thenWaitUntil(() -> rolledBack(r[0])).thenExecute(() -> {
+            check(h.getBlockState(CHEST).is(Blocks.CHEST) && !h.getBlockState(CHEST.offset(EAST)).is(Blocks.CHEST), "the chest is home, not left at the landing");
+            check(standing(h, b, Blocks.GRAVEL) == 0, "the gravel made way");
+            h.assertBlockPresent(Blocks.RED_CONCRETE_POWDER, FREE.below(4));
+            check(h.getBlockState(fell).is(Blocks.GOLD_BLOCK), "what was added comes home in the sand's place: " + h.getBlockState(fell));
+            Backups.forget(server(h), m.id);
+        }).thenSucceed();
+    }
+
+    /** A mod that fails as its blocks are lifted, or as it notes what they had: the move goes on and says so, each error once. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 1500)
+    public static void relocation_errors_from_before_the_landing_are_told(GameTestHelper h) {
+        Before b = RelocationBackupGameTests.build(h);
+        h.setBlock(FREE, Blocks.CHEST); // a second block entity: the same error again
+        h.setBlock(FREE.offset(EAST), Blocks.BARREL); // and one the base replaces at the landing
+        BlockMover[] m = new BlockMover[1];
+        boolean[] back = new boolean[1];
+        com.mrgregles.bsp_core.api.BspRelocation.Preview[] seen = new com.mrgregles.bsp_core.api.BspRelocation.Preview[1];
+        com.mrgregles.bsp_core.api.BspRelocation.Result[] end = new com.mrgregles.bsp_core.api.BspRelocation.Result[2];
+        com.mrgregles.bsp_core.relocation.RelocationHandlers.register(new com.mrgregles.bsp_core.relocation.RelocationHandler() {
+            @Override
+            public String name() {
+                return "GameTest Lifter";
+            }
+
+            private boolean mine() {
+                return m[0] != null && (!m[0].finished() || back[0]); // for this test's move only: it stays registered, silent
+            }
+
+            @Override
+            public void beforeRemove(net.minecraft.server.level.ServerLevel l, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity be) {
+                if (mine() && (b.from().contains(pos) || b.to().contains(pos))) {
+                    throw new IllegalStateException(!back[0] && b.to().contains(pos) ? "not replaced" : "not lifted");
+                }
+            }
+
+            @Override
+            public net.minecraft.nbt.CompoundTag note(net.minecraft.server.level.ServerLevel l, Box from) {
+                if (mine() && from.equals(b.from())) {
+                    throw new IllegalStateException("not noted");
+                }
+                return null;
+            }
+        });
+        h.startSequence().thenIdle(1).thenExecute(() -> m[0] = move(h, b.from(), EAST)).thenWaitUntil(() -> moved(m[0])).thenExecute(() -> {
+            String told = String.join(" | ", m[0].handlerErrors());
+            check(m[0].handlerErrors().size() == 3 && told.contains("not replaced") && told.contains("GameTest Lifter: ") && told.contains("not lifted") && told.contains("not noted"), "both, once each: " + told);
+            String steps = m[0].journal().steps.stream().map(x -> x.note).toList().toString();
+            check(steps.contains("not lifted") && steps.contains("not replaced") && steps.contains("not noted"), "the backup's record has them: " + steps);
+            com.mrgregles.bsp_core.api.BspRelocation.previewRollback(server(h), m[0].id, false, p -> seen[0] = p);
+        }).thenWaitUntil(() -> check(seen[0] != null, "looking")).thenExecute(() -> {
+            check(seen[0].lines().stream().anyMatch(l -> l.contains("GameTest Lifter") && l.contains("not lifted")), "staff see what failed in the jump: " + seen[0].lines());
+            back[0] = true;
+            check(com.mrgregles.bsp_core.api.BspRelocation.rollback(server(h), m[0].id, false, false, "gametest", x -> end[0] = x).ok(), "the rollback starts");
+        }).thenWaitUntil(() -> check(end[0] != null, "rolling back")).thenExecute(() -> {
+            check(!end[0].ok() && end[0].message().contains("GameTest Lifter: ") && end[0].message().contains("not lifted"), "a rollback tells it: " + end[0]);
+            check(end[0].message().indexOf("not lifted") == end[0].message().lastIndexOf("not lifted"), "once: " + end[0]);
+            String steps = Backups.journal(server(h), m[0].id).steps.stream().map(x -> x.note).toList().toString();
+            check(steps.indexOf("not lifted") != steps.lastIndexOf("not lifted"), "its record has it too: " + steps);
+            back[0] = false;
+            check(com.mrgregles.bsp_core.api.BspRelocation.rollback(server(h), m[0].id, true, false, "gametest", x -> end[1] = x).ok(), "it is undone");
+        }).thenWaitUntil(() -> check(end[1] != null, "undoing")).thenExecute(() -> {
+            check(end[1].ok(), "with nothing wrong there is nothing to tell: " + end[1]);
+            end[0] = null;
+            back[0] = true;
+            check(com.mrgregles.bsp_core.api.BspRelocation.restoreThen(server(h), m[0].id, "gametest", x -> end[0] = x).ok(), "an ordinary restore starts");
+        }).thenWaitUntil(() -> check(end[0] != null, "restoring")).thenExecute(() -> {
+            back[0] = false;
+            check(!end[0].ok() && end[0].message().contains("not lifted"), "a restore tells it: " + end[0]);
+            Backups.forget(server(h), m[0].id);
+            m[0] = null;
+        }).thenSucceed();
+    }
+
     private static long standing(GameTestHelper h, Before b, net.minecraft.world.level.block.Block block) {
         return BlockPos.betweenClosedStream(b.from().min(), b.from().max()).filter(p -> h.getLevel().getBlockState(p).is(block)).count();
     }

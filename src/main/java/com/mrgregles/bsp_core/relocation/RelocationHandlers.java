@@ -261,13 +261,41 @@ public final class RelocationHandlers {
         return null;
     }
 
-    /** Every handler's {@link RelocationHandler#beforeRemove}; an error is logged, never thrown (the block goes anyway). */
+    /** Errors from {@link #beforeRemove} and {@link #notes}, each once, until {@link #heard} takes them. Server thread only. */
+    private static final java.util.Set<String> HEARD = new java.util.LinkedHashSet<>();
+    private static final int HEARD_MOST = 20;
+
+    /** The errors since the last call, for whoever moves the blocks to tell; they are forgotten here. */
+    static List<String> heard() {
+        List<String> out = List.copyOf(HEARD);
+        HEARD.clear();
+        return out;
+    }
+
+    /** {@code errors} with those {@link #heard} since the last call, each once. */
+    static List<String> heard(List<String> errors) {
+        if (HEARD.isEmpty()) {
+            return errors;
+        }
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>(errors);
+        all.addAll(heard());
+        return new ArrayList<>(all);
+    }
+
+    private static void hear(RelocationHandler h, Throwable e) {
+        if (HEARD.size() < HEARD_MOST) {
+            HEARD.add(h.name() + ": " + e);
+        }
+    }
+
+    /** Every handler's {@link RelocationHandler#beforeRemove}; an error is logged, never thrown (the block goes anyway), and told by {@link #heard}. */
     public static void beforeRemove(ServerLevel level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity be) {
         for (RelocationHandler h : ALL) {
             try {
                 h.beforeRemove(level, pos, be);
             } catch (RuntimeException | LinkageError e) {
                 BSPCore.LOGGER.error("BSP-Core relocation: the {} handler failed before {} was taken out of {}", h.name(), be, pos.toShortString(), e);
+                hear(h, e);
             }
         }
     }
@@ -303,6 +331,7 @@ public final class RelocationHandlers {
                 }
             } catch (RuntimeException | LinkageError e) {
                 BSPCore.LOGGER.error("BSP-Core relocation: the {} handler could not note what it lifted from {}", h.name(), from, e);
+                hear(h, e);
             }
         }
         return out;

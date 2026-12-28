@@ -56,7 +56,8 @@ public class TotemCableBlock extends Block implements net.minecraft.world.level.
     }
 
     public TotemCableBlock(Kind kind, @javax.annotation.Nullable net.minecraft.world.item.DyeColor colour) {
-        super(Properties.of().mapColor(colour == null ? MapColor.METAL : colour.getMapColor()).strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion());
+        super(Properties.of().mapColor(colour == null ? MapColor.METAL : colour.getMapColor()).strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion()
+                .forceSolidOn()); // running water goes round it: a thin shape alone counts as something it washes away
         this.kind = kind;
         this.colour = colour;
         BlockState state = stateDefinition.any();

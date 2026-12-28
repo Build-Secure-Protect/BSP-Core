@@ -13,6 +13,14 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 - **Plasma finds a longer way round with better cable.** Where the shortest way to a machine led through a cable too weak for the distance, the machine counted as out of reach, even with a slightly longer way of better cable beside it. That way is used now.
 - **RFTools Dimensional Cells put down since a jump.** When a full rollback or its undo took such a cell away, its network could keep the empty place in its list. It is taken out now.
 - **Harvest in a brand-new world.** A totem that had not regrown any ore yet held its first one back until the world was old enough. The first ore now waits only its own time.
+- **A Coin Vault's alarm aboard a construct** gives the place the construct is at. So do the messages that a base can't jump because its Shatter Totem or Totem Forge is being stolen.
+- **The Relocation Core says what stopped a jump.** When a block or a mod refuses the move, the STATUS view names it and where it is, under "The move could not start".
+- **More mod errors in a jump are told.** What fails as the blocks are lifted is on the core's screen and in `/bsp relocation info` too, not only in the server log.
+- **An ordinary restore replaces fallen sand and gravel** where the base was, as a rollback does. The block that belongs there no longer stays at the landing.
+- **Water no longer washes plasma lines away.** Cables of every kind, Plasma Repeaters and placed Plasma Batteries stand in running water. So does the Factory Motivator.
+- **The Relocation Core says how much came back.** When a charge stops, the STATUS view shows the energy and plasma really given back, of what the jump had taken. It used to say that everything was given back, also when half was.
+- **Mod errors in a restore, rollback or undo are told to staff.** What fails as blocks are lifted is in the message at the end and in the backup's record. A rollback's preview also lists what failed in the jump itself.
+- **Plasma Tanks can jump to another world,** whole or with a block missing, with their plasma.
 
 ## [1.36.0] - 2026-12-27
 
