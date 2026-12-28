@@ -1,0 +1,19 @@
+{
+  "name": "Relocation Trigger",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:relocation_trigger",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:relocation_trigger",
+      "text": "Starts a jump from redstone. It must touch the core; under it works well. Choose on the STATUS view how it reads the signal.",
+      "title": "Relocation Trigger"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_trigger",
+      "title": "Relocation Trigger"
+    }
+  ]
+}

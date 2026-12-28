@@ -1,13 +1,18 @@
 {
   "name": "Region and Pylons",
-  "category": "bsp_core:teleporter",
+  "category": "bsp_core:start",
   "icon": "bsp_core:teleport_pylon",
-  "sortnum": 1,
+  "sortnum": 2,
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The core moves a region round itself: a box, a cylinder standing or lying, a sphere, or a hexagonal prism standing or lying. Set its shape, size and offset on the core's REGION view; Show outline draws it in the world.$(br2)The core and every joined part must be inside, and it may not reach into another team's claim, hold another player's totem or leave a zone that blocks teleporting out. Every block but air counts, fluids too.",
+      "text": "The core moves a region round itself: a box, a cylinder standing or lying, a sphere, or a hexagonal prism standing or lying. Set its shape, size and offset on the core's REGION view; Show outline draws it in the world.",
       "title": "The region"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "The core and every joined part must be inside, and the region may not reach into another team's claim, hold another player's totem or leave a zone that blocks teleporting out. Every block but air counts, fluids too.",
+      "title": "What it may hold"
     },
     {
       "type": "patchouli:spotlight",

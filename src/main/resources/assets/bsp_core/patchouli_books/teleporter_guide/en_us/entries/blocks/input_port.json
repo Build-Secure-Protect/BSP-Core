@@ -1,0 +1,20 @@
+{
+  "name": "Input Port",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:relocation_input_port",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:relocation_input_port",
+      "text": "The way in for energy and plasma. Right-click it to choose which. Joins by touching the core, a conduit line, a joined cell or reservoir, or another port. Put the cable on any free side.",
+      "title": "Input Port"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_input_port",
+      "title": "Input Port",
+      "text": "Steel and bronze from any mod will do."
+    }
+  ]
+}

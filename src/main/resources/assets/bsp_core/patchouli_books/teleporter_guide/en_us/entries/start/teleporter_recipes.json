@@ -1,8 +1,8 @@
 {
   "name": "Teleporter Recipes",
-  "category": "bsp_core:teleporter",
+  "category": "bsp_core:start",
   "icon": "bsp_core:relocation_energy_cell",
-  "sortnum": 5,
+  "sortnum": 7,
   "pages": [
     {
       "type": "patchouli:crafting",
@@ -11,7 +11,12 @@
     {
       "type": "patchouli:crafting",
       "recipe": "bsp_core:relocation_energy_cell",
-      "recipe2": "bsp_core:relocation_plasma_reservoir"
+      "title": "Energy Cell"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_plasma_reservoir",
+      "title": "Plasma Reservoir"
     },
     {
       "type": "patchouli:crafting",

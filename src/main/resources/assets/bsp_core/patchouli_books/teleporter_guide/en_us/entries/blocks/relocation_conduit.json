@@ -1,0 +1,19 @@
+{
+  "name": "Relocation Conduit",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:relocation_conduit",
+  "sortnum": 9,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:relocation_conduit",
+      "text": "Joins parts that do not touch the core. Run a line of them from the core to the part. Parts at the end of a very long line count half.",
+      "title": "Relocation Conduit"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_conduit",
+      "title": "Relocation Conduit"
+    }
+  ]
+}

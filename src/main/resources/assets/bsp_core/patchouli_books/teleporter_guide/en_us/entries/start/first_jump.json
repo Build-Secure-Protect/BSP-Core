@@ -1,0 +1,32 @@
+{
+  "name": "Your First Jump",
+  "category": "bsp_core:start",
+  "icon": "bsp_core:landing_beacon",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A Base Teleporter picks up your whole base and sets it down somewhere else: walls, machines, chests and all. These pages take you through one jump, in order.$(br2)Try it with a small base first."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)Place a $(item)Relocation Core$() inside your base.$(li)Build the machine round it. Sneak and right-click the core with an empty hand to see each step in 3D.$(li)Right-click both $(item)Input Ports$(): one to energy, one to plasma. Run a cable to each.$(br2)$(l:start/teleporter_machine)Building the Machine$() has the details.",
+      "title": "1. The machine"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)Right-click the core and open $(l)REGION$(). Set the size until your base fits, with Show outline on.$(li)Stand at least four $(item)Teleport Pylons$() at the outline, one or more in each quarter round the core.$(br2)$(l:start/teleporter_region)Region and Pylons$() has the details.",
+      "title": "2. The region"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)Go to where the base should stand and place a $(item)Landing Beacon$(). The core lands exactly there, so leave room on every side, and below if your base has a cellar.$(li)Back at the core, open $(l)LANDING$() and pick the beacon. Press Check landing.$(br2)$(l:start/teleporter_landing)Where It Lands$() has the details.",
+      "title": "3. The landing"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)Open $(l)NEEDS$(). It counts your base and shows the energy, plasma and anchors a jump takes. Add parts until every line is met.$(li)Open $(l)STATUS$() and press START.$(li)Stay inside the region to go along.$(br2)Refused? See $(l:start/wont_start)Why Won't It Start?$()",
+      "title": "4. The jump"
+    }
+  ]
+}

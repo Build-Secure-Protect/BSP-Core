@@ -1,0 +1,19 @@
+{
+  "name": "Upgrade Bay",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:upgrade_bay",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:upgrade_bay",
+      "text": "Holds upgrade chips, one of each kind. Right-click with a chip to put it in, and with an empty hand to take one out. Joins like an Energy Cell.",
+      "title": "Upgrade Bay"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:upgrade_bay",
+      "title": "Upgrade Bay"
+    }
+  ]
+}

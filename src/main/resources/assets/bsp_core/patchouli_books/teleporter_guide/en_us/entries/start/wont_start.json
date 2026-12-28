@@ -1,0 +1,37 @@
+{
+  "name": "Why Won't It Start?",
+  "category": "bsp_core:start",
+  "icon": "minecraft:redstone_torch",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The core tells you what is wrong: read $(l)STATUS$() after pressing START. $(l)REGION$(), $(l)NEEDS$() and $(l)LANDING$() list their own problems. The next pages say how to put each one right."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)$(l)FE or plasma short$(): wait for the cables, or add cells or reservoirs if they are full.$(li)$(l)Nothing comes in$(): check that each Input Port is set to the kind of cable on it.$(li)$(l)Anchors short$(): add Stability Anchors.$(li)$(l)A part is not counted$(): it must join the core. Coils and Triggers have to touch it.",
+      "title": "The machine"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)$(l)More pylons needed$(): add them within a block of the region's edge.$(li)$(l)A quarter has no pylon$(): every quarter round the core needs one.$(li)$(l)Parts outside$(): make the region bigger or move it with the offset.$(li)$(l)Part is not loaded$(): walk nearer to that side.$(li)$(l)Too big$(): make the region smaller.",
+      "title": "The region"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)$(l)Another team's claim or totem$(): make the region smaller.$(li)$(l)Cut by the edge$(): a machine or network is half in, half out. The core names the place. Take it in whole or leave it out.$(li)$(l)The move could not start$(): a block will not move. The line below names it: take it out first.",
+      "title": "In the base"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)$(l)No beacon chosen$(): pick one on LANDING.$(li)$(l)Out of range$(): fit a Range Upgrade or land nearer.$(li)$(l)Blocks in the way$(): clear them or fit an Overwrite Upgrade.$(li)$(l)Never visited$(): walk over the whole landing once.$(li)$(l)Overlaps the region$(): put the beacon further off.",
+      "title": "The landing"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(li)$(l)Cooling down$(): a team's cores rest after each jump.$(li)$(l)A steal is running nearby$(): wait until it ends.$(li)$(l)Not allowed$(): only the owner, teammates with Machines access and admins can start it.$(li)$(l)Do not work here$(): this server has them switched off.$(li)$(l)Backup could not be saved$(): nothing moved. Tell an admin.",
+      "title": "Waiting"
+    }
+  ]
+}

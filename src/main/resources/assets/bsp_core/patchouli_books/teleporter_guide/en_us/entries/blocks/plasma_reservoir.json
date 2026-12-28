@@ -1,0 +1,19 @@
+{
+  "name": "Plasma Reservoir",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:relocation_plasma_reservoir",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:relocation_plasma_reservoir",
+      "text": "Holds the Wave Plasma for a jump. Joins like an Energy Cell and is filled through an Input Port. It keeps its plasma when broken.",
+      "title": "Plasma Reservoir"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_plasma_reservoir",
+      "title": "Plasma Reservoir"
+    }
+  ]
+}

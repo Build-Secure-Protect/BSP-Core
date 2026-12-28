@@ -1,0 +1,19 @@
+{
+  "name": "Energy Cell",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:relocation_energy_cell",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:relocation_energy_cell",
+      "text": "Holds the energy for a jump. Joins by touching the core, a conduit line or another joined cell. It takes nothing from a cable: an Input Port fills it. It keeps its energy when broken.",
+      "title": "Energy Cell"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_energy_cell",
+      "title": "Energy Cell"
+    }
+  ]
+}

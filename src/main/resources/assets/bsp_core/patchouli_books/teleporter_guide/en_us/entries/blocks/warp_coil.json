@@ -1,0 +1,19 @@
+{
+  "name": "Warp Coil",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:warp_coil",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:warp_coil",
+      "text": "Shortens the charge. It must touch the core.",
+      "title": "Warp Coil"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:warp_coil",
+      "title": "Warp Coil"
+    }
+  ]
+}

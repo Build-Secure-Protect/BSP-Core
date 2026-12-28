@@ -1,8 +1,8 @@
 {
   "name": "Where It Lands",
-  "category": "bsp_core:teleporter",
+  "category": "bsp_core:start",
   "icon": "bsp_core:landing_beacon",
-  "sortnum": 2,
+  "sortnum": 3,
   "pages": [
     {
       "type": "patchouli:spotlight",

@@ -1,8 +1,8 @@
 {
   "name": "Charging and Jumping",
-  "category": "bsp_core:teleporter",
+  "category": "bsp_core:start",
   "icon": "bsp_core:warp_coil",
-  "sortnum": 3,
+  "sortnum": 4,
   "pages": [
     {
       "type": "patchouli:text",

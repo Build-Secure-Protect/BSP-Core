@@ -111,7 +111,10 @@ public class RelocationCoreBlock extends HorizontalDirectionalBlock implements E
         return false; // theirs now: the screen opens
     }
 
-    /** Right-click opens the core's screen for its team (Q57; RL-11), and takes a core with no owner; anyone else is told it is the team's. */
+    /**
+     * Right-click opens the core's screen for its team (Q57; RL-11), and takes a core with no owner; anyone else is told it is the
+     * team's. Sneaking, the Assembly Guide opens while the machine lacks a part it needs.
+     */
     @Override
     public net.minecraft.world.InteractionResult use(BlockState state, Level level, BlockPos pos, net.minecraft.world.entity.player.Player player,
                                                      net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
@@ -123,6 +126,12 @@ public class RelocationCoreBlock extends HorizontalDirectionalBlock implements E
         }
         BlockPos base = base(state, pos);
         if (player instanceof net.minecraft.server.level.ServerPlayer sp && level instanceof net.minecraft.server.level.ServerLevel sl) {
+            if (sp.isShiftKeyDown() && ExampleMachines.unfinished(sl, base)) { // as on every multiblock: how it is built, for anyone who asks
+                net.minecraft.nbt.CompoundTag guide = new net.minecraft.nbt.CompoundTag();
+                guide.putBoolean("Guide", true);
+                com.mrgregles.bsp_core.network.BSPNetwork.sendTo(sp, new com.mrgregles.bsp_core.network.RelocationViewPacket(base, guide));
+                return net.minecraft.world.InteractionResult.CONSUME;
+            }
             if (take(sp, sl, base)) {
                 return net.minecraft.world.InteractionResult.CONSUME;
             }

@@ -1,8 +1,8 @@
 {
   "name": "Building the Machine",
-  "category": "bsp_core:teleporter",
+  "category": "bsp_core:start",
   "icon": "bsp_core:relocation_core",
-  "sortnum": 0,
+  "sortnum": 1,
   "pages": [
     {
       "type": "patchouli:spotlight",
@@ -21,12 +21,12 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Cells, reservoirs, anchors and bays join when they touch the core, a $(item)Relocation Conduit$() line that reaches it, or a joined part of their own kind, so they bank up. Input ports join like them, and also onto a joined cell or reservoir. Coils and triggers must touch the core. A part joins only cores of the team that placed it. Parts far down a long conduit line count half.$(br2)$(item)Display Panels$() beside the core make its screen bigger. A $(item)Relocation Frame$() is structure and joins nothing.",
+      "text": "Cells, reservoirs, anchors and bays join when they touch the core, a $(item)Relocation Conduit$() line that reaches it, or a joined part of their own kind, so they bank up. Input ports join like them, and also onto a joined cell or reservoir. Coils and triggers must touch the core. A part joins only cores of the team that placed it. Parts far down a long conduit line count half.",
       "title": "Joining up"
     },
     {
       "type": "patchouli:text",
-      "text": "Parts placed together share one casing, so the machine reads as one unit.$(br2)$(item)Relocation Armour$() shapes itself against the parts beside it: a slope against one, a corner where two meet or on a diagonal. On the ground it is a low skirt; on top of parts, a full ramp. It joins nothing.",
+      "text": "$(item)Display Panels$() beside the core make its screen bigger. Parts placed together share one casing, so the machine reads as one unit.$(br2)A $(item)Relocation Frame$() is structure and joins nothing. $(item)Relocation Armour$() shapes itself against the parts beside it: a slope against one, a corner where two meet or on a diagonal. On the ground it is a low skirt; on top of parts, a full ramp. It joins nothing.",
       "title": "One machine"
     },
     {
@@ -36,13 +36,23 @@
     },
     {
       "type": "patchouli:multiblock",
-      "name": "Both bonuses",
+      "name": "A small machine",
       "multiblock": {
         "pattern": [
           [
+            "___",
+            "_B_",
+            "___"
+          ],
+          [
+            "_I_",
+            "VDV",
+            "_I_"
+          ],
+          [
             "_L_",
-            "IYI",
-            "_L_"
+            "_UE",
+            "_LP"
           ],
           [
             "_A_",
@@ -52,14 +62,24 @@
         ],
         "mapping": {
           "A": "bsp_core:stability_anchor",
+          "B": "bsp_core:upgrade_bay[facing=north]",
+          "D": "bsp_core:relocation_conduit",
+          "E": "bsp_core:relocation_input_port[type=energy]",
           "I": "bsp_core:relocation_energy_cell",
           "L": "bsp_core:warp_coil",
-          "Y": "bsp_core:relocation_core[facing=north,half=upper]",
+          "P": "bsp_core:relocation_input_port[type=plasma]",
+          "U": "bsp_core:relocation_core[facing=north,half=upper]",
+          "V": "bsp_core:relocation_plasma_reservoir",
           "0": "bsp_core:relocation_core[facing=north]"
         },
         "symmetrical": false
       },
-      "text": "Anchors on all four sides at the core's foot; coils and cells mirrored round its top."
+      "text": "Every part a jump needs, and both bonuses. Fifteen blocks."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "To see it go together step by step, sneak and right-click an unfinished core with an empty hand. With JEI, hold $(l)Shift$() over any block of the machine.",
+      "title": "Step by step"
     }
   ]
 }

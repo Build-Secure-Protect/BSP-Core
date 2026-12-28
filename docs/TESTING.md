@@ -4994,7 +4994,7 @@ GameTests (with a stand-in for Region Guard): `relocation_claims_and_regions_sto
 GameTests (class `RelocationSettingsGameTests`, batch `relocation_landing`): only staff get the page and only admins save; a shortest charge over the longest and a list entry that is no id are refused and change nothing; saved numbers reach energy, plasma, anchors, charge time and range; a listed block or mod id refuses a base, another mod's id does not; the network's copy applies when valid and is ignored when broken or out of range. Each test puts the settings back. 951/951 in the checkout and the copy, one after the other. The page itself has not been seen in a client.
 
 ## Relocation, part 32: the guide book and JEI/EMI (2026-12-19, 1.34.0)
-- [ ] The BSP Field Guide has a seventh category, The Base Teleporter: Building the Machine, Region and Pylons, Where It Lands, Charging and Jumping, Upgrade Chips, Teleporter Recipes. Every page's text fits its page.
+- (Replaced: the chapter is in the Base Teleporter Guide. See "Base Teleporter Guide and its 3D demos" at the end.)
 - [ ] Building the Machine ends with a turnable 3D layout, "Both bonuses": the core with an anchor on each side at its foot, coils left and right and cells front and back of its top half.
 - [ ] Teleporter Recipes shows all 19 recipes, two to a page.
 - [ ] JEI and EMI: the core, the parts, the armour, the pylon, the beacon and the six chips each show an information page.
@@ -5672,7 +5672,7 @@ In the full pack, with JAOPCA, Tinkers' Construct and Almost Unified.
 
 GameTests: `ModRequestGameTests`, and in `PlasmaNetworkGameTests` `plasma_repeater_has_to_be_within_reach` and `plasma_way_round_a_loop_keeps_to_its_reach`.
 
-## Small faults, part 1: messages about a totem aboard a construct (2026-12-27, unreleased)
+## Small faults, part 1: messages about a totem aboard a construct (2026-12-27, 1.37.0)
 With BSP-Mobile, a totem with Alarm, Sentinel and Herald on a construct in the air, and a second player.
 - [ ] A steal starts: the chat warning and the Discord message give coordinates beside the construct (compare F3), not numbers in the millions.
 - [ ] The second player comes near: the Alarm line gives the same place, and the strip at the top reads TOTEM with the construct's coordinates.
@@ -5682,7 +5682,7 @@ With BSP-Mobile, a totem with Alarm, Sentinel and Herald on a construct in the a
 
 GameTests: in `MobileTotemGameTests` `alerts_name_the_place_of_the_construct`, `lists_and_the_decoy_name_the_place_of_the_construct`, `mobile_projector_powers_reach_round_the_construct`; in `BspGameTests` `totem_forge_messages_name_the_place_of_the_construct`.
 
-## Small faults, part 2: mod errors during a jump on the core's screen (2026-12-27, unreleased)
+## Small faults, part 2: mod errors during a jump on the core's screen (2026-12-27, 1.37.0)
 This needs a jump in which a mod's part fails, so look for it whenever `/bsp relocation info <id>` shows `handler errors` for a jump.
 - [ ] The core at the landing, STATUS view: red lines name the mod and the backup's id, and the keys under them are still on the screen, at a small and a large GUI scale.
 - [ ] After `/bsp relocation forget <id> confirm`: the lines are gone within a second or two.
@@ -5690,13 +5690,13 @@ This needs a jump in which a mod's part fails, so look for it whenever `/bsp rel
 
 GameTests: in `RelocationRunGameTests` `relocation_the_screen_names_a_mod_that_failed_in_the_jump`.
 
-## Small faults, part 3: fallen sand and gravel in a rollback (2026-12-27, unreleased)
+## Small faults, part 3: fallen sand and gravel in a rollback (2026-12-27, 1.37.0)
 - [ ] A base under a sand or gravel slope jumps and the slope falls in: `/bsp relocation rollback <id>` lists none of it as built, and `confirm` runs without `replace`. The base is whole.
 - [ ] One plank among the sand: only the plank is listed, and it asks for `replace`.
 
 GameTests: in `RelocationRollbackGameTests` `relocation_rollback_takes_fallen_sand_for_ground`.
 
-## Small faults, part 4: a plasma network that is too big (2026-12-27, unreleased)
+## Small faults, part 4: a plasma network that is too big (2026-12-27, 1.37.0)
 - [ ] In creative, `/fill` a block of Illyrium cables of more than 900 beside a running Plasma Interface and open the map: the cables where it stops are red and read "too big", and the box at the side reads "Too big: cut at 900 blocks". The text fits its box.
 - [ ] Click a red one: "too big: no plasma past here".
 - [ ] Take cables away until it is under 900: a second later the marks are gone.
@@ -5704,37 +5704,48 @@ GameTests: in `RelocationRollbackGameTests` `relocation_rollback_takes_fallen_sa
 
 GameTests: in `PlasmaNetworkGameTests` `plasma_map_shows_where_a_network_is_too_big`.
 
-## Small faults, part 5: plasma shares under 1 mB/t (2026-12-27, unreleased)
+## Small faults, part 5: plasma shares under 1 mB/t (2026-12-27, 1.37.0)
 - [ ] A Tank Extractor or valve letting only a few mB/t through to more Battery Chargers than that, each with its back to the cable: every charger's store rises slowly, and Jade shows 1 mB/t on the last cable, not "No plasma flowing".
 - [ ] A normal network: the figures are as before.
 
 GameTests: in `PlasmaNetworkGameTests` `plasma_shares_under_one_still_arrive`.
 
-## Small faults, part 6: a longer way of better cable (2026-12-27, unreleased)
+## Small faults, part 6: a longer way of better cable (2026-12-27, 1.37.0)
 - [ ] A run of 17 Magnatite cables to a machine with one Tetrium cable in the middle, and three Magnatite cables round that one: the machine is fed, the plasma is seen going round, and the map does not say "out of reach".
 - [ ] Break the way round: a second later the machine is out of reach.
 
 GameTests: in `PlasmaNetworkGameTests` `plasma_reaches_by_a_longer_way_of_better_cable`.
 
-## Small faults, part 7: Dimensional Cells put down since a jump (2026-12-27, unreleased)
+## Small faults, part 7: Dimensional Cells put down since a jump (2026-12-27, 1.37.0)
 - [ ] Jump a base without RFTools, put a Dimensional Cell with a card down at the landing and another cell with the same card elsewhere, then roll back: the cell at the landing is gone, and the other one still works and shows its network's energy.
 
 GameTests (`-PwithPipes`): in `RelocationRfToolsRollbackGameTests` `relocation_rollback_leaves_no_rftools_cell_listed_that_is_gone`.
 
-## Small faults, part 8: tests and scripts (2026-12-27, unreleased)
+## Small faults, part 8: tests and scripts (2026-12-27, 1.37.0)
 Nothing to check in game. `harvest_waits_without_plasma_to_spare` and `harvest_waits_while_someone_stands_there` pass in a fresh world run on their own. Tests that move a base have at least 900 ticks, since a move may wait 600 for its chunks. `gen_plasma_assets.py` and `gen_plasma_lang.py` leave the repo's files as they are.
 
-## Small faults, part 9: four finds (2026-12-27, unreleased)
+## Small faults, part 9: four finds (2026-12-27, 1.37.0)
 - [ ] Aboard a flying construct, let a stranger pick the lock of a Coin Vault with an alarm: the message gives the place the construct is at.
 - [ ] Put a command block in a base and start a jump: the core's STATUS view says "The move could not start" and, under it, which block and where. The text fits its box.
 - [ ] Jump a base away from under a sand dune, let the sand fall, then `/bsp relocation restore`: the base comes home whole and the sand in its way is gone. Something built there still keeps its block at the landing.
 
 GameTests: in `MobileTotemGameTests` `the_vault_alarm_and_a_refused_jump_name_the_place_of_the_construct`; in `RelocationRollbackGameTests` `relocation_restore_takes_fallen_sand_for_ground` and `relocation_errors_from_before_the_landing_are_told`; in `RelocationRunGameTests` two tests check the reason on the screen.
 
-## Small faults, part 10: water, refunds, errors for staff, tanks (2026-12-27, unreleased)
+## Small faults, part 10: water, refunds, errors for staff, tanks (2026-12-27, 1.37.0)
 - [ ] Pour water over a run of plasma cable, a Plasma Repeater, a placed Plasma Battery and a Factory Motivator: all stand, and plasma still flows.
 - [ ] Start a jump and cancel it during the charge: the core's STATUS view says how much of the FE and plasma it took came back (half). With the cells nearly full, it says the smaller amount that fitted. The line fits its box. Starting again clears it.
 - [ ] If a restore or rollback ends with a mod's error, the message in chat, on `/su` BASES and on the web panel names it.
 - [ ] Jump a base with a filled Plasma Tank to the Nether and restore it: the plasma is there both times.
 
 GameTests: `plasma_lines_stand_in_running_water` in `PlasmaNetworkGameTests`; `relocation_the_screen_says_what_really_came_back` in `RelocationRunGameTests`; `relocation_errors_from_before_the_landing_are_told` in `RelocationRollbackGameTests`; `relocation_plasma_tanks_go_to_another_world_and_back` in `RelocationEngineShapesGameTests`.
+
+## Base Teleporter Guide and its 3D demos (2026-12-28, 1.37.0)
+- [ ] A Book plus a Relocation Conduit crafts the Base Teleporter Guide: a violet book with a base on a teal beam. It is also in the BSP creative tab. A new player is not given one.
+- [ ] It has two categories, Moving a Base (8 entries) and The Blocks (14). Every page's text fits, and the links in Your First Jump open their pages. The BSP Field Guide has no Base Teleporter category.
+- [ ] Follow Your First Jump with a small base, doing only what it says: the base jumps.
+- [ ] JEI: hold Shift over each Base Teleporter block. The machine's blocks open the 11-step tower, a Teleport Pylon and a Landing Beacon the region with its landing, a Display Panel the 3 x 3 screen. Dragging turns it; Esc goes back to JEI. (Try EMI too, if the pack has it.)
+- [ ] Build the tower exactly as shown, with an energy and a plasma cable: every part counts on the NEEDS view and both bonuses are on.
+- [ ] Sneak and right-click a new Relocation Core with an empty hand: the tower opens and the core still has no owner. A plain click opens the core's screen. Once the machine has all it needs, sneaking opens the screen too.
+- [ ] The Assembly Guides of other machines (Coin Factory, Totem Forge, Plasma Tank) look as before.
+
+GameTests: `RelocationGuideGameTests` (8).

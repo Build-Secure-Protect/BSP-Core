@@ -1,0 +1,19 @@
+{
+  "name": "Display Panel",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:display_panel",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:display_panel",
+      "text": "Makes the core's screen bigger. Place panels in line with the core's front, touching the core or another panel, up to five wide and three high.",
+      "title": "Display Panel"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:display_panel",
+      "title": "Display Panel"
+    }
+  ]
+}

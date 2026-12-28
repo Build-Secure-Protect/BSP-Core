@@ -1,0 +1,19 @@
+{
+  "name": "Relocation Frame",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:relocation_frame",
+  "sortnum": 10,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:relocation_frame",
+      "text": "For looks. It joins nothing, so it can go anywhere.",
+      "title": "Relocation Frame"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_frame",
+      "title": "Relocation Frame"
+    }
+  ]
+}

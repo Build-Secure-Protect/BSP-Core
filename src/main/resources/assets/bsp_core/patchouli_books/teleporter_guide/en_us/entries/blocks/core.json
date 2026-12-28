@@ -1,0 +1,19 @@
+{
+  "name": "Relocation Core",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:relocation_core",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:relocation_core",
+      "text": "The heart of the machine, two blocks high. Its five views set up a jump: REGION, NEEDS, LANDING, UPGRADES and STATUS. Its front shows the countdown to everyone, so keep it clear.",
+      "title": "Relocation Core"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_core",
+      "title": "Relocation Core"
+    }
+  ]
+}

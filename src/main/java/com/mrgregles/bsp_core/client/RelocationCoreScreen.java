@@ -55,6 +55,10 @@ public class RelocationCoreScreen extends Screen {
 
     public static void receive(BlockPos pos, CompoundTag data) {
         Minecraft mc = Minecraft.getInstance();
+        if (data.getBoolean("Guide")) { // sneak + right-click on an unfinished machine
+            mc.setScreen(new AssemblyGuideScreen(AssemblyGuide.teleporter(com.mrgregles.bsp_core.relocation.machine.ExampleMachines.Demo.TOWER)));
+            return;
+        }
         boolean open = mc.screen instanceof RelocationCoreScreen s && s.pos.equals(pos);
         if (!open && !data.getBoolean("Open")) {
             return; // an answer to a screen already closed: it does not open again (RL-16 U4)

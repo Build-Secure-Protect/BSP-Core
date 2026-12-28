@@ -1,0 +1,19 @@
+{
+  "name": "Landing Beacon",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:landing_beacon",
+  "sortnum": 13,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:landing_beacon",
+      "text": "Marks where the core will stand after the jump. Right-click it to name it. The core keeps the beacon after a jump and hands it back on the LANDING view.",
+      "title": "Landing Beacon"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:landing_beacon",
+      "title": "Landing Beacon"
+    }
+  ]
+}

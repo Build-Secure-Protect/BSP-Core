@@ -1,0 +1,19 @@
+{
+  "name": "Relocation Armour",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:relocation_armour",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:relocation_armour",
+      "text": "For looks. It shapes itself to the parts beside it: a slope, a corner or a block. It joins nothing.",
+      "title": "Relocation Armour"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:relocation_armour",
+      "title": "Relocation Armour"
+    }
+  ]
+}

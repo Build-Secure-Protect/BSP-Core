@@ -5,6 +5,7 @@ import com.mrgregles.bsp_core.coin.CoinFactoryBlockEntity;
 import com.mrgregles.bsp_core.machine.MachineBlock;
 import com.mrgregles.bsp_core.machine.MultiblockControllerBlockEntity;
 import com.mrgregles.bsp_core.registry.ModBlocks;
+import com.mrgregles.bsp_core.relocation.machine.ExampleMachines;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,11 +27,21 @@ import java.util.Map;
  * of identical blocks on one layer, positioned relative to the controller. Built from the
  * controller's own structure definition, so the guide can never disagree with the real machine.
  */
-public record AssemblyGuide(Component title, Direction facing, List<Step> steps) {
+public record AssemblyGuide(Component title, Direction facing, List<Step> steps, boolean flat) {
+    /** {@code flat}: far wider than high, so the view is fitted to its width. */
+    public AssemblyGuide(Component title, Direction facing, List<Step> steps) {
+        this(title, facing, steps, false);
+    }
+
     public record Placed(BlockPos rel, BlockState state) {
     }
 
     public record Step(Block block, List<Placed> blocks, Component title, @Nullable Component tip) {
+        /** How many blocks the step places; the upper half of a two-block-high one comes with its lower half. */
+        public int count() {
+            return (int) blocks.stream().filter(p -> p.state().getOptionalValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF)
+                    .orElse(net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER).count();
+        }
     }
 
     /** Order in which block types are placed within a layer. */
@@ -67,6 +78,10 @@ public record AssemblyGuide(Component title, Direction facing, List<Step> steps)
         if (PLASMA_ITEMS.contains(id) || id.endsWith("_core_cable") || id.startsWith("plasma_battery_")) {
             return plasmaChain();
         }
+        ExampleMachines.Demo demo = ExampleMachines.of(Block.byItem(item));
+        if (demo != null) {
+            return teleporter(demo);
+        }
         Block controller = switch (id) {
             case "illyrium_crucible", "illyrium_casing", "illyrium_core", "lava_pylon", "item_hatch" -> ModBlocks.ILLYRIUM_CRUCIBLE.get();
             case "illyrium_refinery", "illyrium_glass", "refinery_pump" -> ModBlocks.ILLYRIUM_REFINERY.get();
@@ -80,6 +95,17 @@ public record AssemblyGuide(Component title, Direction facing, List<Step> steps)
         }
         // a controller that exists only to describe its structure; it is never placed in a world
         return of(entity.newBlockEntity(BlockPos.ZERO, controller.defaultBlockState()));
+    }
+
+    /** One of the Base Teleporter's builds: it has no structure of its own, so the guide shows an example (the GameTests build each one). */
+    public static AssemblyGuide teleporter(ExampleMachines.Demo demo) {
+        List<Step> steps = new ArrayList<>();
+        for (ExampleMachines.Step s : ExampleMachines.steps(demo)) {
+            Component title = Component.translatable("guide.bsp_core.teleporter.step." + s.key());
+            steps.add(new Step(s.parts().get(0).state().getBlock(), s.parts().stream().map(p -> new Placed(p.rel(), p.state())).toList(),
+                    s.optional() ? Component.translatable("guide.bsp_core.teleporter.optional", title) : title, tip("guide.bsp_core.teleporter.tip." + s.key())));
+        }
+        return new AssemblyGuide(Component.translatable("guide.bsp_core.teleporter.title." + demo.name().toLowerCase(java.util.Locale.ROOT)), Direction.NORTH, steps, demo == ExampleMachines.Demo.REGION);
     }
 
     private static final java.util.Set<String> PLASMA_ITEMS = java.util.Set.of("plasma_extractor", "plasma_interface", "projector_base", "totem_projector", "plasma_repeater", "plasma_valve", "battery_charger");

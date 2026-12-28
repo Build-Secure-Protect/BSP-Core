@@ -1,0 +1,19 @@
+{
+  "name": "Teleport Pylon",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:teleport_pylon",
+  "sortnum": 12,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:teleport_pylon",
+      "text": "Holds the region together. Stand pylons within a block of the region's edge, one or more in each quarter round the core. The core says how many it needs.",
+      "title": "Teleport Pylon"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:teleport_pylon",
+      "title": "Teleport Pylon"
+    }
+  ]
+}

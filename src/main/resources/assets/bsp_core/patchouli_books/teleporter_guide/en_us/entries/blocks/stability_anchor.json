@@ -1,0 +1,19 @@
+{
+  "name": "Stability Anchor",
+  "category": "bsp_core:blocks",
+  "icon": "bsp_core:stability_anchor",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:spotlight",
+      "item": "bsp_core:stability_anchor",
+      "text": "Holds the base steady: a bigger base needs more. Joins like an Energy Cell. With one on each of the core's four sides, falling pylons do less damage.",
+      "title": "Stability Anchor"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "bsp_core:stability_anchor",
+      "title": "Stability Anchor"
+    }
+  ]
+}

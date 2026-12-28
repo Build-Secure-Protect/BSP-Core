@@ -4,6 +4,15 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.37.0] - 2026-12-28
+
+### Added
+- **The Base Teleporter Guide,** a guide book of its own, crafted from a book and a Relocation Conduit. It has a walkthrough of a first jump, a page for every block with its recipe, "Why Won't It Start?", and the chapter that was in the BSP Field Guide.
+- **3D build demos for the Base Teleporter.** Hold Shift over any of its blocks in JEI, or sneak and right-click a Relocation Core that still lacks a part, and the Assembly Guide builds a small working machine step by step. Teleport Pylons and Landing Beacons show a region and its landing, and Display Panels a bigger screen.
+
+### Changed
+- The BSP Field Guide has no Base Teleporter chapter; it is in the Base Teleporter Guide.
+
 ### Fixed
 - **Messages about a totem aboard a BSP-Mobile construct name the place the construct is at,** not the block's stored position: the steal warning, Discord's messages, Alarm (a Totem Projector's too), Sentinel's strip, the Totem Forge's and the Decoy Totem's messages, the admin panel's list, `/bsp totem locate` and the lines on login about a totem placed at logout.
 - **The Relocation Core says when another mod's part of a jump failed.** The base still lands, but something that mod keeps may not have followed. The STATUS view names the mods and the backup to tell an admin about, until the next jump or until that backup is gone.

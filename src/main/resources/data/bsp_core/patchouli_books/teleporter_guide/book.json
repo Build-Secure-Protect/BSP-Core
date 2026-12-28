@@ -1,0 +1,12 @@
+{
+  "name": "Base Teleporter Guide",
+  "landing_text": "Move your whole base in one jump. Start with $(l:start/first_jump)Your First Jump$().",
+  "version": 1,
+  "model": "bsp_core:teleporter_guide",
+  "book_texture": "patchouli:textures/gui/book_purple.png",
+  "subtitle": "BSP-Core",
+  "creative_tab": "bsp_core:bsp",
+  "show_progress": false,
+  "use_resource_pack": true,
+  "i18n": false
+}

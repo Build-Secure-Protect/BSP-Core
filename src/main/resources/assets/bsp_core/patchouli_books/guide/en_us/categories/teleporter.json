@@ -1,6 +1,0 @@
-{
-  "name": "The Base Teleporter",
-  "description": "Move your whole base, blocks, machines and all, to a Landing Beacon in one jump.",
-  "icon": "bsp_core:relocation_core",
-  "sortnum": 6
-}

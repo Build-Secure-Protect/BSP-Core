@@ -1,0 +1,6 @@
+{
+  "name": "Moving a Base",
+  "description": "From an empty floor to your first jump, step by step.",
+  "icon": "bsp_core:relocation_core",
+  "sortnum": 0
+}
