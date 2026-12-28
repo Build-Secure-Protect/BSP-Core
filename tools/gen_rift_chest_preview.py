@@ -59,7 +59,6 @@ PAGE = r"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rift Chest, Final Looks</title>
-<meta name="claude:search" content="The BSP-Core Rift Chest as the game draws it, built from the mod's own model and texture files: the Core Panel chest with its glass dome and turning Dimensional Core, the Coupling Socket item and fluid ports, the team lights, the inventory icon and the upgrade icons.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Oswald:wght@500;600&display=swap">
 <style>
 :root{ --bg:#eef0ee; --panel:#ffffff; --line:#d3d8d4; --fg:#191c1f; --muted:#5c6470; --acc:#0b8f78;

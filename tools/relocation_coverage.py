@@ -4,7 +4,7 @@ Reads every class of every jar in the pack's mods folder (and the jars nested in
 tree, and writes a Markdown appendix with one row per block entity class and one per entity class, by mod. Run it again when the
 pack, a handler or a test changes:
 
-    python3 -I tools/relocation_coverage.py "<pack instance>/mods" <forge-1.20.1-...-srg.jar> "<vault>/Claude Notes/Base Relocation - Coverage Appendix (RL-A1).md"
+    python3 -I tools/relocation_coverage.py "<pack instance>/mods" <forge-1.20.1-...-srg.jar> "<notes folder>/Base Relocation - Coverage Appendix (RL-A1).md"
 
 Flags read from the bytecode (a class and its inner classes):
   pos      writes or reads a block position (NbtUtils.writeBlockPos/readBlockPos, BlockPos.asLong/of, GlobalPos.of, the CODECs)
@@ -259,7 +259,7 @@ def main(mods_dir, forge_jar, out):
             cat = next((k for k, base in CATS if base in a), 'other')
             ents[c['mod']].append((simple, cat, flags(c)))
 
-    lines = ['---', 'tags: [claude, bsp-core, relocation, audit, coverage]', 'generated: by tools/relocation_coverage.py', '---', '',
+    lines = ['---', 'tags: [bsp-core, relocation, audit, coverage]', 'generated: by tools/relocation_coverage.py', '---', '',
              '# Base Relocation - Coverage Appendix (RL-A1)', '',
              'Generated from the pack\'s jars; do not edit by hand (re-run the tool). Main note: [[Base Relocation - Coverage (RL-A1)]].',
              'One row per block entity class and per entity class of every pack mod (BSP-Core from its source, in the main note).',

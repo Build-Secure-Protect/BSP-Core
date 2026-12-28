@@ -936,7 +936,7 @@ Setup: a fresh world or a second account that has never joined; operator for the
 
 ## Running the Forge GameTests (2026-10-08)
 
-- `./gradlew runGameTestServer` starts a headless server, runs every test in `src/main/java/com/mrgregles/bsp_core/gametest/`, prints a pass/fail line per test and exits; the Gradle task fails when a test fails. Claude can run this, so these checks no longer need screenshots.
+- `./gradlew runGameTestServer` starts a headless server, runs every test in `src/main/java/com/mrgregles/bsp_core/gametest/`, prints a pass/fail line per test and exits; the Gradle task fails when a test fails. These checks need no screenshots.
 - The GameTest server runs ticks flat out (its tick wait only runs pending tasks), so a few hundred ticks can pass in a second, and in 1.20.1 a test's clock starts when its structure is placed, before its chunks may tick. A test whose chunks were still loading could then time out without its blocks ever ticking ("the test's area never started ticking", a link reported MISSING or ASLEEP). `mixin/gametest/GameTestInfoMixin` (config `bsp_core.gametest.mixins.json`, handed only to the `gameTestServer` run and left out of both jars) holds each test, clock and all, until every chunk under its structure ticks blocks and entities, for up to two minutes of real time; a test held 20 ticks or more is logged.
 - Each test builds its own blocks inside the empty 24 x 10 x 24 template `bsp_core:empty` (written by `tools/gen_gametest_structures.py`).
 - Bank tests (2026-10-11): starting pieces once, pay and shortfall and self-pay, refusing payments, one-way conversion with banked coins by tier and withdrawal, the API charge and credit.

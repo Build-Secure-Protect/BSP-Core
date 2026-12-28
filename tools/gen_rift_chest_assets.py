@@ -370,7 +370,7 @@ def main():
         write(ROOT_DATA / f"bsp_core/recipes/rift_slot_upgrade_{tier}.json", {"type": "minecraft:crafting_shaped", "pattern": rows, "key": key,
                                                                              "result": {"item": f"bsp_core:rift_slot_upgrade_{tier}"}})
     # Q24: Tank Upgrades are Glass, Tetrium Plates, a Bucket and 1, 2 then 4 Illyrium Ingots; Capacity Upgrades twice the ingots,
-    # round a Bucket with Tetrium Coils, and a Dimensional Core at III (Claude's layout of the default, the patterns kept apart)
+    # round a Bucket with Tetrium Coils, and a Dimensional Core at III (our layout of the default, the patterns kept apart)
     common = {"G": {"item": "minecraft:glass"}, "T": {"item": "bsp_core:tetrium_plate"}, "B": {"item": "minecraft:bucket"},
               "I": {"item": "bsp_core:illyrium_ingot"}, "C": {"item": "bsp_core:tetrium_coil"}, "D": {"item": "bsp_core:dimensional_core"}}
     shapes = {"tank_upgrade_1": ["GTG", "TBT", "GIG"], "tank_upgrade_2": ["GTG", "IBI", "GTG"], "tank_upgrade_3": ["ITI", "TBT", "ITI"],

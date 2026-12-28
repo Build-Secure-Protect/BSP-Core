@@ -1,15 +1,15 @@
-# Starting the teleport and homes mod in a new Claude conversation
+# Starting the teleport and homes mod in a new conversation
 
 The full handoff lives in the Obsidian vault (`obsidian-bsp`), in its own section so it stays apart from BSP-Core's notes:
 
 | Note | What it holds |
 |---|---|
-| `BSP-Teleport/Claude Notes/Teleport - Handoff (Start Here).md` | Working rules, BSP design rules, where things are, a CLAUDE.md for the new repo |
-| `BSP-Teleport/Claude Notes/Teleport - BSP-Core Integration Reference.md` | What BSP-Core is, how to depend on it, the classes to hook, the totem rules a teleport runs into, the screen style |
-| `BSP-Teleport/Claude Notes/Teleport - Design Decisions.md` | The questions to settle first |
-| `BSP-Teleport/Claude Notes/Teleport - Task Queue.md` | First tasks |
-| `BSP-Teleport/Claude Notes/Teleport - Requests for BSP-Core.md` | Where the new mod asks for changes in BSP-Core |
-| `BSP-Teleport/Claude Notes/Teleport - Changelog (Claude).md` | Session record |
+| `Teleport - Handoff (Start Here).md` | Working rules, BSP design rules, where things are, project instructions for the new repo |
+| `Teleport - BSP-Core Integration Reference.md` | What BSP-Core is, how to depend on it, the classes to hook, the totem rules a teleport runs into, the screen style |
+| `Teleport - Design Decisions.md` | The questions to settle first |
+| `Teleport - Task Queue.md` | First tasks |
+| `Teleport - Requests for BSP-Core.md` | Where the new mod asks for changes in BSP-Core |
+| `Teleport - working changelog` | Session record |
 | `BSP-Teleport/User Notes/Teleport - Mod Overview.md` | Plain-English overview |
 | `00 Vault Map.md` | Which section belongs to which mod |
 
@@ -21,10 +21,10 @@ The full handoff lives in the Obsidian vault (`obsidian-bsp`), in its own sectio
 I'm starting a new Forge 1.20.1 mod for my Build Secure Protect (BSP) modpack and server: a teleport and home system that hooks into the Shatter Totems from my other mod, BSP-Core.
 
 Before anything else, use the obsidian-bsp MCP connection and read, in this order:
-1. BSP-Teleport/Claude Notes/Teleport - Handoff (Start Here).md
-2. BSP-Teleport/Claude Notes/Teleport - BSP-Core Integration Reference.md
-3. BSP-Teleport/Claude Notes/Teleport - Design Decisions.md
-4. BSP-Teleport/Claude Notes/Teleport - Task Queue.md
+1. Teleport - Handoff (Start Here).md
+2. Teleport - BSP-Core Integration Reference.md
+3. Teleport - Design Decisions.md
+4. Teleport - Task Queue.md
 
 Follow the working rules in the handoff. Keep all notes for this mod inside the BSP-Teleport section of the vault and treat BSP-Core's notes as read-only. BSP-Core's source is at /Users/mrgregles/Github/BSP-Core if you need to check anything.
 
