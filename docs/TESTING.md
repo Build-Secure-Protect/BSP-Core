@@ -5779,3 +5779,13 @@ GameTests: `relocation_waiting_ticks_are_cleared_after_some_have_run` in `Reloca
 - [ ] Feed an injector at a steady rate for a minute: the plasma stays in the glass barrel, and slugs of it run down the feed tubes.
 - [ ] Cut the cable: the barrel empties within a few seconds, and you can see through the empty glass.
 - [ ] Look at an injector from every side, in the hand and in JEI, and with shaders on: no part is missing.
+
+## Plasma network map: short and spare (2026-12-29, 1.38.1)
+
+GameTests (batch of `PlasmaNetworkGameTests`): `plasma_map_calls_nothing_spare_while_machines_are_short`, `plasma_map_tells_held_back_from_spare`.
+
+- [ ] Join two totems worth more than 1,000 mB/t together to one interface with one cable, and more machines than they can feed: the map shows "short" and "can't get through", never "spare".
+- [ ] Click the first cable: "full: no more fits". Run a second cable from another face of the interface to some of the machines: "can't get through" goes down.
+- [ ] With Plasma Repeaters on the line, "lost on the way" shows. What arrives, that figure, "can't get through" and "spare" add up to the mB/t at the top.
+- [ ] Two totems side by side show one figure for both, such as "1100 from 2". Zoom in, or click one, for its own.
+- [ ] A line with more plasma than it needs is still violet, with "spare".

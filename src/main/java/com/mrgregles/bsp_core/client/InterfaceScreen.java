@@ -43,7 +43,7 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
     private static final int BG = 0xF010151C, TQ = 0xFF19D3B0, SLOT_BG = 0xFF0C0E12, DIM = 0xFF2A2F3A, MUTED = 0x9AA3B5, TEXT = 0xE6EAF2, GOLD = 0xFFFFD23A;
     private static final int BAD = 0xFF6B5C, OK = 0x4FB8FF, SPARE = 0xC79BFF, FED = 0x19D3B0, IDLE = 0x5B6474;
     private static final int W = 380, H = 214, VIEW_X = 10, VIEW_Y = 22, VIEW_W = 210, VIEW_H = 164, LIST_X = 230, COL_W = W - LIST_X - 10, RESET_W = 64;
-    private static final int BOX_Y = 80, BOX_H = 58;
+    private static final int BOX_Y = 89, BOX_H = 58;
     @Nullable
     private static InterfaceViewPacket view;
     private final BlockPos pos;
@@ -60,8 +60,8 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
     private record Spot(BlockPos pos, float x, float y, float depth) {
     }
 
-    /** {@code rank}: which goes first where two would cover each other, the lowest. */
-    private record Label(float x, float y, String text, int colour, int rank) {
+    /** {@code rank}: which goes first where two would cover each other, the lowest. {@code gives}: a source's mB/t, 0 for any other block. */
+    private record Label(float x, float y, String text, int colour, int rank, int gives) {
     }
 
     public InterfaceScreen(BlockPos pos, boolean scan) {
@@ -206,10 +206,10 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
         return cut(e) || e.missing() > 0 ? BAD : e.spare() > 0 ? SPARE : e.flow() > 0 ? OK : IDLE;
     }
 
-    /** "600, 100 spare", "300, 200 short", "500", or a dash for a cable that carries nothing. */
+    /** "600, 100 spare", "300, 200 short", "1000 full, 200 short", "500", or a dash for a cable that carries nothing. */
     private static String figure(Entry e) {
         if (e.missing() > 0) {
-            return tr("label.short", e.flow(), e.missing()).getString();
+            return tr(e.full() ? "label.full" : "label.short", e.flow(), e.missing()).getString();
         }
         return e.flow() <= 0 ? "-" : e.spare() > 0 ? tr("label.spare", e.flow(), e.spare()).getString() : String.valueOf(e.flow());
     }
@@ -383,12 +383,14 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
             String text = label(e);
             if (text != null) {
                 Vector4f p = new Vector4f(r.getX() + 0.5f, r.getY() + 1.1f, r.getZ() + 0.5f, 1f).mul(m);
-                labels.add(new Label(p.x(), p.y(), text, labelColour(e), e.pos().equals(picked) || cut(e) ? 0 : e.kind() == InterfaceViewPacket.RECEIVER ? e.off() || e.missing() > 0 ? 3 : 4 : e.kind() == InterfaceViewPacket.CABLE ? 2 : 1));
+                labels.add(new Label(p.x(), p.y(), text, labelColour(e), e.pos().equals(picked) || cut(e) ? 0 : e.kind() == InterfaceViewPacket.RECEIVER ? e.off() || e.missing() > 0 ? 3 : 4 : e.kind() == InterfaceViewPacket.CABLE ? 2 : 1,
+                        e.kind() == InterfaceViewPacket.EXTRACTOR && !e.pos().equals(picked) ? e.flow() : 0));
             }
         }
         g.flush();
         pose.popPose();
         // a label that would cover another is left out: zoom in, or click the block, for the rest
+        addUpSources(labels);
         labels.sort(java.util.Comparator.comparingInt(Label::rank));
         List<Label> drawn = new ArrayList<>();
         for (Label l : labels) {
@@ -405,6 +407,28 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
             g.pose().popPose();
         }
         g.disableScissor();
+    }
+
+    /** Sources whose figures would cover each other share one, with what they give together: "1100 from 2". */
+    private void addUpSources(List<Label> labels) {
+        for (int i = 0; i < labels.size(); i++) {
+            Label a = labels.get(i);
+            if (a.gives <= 0) {
+                continue;
+            }
+            int sum = a.gives, n = 1;
+            for (int j = labels.size() - 1; j > i; j--) {
+                Label b = labels.get(j);
+                if (b.gives > 0 && Math.abs(a.x - b.x) < (font.width(a.text) + font.width(b.text)) * 0.3f + 2 && Math.abs(a.y - b.y) < 7) {
+                    sum += b.gives;
+                    n++;
+                    labels.remove(j);
+                }
+            }
+            if (n > 1) {
+                labels.set(i, new Label(a.x, a.y, tr("label.sources", sum, n).getString(), a.colour, a.rank, 0));
+            }
+        }
     }
 
     @Nullable
@@ -496,9 +520,12 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
                 out.add(new Line(tr("passes", e.flow()), TEXT));
                 if (e.missing() > 0) {
                     out.add(new Line(tr("short", e.missing()), BAD));
+                    if (e.full()) {
+                        out.add(new Line(tr("fullup"), BAD));
+                    }
                 }
                 if (e.spare() > 0) {
-                    out.add(new Line(tr("spare", e.spare()), SPARE));
+                    out.add(e.missing() > 0 ? new Line(tr("blocked", e.spare()), BAD) : new Line(tr("spare", e.spare()), SPARE));
                 }
                 if (e.missing() <= 0 && e.spare() <= 0 && e.flow() > 0) {
                     out.add(new Line(tr("enough"), OK));
@@ -537,8 +564,16 @@ public class InterfaceScreen extends Screen implements ScreenFit.Fitted {
             fitted(g, tr("short", v.shortBy()), cx, row, COL_W, BAD);
             row += 9;
         }
+        if (v.blocked() > 0) {
+            fitted(g, tr("blocked", v.blocked()), cx, row, COL_W, BAD);
+            row += 9;
+        }
         if (v.spare() > 0) {
             fitted(g, tr("spare", v.spare()), cx, row, COL_W, SPARE);
+            row += 9;
+        }
+        if (v.lost() > 0 && row + 8 < y + BOX_Y + 3) {
+            fitted(g, tr("lost", v.lost()), cx, row, COL_W, MUTED);
         }
         // the box
         Entry on = picked == null ? null : byPos.get(picked);

@@ -4,6 +4,16 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.38.1] - 2026-12-29
+
+### Changed
+- **The plasma network map says where plasma is lost.** "Lost on the way" is what Plasma Repeaters and rounding take. A cable, repeater or valve that carries all it can while machines behind it are short is marked "full". Totems standing close together share one figure, such as "1100 from 2", where one used to hide the other.
+- The network protocol is 32: update every server and player together.
+
+### Fixed
+- **The network map no longer shows plasma to spare while machines are short.** Plasma that a full cable, interface face or valve holds back, or that has only machines out of reach, now reads "can't get through".
+- A full Projector Base with no Projector on it is no longer shown as short of plasma.
+
 ## [1.38.0] - 2026-12-28
 
 ### Added

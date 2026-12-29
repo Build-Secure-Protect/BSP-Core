@@ -4228,5 +4228,10 @@
   "guide.bsp_core.teleporter.step.panels_beside": "Display Panels left and right",
   "guide.bsp_core.teleporter.tip.panels_beside": "In line with the core's front. Each touches the core or another joined panel.",
   "guide.bsp_core.teleporter.step.panels_above": "And above, for a bigger screen",
-  "guide.bsp_core.teleporter.tip.panels_above": "Up to five wide and three high. Panels take sides that coils need too, so choose which go where."
+  "guide.bsp_core.teleporter.tip.panels_above": "Up to five wide and three high. Panels take sides that coils need too, so choose which go where.",
+  "gui.bsp_core.interface.blocked": "%s can't get through",
+  "gui.bsp_core.interface.lost": "%s lost on the way",
+  "gui.bsp_core.interface.fullup": "full: no more fits",
+  "gui.bsp_core.interface.label.full": "%s full, %s short",
+  "gui.bsp_core.interface.label.sources": "%s from %s"
 }

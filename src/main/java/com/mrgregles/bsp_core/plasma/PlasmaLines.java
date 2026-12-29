@@ -163,7 +163,7 @@ public final class PlasmaLines {
         if (found == Found.SHOWN) {
             BSPNetwork.sendTo(player, view[0]);
         } else if (!open) { // the open map has nothing left to show: an empty one closes it
-            BSPNetwork.sendTo(player, new InterfaceViewPacket(clicked, false, true, 0, 0, 0, 0, 0, 0, 0, 0, 0, List.of()));
+            BSPNetwork.sendTo(player, new InterfaceViewPacket(clicked, false, true, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, List.of()));
         }
         return found;
     }
@@ -193,26 +193,26 @@ public final class PlasmaLines {
     /** The map of {@code line}, figures added up. */
     static InterfaceViewPacket build(ServerLevel sl, List<PlasmaNetwork> line, BlockPos pos, boolean open, boolean scan) {
         Map<BlockPos, Entry> blocks = new LinkedHashMap<>();
-        int supply = 0, cloak = 0, sources = 0, spare = 0, members = 0, max = 0;
+        int supply = 0, cloak = 0, sources = 0, members = 0, max = 0;
         for (PlasmaNetwork n : line) {
             supply += n.pushed();
             cloak += n.cloak();
             sources += n.sources();
-            spare += n.unused();
             if (members == 0 && n.holds(pos) && n.interfaces() > 0) {
                 members = n.interfaces();
                 max = PlasmaNetwork.maxBlocks();
             }
             for (Entry e : n.entries(sl)) {
-                blocks.merge(e.pos(), e, (a, b) -> new Entry(a.pos(), a.kind(), a.flow() + b.flow(), a.spare() + b.spare(), 0, Math.max(a.need(), b.need()), a.off() && b.off()));
+                blocks.merge(e.pos(), e, (a, b) -> new Entry(a.pos(), a.kind(), a.flow() + b.flow(), a.spare() + b.spare(), 0, Math.max(a.need(), b.need()), a.off() && b.off(), a.full() || b.full()));
             }
         }
         // what each machine lacks once every network has fed it, and so what is lacking behind each cable
-        int needed = 0, shortBy = 0, stored = 0;
+        int needed = 0, shortBy = 0, stored = 0, arrived = 0;
         for (Entry e : List.copyOf(blocks.values())) {
             if (e.kind() != InterfaceViewPacket.RECEIVER) {
                 continue;
             }
+            arrived += e.flow();
             if (e.need() < 0) {
                 stored += e.flow();
                 continue;
@@ -220,8 +220,21 @@ public final class PlasmaLines {
             int missing = Math.max(0, e.need() - e.flow());
             needed += e.need();
             shortBy += missing;
-            blocks.put(e.pos(), new Entry(e.pos(), e.kind(), e.flow(), missing > 0 ? 0 : e.spare(), missing, e.need(), e.off()));
+            blocks.put(e.pos(), new Entry(e.pos(), e.kind(), e.flow(), missing > 0 ? 0 : e.spare(), missing, e.need(), e.off(), false));
         }
+        // what a network has over is to spare only when its own machines lack nothing; else a full or too long run keeps it from them
+        int spare = 0, blocked = 0;
+        for (PlasmaNetwork n : line) {
+            int lack = 0;
+            for (BlockPos r : n.receivers()) {
+                Entry e = blocks.get(r);
+                lack += e == null ? 0 : e.missing();
+            }
+            int held = Math.min(n.unused(), lack);
+            blocked += held;
+            spare += n.unused() - held;
+        }
+        int lost = Math.max(0, supply - arrived - spare - blocked); // to the repeaters, and to whole figures
         Map<BlockPos, Set<BlockPos>> behind = new HashMap<>();
         for (PlasmaNetwork n : line) {
             n.runs().forEach((receiver, path) -> {
@@ -237,9 +250,9 @@ public final class PlasmaLines {
             Entry e = blocks.get(c);
             if (e != null && e.kind() != InterfaceViewPacket.RECEIVER) {
                 int missing = receivers.stream().mapToInt(r -> blocks.get(r).missing()).sum();
-                blocks.put(c, new Entry(c, e.kind(), e.flow(), e.spare(), missing, e.need(), e.off()));
+                blocks.put(c, new Entry(c, e.kind(), e.flow(), e.spare(), missing, e.need(), e.off(), e.full()));
             }
         });
-        return new InterfaceViewPacket(pos, open, scan, supply, cloak, sources, needed, spare, shortBy, stored, members, max, new ArrayList<>(blocks.values()));
+        return new InterfaceViewPacket(pos, open, scan, supply, cloak, sources, needed, spare, blocked, lost, shortBy, stored, members, max, new ArrayList<>(blocks.values()));
     }
 }

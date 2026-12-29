@@ -470,6 +470,77 @@ public class PlasmaNetworkGameTests {
     }
 
     /**
+     * Two networks on one trunk, 1,100 and 500 mB/t, and 19 machines behind two repeaters. The first can send only 1,000 into its cable:
+     * the 100 left over is held back, not to spare, while the machines are short.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 600)
+    public static void plasma_map_calls_nothing_spare_while_machines_are_short(GameTestHelper h) {
+        BlockPos start = new BlockPos(1, 4, 7), trunk = start.east(2), second = start.east().south(), other = new BlockPos(3, 4, 3);
+        source(h, start, Direction.EAST, 4, "held");
+        source(h, second, Direction.NORTH, 2, "held");
+        source(h, other, Direction.SOUTH, 3, "held");
+        line(h, Kind.ILLYRIUM, other.south(2), Direction.SOUTH, 2);
+        line(h, Kind.ILLYRIUM, trunk, Direction.EAST, 20);
+        line(h, Kind.ILLYRIUM, trunk.east(5).north(), Direction.NORTH, 4);
+        for (int i : new int[]{2, 4}) {
+            h.setBlock(trunk.east(i), ModBlocks.PLASMA_REPEATER.get().defaultBlockState().setValue(com.mrgregles.bsp_core.plasma.PlasmaRepeaterBlock.FACING, Direction.EAST));
+        }
+        List<BlockPos> injectors = new ArrayList<>();
+        for (int i = 5; i < 20; i++) {
+            injectors.add(under(h, trunk.east(i)));
+        }
+        for (int i = 1; i <= 4; i++) {
+            injectors.add(under(h, trunk.east(5).north(i)));
+        }
+        var owner = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        for (BlockPos s : List.of(start, second, other)) {
+            ((ShatterTotemBlockEntity) h.getBlockEntity(s.above())).setOwner(new TotemOwner(owner.getUUID(), "held"));
+        }
+        h.startSequence()
+                .thenWaitUntil(() -> check(rates(h, injectors).stream().allMatch(r -> r == 63), "63 mB/t to each of the 19: " + rates(h, injectors)))
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    var v = scan(h, owner, trunk, com.mrgregles.bsp_core.plasma.PlasmaLines.Found.SHOWN);
+                    check(v.supply() == 1600 && v.sources() == 3 && v.needed() == 9500 && v.shortBy() == 8303,
+                            "1600 from three sources, 9500 needed, 8303 short: " + v.supply() + ", " + v.sources() + ", " + v.needed() + ", " + v.shortBy());
+                    check(entry(h, v, trunk).flow() == 1482, "1482 in the trunk: " + entry(h, v, trunk));
+                    check(v.spare() == 0, "nothing is to spare while machines are short: " + v.spare());
+                    check(v.blocked() == 100 && v.lost() == 303, "100 of the 1,100 can't get into the cable, 303 are lost on the way: " + v.blocked() + ", " + v.lost());
+                    check(entry(h, v, trunk).full() && entry(h, v, trunk.east(3)).full(), "the trunk is full: " + entry(h, v, trunk));
+                    check(!entry(h, v, other.south(2)).full() && !entry(h, v, trunk.east(12)).full(), "the second network's own cable and the far end are not: " + entry(h, v, other.south(2)));
+                })
+                .thenSucceed();
+    }
+
+    /** A machine out of reach is short while the plasma it lacks is left over: held back. A full base with no projector on it lacks nothing. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 900)
+    public static void plasma_map_tells_held_back_from_spare(GameTestHelper h) {
+        int reach = Kind.TETRIUM.reach();
+        BlockPos far = new BlockPos(1, 4, 4), near = new BlockPos(1, 4, 12), base = near.east(5);
+        source(h, far, Direction.EAST, 0, "far");
+        line(h, Kind.TETRIUM, far.east(2), Direction.EAST, reach + 2);
+        under(h, far.east(reach + 3));
+        source(h, near, Direction.EAST, 0, "rest");
+        line(h, Kind.TETRIUM, near.east(2), Direction.EAST, 3);
+        h.setBlock(base, ModBlocks.PROJECTOR_BASE.get());
+        var owner = MockPlayers.serverPlayer(h, GameType.SURVIVAL);
+        for (BlockPos s : List.of(far, near)) {
+            ((ShatterTotemBlockEntity) h.getBlockEntity(s.above())).setOwner(new TotemOwner(owner.getUUID(), "far"));
+        }
+        var shown = com.mrgregles.bsp_core.plasma.PlasmaLines.Found.SHOWN;
+        h.startSequence()
+                .thenWaitUntil(() -> check(((com.mrgregles.bsp_core.plasma.PlasmaReceiver) h.getBlockEntity(base)).wanted() == 0, "the base is full"))
+                .thenIdle(45)
+                .thenExecute(() -> {
+                    var v = scan(h, owner, far.east(2), shown);
+                    check(v.shortBy() == 500 && v.spare() == 0 && v.blocked() == v.supply(), "out of reach: 500 short, all of it held back: " + v.shortBy() + ", " + v.spare() + ", " + v.blocked() + " of " + v.supply());
+                    v = scan(h, owner, near.east(2), shown);
+                    check(v.shortBy() == 0 && v.spare() == 100 && v.blocked() == 0, "a full base: nothing short, 100 spare: " + v.shortBy() + ", " + v.spare() + ", " + v.blocked());
+                })
+                .thenSucceed();
+    }
+
+    /**
      * The shortest way to a machine has a weak cable in it and is too long for that; a slightly longer one of better cable is within
      * reach and feeds it, also when a repeater comes first. With weak cable both ways it is out of reach.
      */

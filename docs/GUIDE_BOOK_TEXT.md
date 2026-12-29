@@ -354,7 +354,7 @@ Touching interfaces become one body: the faces between them vanish and the frame
 
 **Page 7: Seeing the flow**
 
-Right-click any interface for the **network map**: the whole line in 3D. **Blue** cables bring enough, **violet** ones more than is used, **red** ones too little; "600, 100 spare" means the machines behind take 500. Click a block for its figures.
+Right-click any interface for the **network map**: the whole line in 3D. **Blue** cables bring enough, **violet** ones more than is used, **red** ones too little; "600, 100 spare" means the machines behind take 500, and "full" that the cable carries all it can. Click a block for its figures.
 
 Jade shows a cable's flow, a valve's limit and a base's tank block by block.
 

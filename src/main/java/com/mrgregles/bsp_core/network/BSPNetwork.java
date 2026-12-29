@@ -41,7 +41,7 @@ public final class BSPNetwork {
      *     RAID KITS and PACKS lists ({@link RaidAdminPacket}, {@link RaidEditPacket}).
      * 29: {@link RiftLogPacket}: the Rift Chest's LOG view; {@link RiftTanksPacket}: its tank column.
      */
-    private static final String PROTOCOL = "31";
+    private static final String PROTOCOL = "32";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BSPCore.MODID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 

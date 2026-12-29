@@ -837,6 +837,7 @@ public final class PlasmaNetwork {
         got.clear();
         runs.clear();
         spares.clear();
+        fullUp.clear();
         pushed = unused = 0;
         Map<BlockPos, Integer> valveIn = new HashMap<>(), valveOut = new HashMap<>();
         Map<BlockPos, Double> small = new HashMap<>(); // what shares under 1 mB/t add up to in each block they pass
@@ -879,6 +880,18 @@ public final class PlasmaNetwork {
             }
             paths = spread(rate, live, paths, first, needs);
             double[] shareD = allocate(rate, paths, nodeCap, first, needs), even = reads ? allocate(rate, paths, nodeCap) : shareD;
+            Map<BlockPos, Double> load = new HashMap<>(); // what goes toward the needs alone: plasma spread on top fills cables too, and holds nobody back
+            double[] toward = met(rate, paths, nodeCap, first, needs);
+            for (int i = 0; i < toward.length; i++) {
+                for (BlockPos c : paths.get(i).subList(1, paths.get(i).size())) {
+                    load.merge(c, toward[i], Double::sum);
+                }
+            }
+            load.forEach((c, mB) -> {
+                if (mB >= nodeCap.getOrDefault(c, Integer.MAX_VALUE) - 1e-6) {
+                    fullUp.add(c);
+                }
+            });
             int[] share = new int[live.size()];
             for (int i = 0; i < share.length; i++) {
                 share[i] = whole(shareD[i]);
@@ -938,7 +951,8 @@ public final class PlasmaNetwork {
                 int uses = Math.min(pressure, (int) Math.ceil(room / 20.0));
                 got.put(f.projector, new Got(uses, pressure - uses));
                 double usesUp = Math.min(base, Math.ceil(room / 20.0) / k); // the same before the repeaters' loss
-                taken += usesUp;
+                // not in whole mB/t: what rounding drops was sent all the same, and is lost on the way, not left over
+                taken += Math.min(took >= want && !trickle ? shareD[i] : base, Math.ceil(room / 20.0) / k);
                 int passed = 0;
                 runs.put(f.projector, List.copyOf(paths.get(i).subList(1, paths.get(i).size())));
                 List<BlockPos> path = paths.get(i); // from the receiver back to the group
@@ -1207,6 +1221,8 @@ public final class PlasmaNetwork {
     /** Each fed receiver's run back to the group, without the receiver itself; and per block on them the flow nothing behind it takes. */
     private final Map<BlockPos, List<BlockPos>> runs = new HashMap<>();
     private final Map<BlockPos, Integer> spares = new HashMap<>();
+    /** The blocks that carry all they can toward what the machines and stores behind them need. */
+    private final Set<BlockPos> fullUp = new HashSet<>();
     private int pushed, unused;
     private long tickedAt = Long.MIN_VALUE;
 
@@ -1237,7 +1253,7 @@ public final class PlasmaNetwork {
         return pushed;
     }
 
-    /** mB/t of that nothing takes. */
+    /** mB/t of that no receiver takes: nobody needs it, or it can't get to those that do. */
     int unused() {
         return unused;
     }
@@ -1273,18 +1289,25 @@ public final class PlasmaNetwork {
         for (BlockPos c : cables) {
             byte kind = kinds.getOrDefault(c, CABLE);
             out.add(entry(c, kind == VALVE ? com.mrgregles.bsp_core.network.InterfaceViewPacket.VALVE : kind == REPEATER ? com.mrgregles.bsp_core.network.InterfaceViewPacket.REPEATER
-                    : com.mrgregles.bsp_core.network.InterfaceViewPacket.CABLE, lastFlow.getOrDefault(c, 0), spares.getOrDefault(c, 0), kind == VALVE ? nodeCap.getOrDefault(c, 0) <= 0 : cutAt.contains(c)));
+                    : com.mrgregles.bsp_core.network.InterfaceViewPacket.CABLE, lastFlow.getOrDefault(c, 0), spares.getOrDefault(c, 0), kind == VALVE ? nodeCap.getOrDefault(c, 0) <= 0 : cutAt.contains(c), fullUp.contains(c)));
         }
         for (Found f : routes.values()) {
             Got g = got.getOrDefault(f.projector, new Got(0, 0));
             int need = sl.isLoaded(f.projector) && sl.getBlockEntity(f.projector) instanceof PlasmaReceiver r ? r.steadyNeed() : -1;
-            out.add(new com.mrgregles.bsp_core.network.InterfaceViewPacket.Entry(f.projector, com.mrgregles.bsp_core.network.InterfaceViewPacket.RECEIVER, g.used, g.spare, 0, need, !f.inReach));
+            if (need > g.used && ((PlasmaReceiver) sl.getBlockEntity(f.projector)).wanted() <= 0) {
+                need = g.used; // full and at rest, as a base with no projector on it: it lacks nothing
+            }
+            out.add(new com.mrgregles.bsp_core.network.InterfaceViewPacket.Entry(f.projector, com.mrgregles.bsp_core.network.InterfaceViewPacket.RECEIVER, g.used, g.spare, 0, need, !f.inReach, false));
         }
         return out;
     }
 
     private static com.mrgregles.bsp_core.network.InterfaceViewPacket.Entry entry(BlockPos p, int kind, int flow, int spare, boolean off) {
-        return new com.mrgregles.bsp_core.network.InterfaceViewPacket.Entry(p, kind, flow, spare, 0, -1, off);
+        return entry(p, kind, flow, spare, off, false);
+    }
+
+    private static com.mrgregles.bsp_core.network.InterfaceViewPacket.Entry entry(BlockPos p, int kind, int flow, int spare, boolean off, boolean full) {
+        return new com.mrgregles.bsp_core.network.InterfaceViewPacket.Entry(p, kind, flow, spare, 0, -1, off, full);
     }
 
     public List<BlockPos> members() {

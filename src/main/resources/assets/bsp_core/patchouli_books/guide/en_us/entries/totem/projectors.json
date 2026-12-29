@@ -43,7 +43,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "Right-click any interface for the $(l)network map$(): the whole line in 3D. $(l)Blue$() cables bring enough, $(l)violet$() ones more than is used, $(l)red$() ones too little; \"600, 100 spare\" means the machines behind take 500. Click a block for its figures.$(br2)Jade shows a cable's flow, a valve's limit and a base's tank block by block.",
+      "text": "Right-click any interface for the $(l)network map$(): the whole line in 3D. $(l)Blue$() cables bring enough, $(l)violet$() ones more than is used, $(l)red$() ones too little; \"600, 100 spare\" means the machines behind take 500, and \"full\" that the cable carries all it can. Click a block for its figures.$(br2)Jade shows a cable's flow, a valve's limit and a base's tank block by block.",
       "title": "Seeing the flow"
     },
     {
