@@ -5740,7 +5740,7 @@ GameTests: in `MobileTotemGameTests` `the_vault_alarm_and_a_refused_jump_name_th
 GameTests: `plasma_lines_stand_in_running_water` in `PlasmaNetworkGameTests`; `relocation_the_screen_says_what_really_came_back` in `RelocationRunGameTests`; `relocation_errors_from_before_the_landing_are_told` in `RelocationRollbackGameTests`; `relocation_plasma_tanks_go_to_another_world_and_back` in `RelocationEngineShapesGameTests`.
 
 ## Base Teleporter Guide and its 3D demos (2026-12-28, 1.37.0)
-- [ ] A Book plus a Relocation Conduit crafts the Base Teleporter Guide: a violet book with a base on a teal beam. It is also in the BSP creative tab. A new player is not given one.
+- [ ] A Book plus an Ender Pearl (a Relocation Conduit up to 1.38.1) crafts the Base Teleporter Guide: a violet book with a base on a teal beam. It is also in the BSP creative tab. A new player is not given one.
 - [ ] It has two categories, Moving a Base (8 entries) and The Blocks (14). Every page's text fits, and the links in Your First Jump open their pages. The BSP Field Guide has no Base Teleporter category.
 - [ ] Follow Your First Jump with a small base, doing only what it says: the base jumps.
 - [ ] JEI: hold Shift over each Base Teleporter block. The machine's blocks open the 11-step tower, a Teleport Pylon and a Landing Beacon the region with its landing, a Display Panel the 3 x 3 screen. Dragging turns it; Esc goes back to JEI. (Try EMI too, if the pack has it.)
@@ -5789,3 +5789,12 @@ GameTests (batch of `PlasmaNetworkGameTests`): `plasma_map_calls_nothing_spare_w
 - [ ] With Plasma Repeaters on the line, "lost on the way" shows. What arrives, that figure, "can't get through" and "spare" add up to the mB/t at the top.
 - [ ] Two totems side by side show one figure for both, such as "1100 from 2". Zoom in, or click one, for its own.
 - [ ] A line with more plasma than it needs is still violet, with "spare".
+
+## Finding the guide books (2026-12-31, 1.38.2)
+
+GameTests (`RelocationGuideGameTests`): `relocation_guide_book_is_crafted`, `relocation_recipe_pages_name_the_guide`.
+
+- [ ] Type `@bsp guide` in the item list's search: the BSP Field Guide and the Base Teleporter Guide are both there, once each. Clicking one shows its recipe.
+- [ ] Add each book to EMI's favourites and restart the game: both are still there and still open their recipes.
+- [ ] A Book and an Ender Pearl in the inventory's crafting grid make the Base Teleporter Guide. A Book and a Relocation Conduit make nothing.
+- [ ] The information page of each Base Teleporter block and upgrade chip ends with the guide and its recipe, and no page is cut off.

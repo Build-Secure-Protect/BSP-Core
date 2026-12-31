@@ -128,7 +128,7 @@ public class RelocationGuideGameTests {
         h.succeed();
     }
 
-    /** A book and a Relocation Conduit make the Base Teleporter Guide, and the book it names is there. */
+    /** A book and an Ender Pearl make the Base Teleporter Guide, and the book it names is there. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void relocation_guide_book_is_crafted(GameTestHelper h) {
         if (!net.minecraftforge.fml.ModList.get().isLoaded("patchouli")) {
@@ -147,12 +147,32 @@ public class RelocationGuideGameTests {
             }
         }, 2, 2);
         grid.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK));
-        grid.setItem(1, new net.minecraft.world.item.ItemStack(ModBlocks.RELOCATION_CONDUIT.get()));
+        grid.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENDER_PEARL));
         var made = h.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, h.getLevel())
                 .map(r -> r.assemble(grid, h.getLevel().registryAccess())).orElse(net.minecraft.world.item.ItemStack.EMPTY);
         check(made.hasTag() && "bsp_core:teleporter_guide".equals(made.getTag().getString("patchouli:book")), "the guide is crafted: " + made + " " + made.getTag());
         check(BSPCore.class.getResource("/data/bsp_core/patchouli_books/teleporter_guide/book.json") != null, "the book it opens is in the mod");
         h.succeed();
+    }
+
+    /** Every information page of a Base Teleporter block or chip names the guide and what it is crafted from. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void relocation_recipe_pages_name_the_guide(GameTestHelper h) throws java.io.IOException {
+        com.google.gson.JsonObject lang;
+        try (var in = new java.io.InputStreamReader(BSPCore.class.getResourceAsStream("/assets/bsp_core/lang/en_us.json"), java.nio.charset.StandardCharsets.UTF_8)) {
+            lang = com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
+        }
+        for (String page : java.util.List.of("core", "parts", "input_port", "armour", "chips")) {
+            namesGuide(lang, "relocation_" + page);
+        }
+        namesGuide(lang, "teleport_pylon");
+        namesGuide(lang, "landing_beacon");
+        h.succeed();
+    }
+
+    private static void namesGuide(com.google.gson.JsonObject lang, String page) {
+        String text = lang.get("jei.bsp_core.info." + page).getAsString();
+        check(text.contains("Base Teleporter Guide") && text.contains("a Book and an Ender Pearl"), "the page names the guide and its recipe: " + page);
     }
 
     private static void shows(net.minecraft.world.level.block.Block block) {

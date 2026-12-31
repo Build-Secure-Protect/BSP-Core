@@ -4,6 +4,15 @@ All notable changes to BSP-Core. Format follows Keep a Changelog; versions follo
 
 ## [Unreleased]
 
+## [1.38.2] - 2026-12-31
+
+### Changed
+- **The Base Teleporter Guide is cheap to craft:** a Book and an Ender Pearl, where it took a Relocation Conduit.
+- The recipe pages of every Base Teleporter block and upgrade chip in JEI and EMI name the guide and how to craft it.
+
+### Fixed
+- In EMI, searching by mod (`@bsp`) now finds the BSP Field Guide and the Base Teleporter Guide. They were listed under Patchouli.
+
 ## [1.38.1] - 2026-12-29
 
 ### Changed

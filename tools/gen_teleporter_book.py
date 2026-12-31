@@ -137,7 +137,7 @@ def main():
     (RES / "assets/bsp_core/models/item/teleporter_guide.json").write_text(json.dumps({"parent": "item/generated", "textures": {"layer0": "bsp_core:item/teleporter_guide"}}, indent=2))
     (RES / "data/bsp_core/recipes/teleporter_guide.json").write_text(json.dumps({
         "type": "minecraft:crafting_shapeless", "conditions": [{"type": "forge:mod_loaded", "modid": "patchouli"}],
-        "ingredients": [{"item": "minecraft:book"}, {"item": "bsp_core:relocation_conduit"}],
+        "ingredients": [{"item": "minecraft:book"}, {"item": "minecraft:ender_pearl"}],
         "result": {"item": "patchouli:guide_book", "nbt": {"patchouli:book": "bsp_core:teleporter_guide"}}}, indent=2))
 
 
